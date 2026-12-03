@@ -16,18 +16,20 @@ public static class DiagnosticTests
     public const string CpuStress = "cpu-stress";
     public const string MemoryTest = "memory-test";
 
-    public sealed record TestInfo(string Id, string Name, string Description, bool Heavy, bool RequiresRestart = false);
+    /// <param name="ShortName">Nome curto para cabeçalhos de tabela.</param>
+    /// <param name="Icon">Classes do ícone Font Awesome.</param>
+    public sealed record TestInfo(string Id, string Name, string ShortName, string Icon, string Description, bool Heavy, bool RequiresRestart = false);
 
     public static IReadOnlyList<TestInfo> All { get; } =
     [
-        new(Disks, "Saúde dos discos", "SMART lido direto do disco (NVMe e SATA): veredito Bom/Atenção/Ruim, setores ruins, vida útil, temperatura e espaço livre.", false),
-        new(Battery, "Bateria", "Capacidade real x de fábrica, ciclos, ritmo de desgaste e autonomia estimada, com veredito.", false),
-        new(Devices, "Dispositivos com erro", "Drivers com problema, telas azuis, desligamentos inesperados e erros críticos recentes.", false),
-        new(Network, "Rede", "Ping do gateway, DNS, internet e servidor, perda de pacotes, latência e sinal do Wi-Fi.", false),
-        new(System, "Sistema", "Reinício pendente, tempo ligado, atualizações, antivírus, BitLocker e último teste de memória.", false),
-        new(DiskSpeed, "Velocidade do disco", "Grava e lê um arquivo temporário (até 1 GB) e mede MB/s. Cerca de 30 segundos.", true),
-        new(CpuStress, "Estresse de CPU", "CPU a 100% por 60 segundos, medindo frequência e temperatura (superaquecimento).", true),
-        new(MemoryTest, "Teste de memória", "Agenda o Diagnóstico de Memória do Windows e reinicia o computador em 2 minutos.", true, RequiresRestart: true),
+        new(Disks, "Saúde dos discos", "Discos", "fa-solid fa-hard-drive", "SMART lido direto do disco (NVMe e SATA): veredito Bom/Atenção/Ruim, setores ruins, vida útil, temperatura e espaço livre.", false),
+        new(Battery, "Bateria", "Bateria", "fa-solid fa-battery-three-quarters", "Capacidade real x de fábrica, ciclos, ritmo de desgaste e autonomia estimada, com veredito.", false),
+        new(Devices, "Dispositivos com erro", "Dispositivos", "fa-solid fa-microchip", "Drivers com problema, telas azuis, desligamentos inesperados e erros críticos recentes.", false),
+        new(Network, "Rede", "Rede", "fa-solid fa-wifi", "Ping do gateway, DNS, internet e servidor, perda de pacotes, latência e sinal do Wi-Fi.", false),
+        new(System, "Sistema", "Sistema", "fa-solid fa-shield-halved", "Reinício pendente, tempo ligado, atualizações, antivírus, BitLocker e último teste de memória.", false),
+        new(DiskSpeed, "Velocidade do disco", "Vel. do disco", "fa-solid fa-gauge-high", "Grava e lê um arquivo temporário (até 1 GB) e mede MB/s. Cerca de 30 segundos.", true),
+        new(CpuStress, "Estresse de CPU", "Estresse de CPU", "fa-solid fa-temperature-high", "CPU a 100% por 60 segundos, medindo frequência e temperatura (superaquecimento).", true),
+        new(MemoryTest, "Teste de memória", "Teste de memória", "fa-solid fa-memory", "Agenda o Diagnóstico de Memória do Windows e reinicia o computador em 2 minutos.", true, RequiresRestart: true),
     ];
 
     public static TestInfo? Get(string id) => All.FirstOrDefault(x => x.Id == id);

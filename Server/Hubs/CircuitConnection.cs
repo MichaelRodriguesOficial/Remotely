@@ -674,9 +674,12 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         }
     }
 
+    /// <summary>Trecho da recusa por já haver execução ativa; a tela de Diagnóstico conta essas recusas.</summary>
+    public const string ActiveRunText = " em andamento neste computador";
+
     private static string ActiveRunMessage(DeviceDiagnosticRun active) =>
         (Remotely.Shared.Models.Diagnostics.DiagnosticRepairs.IsRepairRun(active.Tests) ? "Já há um reparo" : "Já há um diagnóstico") +
-        $" em andamento neste computador (desde {active.StartedAt.ToLocalTime():HH:mm}). Aguarde terminar ou cancele.";
+        $"{ActiveRunText} (desde {active.StartedAt.ToLocalTime():HH:mm}). Aguarde terminar ou cancele.";
 
     public async Task<Result> CancelDiagnostics(string deviceId)
     {

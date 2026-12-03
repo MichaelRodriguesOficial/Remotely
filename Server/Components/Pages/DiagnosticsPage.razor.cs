@@ -81,7 +81,7 @@ public partial class DiagnosticsPage : AuthComponentBase
         new("situation", "Situação", r => r.Rank),
         .. DiagnosticTests.All.Select(test => new ColumnInfo(
             test.Id,
-            ShortName(test.Id, test.Name),
+            test.ShortName,
             r => r.Summary?.Tests.TryGetValue(test.Id, out var state) == true ? StatusRank(state.Status) : 9,
             test.Id)),
         new("issues", "Pendências", r => r.Summary?.Issues.Count ?? 0),
@@ -105,19 +105,6 @@ public partial class DiagnosticsPage : AuthComponentBase
     private IEnumerable<(ColumnInfo Column, bool Visible)> ColumnChoices =>
         VisibleColumns.Skip(1).Select(x => (x, true))
             .Concat(Columns.Skip(1).Where(x => !_visibleColumns.Contains(x.Key)).Select(x => (x, false)));
-
-    private static string ShortName(string id, string name) => id switch
-    {
-        DiagnosticTests.Disks => "Discos",
-        DiagnosticTests.Battery => "Bateria",
-        DiagnosticTests.Devices => "Dispositivos",
-        DiagnosticTests.Network => "Rede",
-        DiagnosticTests.System => "Sistema",
-        DiagnosticTests.DiskSpeed => "Vel. do disco",
-        DiagnosticTests.CpuStress => "Estresse de CPU",
-        DiagnosticTests.MemoryTest => "Teste de memória",
-        _ => name
-    };
 
     private static int StatusRank(DiagnosticStatus status) => status switch
     {
@@ -445,7 +432,7 @@ public partial class DiagnosticsPage : AuthComponentBase
                 {
                     started++;
                 }
-                else if (result.Reason?.Contains("em andamento") == true)
+                else if (result.Reason?.Contains(CircuitConnection.ActiveRunText) == true)
                 {
                     busy++;
                 }
@@ -676,17 +663,6 @@ public partial class DiagnosticsPage : AuthComponentBase
         _ => row.Summary?.RunningRepair is not null ? "Reparando" : row.Summary?.IsRunning == true ? "Executando" : "Sem diagnóstico"
     };
 
-    private static string StatusText(DiagnosticStatus status) => status switch
-    {
-        DiagnosticStatus.Ok => "Ok",
-        DiagnosticStatus.Warning => "Atenção",
-        DiagnosticStatus.Error => "Problema",
-        DiagnosticStatus.Skipped => "Não se aplica",
-        DiagnosticStatus.Canceled => "Cancelado",
-        DiagnosticStatus.Running or DiagnosticStatus.Pending => "Executando",
-        _ => "Informação"
-    };
-
     private static string RepairStatusText(DiagnosticStatus status) => status switch
     {
         DiagnosticStatus.Ok => "concluído",
@@ -702,7 +678,7 @@ public partial class DiagnosticsPage : AuthComponentBase
         var summary = row.Summary;
         if (Columns.FirstOrDefault(x => x.Key == key)?.TestId is { } testId)
         {
-            return summary?.Tests.TryGetValue(testId, out var state) == true ? StatusText(state.Status) : "";
+            return summary?.Tests.TryGetValue(testId, out var state) == true ? DiagnosticDisplay.StatusText(state.Status) : "";
         }
 
         return key switch

@@ -64,17 +64,6 @@ public static class ReportBuilder
 
     private static string StatusClass(DiagnosticStatus status) => status.ToString().ToLowerInvariant();
 
-    public static string StatusText(DiagnosticStatus status) => status switch
-    {
-        DiagnosticStatus.Ok => "Ok",
-        DiagnosticStatus.Warning => "Atenção",
-        DiagnosticStatus.Error => "Problema",
-        DiagnosticStatus.Skipped => "Não se aplica",
-        DiagnosticStatus.Pending => "Na fila",
-        DiagnosticStatus.Running => "Executando",
-        _ => "Info"
-    };
-
     private static string DeviceHeader(Device device, UserNameDisplayFormat nameFormat)
     {
         var (os, version) = DeviceDisplay.GetOperatingSystem(device);
@@ -113,19 +102,19 @@ public static class ReportBuilder
         {
             sb.Append($" por {E(run.RequestedBy)}");
         }
-        sb.Append($" · Resultado: <span class=\"badge {StatusClass(status)}\">{E(StatusText(status))}</span></div>");
+        sb.Append($" · Resultado: <span class=\"badge {StatusClass(status)}\">{E(DiagnosticDisplay.StatusText(status))}</span></div>");
         sb.Append(DeviceHeader(device, nameFormat));
 
         sb.Append("<h2>Resumo</h2><table><tr><th>Teste</th><th>Resultado</th><th>Conclusão</th></tr>");
         foreach (var test in report.Tests)
         {
-            sb.Append($"<tr><td>{E(test.Name)}</td><td><span class=\"badge {StatusClass(test.Status)}\">{E(StatusText(test.Status))}</span></td><td>{E(test.Summary)}</td></tr>");
+            sb.Append($"<tr><td>{E(test.Name)}</td><td><span class=\"badge {StatusClass(test.Status)}\">{E(DiagnosticDisplay.StatusText(test.Status))}</span></td><td>{E(test.Summary)}</td></tr>");
         }
         sb.Append("</table>");
 
         foreach (var test in report.Tests.Where(x => x.Items.Count > 0))
         {
-            sb.Append($"<h2>{E(test.Name)} <span class=\"badge {StatusClass(test.Status)}\">{E(StatusText(test.Status))}</span></h2>");
+            sb.Append($"<h2>{E(test.Name)} <span class=\"badge {StatusClass(test.Status)}\">{E(DiagnosticDisplay.StatusText(test.Status))}</span></h2>");
             foreach (var group in test.Items.GroupBy(x => x.Group))
             {
                 if (!string.IsNullOrWhiteSpace(group.Key))
@@ -135,7 +124,7 @@ public static class ReportBuilder
                 sb.Append("<table class=\"items\">");
                 foreach (var item in group)
                 {
-                    sb.Append($"<tr><td class=\"label\">{E(item.Label)}</td><td class=\"status\"><span class=\"badge {StatusClass(item.Status)}\">{E(StatusText(item.Status))}</span></td><td>{E(item.Value)}");
+                    sb.Append($"<tr><td class=\"label\">{E(item.Label)}</td><td class=\"status\"><span class=\"badge {StatusClass(item.Status)}\">{E(DiagnosticDisplay.StatusText(item.Status))}</span></td><td>{E(item.Value)}");
                     if (!string.IsNullOrWhiteSpace(item.Hint))
                     {
                         sb.Append($"<div class=\"hint\">{E(item.Hint)}</div>");
@@ -244,9 +233,9 @@ public static class ReportBuilder
         Csv(
             ["Dispositivo", "Teste", "Resultado do teste", "Grupo", "Item", "Valor", "Status", "Recomendação"],
             report.Tests.SelectMany(test => test.Items.Count == 0
-                ? [(IReadOnlyList<string?>)[device.DeviceName, test.Name, StatusText(test.Status), null, null, test.Summary, null, null]]
+                ? [(IReadOnlyList<string?>)[device.DeviceName, test.Name, DiagnosticDisplay.StatusText(test.Status), null, null, test.Summary, null, null]]
                 : test.Items.Select(item => (IReadOnlyList<string?>)
-                    [device.DeviceName, test.Name, StatusText(test.Status), item.Group, item.Label, item.Value, StatusText(item.Status), item.Hint])));
+                    [device.DeviceName, test.Name, DiagnosticDisplay.StatusText(test.Status), item.Group, item.Label, item.Value, DiagnosticDisplay.StatusText(item.Status), item.Hint])));
 
     /// <summary>
     /// Uma tabela por seção (título, cabeçalho e linhas), separadas por uma linha em branco,

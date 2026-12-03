@@ -535,7 +535,7 @@ public class DataService : IDataService
             RequestedBy = Truncate(requestedBy, 256),
             Tests = Truncate(string.Join(',', tests), 500) ?? string.Empty,
             StartedAt = DateTimeOffset.Now,
-            Status = "Running"
+            Status = nameof(DiagnosticStatus.Running)
         };
         await dbContext.DeviceDiagnosticRuns.AddAsync(run);
         await dbContext.SaveChangesAsync();
@@ -583,7 +583,7 @@ public class DataService : IDataService
             run.FinishedAt = report.FinishedAt;
         }
 
-        run.Status = report.Completed ? report.OverallStatus.ToString() : "Running";
+        run.Status = report.Completed ? report.OverallStatus.ToString() : nameof(DiagnosticStatus.Running);
         run.Data = DiagnosticSerializer.ToJson(report);
         await dbContext.SaveChangesAsync();
         return Result.Ok(run);

@@ -412,19 +412,6 @@ else
 }
 
 @code {
-    private static string TestIcon(string id) => id switch
-    {
-        DiagnosticTests.Disks => "fa-solid fa-hard-drive",
-        DiagnosticTests.Battery => "fa-solid fa-battery-three-quarters",
-        DiagnosticTests.Devices => "fa-solid fa-microchip",
-        DiagnosticTests.Network => "fa-solid fa-wifi",
-        DiagnosticTests.System => "fa-solid fa-shield-halved",
-        DiagnosticTests.DiskSpeed => "fa-solid fa-gauge-high",
-        DiagnosticTests.CpuStress => "fa-solid fa-temperature-high",
-        DiagnosticTests.MemoryTest => "fa-solid fa-memory",
-        _ => "fa-solid fa-vial"
-    };
-
     private RenderFragment DialogTile(DiagnosticTests.TestInfo test) => __builder =>
     {
         var id = $"bulk-test-{test.Id}";
@@ -432,7 +419,7 @@ else
         <label class="diag-tile @(selected ? "selected" : "") @(test.Heavy ? "heavy" : "")" for="@id">
             <input id="@id" type="checkbox" class="visually-hidden" checked="@selected"
                    @onchange="e => ToggleDialogTest(test.Id, e.Value is true)" />
-            <span class="diag-tile-icon"><i class="@TestIcon(test.Id)"></i></span>
+            <span class="diag-tile-icon"><i class="@DiagnosticDisplay.TestIcon(test.Id)"></i></span>
             <span class="diag-tile-body">
                 <span class="diag-tile-name">
                     @test.Name
@@ -451,17 +438,6 @@ else
         </label>
     };
 
-    private static string StatusIcon(DiagnosticStatus status) => status switch
-    {
-        DiagnosticStatus.Ok => "fa-solid fa-circle-check text-success",
-        DiagnosticStatus.Warning => "fa-solid fa-triangle-exclamation text-warning",
-        DiagnosticStatus.Error => "fa-solid fa-circle-xmark text-danger",
-        DiagnosticStatus.Running or DiagnosticStatus.Pending => "fa-solid fa-circle-notch fa-spin text-info",
-        DiagnosticStatus.Skipped => "fa-solid fa-circle-minus text-muted",
-        DiagnosticStatus.Canceled => "fa-solid fa-ban text-muted",
-        _ => "fa-solid fa-circle-info text-muted"
-    };
-
     private RenderFragment Cell(Row row, ColumnInfo column) => __builder =>
     {
         var summary = row.Summary;
@@ -475,8 +451,8 @@ else
                 else if (summary?.Tests.TryGetValue(testId, out var state) == true)
                 {
                     <a href="@($"/device-details/{row.Device.ID}/diagnostics")"
-                       title="@($"{state.Name}: {StatusText(state.Status)}{(string.IsNullOrWhiteSpace(state.Summary) ? "" : $" — {state.Summary}")}\n{state.At.ToLocalTime():dd/MM/yyyy HH:mm}")">
-                        <i class="@StatusIcon(state.Status)"></i>
+                       title="@($"{state.Name}: {DiagnosticDisplay.StatusText(state.Status)}{(string.IsNullOrWhiteSpace(state.Summary) ? "" : $" — {state.Summary}")}\n{state.At.ToLocalTime():dd/MM/yyyy HH:mm}")">
+                        <i class="@DiagnosticDisplay.StatusIcon(state.Status)"></i>
                     </a>
                 }
                 else
@@ -566,7 +542,7 @@ else
                     }
                     else if (summary?.LastRepair is { } repair)
                     {
-                        <span class="text-nowrap"><i class="@StatusIcon(repair.Status) me-1"></i>@repair.Name</span>
+                        <span class="text-nowrap"><i class="@DiagnosticDisplay.StatusIcon(repair.Status) me-1"></i>@repair.Name</span>
                         <div class="text-muted text-nowrap">@repair.At.ToLocalTime().ToString("dd/MM/yyyy HH:mm") · @RepairStatusText(repair.Status)</div>
                     }
                     else
