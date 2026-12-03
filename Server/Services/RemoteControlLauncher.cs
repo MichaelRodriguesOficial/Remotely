@@ -55,7 +55,8 @@ public class RemoteControlLauncher(
 
     public Task<Result<RemoteControlSession>> LaunchForOrganization(string organizationId, string deviceId, string requesterConnectionId)
     {
-        return Start(organizationId, deviceId, string.Empty, RemoteControlPermissions.Full, false, requesterConnectionId);
+        // Sem usuário: o aviso e o pedido de aceite no computador mostram "API" como solicitante.
+        return Start(organizationId, deviceId, "API", RemoteControlPermissions.Full, false, requesterConnectionId);
     }
 
     private async Task<Result<RemoteControlSession>> Start(

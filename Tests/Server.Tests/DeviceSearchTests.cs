@@ -36,8 +36,16 @@ public class DeviceSearchTests
     }
 
     [TestMethod]
-    public void Matches_EmptyTermMatchesEverything()
+    public void Matches_BlankTermMatchesEverything()
     {
-        Assert.IsTrue(DeviceSearch.Matches(NewDevice(), " "));
+        var device = new Device { ID = "d2", OrganizationID = "org", DeviceName = "PC01" };
+        Assert.IsTrue(DeviceSearch.Matches(device, ""));
+        Assert.IsTrue(DeviceSearch.Matches(device, "   "));
+    }
+
+    [TestMethod]
+    public void Matches_IgnoresSurroundingSpaces()
+    {
+        Assert.IsTrue(DeviceSearch.Matches(NewDevice(), "  financeiro "));
     }
 }

@@ -7,11 +7,12 @@ Versão de arrumação: o código foi reorganizado para ter um só caminho para 
 ### Segurança
 - **Início do acesso remoto por um só caminho.** Painel, "Reconectar" do visualizador e API agora passam pelas mesmas regras. Antes, o acesso aberto pela API pulava o aceite do usuário, a tela preta, a gravação e o perfil do técnico.
 - O app do computador só entra numa sessão se apresentar a **chave gerada pelo servidor** para ela.
+- Acesso aberto por chave de API aparece como "API" no aviso e no pedido de aceite do usuário.
 - Trocar de sessão do Windows durante o acesso não tira mais o **"somente visualizar"**.
 - **API:** a organização de quem chama fica guardada no servidor durante a requisição, não num cabeçalho que o cliente poderia enviar. Chave de API e regra de 2FA verificadas num lugar só.
 - **Quem vê qual computador:** uma regra só para lista, alertas e atualizações ao vivo. Antes, avisos podiam chegar a quem não tinha acesso ao computador. Computadores sem grupo ficam só para administradores.
 - Configurações e perfis de acesso **falham fechados**: se o banco não responder, nada é liberado por engano.
-- No Linux, a chave da sessão não aparece mais na linha de comando (visível para outros programas); vai por variável de ambiente, como no Windows.
+- No Linux, a chave da sessão não aparece mais na linha de comando (visível para outros programas); vai por variável de ambiente, como no Windows (requer sudo 1.8.21 ou mais novo, presente desde o Ubuntu 18.04).
 - Logs não gravam mais a chave de acesso das sessões.
 - As permissões de cada sessão não ficam mais guardadas no navegador do técnico; cada acesso usa as que o servidor envia.
 - Exportar eventos em CSV agora protege contra fórmulas, como os outros relatórios.
@@ -19,7 +20,7 @@ Versão de arrumação: o código foi reorganizado para ter um só caminho para 
 ### Correções
 - **Scripts agendados voltam a rodar** (não eram enviados aos computadores).
 - Wake-on-LAN por grupo acordava só pelo primeiro grupo encontrado.
-- Retenção negativa apagava todos os arquivos e gravações; agora zero ou negativo significa "manter para sempre".
+- Retenção zero ou negativa apagava todos os arquivos compartilhados e gravações; agora significa "manter para sempre" (a tela explica).
 - No Linux, reabrir o app durante o acesso (troca de usuário, por exemplo) volta a avisar o visualizador.
 - Cartão expandido não atualizava online/offline.
 - Duas abas do painel abertas atrapalhavam a atualização da lista uma da outra.
@@ -29,7 +30,7 @@ Versão de arrumação: o código foi reorganizado para ter um só caminho para 
 - Agente que reconectava rápido podia ser marcado como offline.
 
 ### Por dentro
-- Busca de dispositivos igual em Dispositivos, Inventário e Diagnóstico (todas ignoram acentos).
+- Busca de dispositivos igual em Dispositivos, Inventário e Diagnóstico (todas ignoram acentos e espaços nas pontas).
 - Textos e ícones do diagnóstico num lugar só.
 - Nomes combinados entre servidor, agente, app e visualizador (chat, ações de energia, pacotes, limites) ficam num arquivo compartilhado, com teste que confere o lado do visualizador.
 - Um atualizador do agente para Windows, Linux e macOS.

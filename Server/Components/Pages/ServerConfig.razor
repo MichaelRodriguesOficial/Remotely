@@ -112,7 +112,7 @@
         <div class="setting-row">
             <div>
                 <label class="setting-label" for="cfg-DataRetentionInDays">Retenção de dados (dias)</label>
-                <p class="setting-desc">Alertas, resultados de scripts e logs mais antigos são apagados automaticamente.</p>
+                <p class="setting-desc">Alertas, resultados de scripts, arquivos compartilhados e logs mais antigos são apagados automaticamente (o registro de acessos guarda no mínimo 365 dias). Use 0 para manter tudo.</p>
             </div>
             <div class="setting-control flex-column align-items-stretch">
                 <InputNumber id="cfg-DataRetentionInDays" class="form-control" @bind-Value="Input.DataRetentionInDays" autocomplete="off" />

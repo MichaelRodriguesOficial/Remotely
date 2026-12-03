@@ -11,11 +11,12 @@ public static class DeviceSearch
 {
     public static bool Matches(Device device, string term, IEnumerable<string?>? extraValues = null)
     {
-        var folded = Fold(term);
-        if (folded.Length == 0)
+        if (string.IsNullOrWhiteSpace(term))
         {
             return true;
         }
+
+        var folded = Fold(term.Trim());
 
         return TextFields(device)
             .Concat(extraValues ?? [])

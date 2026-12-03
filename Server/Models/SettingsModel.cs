@@ -1,4 +1,5 @@
-﻿using Remotely.Server.Services;
+﻿using System.Text.Json.Serialization;
+using Remotely.Server.Services;
 using Remotely.Shared.Enums;
 
 namespace Remotely.Server.Models;
@@ -13,6 +14,7 @@ public class SettingsModel
     public double DataRetentionInDays { get; set; } = 90;
 
     /// <summary>Retenção zero ou negativa: nada é apagado por idade.</summary>
+    [JsonIgnore]
     public bool KeepsDataForever => DataRetentionInDays <= 0;
 
     /// <summary>Registros mais antigos que isto podem ser apagados (nunca, se <see cref="KeepsDataForever"/>).</summary>

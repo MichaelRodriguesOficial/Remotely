@@ -5,6 +5,7 @@ using Remotely.Shared.Enums;
 using Remotely.Shared.Interfaces;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace Remotely.Server.Hubs;
 
@@ -217,7 +218,8 @@ public class DesktopHub : Hub<IDesktopHubClient>
             return Task.FromResult(Result.Fail("Sessão não encontrada no servidor."));
         }
 
-        if (accessKey != serverSession.AccessKey)
+        if (string.IsNullOrEmpty(serverSession.AccessKey) ||
+            !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes($"{accessKey}"), Encoding.UTF8.GetBytes(serverSession.AccessKey)))
         {
             _logger.LogWarning("Desktop app tried to join unattended session {sessionId} with the wrong access key.", unattendedSessionId);
             return Task.FromResult(Result.Fail("Chave de acesso inválida."));
