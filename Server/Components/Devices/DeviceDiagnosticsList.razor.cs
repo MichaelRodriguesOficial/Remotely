@@ -4,42 +4,34 @@ using Remotely.Server.Hubs;
 using Remotely.Server.Models;
 using Remotely.Server.Models.Messages;
 using Remotely.Server.Services;
+using Remotely.Server.Services.Stores;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Models.Diagnostics;
 
-namespace Remotely.Server.Components.Pages;
+namespace Remotely.Server.Components.Devices;
 
 /// <summary>
-/// Menu Diagnóstico: situação de todos os computadores pelos diagnósticos mais recentes,
-/// com o resultado de cada teste, o último reparo e execução em lote dos testes rápidos.
+/// Modo Diagnóstico da tela Dispositivos: situação de todos os computadores pelos diagnósticos
+/// mais recentes, com o resultado de cada teste e o último reparo. Busca, grupo, status, seleção e
+/// ações em lote são os mesmos dos outros modos.
 /// </summary>
-public partial class DiagnosticsPage : AuthComponentBase
+public partial class DeviceDiagnosticsList : AuthComponentBase, IDisposable
 {
     private const int PageSize = 50;
 
     private readonly List<Row> _all = [];
-    private readonly HashSet<string> _selected = [];
+    private DeviceSelection _selected = null!;
     private List<Row> _filtered = [];
     private Dictionary<string, string> _groups = [];
     private UserNameDisplayFormat _nameFormat;
-    private string _query = string.Empty;
-    private string _status = string.Empty;
     private string _diagnostic = string.Empty;
-    private string _groupId = string.Empty;
     private string _sortKey = "situation";
     private bool _sortDescending;
     private bool _isLoading = true;
-    private bool _isStarting;
     private int _page = 1;
     private List<string> _visibleColumns = DefaultColumns();
     private string? _dragKey;
     private CancellationTokenSource? _refreshCts;
-    private readonly HashSet<string> _dialogTests = [];
-    private bool _testsDialogOpen;
-    private DiagnosticRepairs.RepairInfo? _repair;
-    private string? _repairTarget;
-    private string _rebootChoice = "5";
-    private TimeOnly? _rebootTime = new(22, 0);
 
     [Inject]
     private IDataService DataService { get; init; } = null!;
@@ -52,6 +44,19 @@ public partial class DiagnosticsPage : AuthComponentBase
 
     [Inject]
     private IToastService ToastService { get; init; } = null!;
+
+    [Inject]
+    private IDeviceListState ListState { get; init; } = null!;
+
+    [Inject]
+    private ISelectedCardsStore SelectionStore { get; init; } = null!;
+
+    [Inject]
+    private IDeviceModalState DeviceModal { get; init; } = null!;
+
+    private IReadOnlyList<string> FilteredIds => _filtered.Select(x => x.Device.ID).ToList();
+
+    private IReadOnlyCollection<Device> AllDevices => _all.Select(x => x.Device).ToList();
 
     private int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)PageSize));
 
@@ -119,8 +124,50 @@ public partial class DiagnosticsPage : AuthComponentBase
         await base.OnInitializedAsync();
         EnsureUserSet();
 
+        _selected = new DeviceSelection(SelectionStore);
         _nameFormat = (await DataService.GetSettings()).UserNameDisplayFormat;
         LoadColumns();
+
+        ListState.Changed += HandleFiltersChanged;
+        ListState.DevicesChanged += HandleDevicesChanged;
+        SelectionStore.SelectedDevicesChanged += HandleSelectionChanged;
+
+        await Register<DiagnosticsUpdatedMessage, string>(CircuitConnection.ConnectionId, HandleDiagnosticsUpdated);
+
+        await LoadRows();
+        _isLoading = false;
+    }
+
+    void IDisposable.Dispose()
+    {
+        ListState.Changed -= HandleFiltersChanged;
+        ListState.DevicesChanged -= HandleDevicesChanged;
+        SelectionStore.SelectedDevicesChanged -= HandleSelectionChanged;
+        _refreshCts?.Cancel();
+        Dispose();
+    }
+
+    private void HandleFiltersChanged(object? sender, EventArgs e) => _ = InvokeAsync(() =>
+    {
+        ApplyFilters();
+        StateHasChanged();
+    });
+
+    private void HandleSelectionChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void HandleDevicesChanged(object? sender, EventArgs e) => _ = InvokeAsync(async () =>
+    {
+        await LoadRows();
+        StateHasChanged();
+    });
+
+    private void OpenDevice(string deviceId) =>
+        DeviceModal.Open(deviceId, "diagnostics", FilteredIds);
+
+    private async Task LoadRows()
+    {
+        EnsureUserSet();
+        _all.Clear();
 
         _groups = DataService.GetDeviceGroups(UserName)
             .GroupBy(x => x.ID)
@@ -143,10 +190,7 @@ public partial class DiagnosticsPage : AuthComponentBase
             row.Summary = summaries.GetValueOrDefault(row.Device.ID);
         }
 
-        await Register<DiagnosticsUpdatedMessage, string>(CircuitConnection.ConnectionId, HandleDiagnosticsUpdated);
-
-        ApplyFilters();
-        _isLoading = false;
+        ApplyFilters(resetPage: false);
     }
 
     private readonly HashSet<string> _pendingRefresh = [];
@@ -210,29 +254,13 @@ public partial class DiagnosticsPage : AuthComponentBase
         }
     }
 
-    private void OnQueryInput(ChangeEventArgs args)
-    {
-        _query = args.Value?.ToString() ?? string.Empty;
-        ApplyFilters();
-    }
-
     private void ApplyFilters() => ApplyFilters(resetPage: true);
 
     private void ApplyFilters(bool resetPage)
     {
         IEnumerable<Row> rows = _all;
 
-        rows = _status switch
-        {
-            "online" => rows.Where(x => x.Device.IsOnline),
-            "offline" => rows.Where(x => !x.Device.IsOnline),
-            _ => rows
-        };
-
-        if (!string.IsNullOrEmpty(_groupId))
-        {
-            rows = rows.Where(x => x.Device.DeviceGroupID == _groupId);
-        }
+        rows = rows.Where(x => ListState.MatchesStatus(x.Device.IsOnline) && ListState.MatchesGroup(x.Device.DeviceGroupID));
 
         rows = _diagnostic switch
         {
@@ -245,7 +273,7 @@ public partial class DiagnosticsPage : AuthComponentBase
             _ => rows
         };
 
-        foreach (var term in _query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var term in ListState.Search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             rows = rows.Where(x => Matches(x, term));
         }
@@ -329,250 +357,15 @@ public partial class DiagnosticsPage : AuthComponentBase
         }
     }
 
-    private void SelectFiltered()
+    private async Task ReloadSummariesFor(IReadOnlyList<string> deviceIds)
     {
-        foreach (var row in _filtered)
-        {
-            _selected.Add(row.Device.ID);
-        }
-    }
-
-    private List<Row> SelectedRows => _all.Where(x => _selected.Contains(x.Device.ID)).ToList();
-
-    private static string[] QuickTests => DiagnosticTests.All.Where(x => !x.Heavy).Select(x => x.Id).ToArray();
-
-    /// <summary>"Testes rápidos" no menu: roda direto, com uma confirmação simples.</summary>
-    private async Task RunQuickTests()
-    {
-        var online = SelectedRows.Count(x => x.Device.IsOnline);
-        var offline = _selected.Count - online;
-        if (online == 0)
-        {
-            ToastService.ShowToast2("Nenhum dos computadores selecionados está online.", Enums.ToastType.Warning);
-            return;
-        }
-
-        if (!await JsInterop.Confirm(new ConfirmOptions(
-            "Executar testes rápidos",
-            $"Discos, bateria, dispositivos, rede e sistema em {online} computador(es). Levam segundos e não atrapalham o usuário." +
-            (offline == 1 ? " 1 computador offline fica de fora." : offline > 1 ? $" {offline} computadores offline ficam de fora." : ""),
-            $"Executar em {online}",
-            Icon: "fa-solid fa-bolt")))
-        {
-            return;
-        }
-
-        await StartTests(QuickTests);
-    }
-
-    /// <summary>Abre a janela de escolha de testes ("Teste completo" já vem com todos marcados).</summary>
-    private void OpenTestsDialog(bool complete)
-    {
-        _dialogTests.Clear();
-        foreach (var test in DiagnosticTests.All.Where(x => complete || !x.Heavy))
-        {
-            _dialogTests.Add(test.Id);
-        }
-        _testsDialogOpen = true;
-    }
-
-    private void ToggleDialogTest(string id, bool value)
-    {
-        if (value)
-        {
-            _dialogTests.Add(id);
-        }
-        else
-        {
-            _dialogTests.Remove(id);
-        }
-    }
-
-    private async Task ConfirmTestsDialog()
-    {
-        if (_dialogTests.Count == 0)
-        {
-            return;
-        }
-
-        _testsDialogOpen = false;
-        await StartTests(DiagnosticTests.All.Where(x => _dialogTests.Contains(x.Id)).Select(x => x.Id).ToArray());
-    }
-
-    private async Task StartTests(string[] tests)
-    {
-        if (!Permissions.ManageDevices)
-        {
-            ToastService.ShowToast2("Seu perfil não permite executar diagnósticos.", Enums.ToastType.Warning);
-            return;
-        }
-
-        var targets = SelectedRows.Where(x => x.Device.IsOnline).ToList();
-        if (targets.Count == 0)
-        {
-            ToastService.ShowToast2("Nenhum dos computadores selecionados está online.", Enums.ToastType.Warning);
-            return;
-        }
-
-        _isStarting = true;
-        try
-        {
-            var started = 0;
-            var busy = 0;
-            foreach (var row in targets)
-            {
-                if (row.Summary?.IsRunning == true)
-                {
-                    busy++;
-                    continue;
-                }
-
-                var result = await CircuitConnection.RunDiagnostics(row.Device.ID, tests);
-                if (result.IsSuccess)
-                {
-                    started++;
-                }
-                else if (result.Reason?.Contains(Remotely.Server.Hubs.CircuitConnection.ActiveRunText) == true)
-                {
-                    busy++;
-                }
-            }
-
-            ToastService.ShowToast2(
-                $"Diagnóstico ({tests.Length} teste(s)) iniciado em {started} computador(es)." +
-                (busy > 0 ? $" {busy} já tinha(m) diagnóstico ou reparo em andamento e ficou(aram) de fora." : " A lista atualiza sozinha."),
-                busy > 0 ? Enums.ToastType.Warning : Enums.ToastType.Info);
-            _selected.Clear();
-            await ReloadSummaries(targets);
-        }
-        finally
-        {
-            _isStarting = false;
-        }
-    }
-
-    private async Task ReloadSummaries(IReadOnlyCollection<Row> rows)
-    {
+        var rows = _all.Where(x => deviceIds.Contains(x.Device.ID)).ToList();
         var summaries = await DataService.GetDiagnosticSummaries(rows.Select(x => x.Device.ID).ToList());
         foreach (var row in rows)
         {
             row.Summary = summaries.GetValueOrDefault(row.Device.ID);
         }
         ApplyFilters(resetPage: false);
-    }
-
-    private int SelectedRunningCount => SelectedRows.Count(x => x.Summary?.IsRunning == true);
-
-    private async Task CancelSelectedRunning()
-    {
-        var running = SelectedRows.Where(x => x.Summary?.IsRunning == true).ToList();
-        if (running.Count == 0)
-        {
-            return;
-        }
-
-        if (!await JsInterop.Confirm(new ConfirmOptions(
-            "Cancelar execuções em andamento",
-            $"Diagnósticos e reparos em andamento em {running.Count} computador(es) são cancelados. Testes de memória agendados são desfeitos.",
-            $"Cancelar em {running.Count}",
-            CancelText: "Voltar",
-            Danger: true,
-            Icon: "fa-solid fa-ban")))
-        {
-            return;
-        }
-
-        foreach (var row in running)
-        {
-            await CircuitConnection.CancelDiagnostics(row.Device.ID);
-        }
-        ToastService.ShowToast2($"Execuções canceladas em {running.Count} computador(es).", Enums.ToastType.Info);
-        await ReloadSummaries(running);
-    }
-
-    // -----------------------------------------------------------------
-    // Reparos em lote
-    // -----------------------------------------------------------------
-
-    private void OpenRepairDialog(DiagnosticRepairs.RepairInfo repair)
-    {
-        _repair = repair;
-        _repairTarget = repair.Target == RepairTargetKind.Drive ? "C:" : null;
-        _rebootChoice = "5";
-    }
-
-    /// <summary>Selecionados online e com o sistema que o reparo atende.</summary>
-    private List<Row> RepairTargets(DiagnosticRepairs.RepairInfo repair) =>
-        SelectedRows.Where(x => x.Device.IsOnline && DiagnosticRepairs.IsAvailable(repair, x.Device.Platform)).ToList();
-
-    private async Task ConfirmRepairDialog()
-    {
-        if (_repair is not { } repair)
-        {
-            return;
-        }
-
-        if (!Permissions.Repairs)
-        {
-            ToastService.ShowToast2("Seu perfil não permite executar reparos.", Enums.ToastType.Warning);
-            return;
-        }
-
-        var target = repair.Target switch
-        {
-            RepairTargetKind.RebootTime => _rebootChoice == "time" ? _rebootTime?.ToString("HH:mm") : _rebootChoice,
-            RepairTargetKind.None => null,
-            _ => _repairTarget
-        };
-        if (DiagnosticRepairs.NormalizeTarget(repair, target) is null)
-        {
-            ToastService.ShowToast2(repair.Target == RepairTargetKind.Drive ? "Informe a unidade, por exemplo C:." : "Escolha quando reiniciar.", Enums.ToastType.Warning);
-            return;
-        }
-
-        var targets = RepairTargets(repair);
-        if (targets.Count == 0)
-        {
-            ToastService.ShowToast2("Nenhum computador selecionado pode receber este reparo agora.", Enums.ToastType.Warning);
-            return;
-        }
-
-        _isStarting = true;
-        _repair = null;
-        try
-        {
-            var started = 0;
-            var failures = new List<string>();
-            foreach (var row in targets)
-            {
-                if (row.Summary?.IsRunning == true)
-                {
-                    failures.Add($"{row.Device.DeviceName ?? row.Device.ID} (em andamento)");
-                    continue;
-                }
-
-                var result = await CircuitConnection.RunRepair(row.Device.ID, repair.Id, target);
-                if (result.IsSuccess)
-                {
-                    started++;
-                }
-                else
-                {
-                    failures.Add(row.Device.DeviceName ?? row.Device.ID);
-                }
-            }
-
-            ToastService.ShowToast2(
-                $"{repair.Name}: iniciado em {started} computador(es)." +
-                (failures.Count > 0 ? $" Não iniciou em: {string.Join(", ", failures.Take(5))}{(failures.Count > 5 ? "..." : "")}." : ""),
-                failures.Count > 0 ? Enums.ToastType.Warning : Enums.ToastType.Info);
-            _selected.Clear();
-            await ReloadSummaries(targets);
-        }
-        finally
-        {
-            _isStarting = false;
-        }
     }
 
     // -----------------------------------------------------------------

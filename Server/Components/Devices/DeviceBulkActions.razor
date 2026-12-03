@@ -1,0 +1,629 @@
+@inherits AuthComponentBase
+@using Remotely.Shared.Models.Diagnostics
+@using Remotely.Server.Services.Stores
+@inject ICircuitConnection CircuitConnection
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+@inject ISelectedCardsStore SelectionStore
+
+@* Ações nos computadores selecionados, as mesmas nos modos Cartões, Inventário e Diagnóstico. *@
+<div class="dropdown">
+    <button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            disabled="@(Devices.Count == 0 || _busy)"
+            title="@(Devices.Count == 0 ? "Selecione os computadores na lista" : "Ações nos selecionados")">
+        <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-bolt")"></i>
+        Ações@(Devices.Count > 0 ? $" ({Devices.Count})" : "")
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end diag-run-menu">
+        <li><h6 class="dropdown-header">@Devices.Count computador(es) · @Online online</h6></li>
+        @if (Permissions.ManageDevices)
+        {
+            <li><h6 class="dropdown-header bulk-section">Diagnóstico</h6></li>
+            <li>
+                <button type="button" class="dropdown-item" @onclick="RunQuickTests">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span><strong>Testes rápidos</strong><small>Discos, bateria, dispositivos, rede e sistema · segundos</small></span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="dropdown-item" @onclick="() => OpenTestsDialog(complete: true)">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span><strong>Teste completo...</strong><small>Rápidos + pesados, inclusive memória (reinicia)</small></span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="dropdown-item" @onclick="() => OpenTestsDialog(complete: false)">
+                    <i class="fa-regular fa-square-check"></i>
+                    <span><strong>Escolher testes...</strong><small>Marque os testes individuais</small></span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="dropdown-item" @onclick="CancelRunning">
+                    <i class="fa-solid fa-ban"></i>
+                    <span><strong>Cancelar em andamento</strong><small>Interrompe diagnósticos e reparos que estão rodando</small></span>
+                </button>
+            </li>
+        }
+        <li><h6 class="dropdown-header bulk-section">Computador</h6></li>
+        <li>
+            <button type="button" class="dropdown-item" @onclick="RefreshInventory">
+                <i class="fa-solid fa-boxes-stacked"></i>
+                <span><strong>Atualizar inventário</strong><small>Coleta hardware e software de novo nos que estão online</small></span>
+            </button>
+        </li>
+        @if (Permissions.ManageDevices)
+        {
+            <li>
+                <button type="button" class="dropdown-item" @onclick="Wake">
+                    <i class="fa-solid fa-plug"></i>
+                    <span><strong>Ligar (Wake-on-LAN)</strong><small>Para os offline, pela rede de outro computador online</small></span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="dropdown-item" @onclick="() => Power(restart: true)">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span><strong>Reiniciar</strong><small>Com aviso ao usuário, em 1 minuto</small></span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="dropdown-item text-danger" @onclick="() => Power(restart: false)">
+                    <i class="fa-solid fa-power-off text-danger"></i>
+                    <span><strong>Desligar</strong><small>Com aviso ao usuário, em 1 minuto</small></span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="dropdown-item" @onclick="UpdateAgents">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span><strong>Atualizar agente</strong><small>Reinstala a versão deste servidor nos que estão online</small></span>
+                </button>
+            </li>
+        }
+    </ul>
+</div>
+
+@if (Permissions.Repairs)
+{
+    <div class="dropdown">
+        <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                disabled="@(Devices.Count == 0 || _busy)"
+                title="@(Devices.Count == 0 ? "Selecione os computadores na lista" : "Executar um reparo nos selecionados")">
+            <i class="fa-solid fa-wrench"></i> Reparos
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end diag-repair-menu">
+            <li><h6 class="dropdown-header">Reparar @Devices.Count computador(es)</h6></li>
+            @foreach (var repair in DiagnosticRepairs.All.Where(x => x.Target != RepairTargetKind.Device))
+            {
+                <li>
+                    <button type="button" class="dropdown-item" @onclick="() => OpenRepairDialog(repair)">
+                        <i class="@repair.Icon"></i>
+                        <span>@repair.Name</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_testsDialogOpen)
+{
+    var heavySelected = DiagnosticTests.All.Where(x => x.Heavy && _dialogTests.Contains(x.Id)).ToList();
+    <div class="rm-dialog-backdrop" @onclick="() => _testsDialogOpen = false"></div>
+    <div class="rm-dialog rm-dialog-wide panel" role="dialog" aria-modal="true" aria-labelledby="bulk-tests-title">
+        <div class="rm-dialog-head">
+            <span class="diag-tile-icon"><i class="fa-solid fa-stethoscope"></i></span>
+            <div class="min-w-0">
+                <h2 id="bulk-tests-title">Executar diagnóstico</h2>
+                <p>@Online computador(es) online recebem os testes@(Offline > 0 ? $"; {Offline} offline ficam de fora" : "").</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar" @onclick="() => _testsDialogOpen = false"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="diag-launcher-actions mb-2">
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => OpenTestsDialog(complete: false)">Só os rápidos</button>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => OpenTestsDialog(complete: true)">Todos</button>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _dialogTests.Clear()">Limpar</button>
+        </div>
+
+        <div class="diag-section-label"><i class="fa-solid fa-bolt"></i> Rápidos <span>segundos, o usuário nem percebe</span></div>
+        <div class="diag-tiles">
+            @foreach (var test in DiagnosticTests.All.Where(x => !x.Heavy))
+            {
+                @DialogTile(test)
+            }
+        </div>
+        <div class="diag-section-label"><i class="fa-solid fa-weight-hanging"></i> Pesados <span>deixam a máquina lenta por alguns minutos ou reiniciam</span></div>
+        <div class="diag-tiles">
+            @foreach (var test in DiagnosticTests.All.Where(x => x.Heavy))
+            {
+                @DialogTile(test)
+            }
+        </div>
+
+        @if (_dialogTests.Contains(DiagnosticTests.MemoryTest))
+        {
+            <div class="diag-notice diag-notice-danger">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span><strong>O teste de memória reinicia os @Online computador(es)</strong> 2 minutos depois de começar (o usuário recebe um aviso) e cada um fica de 10 a 20 minutos testando antes de voltar ao Windows. Trabalho não salvo é perdido.</span>
+            </div>
+        }
+        else if (heavySelected.Count > 0)
+        {
+            <div class="diag-notice">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>@string.Join(" e ", heavySelected.Select(x => x.Name.ToLowerInvariant())) deixa(m) os computadores lentos por cerca de 2 minutos.</span>
+            </div>
+        }
+
+        <div class="rm-dialog-actions">
+            <button type="button" class="btn btn-ghost" @onclick="() => _testsDialogOpen = false">Cancelar</button>
+            <button type="button" class="btn @(_dialogTests.Contains(DiagnosticTests.MemoryTest) ? "btn-danger" : "btn-primary")"
+                    disabled="@(_dialogTests.Count == 0 || Online == 0)" @onclick="ConfirmTestsDialog">
+                <i class="fa-solid fa-play"></i> Executar @_dialogTests.Count teste(s) em @Online computador(es)
+            </button>
+        </div>
+    </div>
+}
+
+@if (_repair is { } dialogRepair)
+{
+    var repairTargets = RepairTargets(dialogRepair);
+    var unsupported = Devices.Count(x => x.IsOnline && !DiagnosticRepairs.IsAvailable(dialogRepair, x.Platform));
+    <div class="rm-dialog-backdrop" @onclick="() => _repair = null"></div>
+    <div class="rm-dialog panel" role="dialog" aria-modal="true" aria-labelledby="bulk-repair-title">
+        <div class="rm-dialog-head">
+            <span class="diag-tile-icon"><i class="@dialogRepair.Icon"></i></span>
+            <div class="min-w-0">
+                <h2 id="bulk-repair-title">@dialogRepair.Name</h2>
+                <p>@dialogRepair.Description</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar" @onclick="() => _repair = null"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <dl class="rm-dialog-facts">
+            <dt>Computadores</dt>
+            <dd>
+                <strong>@repairTargets.Count</strong> recebem o reparo
+                @if (Offline > 0 || unsupported > 0)
+                {
+                    <div class="small text-muted">
+                        Ficam de fora: @(Offline > 0 ? $"{Offline} offline" : "")@(Offline > 0 && unsupported > 0 ? " e " : "")@(unsupported > 0 ? $"{unsupported} com sistema não atendido" : "").
+                    </div>
+                }
+                @if (repairTargets.Count > 0)
+                {
+                    <div class="small text-muted text-truncate" title="@string.Join(", ", repairTargets.Select(x => x.DeviceName))">
+                        @string.Join(", ", repairTargets.Take(6).Select(x => x.DeviceName))@(repairTargets.Count > 6 ? $" e mais {repairTargets.Count - 6}" : "")
+                    </div>
+                }
+            </dd>
+            @if (dialogRepair.Target == RepairTargetKind.Drive)
+            {
+                <dt>Unidade</dt>
+                <dd><input class="form-control form-control-sm rm-dialog-drive" maxlength="2" @bind="_repairTarget" @bind:event="oninput" aria-label="Unidade" /></dd>
+            }
+            else if (dialogRepair.Target == RepairTargetKind.RebootTime)
+            {
+                <dt>Quando</dt>
+                <dd>
+                    <div class="rm-dialog-when">
+                        <select class="form-select form-select-sm" @bind="_rebootChoice" aria-label="Quando reiniciar">
+                            @foreach (var option in DiagnosticRepairs.RebootOptions)
+                            {
+                                <option value="@option.Value">@option.Label</option>
+                            }
+                            <option value="time">Num horário...</option>
+                        </select>
+                        @if (_rebootChoice == "time")
+                        {
+                            <input type="time" class="form-control form-control-sm" @bind="_rebootTime" aria-label="Horário" />
+                        }
+                    </div>
+                </dd>
+            }
+            <dt>Duração</dt>
+            <dd>@dialogRepair.Duration (em cada computador, ao mesmo tempo)</dd>
+        </dl>
+
+        @if (dialogRepair.Reboots)
+        {
+            <div class="diag-notice diag-notice-danger"><i class="fa-solid fa-triangle-exclamation"></i> <span><strong>Os @repairTargets.Count computador(es) vão reiniciar</strong> no horário escolhido. Os usuários veem um aviso na tela; trabalho não salvo é perdido.</span></div>
+        }
+        else if (dialogRepair.NeedsRebootAfter)
+        {
+            <div class="diag-notice"><i class="fa-solid fa-circle-info"></i> <span>Só tem efeito depois que cada computador reiniciar.</span></div>
+        }
+        else if (dialogRepair.RetestTests.Length > 0)
+        {
+            <div class="rm-dialog-note"><i class="fa-solid fa-rotate"></i> Em cada computador, o teste relacionado roda de novo ao terminar.</div>
+        }
+
+        <div class="rm-dialog-actions">
+            <button type="button" class="btn btn-ghost" @onclick="() => _repair = null">Cancelar</button>
+            <button type="button" class="btn @(dialogRepair.Reboots ? "btn-danger" : "btn-primary")" disabled="@(repairTargets.Count == 0 || _busy)" @onclick="ConfirmRepairDialog">
+                <i class="fa-solid fa-wrench"></i> Executar em @repairTargets.Count computador(es)
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private readonly HashSet<string> _dialogTests = [];
+    private bool _testsDialogOpen;
+    private bool _busy;
+    private DiagnosticRepairs.RepairInfo? _repair;
+    private string? _repairTarget;
+    private string _rebootChoice = "5";
+    private TimeOnly? _rebootTime = new(22, 0);
+
+    /// <summary>Computadores selecionados (resolvidos pela lista do modo atual).</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Device> Devices { get; set; } = [];
+
+    /// <summary>Depois de iniciar diagnósticos ou reparos: a lista pode recarregar a situação desses computadores.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<string>> OnDiagnosticsStarted { get; set; }
+
+    private int Online => Devices.Count(x => x.IsOnline);
+    private int Offline => Devices.Count - Online;
+
+    private static string[] QuickTests => DiagnosticTests.All.Where(x => !x.Heavy).Select(x => x.Id).ToArray();
+
+    private RenderFragment DialogTile(DiagnosticTests.TestInfo test) => __builder =>
+    {
+        var id = $"bulk-test-{test.Id}";
+        var selected = _dialogTests.Contains(test.Id);
+        <label class="diag-tile @(selected ? "selected" : "") @(test.Heavy ? "heavy" : "")" for="@id">
+            <input id="@id" type="checkbox" class="visually-hidden" checked="@selected"
+                   @onchange="e => ToggleDialogTest(test.Id, e.Value is true)" />
+            <span class="diag-tile-icon"><i class="@DiagnosticDisplay.TestIcon(test.Id)"></i></span>
+            <span class="diag-tile-body">
+                <span class="diag-tile-name">
+                    @test.Name
+                    @if (test.RequiresRestart)
+                    {
+                        <span class="pill danger no-dot">reinicia</span>
+                    }
+                    else if (test.Heavy)
+                    {
+                        <span class="pill warning no-dot">pesado</span>
+                    }
+                </span>
+                <span class="diag-tile-desc">@test.Description</span>
+            </span>
+            <span class="diag-tile-check"><i class="fa-solid @(selected ? "fa-square-check" : "fa-square")"></i></span>
+        </label>
+    };
+
+    private bool WarnIfNoneOnline()
+    {
+        if (Online > 0)
+        {
+            return false;
+        }
+        ToastService.ShowToast2("Nenhum dos computadores selecionados está online.", ToastType.Warning);
+        return true;
+    }
+
+    private string OfflineNote => Offline switch
+    {
+        0 => "",
+        1 => " 1 computador offline fica de fora.",
+        _ => $" {Offline} computadores offline ficam de fora."
+    };
+
+    // ----- Diagnóstico -----
+
+    private async Task RunQuickTests()
+    {
+        if (WarnIfNoneOnline())
+        {
+            return;
+        }
+
+        if (!await JsInterop.Confirm(new ConfirmOptions(
+            "Executar testes rápidos",
+            $"Discos, bateria, dispositivos, rede e sistema em {Online} computador(es). Levam segundos e não atrapalham o usuário.{OfflineNote}",
+            $"Executar em {Online}",
+            Icon: "fa-solid fa-bolt")))
+        {
+            return;
+        }
+
+        await StartTests(QuickTests);
+    }
+
+    private void OpenTestsDialog(bool complete)
+    {
+        _dialogTests.Clear();
+        foreach (var test in DiagnosticTests.All.Where(x => complete || !x.Heavy))
+        {
+            _dialogTests.Add(test.Id);
+        }
+        _testsDialogOpen = true;
+    }
+
+    private void ToggleDialogTest(string id, bool value)
+    {
+        if (value)
+        {
+            _dialogTests.Add(id);
+        }
+        else
+        {
+            _dialogTests.Remove(id);
+        }
+    }
+
+    private async Task ConfirmTestsDialog()
+    {
+        if (_dialogTests.Count == 0)
+        {
+            return;
+        }
+
+        _testsDialogOpen = false;
+        await StartTests(DiagnosticTests.All.Where(x => _dialogTests.Contains(x.Id)).Select(x => x.Id).ToArray());
+    }
+
+    private async Task StartTests(string[] tests)
+    {
+        if (!Permissions.ManageDevices)
+        {
+            ToastService.ShowToast2("Seu perfil não permite executar diagnósticos.", ToastType.Warning);
+            return;
+        }
+
+        var targets = Devices.Where(x => x.IsOnline).ToList();
+        if (WarnIfNoneOnline())
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var running = await RunningDeviceIds(targets);
+            var started = 0;
+            var busy = 0;
+            foreach (var device in targets)
+            {
+                if (running.Contains(device.ID))
+                {
+                    busy++;
+                    continue;
+                }
+
+                var result = await CircuitConnection.RunDiagnostics(device.ID, tests);
+                if (result.IsSuccess)
+                {
+                    started++;
+                }
+                else if (result.Reason?.Contains(Remotely.Server.Hubs.CircuitConnection.ActiveRunText) == true)
+                {
+                    busy++;
+                }
+            }
+
+            ToastService.ShowToast2(
+                $"Diagnóstico ({tests.Length} teste(s)) iniciado em {started} computador(es)." +
+                (busy > 0 ? $" {busy} já tinha(m) diagnóstico ou reparo em andamento e ficou(aram) de fora." : " A situação atualiza sozinha no modo Diagnóstico."),
+                busy > 0 ? ToastType.Warning : ToastType.Info);
+            await Finish(targets);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CancelRunning()
+    {
+        var running = await RunningDeviceIds(Devices);
+        var targets = Devices.Where(x => running.Contains(x.ID)).ToList();
+        if (targets.Count == 0)
+        {
+            ToastService.ShowToast2("Nenhum dos selecionados tem diagnóstico ou reparo em andamento.", ToastType.Info);
+            return;
+        }
+
+        if (!await JsInterop.Confirm(new ConfirmOptions(
+            "Cancelar execuções em andamento",
+            $"Diagnósticos e reparos em andamento em {targets.Count} computador(es) são cancelados. Testes de memória agendados são desfeitos.",
+            $"Cancelar em {targets.Count}",
+            CancelText: "Voltar",
+            Danger: true,
+            Icon: "fa-solid fa-ban")))
+        {
+            return;
+        }
+
+        foreach (var device in targets)
+        {
+            await CircuitConnection.CancelDiagnostics(device.ID);
+        }
+        ToastService.ShowToast2($"Execuções canceladas em {targets.Count} computador(es).", ToastType.Info);
+        await OnDiagnosticsStarted.InvokeAsync(targets.Select(x => x.ID).ToList());
+    }
+
+    private async Task<HashSet<string>> RunningDeviceIds(IEnumerable<Device> devices)
+    {
+        var ids = devices.Select(x => x.ID).ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var summaries = await DataService.GetDiagnosticSummaries(ids);
+        return summaries.Where(x => x.Value.IsRunning).Select(x => x.Key).ToHashSet();
+    }
+
+    private async Task Finish(IReadOnlyCollection<Device> targets)
+    {
+        // Como antes no Diagnóstico: depois de mandar executar, a seleção é limpa para não repetir sem querer.
+        SelectionStore.Clear();
+        SelectionStore.InvokeSelectionsChanged();
+        await OnDiagnosticsStarted.InvokeAsync(targets.Select(x => x.ID).ToList());
+    }
+
+    // ----- Reparos -----
+
+    private void OpenRepairDialog(DiagnosticRepairs.RepairInfo repair)
+    {
+        _repair = repair;
+        _repairTarget = repair.Target == RepairTargetKind.Drive ? "C:" : null;
+        _rebootChoice = "5";
+    }
+
+    /// <summary>Selecionados online e com o sistema que o reparo atende.</summary>
+    private List<Device> RepairTargets(DiagnosticRepairs.RepairInfo repair) =>
+        Devices.Where(x => x.IsOnline && DiagnosticRepairs.IsAvailable(repair, x.Platform)).ToList();
+
+    private async Task ConfirmRepairDialog()
+    {
+        if (_repair is not { } repair)
+        {
+            return;
+        }
+
+        if (!Permissions.Repairs)
+        {
+            ToastService.ShowToast2("Seu perfil não permite executar reparos.", ToastType.Warning);
+            return;
+        }
+
+        var target = repair.Target switch
+        {
+            RepairTargetKind.RebootTime => _rebootChoice == "time" ? _rebootTime?.ToString("HH:mm") : _rebootChoice,
+            RepairTargetKind.None => null,
+            _ => _repairTarget
+        };
+        if (DiagnosticRepairs.NormalizeTarget(repair, target) is null)
+        {
+            ToastService.ShowToast2(repair.Target == RepairTargetKind.Drive ? "Informe a unidade, por exemplo C:." : "Escolha quando reiniciar.", ToastType.Warning);
+            return;
+        }
+
+        var targets = RepairTargets(repair);
+        if (targets.Count == 0)
+        {
+            ToastService.ShowToast2("Nenhum computador selecionado pode receber este reparo agora.", ToastType.Warning);
+            return;
+        }
+
+        _busy = true;
+        _repair = null;
+        try
+        {
+            var running = await RunningDeviceIds(targets);
+            var started = 0;
+            var failures = new List<string>();
+            foreach (var device in targets)
+            {
+                if (running.Contains(device.ID))
+                {
+                    failures.Add($"{device.DeviceName ?? device.ID} (em andamento)");
+                    continue;
+                }
+
+                var result = await CircuitConnection.RunRepair(device.ID, repair.Id, target);
+                if (result.IsSuccess)
+                {
+                    started++;
+                }
+                else
+                {
+                    failures.Add(device.DeviceName ?? device.ID);
+                }
+            }
+
+            ToastService.ShowToast2(
+                $"{repair.Name}: iniciado em {started} computador(es)." +
+                (failures.Count > 0 ? $" Não iniciou em: {string.Join(", ", failures.Take(5))}{(failures.Count > 5 ? "..." : "")}." : ""),
+                failures.Count > 0 ? ToastType.Warning : ToastType.Info);
+            await Finish(targets);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ----- Computador -----
+
+    private async Task RefreshInventory()
+    {
+        if (WarnIfNoneOnline())
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var sent = 0;
+            foreach (var device in Devices.Where(x => x.IsOnline))
+            {
+                if (await CircuitConnection.RequestInventory(device.ID))
+                {
+                    sent++;
+                }
+            }
+            ToastService.ShowToast2(
+                $"Coleta de inventário pedida a {sent} computador(es).{OfflineNote} Os dados chegam em até 1 minuto.",
+                ToastType.Info);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Wake()
+    {
+        var offline = Devices.Where(x => !x.IsOnline).ToArray();
+        if (offline.Length == 0)
+        {
+            ToastService.ShowToast2("Todos os selecionados já estão online.", ToastType.Info);
+            return;
+        }
+
+        var result = await CircuitConnection.WakeDevices(offline);
+        ToastService.ShowToast2(
+            result.IsSuccess ? $"Wake-on-LAN enviado para {offline.Length} computador(es)." : $"Falha no Wake-on-LAN: {result.Reason}",
+            result.IsSuccess ? ToastType.Success : ToastType.Warning);
+    }
+
+    private async Task Power(bool restart)
+    {
+        _busy = true;
+        try
+        {
+            await PowerActionPrompt.Run(JsInterop, CircuitConnection, ToastService, Devices.ToList(), restart);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task UpdateAgents()
+    {
+        if (WarnIfNoneOnline())
+        {
+            return;
+        }
+
+        if (!await JsInterop.Confirm(new ConfirmOptions(
+            "Atualizar agente",
+            $"O agente é reinstalado em {Online} computador(es) com a versão deste servidor. Cada um fica offline por cerca de um minuto.{OfflineNote}",
+            $"Atualizar {Online}",
+            Icon: "fa-solid fa-rotate")))
+        {
+            return;
+        }
+
+        var sent = await CircuitConnection.UpdateAgents(Devices.Where(x => x.IsOnline).Select(x => x.ID).ToArray());
+        ToastService.ShowToast2($"Atualização do agente enviada a {sent} computador(es).", ToastType.Success);
+    }
+}

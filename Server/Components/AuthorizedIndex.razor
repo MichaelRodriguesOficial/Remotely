@@ -10,8 +10,7 @@
     <AlertBanner Message="@_settings?.MessageOfTheDay" StatusClass="info" />
 }
 
-<DevicesFrame />
-<ChatFrame />
+<DevicesHome View="@DevicesView.Cards" />
 
 @code {
     private SettingsModel? _settings;

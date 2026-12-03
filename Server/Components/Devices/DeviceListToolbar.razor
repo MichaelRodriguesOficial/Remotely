@@ -1,0 +1,74 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Stores
+@implements IDisposable
+@inject IDeviceListState ListState
+@inject IDataService DataService
+
+@* Busca, grupo e status comuns aos modos Cartões, Inventário e Diagnóstico (guardados ao trocar de modo).
+   Os controles próprios de cada modo entram no fim da barra. *@
+<div class="panel inv-list-toolbar dv-toolbar">
+    <div class="input-icon inv-list-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="form-control"
+               type="search"
+               placeholder="@SearchPlaceholder"
+               value="@ListState.Search"
+               @oninput="OnSearchInput"
+               aria-label="Buscar dispositivos" />
+        @if (!string.IsNullOrEmpty(ListState.Search))
+        {
+            <button type="button" class="btn btn-ghost btn-icon btn-sm inv-list-clear" title="Limpar" @onclick="() => ListState.Search = string.Empty">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        }
+    </div>
+
+    <select class="form-select inv-list-select" aria-label="Status" value="@ListState.Status" @onchange="OnStatusChange">
+        <option value="">Online e offline</option>
+        <option value="online">Só online</option>
+        <option value="offline">Só offline</option>
+    </select>
+
+    <select class="form-select inv-list-select" aria-label="Grupo" value="@ListState.GroupId" @onchange="OnGroupChange">
+        <option value="">Todos os grupos</option>
+        <option value="@IDeviceListState.NoGroup">Sem grupo</option>
+        @foreach (var group in _groups)
+        {
+            <option @key="group.ID" value="@group.ID">@group.Name</option>
+        }
+    </select>
+
+    @ChildContent
+</div>
+
+@code {
+    private DeviceGroup[] _groups = [];
+
+    [Parameter]
+    public string SearchPlaceholder { get; set; } = "Nome, usuário, série, patrimônio, modelo ou tag";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        EnsureUserSet();
+        _groups = DataService.GetDeviceGroups(UserName).OrderBy(x => x.Name).ToArray();
+        ListState.Changed += HandleChanged;
+    }
+
+    void IDisposable.Dispose()
+    {
+        ListState.Changed -= HandleChanged;
+        Dispose();
+    }
+
+    private void HandleChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void OnSearchInput(ChangeEventArgs args) => ListState.Search = $"{args.Value}";
+
+    private void OnStatusChange(ChangeEventArgs args) => ListState.Status = $"{args.Value}";
+
+    private void OnGroupChange(ChangeEventArgs args) => ListState.GroupId = $"{args.Value}";
+}

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Remotely.Server.Models;
 using Remotely.Server.Services;
+using Remotely.Server.Services.Stores;
 using Remotely.Shared.Entities;
 using System.Text;
 
@@ -21,9 +22,6 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
     private Dictionary<string, string> _groups = [];
     private CancellationTokenSource? _searchCts;
     private UserNameDisplayFormat _nameFormat;
-    private string _query = string.Empty;
-    private string _status = string.Empty;
-    private string _groupId = string.Empty;
     private string _sortKey = "name";
     private bool _sortDescending;
     private bool _isLoading = true;
@@ -43,14 +41,34 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
     [Inject]
     private IToastService ToastService { get; init; } = null!;
 
-    private readonly HashSet<string> _selected = [];
-    private bool _isActing;
+    private DeviceSelection _selected = null!;
+
+    [Inject]
+    private IDeviceListState ListState { get; init; } = null!;
+
+    [Inject]
+    private ISelectedCardsStore SelectionStore { get; init; } = null!;
+
+    [Inject]
+    private IDeviceModalState DeviceModal { get; init; } = null!;
+
+    /// <summary>A busca é a mesma dos outros modos (aceita também campo:valor aqui).</summary>
+    private string _query
+    {
+        get => ListState.Search;
+        set => ListState.Search = value;
+    }
+
+    private IReadOnlyList<string> FilteredIds => _filtered.Select(x => x.Device.ID).ToList();
+
+    private IReadOnlyCollection<Device> AllDevices => _all.Select(x => x.Device).ToList();
+
+    private void OpenDevice(string deviceId) =>
+        DeviceModal.Open(deviceId, "inventory", FilteredIds);
 
     private IEnumerable<Row> PageRows => _filtered.Skip((_page - 1) * PageSize).Take(PageSize);
 
     private bool AllPageSelected => PageRows.Any() && PageRows.All(x => _selected.Contains(x.Device.ID));
-
-    private List<Device> SelectedDevices => _all.Where(x => _selected.Contains(x.Device.ID)).Select(x => x.Device).ToList();
 
     private void ToggleSelected(string deviceId, bool selected)
     {
@@ -69,75 +87,6 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
         foreach (var row in PageRows)
         {
             ToggleSelected(row.Device.ID, selected);
-        }
-    }
-
-    private void SelectFiltered()
-    {
-        foreach (var row in _filtered)
-        {
-            _selected.Add(row.Device.ID);
-        }
-    }
-
-    private async Task RefreshSelected()
-    {
-        var online = SelectedDevices.Where(x => x.IsOnline).ToList();
-        if (online.Count == 0)
-        {
-            ToastService.ShowToast2("Nenhum dos computadores selecionados está online.", Enums.ToastType.Warning);
-            return;
-        }
-
-        _isActing = true;
-        try
-        {
-            var sent = 0;
-            foreach (var device in online)
-            {
-                if (await CircuitConnection.RequestInventory(device.ID))
-                {
-                    sent++;
-                }
-            }
-            var offline = _selected.Count - online.Count;
-            ToastService.ShowToast2(
-                $"Coleta de inventário pedida a {sent} computador(es)." +
-                (offline > 0 ? $" {offline} offline fica(m) de fora." : "") +
-                " Os dados chegam em até 1 minuto; atualize a página para ver.",
-                Enums.ToastType.Info);
-        }
-        finally
-        {
-            _isActing = false;
-        }
-    }
-
-    private async Task WakeSelected()
-    {
-        var offline = SelectedDevices.Where(x => !x.IsOnline).ToArray();
-        if (offline.Length == 0)
-        {
-            ToastService.ShowToast2("Todos os selecionados já estão online.", Enums.ToastType.Info);
-            return;
-        }
-
-        var result = await CircuitConnection.WakeDevices(offline);
-        ToastService.ShowToast2(
-            result.IsSuccess ? $"Wake-on-LAN enviado para {offline.Length} computador(es)." : $"Falha no Wake-on-LAN: {result.Reason}",
-            result.IsSuccess ? Enums.ToastType.Success : Enums.ToastType.Warning);
-    }
-
-    private async Task PowerSelected(bool restart)
-    {
-        _isActing = true;
-        try
-        {
-            await PowerActionPrompt.Run(JsInterop, CircuitConnection, ToastService, SelectedDevices, restart);
-        }
-        finally
-        {
-            _isActing = false;
         }
     }
 
@@ -331,14 +280,15 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
         ]);
 
     private string ExportSubtitle =>
-        string.IsNullOrWhiteSpace(_query) && string.IsNullOrEmpty(_status) && string.IsNullOrEmpty(_groupId)
+        string.IsNullOrWhiteSpace(_query) && string.IsNullOrEmpty(ListState.Status) && string.IsNullOrEmpty(ListState.GroupId)
             ? $"{_filtered.Count} dispositivo(s)"
             : $"{_filtered.Count} de {_all.Count} dispositivo(s) · filtro: " +
               string.Join(" · ", new[]
               {
                   _query,
-                  string.IsNullOrEmpty(_status) ? null : $"status {_status}",
-                  !string.IsNullOrEmpty(_groupId) && _groups.TryGetValue(_groupId, out var group) ? $"grupo {group}" : null
+                  string.IsNullOrEmpty(ListState.Status) ? null : $"status {ListState.Status}",
+                  ListState.GroupId == IDeviceListState.NoGroup ? "sem grupo"
+                      : !string.IsNullOrEmpty(ListState.GroupId) && _groups.TryGetValue(ListState.GroupId, out var group) ? $"grupo {group}" : null
               }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
     private string BuildListHtml() =>
@@ -351,8 +301,32 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
         await base.OnInitializedAsync();
         EnsureUserSet();
 
+        _selected = new DeviceSelection(SelectionStore);
         _nameFormat = (await DataService.GetSettings()).UserNameDisplayFormat;
         LoadColumns();
+
+        ListState.Changed += HandleFiltersChanged;
+        ListState.DevicesChanged += HandleDevicesChanged;
+        SelectionStore.SelectedDevicesChanged += HandleSelectionChanged;
+
+        await LoadRows();
+        _isLoading = false;
+    }
+
+    private void HandleFiltersChanged(object? sender, EventArgs e) => _ = InvokeAsync(ScheduleSearch);
+
+    private void HandleSelectionChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void HandleDevicesChanged(object? sender, EventArgs e) => _ = InvokeAsync(async () =>
+    {
+        await LoadRows();
+        StateHasChanged();
+    });
+
+    private async Task LoadRows()
+    {
+        EnsureUserSet();
+        _all.Clear();
         _groups = DataService.GetDeviceGroups(UserName)
             .GroupBy(x => x.ID)
             .ToDictionary(x => x.Key, x => x.First().Name);
@@ -371,13 +345,10 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
         }
 
         await ApplyFilters();
-        _isLoading = false;
     }
 
-    private void OnQueryInput(ChangeEventArgs args)
+    private void ScheduleSearch()
     {
-        _query = $"{args.Value}";
-
         // Espera o usuário parar de digitar antes de buscar no inventário.
         _searchCts?.Cancel();
         _searchCts?.Dispose();
@@ -400,12 +371,6 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
                 // Nova tecla digitada.
             }
         }, token);
-    }
-
-    private async Task ClearQuery()
-    {
-        _query = string.Empty;
-        await ApplyFilters();
     }
 
     private async Task AddField(FieldInfo field)
@@ -461,19 +426,7 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
 
         IEnumerable<Row> rows = _all;
 
-        if (_status == "online")
-        {
-            rows = rows.Where(x => x.Device.IsOnline);
-        }
-        else if (_status == "offline")
-        {
-            rows = rows.Where(x => !x.Device.IsOnline);
-        }
-
-        if (!string.IsNullOrEmpty(_groupId))
-        {
-            rows = rows.Where(x => x.Device.DeviceGroupID == _groupId);
-        }
+        rows = rows.Where(x => ListState.MatchesStatus(x.Device.IsOnline) && ListState.MatchesGroup(x.Device.DeviceGroupID));
 
         foreach (var criterion in _criteria)
         {
@@ -637,6 +590,9 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
 
     public new void Dispose()
     {
+        ListState.Changed -= HandleFiltersChanged;
+        ListState.DevicesChanged -= HandleDevicesChanged;
+        SelectionStore.SelectedDevicesChanged -= HandleSelectionChanged;
         _searchCts?.Cancel();
         _searchCts?.Dispose();
         base.Dispose();

@@ -207,9 +207,10 @@ else if (_result is not null)
         }
     }
 
-    public void Dispose()
+    public new void Dispose()
     {
         _timer?.Dispose();
+        base.Dispose();
     }
 
     private RenderFragment SortHeader(string label, ProcessSort sort) => __builder =>

@@ -1,0 +1,101 @@
+@using Remotely.Server.Services.Stores
+@implements IDisposable
+@inject IDeviceModalState ModalState
+@inject IJsInterop JsInterop
+
+@* Janela do computador por cima da lista. Aberta pelos modos Cartões, Inventário e Diagnóstico. *@
+@if (ModalState.DeviceId is { } deviceId)
+{
+    <div class="dm-backdrop" @onclick="Close"></div>
+    <div class="dm-dialog" role="dialog" aria-modal="true" aria-labelledby="dm-title" tabindex="-1"
+         @ref="_dialog" @onkeydown="OnKeyDown">
+        <DeviceWorkspace @key="deviceId"
+                         DeviceId="@deviceId"
+                         Tab="@ModalState.Tab"
+                         TabChanged="tab => ModalState.SetTab(tab)"
+                         InModal="true"
+                         TitleId="dm-title">
+            <HeaderTools>
+                @if (!string.IsNullOrEmpty(ModalState.Position))
+                {
+                    <span class="dm-position">@ModalState.Position</span>
+                }
+                <button type="button" class="btn btn-ghost btn-icon" title="Anterior" aria-label="Computador anterior"
+                        disabled="@(!ModalState.HasPrevious)" @onclick="ModalState.Previous">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button type="button" class="btn btn-ghost btn-icon" title="Próximo" aria-label="Próximo computador"
+                        disabled="@(!ModalState.HasNext)" @onclick="ModalState.Next">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <button type="button" class="btn btn-ghost btn-icon" title="Abrir em nova aba" @onclick="() => OpenInNewTab(deviceId)">
+                    <i class="fa-solid fa-up-right-from-square"></i>
+                </button>
+                <button type="button" class="btn btn-ghost btn-icon" title="Fechar (Esc)" aria-label="Fechar" @onclick="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </HeaderTools>
+        </DeviceWorkspace>
+    </div>
+}
+
+@code {
+    private ElementReference _dialog;
+    private string? _focusedFor;
+
+    protected override void OnInitialized()
+    {
+        ModalState.Changed += HandleChanged;
+    }
+
+    public void Dispose()
+    {
+        ModalState.Changed -= HandleChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Foco na janela ao abrir, para o Esc funcionar e o leitor de tela anunciar o computador.
+        if (ModalState.DeviceId is { } deviceId && _focusedFor != deviceId)
+        {
+            _focusedFor = deviceId;
+            try
+            {
+                await _dialog.FocusAsync();
+            }
+            catch
+            {
+                // A janela pode ter fechado antes do foco.
+            }
+        }
+        else if (ModalState.DeviceId is null)
+        {
+            _focusedFor = null;
+        }
+    }
+
+    private void HandleChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            Close();
+        }
+        else if (args.AltKey && args.Key == "ArrowLeft")
+        {
+            ModalState.Previous();
+        }
+        else if (args.AltKey && args.Key == "ArrowRight")
+        {
+            ModalState.Next();
+        }
+    }
+
+    private void Close() => ModalState.Close();
+
+    private void OpenInNewTab(string deviceId)
+    {
+        JsInterop.OpenWindow($"/device-details/{deviceId}/{ModalState.Tab}", "_blank");
+    }
+}

@@ -16,14 +16,12 @@ using System.Reflection;
 
 namespace Remotely.Server.Components.Devices;
 
+/// <summary>Modo Cartões da tela Dispositivos. Busca, grupo, status e seleção vêm do estado comum aos três modos.</summary>
 [Authorize]
 public partial class DevicesFrame : AuthComponentBase
 {
     private readonly string _refreshDebounceKey = Guid.NewGuid().ToString();
     private readonly List<Device> _allDevices = new();
-    private readonly string _deviceGroupAll = Guid.NewGuid().ToString();
-    private readonly string _deviceGroupNone = Guid.NewGuid().ToString();
-    private readonly List<DeviceGroup> _deviceGroups = new();
     private readonly SemaphoreSlim _devicesLock = new(1,1);
     private readonly List<Device> _filteredDevices = new();
 
@@ -33,10 +31,7 @@ public partial class DevicesFrame : AuthComponentBase
     private readonly List<PropertyInfo> _sortableProperties = new();
     private int _currentPage = 1;
     private int _devicesPerPage = 25;
-    private string? _filter;
-    private bool _hideOfflineDevices = true;
     private string _lastFilterState = string.Empty;
-    private string? _selectedGroupId;
     private string _selectedSortProperty = "DeviceName";
     private ListSortDirection _sortDirection;
 
@@ -51,11 +46,11 @@ public partial class DevicesFrame : AuthComponentBase
         get
         {
             return
-                $"{_filter}" +
-                $"{_selectedGroupId}|" +
+                $"{ListState.Search}|" +
+                $"{ListState.GroupId}|" +
+                $"{ListState.Status}|" +
                 $"{_selectedSortProperty}|" +
                 $"{_sortDirection}|" +
-                $"{_hideOfflineDevices}|" +
                 $"{_currentPage}|" +
                 $"{_devicesPerPage}|";
         }
@@ -69,7 +64,9 @@ public partial class DevicesFrame : AuthComponentBase
     private ILogger<DevicesFrame> Logger { get; init; } = null!;
 
     [Inject]
-    private ITerminalStore TerminalStore { get; init; } = null!;
+    private IDeviceListState ListState { get; init; } = null!;
+
+    private IReadOnlyList<string> FilteredIds => _filteredDevices.Select(x => x.ID).ToList();
 
     [Inject]
     private IToastService ToastService { get; init; } = null!;
@@ -93,28 +90,20 @@ public partial class DevicesFrame : AuthComponentBase
 
         EnsureUserSet();
 
-        await Register<DisplayNotificationMessage, string>(
-            CircuitConnection.ConnectionId,
-            HandleDisplayNotificationMessage);
-
         await Register<DeviceStateChangedMessage, string>(
             CircuitConnection.ConnectionId,
             HandleDeviceStateChangedMessage);
 
-        await Register<ScriptResultMessage, string>(
-            CircuitConnection.ConnectionId,
-            HandleScriptResultMessage);
-
         NameFormat = (await DataService.GetSettings()).UserNameDisplayFormat;
 
-        _deviceGroups.Clear();
-
-        _deviceGroups.AddRange(DataService.GetDeviceGroups(UserName));
-
-        _selectedGroupId = _deviceGroupAll;
-
         CardStore.SelectedDevicesChanged += HandleSelectedDevicesChanged;
-        _registrations.Enqueue(new SelectionSubscription(CardStore, HandleSelectedDevicesChanged));
+        _registrations.Enqueue(new Subscription(() => CardStore.SelectedDevicesChanged -= HandleSelectedDevicesChanged));
+
+        ListState.Changed += HandleFiltersChanged;
+        _registrations.Enqueue(new Subscription(() => ListState.Changed -= HandleFiltersChanged));
+
+        ListState.DevicesChanged += HandleDevicesChanged;
+        _registrations.Enqueue(new Subscription(() => ListState.DevicesChanged -= HandleDevicesChanged));
 
         var sortableProperties = typeof(Device)
             .GetProperties()
@@ -123,37 +112,6 @@ public partial class DevicesFrame : AuthComponentBase
         _sortableProperties.AddRange(sortableProperties);
 
         await LoadDevices();
-    }
-
-    private async Task AddScriptResult(ScriptResult result)
-    {
-        var deviceResult = await DataService.GetDevice(result.DeviceID);
-        if (!deviceResult.IsSuccess)
-        {
-            return;
-        }
-
-        TerminalStore.AddTerminalLine($"{deviceResult.Value.DeviceName} @ {result.TimeStamp}", "font-weight-bold");
-
-        var stdOut = result.StandardOutput ?? Array.Empty<string>();
-        var stdErr = result.ErrorOutput ?? Array.Empty<string>();
-
-        foreach (var line in stdOut)
-        {
-            TerminalStore.AddTerminalLine(line, "text-info");
-        }
-        foreach (var line in stdErr)
-        {
-            TerminalStore.AddTerminalLine(line, "text-danger");
-        }
-        TerminalStore.InvokeLinesChanged();
-    }
-
-    private async Task ClearSelectedCard()
-    {
-        await Messenger.Send(
-            new DeviceCardStateChangedMessage(string.Empty, DeviceCardState.Normal),
-            CircuitConnection.ConnectionId);
     }
 
     private void FilterAndSortDevices()
@@ -168,22 +126,9 @@ public partial class DevicesFrame : AuthComponentBase
                 _prependedDevices.Add(device);
             }
 
-            if (!device.IsOnline && _hideOfflineDevices)
-            {
-                continue;
-            }
-
-            if (!DeviceSearch.Matches(device, $"{_filter}"))
-            {
-                continue;
-            }
-
-            if (_selectedGroupId == _deviceGroupAll ||
-                _selectedGroupId == device.DeviceGroupID ||
-                (
-                    _selectedGroupId == _deviceGroupNone &&
-                    string.IsNullOrWhiteSpace(device.DeviceGroupID
-                )))
+            if (ListState.MatchesStatus(device.IsOnline) &&
+                ListState.MatchesGroup(device.DeviceGroupID) &&
+                DeviceSearch.Matches(device, ListState.Search))
             {
                 _filteredDevices.Add(device);
             }
@@ -289,22 +234,18 @@ public partial class DevicesFrame : AuthComponentBase
         }
     }
 
-    private async Task HandleDisplayNotificationMessage(object subscriber, DisplayNotificationMessage message)
+    private void HandleFiltersChanged(object? sender, EventArgs e)
     {
-        TerminalStore.AddTerminalLine(message.ConsoleText);
-        ToastService.ShowToast(message.ToastText, classString: message.ClassName);
-        await InvokeAsync(StateHasChanged);
-    }
-    private async Task HandleRefreshClicked()
-    {
-        await Refresh();
-        ToastService.ShowToast("Dispositivos atualizados.");
+        _currentPage = 1;
+        _ = InvokeAsync(StateHasChanged);
     }
 
-    private async Task HandleScriptResultMessage(object subscriber, ScriptResultMessage message)
+    private void HandleDevicesChanged(object? sender, EventArgs e) => _ = InvokeAsync(async () =>
     {
-        await AddScriptResult(message.ScriptResult);
-    }
+        await Refresh();
+        ToastService.ShowToast2("Dispositivos atualizados.", ToastType.Info);
+    });
+
     private async Task LoadDevices()
     {
         EnsureUserSet();
@@ -346,41 +287,9 @@ public partial class DevicesFrame : AuthComponentBase
         _ = InvokeAsync(StateHasChanged);
     }
 
-    private void ShowAllDevices()
+    private sealed class Subscription(Action unsubscribe) : IDisposable
     {
-        _hideOfflineDevices = false;
-        _currentPage = 1;
-    }
-
-    private void ShowOnlineDevices()
-    {
-        _hideOfflineDevices = true;
-        _currentPage = 1;
-    }
-
-    private sealed class SelectionSubscription(ISelectedCardsStore store, EventHandler handler) : IDisposable
-    {
-        public void Dispose()
-        {
-            store.SelectedDevicesChanged -= handler;
-        }
-    }
-
-    private void SelectAllCards()
-    {
-        if (CardStore.SelectedDevices.Any())
-        {
-            CardStore.Clear();
-        }
-        else
-        {
-            foreach (var device in _filteredDevices)
-            {
-                _ = CardStore.Add(device.ID);
-            };
-        }
-
-        CardStore.InvokeSelectionsChanged();
+        public void Dispose() => unsubscribe();
     }
 
     private void ToggleSortDirection()
@@ -392,40 +301,6 @@ public partial class DevicesFrame : AuthComponentBase
         else
         {
             _sortDirection = ListSortDirection.Ascending;
-        }
-    }
-
-    private async Task WakeDevices()
-    {
-        EnsureUserSet();
-
-        var offlineDevices = DataService
-           .GetDevicesForUser(UserName)
-           .Where(x => !x.IsOnline);
-
-        if (_selectedGroupId == _deviceGroupNone)
-        {
-            offlineDevices = offlineDevices.Where(x => x.DeviceGroupID is null);
-        }
-
-        if (_selectedGroupId != _deviceGroupAll)
-        {
-            offlineDevices = offlineDevices.Where(x => x.DeviceGroupID == _selectedGroupId);
-        }
-
-        var result = await CircuitConnection.WakeDevices(offlineDevices.ToArray());
-
-        if (result.IsSuccess)
-        {
-            ToastService.ShowToast2(
-                $"Comandos Wake-on-LAN enviados aos dispositivos da rede.", 
-                ToastType.Success);
-        }
-        else
-        {
-            ToastService.ShowToast2(
-                $"Falha ao enviar Wake-on-LAN. Motivo: {result.Reason}", 
-                ToastType.Error);
         }
     }
 }

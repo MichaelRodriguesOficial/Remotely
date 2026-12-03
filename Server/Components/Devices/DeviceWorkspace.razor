@@ -1,0 +1,282 @@
+@inherits AuthComponentBase
+
+@* Tudo de um computador num lugar só: cabeçalho com status e ações, e as abas.
+   Usado na janela do computador (por cima da lista) e na página /device-details/{id}. *@
+
+@if (_isLoading)
+{
+    <div class="dw-state"><LoadingSignal StatusMessage="Carregando" /></div>
+}
+else if (_device is null)
+{
+    <div class="empty-state my-5">
+        <div class="empty-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+        <h3>Dispositivo não encontrado</h3>
+        <p>Ele pode ter sido removido ou o agente desinstalado.</p>
+    </div>
+}
+else if (!_userHasAccess)
+{
+    <div class="empty-state my-5">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Sem permissão</h3>
+        <p>Você não tem acesso ao grupo deste dispositivo.</p>
+    </div>
+}
+else
+{
+    @if (!InModal)
+    {
+        <PageTitle>@_device.DeviceName · Remotely</PageTitle>
+    }
+    <div class="dw @(InModal ? "dw-modal" : "dw-page")">
+        <header class="dw-head">
+            <span class="dw-os os-icon @(_device.IsOnline ? "" : "offline")" title="@_device.Platform"><i class="@GetOsIcon()"></i></span>
+            <div class="dw-title">
+                <h1 id="@TitleId">
+                    @_device.DeviceName
+                    @if (!string.IsNullOrWhiteSpace(_device.Alias))
+                    {
+                        <small>@_device.Alias</small>
+                    }
+                </h1>
+                <div class="dw-meta">
+                    @if (_device.IsOnline)
+                    {
+                        <span class="pill success">Online</span>
+                    }
+                    else
+                    {
+                        <span class="pill" title="Última conexão">Offline · @LastSeen</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_device.CurrentUser))
+                    {
+                        <span title="Usuário conectado"><i class="fa-regular fa-user"></i> @GetUserDisplay()</span>
+                    }
+                    <span><i class="@GetOsIcon()"></i> @DeviceDisplay.GetOperatingSystem(_device).Name</span>
+                    @if (!string.IsNullOrWhiteSpace(GroupName))
+                    {
+                        <span title="Grupo"><i class="fa-solid fa-layer-group"></i> @GroupName</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_device.PublicIP))
+                    {
+                        <span class="mono" title="IP público"><i class="fa-solid fa-network-wired"></i> @_device.PublicIP</span>
+                    }
+                </div>
+            </div>
+            @if (HeaderTools is not null)
+            {
+                <div class="dw-tools">@HeaderTools</div>
+            }
+        </header>
+
+        <div class="dw-actions">
+            <DeviceActions Device="_device" Variant="DeviceActionsVariant.Header" InModal="true" OnOpenTab="SelectTab" />
+            @if (!string.IsNullOrWhiteSpace(Permissions.ProfileName))
+            {
+                <span class="pill accent no-dot ms-auto" title="Perfil de acesso">
+                    <i class="fa-solid fa-id-badge me-1"></i>@Permissions.ProfileName
+                </span>
+            }
+        </div>
+
+        <nav class="dw-tabs" role="tablist" aria-label="Seções do computador">
+            @foreach (var tab in Tabs.Where(x => x.Visible(this)))
+            {
+                <button type="button" role="tab" class="dw-tab @(_tab == tab.Key ? "active" : "")" aria-selected="@(_tab == tab.Key ? "true" : "false")"
+                        @onclick="() => SelectTab(tab.Key)">
+                    <i class="@tab.Icon"></i> <span>@tab.Label</span>
+                </button>
+            }
+        </nav>
+
+        <div class="dw-body" role="tabpanel">
+            @switch (_tab)
+            {
+                case "inventory":
+                    <DeviceInventoryView Inventory="_inventory"
+                                         Device="_device"
+                                         NameFormat="_nameFormat"
+                                         CanRefresh="_device.IsOnline"
+                                         IsRefreshing="_isRefreshingInventory"
+                                         OnRefresh="RefreshInventory"
+                                         ShowSensitive="@(User?.IsAdministrator == true)" />
+                    break;
+                case "diagnostics":
+                    <DeviceDiagnosticsView @key="_device.ID" Device="_device" />
+                    break;
+                case "events":
+                    <DeviceEventsView @key="_device.ID" Device="_device" />
+                    break;
+                case "processes":
+                    <DeviceProcessesView @key="_device.ID" Device="_device" />
+                    break;
+                case "services":
+                    <DeviceServicesView @key="_device.ID" Device="_device" />
+                    break;
+                case "script-history":
+                    <ScriptHistoryView Device="_device" Results="_scriptResults" OnRefresh="LoadScriptHistory" />
+                    break;
+                case "remote-logs":
+                    @if (!_device.IsOnline)
+                    {
+                        <div class="empty-state mt-3">
+                            <div class="empty-icon"><i class="fa-solid fa-plug-circle-xmark"></i></div>
+                            <h3>Dispositivo offline</h3>
+                            <p>O dispositivo precisa estar online para enviar os logs do agente.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex gap-2 mb-3">
+                            <button class="btn btn-primary" @onclick="GetRemoteLogs"><i class="fa-solid fa-rotate"></i> Atualizar</button>
+                            <button class="btn btn-outline-danger" @onclick="DeleteLogs"><i class="fa-solid fa-trash-can"></i> Excluir logs</button>
+                        </div>
+
+                        @if (_logLines.Any())
+                        {
+                            <pre class="log-view">@foreach (var line in _logLines){@line}</pre>
+                        }
+                        else
+                        {
+                            <LoadingSignal />
+                        }
+                    }
+                    break;
+                default:
+                    @Summary()
+                    break;
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private RenderFragment Summary() => __builder =>
+    {
+        <div class="asset-summary">
+            @AssetItem("Tipo", _device!.DeviceType)
+            @AssetItem("Fabricante", _device.Manufacturer)
+            @AssetItem("Modelo", _device.Model)
+            @AssetItem("Número de série", _device.SerialNumber)
+            @AssetItem("Número de inventário", _device.AssetTag)
+            @AssetItem("Localização", _device.Location)
+        </div>
+
+        <div class="row g-3">
+            <div class="col-xl-6">
+                <section class="panel h-100">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fa-solid fa-computer"></i> Computador</h2>
+                    </div>
+                    <DeviceComputerInfo Device="_device" Inventory="_inventory" NameFormat="_nameFormat" ShowSensitive="@(User?.IsAdministrator == true)" />
+                </section>
+            </div>
+            <div class="col-xl-6">
+                <section class="panel h-100">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fa-solid fa-tag"></i> Identificação</h2>
+                    </div>
+                    <EditForm Model="_device" OnValidSubmit="HandleValidSubmit" @onkeydown="() => _alertMessage = string.Empty">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        @if (!string.IsNullOrWhiteSpace(_alertMessage))
+                        {
+                            <AlertBanner Message="@_alertMessage" />
+                        }
+
+                        <fieldset disabled="@(!Permissions.ManageDevices)" class="border-0 p-0 m-0">
+                            <div class="mb-3">
+                                <label class="form-label" for="dw-alias-@_device.ID">Apelido</label>
+                                <InputText id="@($"dw-alias-{_device.ID}")" class="form-control" placeholder="Ex.: Recepção 01" @bind-Value="@_device.Alias" />
+                                <ValidationMessage For="() => _device.Alias" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="dw-group-@_device.ID">Grupo</label>
+                                <InputSelect id="@($"dw-group-{_device.ID}")" @bind-Value="_device.DeviceGroupID" class="form-select">
+                                    <option value="">Nenhum</option>
+                                    @foreach (var group in _deviceGroups)
+                                    {
+                                        <option @key="group.ID" value="@group.ID">@group.Name</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="() => _device.DeviceGroupID" />
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="dw-asset-@_device.ID">Número de inventário</label>
+                                    <InputText id="@($"dw-asset-{_device.ID}")" class="form-control" placeholder="Placa de patrimônio" @bind-Value="_device.AssetTag" />
+                                    <ValidationMessage For="() => _device.AssetTag" />
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="dw-location-@_device.ID">Localização</label>
+                                    <InputText id="@($"dw-location-{_device.ID}")" class="form-control" placeholder="Ex.: Matriz · 2º andar · TI" @bind-Value="_device.Location" />
+                                    <ValidationMessage For="() => _device.Location" />
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="dw-tags-@_device.ID">Tags</label>
+                                <InputText id="@($"dw-tags-{_device.ID}")" @bind-Value="_device.Tags" class="form-control" placeholder="Separe por vírgula" />
+                                <ValidationMessage For="() => _device.Tags" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="dw-notes-@_device.ID">Observações</label>
+                                <InputTextArea id="@($"dw-notes-{_device.ID}")" @bind-Value="_device.Notes" class="form-control" rows="5"></InputTextArea>
+                                <ValidationMessage For="() => _device.Notes" />
+                            </div>
+                            @if (Permissions.ManageDevices)
+                            {
+                                <div class="text-end">
+                                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="form-text mb-0"><i class="fa-solid fa-lock me-1"></i> Seu perfil não permite editar dispositivos.</p>
+                            }
+                        </fieldset>
+                    </EditForm>
+
+                    @if (User?.IsAdministrator == true)
+                    {
+                        <div class="agent-key-row">
+                            <div>
+                                <div class="setting-label"><i class="fa-solid fa-key me-1"></i> Chave do agente</div>
+                                @if (string.IsNullOrEmpty(_device.AgentKeyHash))
+                                {
+                                    <p class="setting-desc mb-0">Ainda não registrada: o agente registra no próximo contato (agentes antigos registram depois de atualizar).</p>
+                                }
+                                else
+                                {
+                                    <p class="setting-desc mb-0">Registrada. Só este computador consegue se conectar com este ID.</p>
+                                }
+                            </div>
+                            @if (!string.IsNullOrEmpty(_device.AgentKeyHash))
+                            {
+                                <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" @onclick="ResetAgentKey">
+                                    <i class="fa-solid fa-rotate"></i> Redefinir chave
+                                </button>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+    };
+
+    private static RenderFragment AssetItem(string label, string? value) => __builder =>
+    {
+        <div class="asset-item">
+            <span class="asset-label">@label</span>
+            @if (string.IsNullOrWhiteSpace(value))
+            {
+                <span class="asset-value empty">Não informado</span>
+            }
+            else
+            {
+                <span class="asset-value" title="@value">@value</span>
+            }
+        </div>
+    };
+}

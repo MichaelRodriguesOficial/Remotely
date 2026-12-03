@@ -330,6 +330,8 @@ services.AddScoped(x => (CircuitHandler)x.GetRequiredService<ICircuitConnection>
 services.AddSingleton<ICircuitManager, CircuitManager>();
 services.AddScoped<IAuthService, AuthService>();
 services.AddScoped<ISelectedCardsStore, SelectedCardsStore>();
+services.AddScoped<IDeviceListState, DeviceListState>();
+services.AddScoped<IDeviceModalState, DeviceModalState>();
 services.AddScoped<IExpiringTokenService, ExpiringTokenService>();
 services.AddScoped<IScriptScheduleDispatcher, ScriptScheduleDispatcher>();
 services.AddScoped<IAgentScriptRunner, AgentScriptRunner>();

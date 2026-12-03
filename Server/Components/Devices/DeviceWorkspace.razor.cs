@@ -1,21 +1,31 @@
-﻿using System.Net;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Remotely.Server.Components.Devices;
 using Remotely.Server.Hubs;
 using Remotely.Server.Models.Messages;
 using Remotely.Server.Services;
+using Remotely.Server.Services.Stores;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Models.Inventory;
-using Remotely.Shared.Utilities;
 using System.Collections.Concurrent;
-using System.Text.Json;
 
-namespace Remotely.Server.Components.Pages;
+namespace Remotely.Server.Components.Devices;
 
-public partial class DeviceDetails : AuthComponentBase
+public partial class DeviceWorkspace : AuthComponentBase
 {
+    private sealed record TabInfo(string Key, string Label, string Icon, Func<DeviceWorkspace, bool> Visible);
+
+    /// <summary>Abas na ordem em que aparecem. As chaves antigas da URL ("device") continuam valendo.</summary>
+    private static readonly TabInfo[] Tabs =
+    [
+        new(DeviceModalState.DefaultTab, "Resumo", "fa-solid fa-circle-info", _ => true),
+        new("inventory", "Inventário", "fa-solid fa-boxes-stacked", _ => true),
+        new("diagnostics", "Diagnóstico", "fa-solid fa-stethoscope", _ => true),
+        new("events", "Eventos", "fa-solid fa-list-ul", x => x.CanManageOrRepair),
+        new("processes", "Processos", "fa-solid fa-microchip", x => x.CanManageOrRepair),
+        new("services", "Serviços", "fa-solid fa-gears", x => x.CanManageOrRepair),
+        new("script-history", "Scripts", "fa-solid fa-clock-rotate-left", _ => true),
+        new("remote-logs", "Logs do agente", "fa-solid fa-file-lines", _ => true)
+    ];
+
     private readonly ConcurrentQueue<string> _logLines = new();
     private readonly ConcurrentQueue<ScriptResult> _scriptResults = new();
 
@@ -23,16 +33,33 @@ public partial class DeviceDetails : AuthComponentBase
     private Device? _device;
     private bool _userHasAccess;
     private bool _isLoading = true;
-    private DeviceGroup[] _deviceGroups = Array.Empty<DeviceGroup>();
+    private DeviceGroup[] _deviceGroups = [];
     private DeviceInventory? _inventory;
     private bool _isRefreshingInventory;
     private Remotely.Server.Models.UserNameDisplayFormat _nameFormat;
+    private string? _loadedDeviceId;
+    private string _tab = DeviceModalState.DefaultTab;
 
-    [Parameter]
-    public string ActiveTab { get; set; } = string.Empty;
-
-    [Parameter]
+    [Parameter, EditorRequired]
     public string DeviceId { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Tab { get; set; }
+
+    /// <summary>A aba mudou (a página atualiza a URL; a janela guarda a aba para o próximo computador).</summary>
+    [Parameter]
+    public EventCallback<string> TabChanged { get; set; }
+
+    [Parameter]
+    public bool InModal { get; set; }
+
+    /// <summary>Botões à direita do cabeçalho (anterior, próximo, fechar).</summary>
+    [Parameter]
+    public RenderFragment? HeaderTools { get; set; }
+
+    /// <summary>ID do título, para o aria-labelledby da janela.</summary>
+    [Parameter]
+    public string TitleId { get; set; } = "device-workspace-title";
 
     [Inject]
     private ICircuitConnection CircuitConnection { get; set; } = null!;
@@ -46,49 +73,66 @@ public partial class DeviceDetails : AuthComponentBase
     [Inject]
     private IToastService ToastService { get; set; } = null!;
 
+    [Inject]
+    private IDeviceListState ListState { get; set; } = null!;
+
+    private bool CanManageOrRepair => Permissions.ManageDevices || Permissions.Repairs;
+
+    private string? GroupName => _deviceGroups.FirstOrDefault(x => x.ID == _device?.DeviceGroupID)?.Name;
+
+    private string LastSeen => _device is null || _device.LastOnline == default
+        ? "nunca conectou"
+        : _device.LastOnline.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-
         EnsureUserSet();
 
         _deviceGroups = DataService.GetDeviceGroups(UserName);
         _nameFormat = (await DataService.GetSettings()).UserNameDisplayFormat;
 
-        await Register<ReceiveLogsMessage, string>(
-            CircuitConnection.ConnectionId,
-            HandleReceiveLogsMessage);
-
-        await Register<InventoryUpdatedMessage, string>(
-            CircuitConnection.ConnectionId,
-            HandleInventoryUpdated);
-
-        await Register<DeviceStateChangedMessage, string>(
-            CircuitConnection.ConnectionId,
-            HandleDeviceStateChanged);
-
+        await Register<ReceiveLogsMessage, string>(CircuitConnection.ConnectionId, HandleReceiveLogsMessage);
+        await Register<InventoryUpdatedMessage, string>(CircuitConnection.ConnectionId, HandleInventoryUpdated);
+        await Register<DeviceStateChangedMessage, string>(CircuitConnection.ConnectionId, HandleDeviceStateChanged);
     }
 
-    private string? _loadedDeviceId;
-
-    // A mesma instância da página é reaproveitada quando só o ID da rota muda
-    // (lista → dispositivo, ou um dispositivo para outro). Por isso o carregamento
-    // fica aqui, e não em OnInitializedAsync.
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
 
-        if (string.Equals(_loadedDeviceId, DeviceId, StringComparison.OrdinalIgnoreCase))
+        var requestedTab = NormalizeTab(Tab);
+        var deviceChanged = !string.Equals(_loadedDeviceId, DeviceId, StringComparison.OrdinalIgnoreCase);
+
+        if (deviceChanged)
         {
-            return;
+            await LoadDevice();
         }
 
+        if (deviceChanged || requestedTab != _tab)
+        {
+            _tab = requestedTab;
+            OnTabActivated();
+        }
+    }
+
+    private static string NormalizeTab(string? tab) => tab switch
+    {
+        null or "" or "device" => DeviceModalState.DefaultTab,
+        _ when Tabs.Any(x => x.Key == tab) => tab,
+        _ => DeviceModalState.DefaultTab
+    };
+
+    private async Task LoadDevice()
+    {
         _loadedDeviceId = DeviceId;
         _device = null;
         _inventory = null;
         _userHasAccess = false;
+        _isRefreshingInventory = false;
         _logLines.Clear();
         _scriptResults.Clear();
+        _alertMessage = null;
 
         if (string.IsNullOrWhiteSpace(DeviceId))
         {
@@ -99,8 +143,7 @@ public partial class DeviceDetails : AuthComponentBase
         _isLoading = true;
         EnsureUserSet();
 
-        var deviceId = DeviceId.Trim();
-        var deviceResult = await DataService.GetDevice(deviceId);
+        var deviceResult = await DataService.GetDevice(DeviceId.Trim());
         if (deviceResult.IsSuccess)
         {
             _device = deviceResult.Value;
@@ -108,10 +151,46 @@ public partial class DeviceDetails : AuthComponentBase
             if (_userHasAccess)
             {
                 await LoadInventory();
+                if (_device.IsOnline)
+                {
+                    // Métricas frescas ao abrir (CPU, memória, usuário).
+                    await CircuitConnection.TriggerHeartbeat(_device.ID);
+                }
             }
         }
 
         _isLoading = false;
+    }
+
+    private async Task SelectTab(string tab)
+    {
+        tab = NormalizeTab(tab);
+        if (tab == _tab)
+        {
+            return;
+        }
+
+        _tab = tab;
+        OnTabActivated();
+        await TabChanged.InvokeAsync(tab);
+    }
+
+    private void OnTabActivated()
+    {
+        if (_device is null || !_userHasAccess)
+        {
+            return;
+        }
+
+        switch (_tab)
+        {
+            case "remote-logs":
+                GetRemoteLogs();
+                break;
+            case "script-history":
+                LoadScriptHistory();
+                break;
+        }
     }
 
     private async Task LoadInventory()
@@ -150,8 +229,14 @@ public partial class DeviceDetails : AuthComponentBase
             return;
         }
 
-        // Atualiza só o que vem do agente; os campos do formulário ficam como o usuário deixou.
+        // Só o que vem do agente; o formulário fica como o usuário deixou.
         _device.ApplyAgentState(message.Device);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task HandleReceiveLogsMessage(object subscriber, ReceiveLogsMessage message)
+    {
+        _logLines.Enqueue(message.LogChunk);
         await InvokeAsync(StateHasChanged);
     }
 
@@ -177,11 +262,12 @@ public partial class DeviceDetails : AuthComponentBase
         _isRefreshingInventory = true;
         ToastService.ShowToast2("Coleta solicitada. O inventário aparece aqui em alguns segundos.", Enums.ToastType.Info);
 
-        // Se o agente for antigo (sem suporte a inventário), não fica girando para sempre.
+        // Agente antigo (sem inventário): não fica girando para sempre.
+        var deviceId = _device.ID;
         _ = Task.Run(async () =>
         {
             await Task.Delay(TimeSpan.FromMinutes(2));
-            if (_isRefreshingInventory)
+            if (_isRefreshingInventory && _device?.ID == deviceId)
             {
                 _isRefreshingInventory = false;
                 await InvokeAsync(StateHasChanged);
@@ -198,12 +284,6 @@ public partial class DeviceDetails : AuthComponentBase
 
         var (user, fullName) = DeviceDisplay.GetUser(_device, _nameFormat);
         return fullName is null ? user : $"{fullName} · {user}";
-    }
-
-    private async Task HandleReceiveLogsMessage(object subscriber, ReceiveLogsMessage message)
-    {
-        _logLines.Enqueue(message.LogChunk);
-        await InvokeAsync(StateHasChanged);
     }
 
     private async Task ResetAgentKey()
@@ -244,17 +324,11 @@ public partial class DeviceDetails : AuthComponentBase
             return;
         }
 
-        var result = await JsInterop.Confirm(new ConfirmOptions("Excluir logs do agente", "Os logs guardados no computador serão apagados.", "Excluir", Danger: true, Icon: "fa-solid fa-trash-can"));
-        if (result)
+        if (await JsInterop.Confirm(new ConfirmOptions("Excluir logs do agente", "Os logs guardados no computador serão apagados.", "Excluir", Danger: true, Icon: "fa-solid fa-trash-can")))
         {
             await CircuitConnection.DeleteRemoteLogs(_device.ID);
-            ToastService.ShowToast("Comando de exclusão enviado.");
+            ToastService.ShowToast2("Comando de exclusão enviado.", Enums.ToastType.Info);
         }
-    }
-
-    private void EditFormKeyDown()
-    {
-        _alertMessage = string.Empty;
     }
 
     private void GetRemoteLogs()
@@ -265,14 +339,13 @@ public partial class DeviceDetails : AuthComponentBase
         }
 
         _logLines.Clear();
-
         if (_device.IsOnline)
         {
             CircuitConnection.GetRemoteLogs(_device.ID);
         }
     }
 
-    private void GetScriptHistory()
+    private void LoadScriptHistory()
     {
         if (_device is null)
         {
@@ -280,30 +353,15 @@ public partial class DeviceDetails : AuthComponentBase
         }
 
         EnsureUserSet();
-
         _scriptResults.Clear();
 
-        if (User.IsAdministrator)
-        {
-            var results = DataService
-                .GetAllScriptResults(User.OrganizationID, _device.ID)
-                .OrderByDescending(x => x.TimeStamp);
+        var results = User.IsAdministrator
+            ? DataService.GetAllScriptResults(User.OrganizationID, _device.ID)
+            : DataService.GetAllCommandResultsForUser(User.OrganizationID, UserName, _device.ID);
 
-            foreach (var result in results)
-            {
-                _scriptResults.Enqueue(result);
-            }
-        }
-        else
+        foreach (var result in results.OrderByDescending(x => x.TimeStamp))
         {
-            var results = DataService
-                .GetAllCommandResultsForUser(User.OrganizationID, UserName, _device.ID)
-                .OrderByDescending(x => x.TimeStamp);
-
-            foreach (var result in results)
-            {
-                _scriptResults.Enqueue(result);
-            }
+            _scriptResults.Enqueue(result);
         }
     }
 
@@ -327,17 +385,14 @@ public partial class DeviceDetails : AuthComponentBase
             return;
         }
 
-        await DataService.UpdateDevice(
-            _device.ID,
-            _device.Tags,
-            _device.Alias,
-            _device.DeviceGroupID,
-            _device.Notes);
-
+        await DataService.UpdateDevice(_device.ID, _device.Tags, _device.Alias, _device.DeviceGroupID, _device.Notes);
         await DataService.UpdateDeviceAsset(_device.ID, _device.AssetTag, _device.Location);
 
         _alertMessage = string.Empty;
         ToastService.ShowToast2("Detalhes do dispositivo salvos.", Enums.ToastType.Success);
+
+        // Apelido, grupo, local e tags aparecem nas listas.
+        ListState.NotifyDevicesChanged();
     }
 
     private string GetOsIcon()

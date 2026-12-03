@@ -1,0 +1,83 @@
+@using Remotely.Server.Services.Stores
+@implements IDisposable
+@inject ISelectedCardsStore SelectionStore
+
+@* Contagem, seleção e ações em lote, iguais nos três modos da tela Dispositivos. *@
+<div class="inv-list-summary dv-summary">
+    <span>
+        @if (Busy)
+        {
+            <i class="fa-solid fa-circle-notch fa-spin me-1"></i>
+        }
+        <strong>@Filtered</strong> de @Total dispositivo(s)
+        @if (_selection.Count > 0)
+        {
+            <span class="diag-selection">
+                · <strong>@_selection.Count</strong> selecionado(s)
+                @if (HiddenSelected > 0)
+                {
+                    <span class="text-muted" title="Selecionados que os filtros atuais escondem">(@HiddenSelected fora da lista)</span>
+                }
+                <button type="button" class="btn btn-link btn-sm p-0 ms-1" @onclick="_selection.Clear">limpar</button>
+            </span>
+        }
+        else if (Filtered > 0)
+        {
+            <button type="button" class="btn btn-link btn-sm p-0 ms-2" @onclick="SelectFiltered">selecionar todos da lista</button>
+        }
+    </span>
+    <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+        <DeviceBulkActions Devices="SelectedDevices" OnDiagnosticsStarted="OnDiagnosticsStarted" />
+        @Trailing
+    </div>
+    @Pager
+</div>
+
+@code {
+    private DeviceSelection _selection = null!;
+
+    [Parameter]
+    public int Filtered { get; set; }
+
+    [Parameter]
+    public int Total { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>IDs que os filtros atuais mostram (para "selecionar todos da lista").</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<string> FilteredIds { get; set; } = [];
+
+    /// <summary>Todos os computadores do modo, para resolver a seleção.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<Device> AllDevices { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<string>> OnDiagnosticsStarted { get; set; }
+
+    [Parameter]
+    public RenderFragment? Trailing { get; set; }
+
+    [Parameter]
+    public RenderFragment? Pager { get; set; }
+
+    private IReadOnlyList<Device> SelectedDevices => AllDevices.Where(x => _selection.Contains(x.ID)).ToList();
+
+    private int HiddenSelected => Enumerable.Count(_selection, x => !FilteredIds.Contains(x));
+
+    protected override void OnInitialized()
+    {
+        _selection = new DeviceSelection(SelectionStore);
+        SelectionStore.SelectedDevicesChanged += HandleSelectionChanged;
+    }
+
+    public void Dispose()
+    {
+        SelectionStore.SelectedDevicesChanged -= HandleSelectionChanged;
+    }
+
+    private void HandleSelectionChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private void SelectFiltered() => _selection.AddRange(FilteredIds);
+}

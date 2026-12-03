@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.21.0 — 2026-12-03
+
+### Uma tela de Dispositivos com três modos
+- **Cartões**, **Inventário** e **Diagnóstico** viraram modos da mesma tela, com seletor no topo (os itens do menu lateral continuam levando a cada modo).
+- **Busca, grupo e status são os mesmos nos três modos** e continuam valendo ao trocar de modo. Novo filtro **Sem grupo** também no Inventário e no Diagnóstico.
+- **A seleção também é a mesma:** marque computadores nos cartões e passe ao Diagnóstico com eles já marcados (o resumo avisa quando algum selecionado está escondido pelos filtros).
+- **Um único menu "Ações"** para os selecionados, igual nos três modos: testes rápidos, teste completo, escolher testes, cancelar em andamento, reparos, atualizar inventário, ligar, reiniciar, desligar e atualizar agente.
+- O **Terminal** e os scripts rápidos ficam disponíveis nos três modos.
+
+### Janela do computador
+- Clicar num computador (cartão ou linha) abre uma **janela grande por cima da lista**, em vez de expandir o cartão no meio da tela.
+- Cabeçalho fixo com status, usuário, sistema, grupo e IP, e os botões **Controle remoto**, **Somente visualizar**, **Chat** e **Mais**.
+- Abas: Resumo (identificação e dados do computador), Inventário, Diagnóstico, Eventos, Processos, Serviços, Scripts e Logs do agente.
+- Setas **anterior/próximo** (ou Alt+← / Alt+→) passam ao computador seguinte da lista sem fechar e mantendo a aba; **Esc** fecha.
+- Do Inventário a janela abre na aba Inventário; do Diagnóstico, na aba Diagnóstico.
+- A página de detalhes (abrir em nova aba) mostra exatamente o mesmo conteúdo.
+
+### Menu "..." em todo lugar
+- O menu **...** de cada computador agora aparece também nas linhas do Inventário e do Diagnóstico, além dos cartões e da janela: abrir, abrir em nova aba, terminal, scripts rápidos, diagnóstico, processos, serviços, eventos, enviar arquivo, reiniciar, desligar ou ligar, atualizar e desinstalar o agente.
+
 ## v1.20.0 — 2026-12-03
 
 ### Processos

@@ -1,0 +1,114 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Stores
+@using Remotely.Server.Models.Messages
+@inject IDeviceListState ListState
+@inject ICircuitConnection CircuitConnection
+@inject IDataService DataService
+@inject ITerminalStore TerminalStore
+@inject IToastService ToastService
+
+@* Tela Dispositivos com três modos (Cartões, Inventário e Diagnóstico). Busca, grupo, status e seleção
+   são os mesmos nos três; clicar num computador abre a mesma janela em qualquer modo. *@
+<PageHeader Title="Dispositivos" Subtitle="@Subtitle" Icon="fa-solid fa-display">
+    <Actions>
+        <AlertsFrame />
+        @if (Permissions.ManageDevices)
+        {
+            <a class="btn btn-secondary" href="deploy">
+                <i class="fa-solid fa-plus"></i> Adicionar dispositivo
+            </a>
+        }
+        <button class="btn btn-primary" @onclick="ListState.NotifyDevicesChanged">
+            <i class="fa-solid fa-rotate"></i> Atualizar
+        </button>
+    </Actions>
+</PageHeader>
+
+<nav class="dv-modes" aria-label="Modo de exibição">
+    @foreach (var mode in Modes)
+    {
+        <a class="dv-mode @(View == mode.Key ? "active" : "")" href="@mode.Href" aria-current="@(View == mode.Key ? "page" : null)">
+            <i class="@mode.Icon"></i>
+            <span>
+                <strong>@mode.Label</strong>
+                <small>@mode.Hint</small>
+            </span>
+        </a>
+    }
+</nav>
+
+@switch (View)
+{
+    case DevicesView.Inventory:
+        <DeviceInventoryList />
+        break;
+    case DevicesView.Diagnostics:
+        <DeviceDiagnosticsList />
+        break;
+    default:
+        <DevicesFrame />
+        break;
+}
+
+@if (Permissions.Scripts)
+{
+    <Terminal />
+}
+
+@code {
+    private sealed record ModeInfo(string Key, string Label, string Hint, string Icon, string Href);
+
+    private static readonly ModeInfo[] Modes =
+    [
+        new(DevicesView.Cards, "Cartões", "Status, uso e acesso rápido", "fa-solid fa-grip", "/"),
+        new(DevicesView.Inventory, "Inventário", "Hardware, software e patrimônio", "fa-solid fa-boxes-stacked", "/inventory"),
+        new(DevicesView.Diagnostics, "Diagnóstico", "Saúde, testes e reparos", "fa-solid fa-stethoscope", "/diagnostics")
+    ];
+
+    [Parameter]
+    public string View { get; set; } = DevicesView.Cards;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+
+        // Saída dos scripts e avisos do servidor vão para o Terminal, em qualquer modo.
+        await Register<DisplayNotificationMessage, string>(CircuitConnection.ConnectionId, HandleDisplayNotification);
+        await Register<ScriptResultMessage, string>(CircuitConnection.ConnectionId, HandleScriptResult);
+    }
+
+    private async Task HandleDisplayNotification(object subscriber, DisplayNotificationMessage message)
+    {
+        TerminalStore.AddTerminalLine(message.ConsoleText);
+        ToastService.ShowToast(message.ToastText, classString: message.ClassName);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task HandleScriptResult(object subscriber, ScriptResultMessage message)
+    {
+        var result = message.ScriptResult;
+        var deviceResult = await DataService.GetDevice(result.DeviceID);
+        if (!deviceResult.IsSuccess)
+        {
+            return;
+        }
+
+        TerminalStore.AddTerminalLine($"{deviceResult.Value.DeviceName} @ {result.TimeStamp}", "font-weight-bold");
+        foreach (var line in result.StandardOutput ?? [])
+        {
+            TerminalStore.AddTerminalLine(line, "text-info");
+        }
+        foreach (var line in result.ErrorOutput ?? [])
+        {
+            TerminalStore.AddTerminalLine(line, "text-danger");
+        }
+        TerminalStore.InvokeLinesChanged();
+    }
+
+    private string Subtitle => View switch
+    {
+        DevicesView.Inventory => "Inventário de todos os computadores. Clique em um para abrir.",
+        DevicesView.Diagnostics => "Situação de cada computador pelos testes mais recentes. Clique em um para abrir e corrigir.",
+        _ => "Computadores com o agente instalado na sua organização. Clique em um para abrir."
+    };
+}

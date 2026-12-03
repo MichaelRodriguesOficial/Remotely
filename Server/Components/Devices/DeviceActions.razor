@@ -1,0 +1,331 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Stores
+@using Remotely.Server.Models.Messages
+@using Remotely.Shared.ViewModels
+@inject ICircuitConnection CircuitConnection
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+@inject IAgentHubSessionCache AgentSessions
+@inject IChatSessionStore ChatSessions
+@inject IDeviceModalState DeviceModal
+@inject IDeviceListState ListState
+
+@* Ações de um computador, iguais no cartão, nas linhas do Inventário e do Diagnóstico e no cabeçalho da janela do computador. *@
+<div class="da @($"da-{Variant.ToString().ToLowerInvariant()}")" @onclick:stopPropagation>
+    @if (_permissions.RemoteControl && Variant != DeviceActionsVariant.Row)
+    {
+        @if (Variant == DeviceActionsVariant.Header)
+        {
+            <button type="button" class="btn btn-primary" disabled="@(!Device.IsOnline || _starting)" @onclick="() => StartRemoteControl(false)">
+                <i class="fa-solid @(_starting ? "fa-circle-notch fa-spin" : "fa-desktop")"></i> Controle remoto
+            </button>
+            <button type="button" class="btn btn-secondary" disabled="@(!Device.IsOnline || _starting)" @onclick="() => StartRemoteControl(true)">
+                <i class="fa-regular fa-eye"></i> Somente visualizar
+            </button>
+            <button type="button" class="btn btn-secondary" disabled="@(!Device.IsOnline)" @onclick="StartChat">
+                <i class="fa-regular fa-comment"></i> Chat
+            </button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-sm btn-primary" title="Controle remoto" disabled="@(!Device.IsOnline || _starting)"
+                    @onclick="() => StartRemoteControl(false)">
+                <i class="fa-solid @(_starting ? "fa-circle-notch fa-spin" : "fa-desktop")"></i> Conectar
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary btn-icon" title="Chat" disabled="@(!Device.IsOnline)" @onclick="StartChat">
+                <i class="fa-regular fa-comment"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary btn-icon" title="Somente visualizar" disabled="@(!Device.IsOnline || _starting)"
+                    @onclick="() => StartRemoteControl(true)">
+                <i class="fa-regular fa-eye"></i>
+            </button>
+        }
+    }
+    else if (_permissions.RemoteControl && Variant == DeviceActionsVariant.Row)
+    {
+        <button type="button" class="btn btn-sm btn-ghost btn-icon" title="Controle remoto" disabled="@(!Device.IsOnline || _starting)"
+                @onclick="() => StartRemoteControl(false)">
+            <i class="fa-solid @(_starting ? "fa-circle-notch fa-spin" : "fa-desktop")"></i>
+        </button>
+    }
+
+    <button type="button"
+            class="btn @(Variant == DeviceActionsVariant.Header ? "btn-secondary" : "btn-sm btn-ghost btn-icon") da-more"
+            title="Mais ações" aria-haspopup="menu" aria-expanded="@(_menuOpen ? "true" : "false")"
+            @onclick="ToggleMenu">
+        <i class="fa-solid fa-ellipsis"></i>@(Variant == DeviceActionsVariant.Header ? " Mais" : "")
+    </button>
+</div>
+
+@if (_menuOpen)
+{
+    <div class="da-menu-backdrop" @onclick="CloseMenu" @onclick:stopPropagation @oncontextmenu="CloseMenu" @oncontextmenu:preventDefault></div>
+    <div class="da-menu" role="menu" style="@_menuStyle" @onclick:stopPropagation>
+        <div class="da-menu-title">
+            <strong>@Device.DeviceName</strong>
+            <span>@(Device.IsOnline ? "Online" : "Offline")</span>
+        </div>
+        @if (!InModal)
+        {
+            @MenuItem("fa-solid fa-window-maximize", "Abrir", "Detalhes, inventário, diagnóstico e mais", () => Open(DeviceModalState.DefaultTab))
+        }
+        @MenuItem("fa-solid fa-up-right-from-square", "Abrir em nova aba", null, OpenInNewTab)
+
+        @if (_permissions.Scripts)
+        {
+            <div class="da-menu-sep"></div>
+            @MenuItem("fa-solid fa-terminal", "Terminal", null, () => OpenShell("terminal"), !Device.IsOnline)
+            @MenuItem("fa-solid fa-bolt", "Scripts rápidos", null, () => OpenShell("scripts"), !Device.IsOnline)
+        }
+
+        @if (_permissions.ManageDevices || _permissions.Repairs)
+        {
+            <div class="da-menu-sep"></div>
+            @MenuItem("fa-solid fa-stethoscope", "Diagnóstico", null, () => Open("diagnostics"))
+            @MenuItem("fa-solid fa-microchip", "Processos", null, () => Open("processes"), !Device.IsOnline)
+            @MenuItem("fa-solid fa-gears", "Serviços", null, () => Open("services"), !Device.IsOnline)
+            @MenuItem("fa-solid fa-list-ul", "Eventos", null, () => Open("events"), !Device.IsOnline)
+        }
+
+        @if (_permissions.ManageDevices)
+        {
+            <div class="da-menu-sep"></div>
+            @MenuItem("fa-solid fa-upload", "Enviar arquivo...", null, OpenSendFile, !Device.IsOnline)
+            @if (Device.IsOnline)
+            {
+                @MenuItem("fa-solid fa-rotate-right", "Reiniciar", null, () => PowerAction(restart: true))
+                @MenuItem("fa-solid fa-power-off", "Desligar", null, () => PowerAction(restart: false))
+            }
+            else
+            {
+                @MenuItem("fa-solid fa-plug", "Ligar (Wake-on-LAN)", "Pela rede de outro computador online", WakeDevice)
+            }
+            <div class="da-menu-sep"></div>
+            @MenuItem("fa-solid fa-rotate", "Atualizar agente", "Reinstala a versão deste servidor", UpdateAgent, !Device.IsOnline)
+            @MenuItem("fa-solid fa-trash-can", "Desinstalar agente", null, UninstallAgent, danger: true)
+        }
+    </div>
+}
+
+@if (_shellTab is not null)
+{
+    <DeviceShellDialog Device="Device" Tab="@_shellTab" OnClose="() => _shellTab = null" />
+}
+
+@if (_sendFileOpen)
+{
+    <SendFileDialog Device="Device" OnClose="() => _sendFileOpen = false" />
+}
+
+@code {
+    private Remotely.Server.Models.UserPermissions _permissions = Remotely.Server.Models.UserPermissions.Full;
+    private bool _menuOpen;
+    private string _menuStyle = string.Empty;
+    private bool _starting;
+    private string? _shellTab;
+    private bool _sendFileOpen;
+    private bool _awaitingTransfer;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    [Parameter]
+    public DeviceActionsVariant Variant { get; set; } = DeviceActionsVariant.Card;
+
+    /// <summary>Dentro da janela do computador: "Processos" etc. trocam a aba em vez de abrir a janela.</summary>
+    [Parameter]
+    public bool InModal { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnOpenTab { get; set; }
+
+    /// <summary>Ordem da lista de onde a janela é aberta (setas anterior/próximo).</summary>
+    [Parameter]
+    public IReadOnlyList<string>? Sequence { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _permissions = Permissions;
+
+        await Register<FileTransferResultMessage, string>(
+            CircuitConnection.ConnectionId,
+            HandleFileTransferResult);
+    }
+
+    private RenderFragment MenuItem(string icon, string label, string? hint, Func<Task> action, bool disabled = false, bool danger = false) => __builder =>
+    {
+        <button type="button" role="menuitem" class="da-menu-item @(danger ? "danger" : "")" disabled="@disabled"
+                @onclick="() => Run(action)">
+            <i class="@icon"></i>
+            <span>
+                <strong>@label</strong>
+                @if (hint is not null)
+                {
+                    <small>@hint</small>
+                }
+            </span>
+        </button>
+    };
+
+    private RenderFragment MenuItem(string icon, string label, string? hint, Action action, bool disabled = false, bool danger = false) =>
+        MenuItem(icon, label, hint, () => { action(); return Task.CompletedTask; }, disabled, danger);
+
+    private void ToggleMenu(MouseEventArgs args)
+    {
+        if (_menuOpen)
+        {
+            CloseMenu();
+            return;
+        }
+
+        // Menu fixo na tela, junto ao clique: não é cortado pela tabela com rolagem nem pela janela do computador.
+        var x = args.ClientX.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        var y = args.ClientY.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        _menuStyle = $"left: max(0.5rem, calc({x}px - 16rem)); top: min({y}px + 0.75rem, calc(100vh - 0.5rem - var(--da-menu-h, 28rem)));";
+        _menuOpen = true;
+    }
+
+    private void CloseMenu() => _menuOpen = false;
+
+    private async Task Run(Func<Task> action)
+    {
+        _menuOpen = false;
+        await action();
+    }
+
+    private async Task Open(string tab)
+    {
+        if (InModal && OnOpenTab.HasDelegate)
+        {
+            await OnOpenTab.InvokeAsync(tab);
+            return;
+        }
+
+        DeviceModal.Open(Device.ID, tab, Sequence);
+    }
+
+    private void OpenInNewTab()
+    {
+        JsInterop.OpenWindow($"/device-details/{Device.ID}", "_blank");
+    }
+
+    private void OpenShell(string tab) => _shellTab = tab;
+
+    private void OpenSendFile()
+    {
+        _sendFileOpen = true;
+        _awaitingTransfer = true;
+    }
+
+    private void StartChat()
+    {
+        var session = ChatSessions.GetOrAdd(Device.ID, key => new ChatSession()
+        {
+            DeviceId = key,
+            DeviceName = Device.DeviceName,
+            IsExpanded = true
+        });
+
+        session.IsExpanded = true;
+        Messenger.Send(new ChatSessionsChangedMessage(), CircuitConnection.ConnectionId);
+    }
+
+    private async Task StartRemoteControl(bool viewOnly)
+    {
+        if (!AgentSessions.TryGetConnectionId(Device.ID, out _))
+        {
+            ToastService.ShowToast2("O computador não está conectado agora.", ToastType.Warning);
+            return;
+        }
+
+        _starting = true;
+        try
+        {
+            var result = await CircuitConnection.RemoteControl(Device.ID, viewOnly);
+            if (!result.IsSuccess)
+            {
+                return;
+            }
+
+            var session = result.Value;
+            if (!await session.WaitForSessionReady(TimeSpan.FromSeconds(20)))
+            {
+                ToastService.ShowToast2("O app de acesso não abriu a tempo no computador. Tente de novo.", ToastType.Error);
+                return;
+            }
+
+            JsInterop.OpenWindow(ViewerUrl.Unattended(session.UnattendedSessionId, session.AccessKey, viewOnly), "_blank");
+        }
+        finally
+        {
+            _starting = false;
+        }
+    }
+
+    private async Task UpdateAgent()
+    {
+        var sent = await CircuitConnection.UpdateAgents([Device.ID]);
+        ToastService.ShowToast2(
+            sent > 0
+                ? $"Atualizando o agente de {Device.DeviceName}. O computador fica offline por cerca de um minuto e volta na versão nova."
+                : $"{Device.DeviceName} está offline: o agente atualiza sozinho quando conectar.",
+            sent > 0 ? ToastType.Success : ToastType.Warning);
+    }
+
+    private async Task UninstallAgent()
+    {
+        var confirmed = await JsInterop.Confirm(new ConfirmOptions(
+            "Desinstalar agente",
+            $"O agente será removido de {Device.DeviceName} e o computador sai da lista. Para voltar, é preciso instalar de novo.",
+            "Desinstalar", Danger: true, Icon: "fa-solid fa-trash-can"));
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await CircuitConnection.UninstallAgents([Device.ID]);
+        if (DeviceModal.DeviceId == Device.ID)
+        {
+            DeviceModal.Close();
+        }
+        ListState.NotifyDevicesChanged();
+    }
+
+    private Task PowerAction(bool restart) =>
+        PowerActionPrompt.Run(JsInterop, CircuitConnection, ToastService, [Device], restart);
+
+    private async Task WakeDevice()
+    {
+        var result = await CircuitConnection.WakeDevice(Device);
+        if (result.IsSuccess)
+        {
+            ToastService.ShowToast2("Comando Wake-on-LAN enviado pela rede de outro computador online.", ToastType.Success);
+        }
+        else
+        {
+            ToastService.ShowToast2($"Falha no Wake-on-LAN. Motivo: {result.Reason}", ToastType.Error);
+        }
+    }
+
+    /// <summary>Se a janela de envio já foi fechada, avisa o resultado com um toast (só quem enviou).</summary>
+    private Task HandleFileTransferResult(object subscriber, FileTransferResultMessage message)
+    {
+        if (message.DeviceId != Device.ID || _sendFileOpen || !_awaitingTransfer)
+        {
+            return Task.CompletedTask;
+        }
+
+        _awaitingTransfer = false;
+        var lines = message.Detail.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (message.Success)
+        {
+            ToastService.ShowToast2($"{Device.DeviceName}: arquivo salvo em {lines.LastOrDefault()}", ToastType.Success);
+        }
+        else
+        {
+            ToastService.ShowToast2($"{Device.DeviceName}: {string.Join(" ", lines)}", ToastType.Error);
+        }
+        return Task.CompletedTask;
+    }
+}

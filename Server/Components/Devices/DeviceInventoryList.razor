@@ -1,41 +1,9 @@
 @using System.Globalization
 @using System.Text
 @inherits AuthComponentBase
+@using Remotely.Server.Services.Stores
 
-<PageHeader Title="Inventário"
-            Subtitle="Todos os computadores que você pode acessar. Clique em um para ver os detalhes."
-            Icon="fa-solid fa-boxes-stacked" />
-
-<div class="panel inv-list-toolbar">
-    <div class="input-icon inv-list-search">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <input class="form-control"
-               placeholder="Busque qualquer coisa: nome, usuário, série, patrimônio, software, IP... ou campo:valor"
-               value="@_query"
-               @oninput="OnQueryInput"
-               aria-label="Busca inteligente" />
-        @if (!string.IsNullOrEmpty(_query))
-        {
-            <button type="button" class="btn btn-ghost btn-icon btn-sm inv-list-clear" title="Limpar" @onclick="ClearQuery">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        }
-    </div>
-
-    <select class="form-select inv-list-select" @bind="_status" @bind:after="ApplyFilters" aria-label="Status">
-        <option value="">Todos os status</option>
-        <option value="online">Online</option>
-        <option value="offline">Offline</option>
-    </select>
-
-    <select class="form-select inv-list-select" @bind="_groupId" @bind:after="ApplyFilters" aria-label="Grupo">
-        <option value="">Todos os grupos</option>
-        @foreach (var group in _groups.OrderBy(x => x.Value))
-        {
-            <option @key="group.Key" value="@group.Key">@group.Value</option>
-        }
-    </select>
-
+<DeviceListToolbar SearchPlaceholder="Busque qualquer coisa: nome, usuário, série, patrimônio, software, IP... ou campo:valor">
     <div class="dropdown">
         <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="fa-solid fa-filter"></i> Filtros
@@ -98,7 +66,7 @@
             }
         </div>
     </div>
-</div>
+</DeviceListToolbar>
 
 @if (_criteria.Count > 0)
 {
@@ -115,68 +83,19 @@
     </div>
 }
 
-<div class="inv-list-summary">
-    <span>
-        @if (_isSearching)
-        {
-            <i class="fa-solid fa-circle-notch fa-spin me-1"></i>
-        }
-        <strong>@_filtered.Count</strong> de @_all.Count dispositivo(s)
-        @if (_selected.Count > 0)
-        {
-            <span class="diag-selection">· <strong>@_selected.Count</strong> selecionado(s) <button type="button" class="btn btn-link btn-sm p-0 ms-1" @onclick="() => _selected.Clear()">limpar</button></span>
-        }
-        else if (_filtered.Count > 0)
-        {
-            <button type="button" class="btn btn-link btn-sm p-0 ms-2" @onclick="SelectFiltered">selecionar todos da lista</button>
-        }
-    </span>
-    <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
-    <div class="dropdown">
-        <button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                disabled="@(_selected.Count == 0 || _isActing)"
-                title="@(_selected.Count == 0 ? "Selecione os computadores na lista" : "Ações nos selecionados")">
-            <i class="fa-solid @(_isActing ? "fa-circle-notch fa-spin" : "fa-bolt")"></i>
-            Ações@(_selected.Count > 0 ? $" ({_selected.Count})" : "")
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end diag-run-menu">
-            <li><h6 class="dropdown-header">@_selected.Count computador(es)</h6></li>
-            <li>
-                <button type="button" class="dropdown-item" @onclick="RefreshSelected">
-                    <i class="fa-solid fa-rotate"></i>
-                    <span><strong>Atualizar inventário</strong><small>Coleta hardware e software de novo nos que estão online</small></span>
-                </button>
-            </li>
-            @if (Permissions.ManageDevices)
-            {
-                <li><hr class="dropdown-divider" /></li>
-                <li>
-                    <button type="button" class="dropdown-item" @onclick="WakeSelected">
-                        <i class="fa-solid fa-bolt"></i>
-                        <span><strong>Ligar (Wake-on-LAN)</strong><small>Para os offline, pela rede de outro computador online</small></span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item" @onclick="() => PowerSelected(restart: true)">
-                        <i class="fa-solid fa-rotate-right"></i>
-                        <span><strong>Reiniciar</strong><small>Com aviso ao usuário, em 1 minuto</small></span>
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item text-danger" @onclick="() => PowerSelected(restart: false)">
-                        <i class="fa-solid fa-power-off text-danger"></i>
-                        <span><strong>Desligar</strong><small>Com aviso ao usuário, em 1 minuto</small></span>
-                    </button>
-                </li>
-            }
-        </ul>
-    </div>
+<DeviceListSummary Filtered="_filtered.Count"
+                   Total="_all.Count"
+                   Busy="_isSearching"
+                   FilteredIds="FilteredIds"
+                   AllDevices="AllDevices">
+    <Trailing>
     <ReportActions FileName="@($"inventario-{DateTime.Now:yyyy-MM-dd-HHmm}")"
                    EmailSubject="@($"Inventário de computadores ({_filtered.Count} dispositivo(s))")"
                    Html="BuildListHtml"
                    Csv="BuildListCsv"
                    Disabled="@(_isLoading || _filtered.Count == 0)" />
-    </div>
+    </Trailing>
+    <Pager>
     @if (TotalPages > 1)
     {
         <div class="pager">
@@ -185,7 +104,8 @@
             <button class="btn btn-ghost btn-icon btn-sm" disabled="@(_page >= TotalPages)" @onclick="() => _page++" title="Próxima página"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
     }
-</div>
+    </Pager>
+</DeviceListSummary>
 
 @if (_isLoading)
 {
@@ -219,18 +139,19 @@ else
                             }
                         </th>
                     }
+                    <th class="dv-actions-col"><span class="visually-hidden">Ações</span></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var row in _filtered.Skip((_page - 1) * PageSize).Take(PageSize))
                 {
-                    <tr @key="row.Device.ID" class="@(_selected.Contains(row.Device.ID) ? "selected" : "")">
-                        <td class="diag-select-col">
+                    <tr @key="row.Device.ID" class="dv-row @(_selected.Contains(row.Device.ID) ? "selected" : "")" @onclick="() => OpenDevice(row.Device.ID)">
+                        <td class="diag-select-col" @onclick:stopPropagation>
                             <input type="checkbox" class="form-check-input" aria-label="@($"Selecionar {row.Device.DeviceName}")"
                                    checked="@_selected.Contains(row.Device.ID)" @onchange="e => ToggleSelected(row.Device.ID, e.Value is true)" />
                         </td>
                         <td class="text-nowrap">
-                            <a href="@($"/device-details/{row.Device.ID}")" class="fw-semibold">@row.Device.DeviceName</a>
+                            <button type="button" class="dv-name" @onclick="() => OpenDevice(row.Device.ID)" @onclick:stopPropagation>@row.Device.DeviceName</button>
                             @if (!string.IsNullOrWhiteSpace(row.Device.Alias))
                             {
                                 <div class="small text-muted">@row.Device.Alias</div>
@@ -240,6 +161,9 @@ else
                         {
                             @Cell(row, column.Key)
                         }
+                        <td class="dv-actions-col">
+                            <DeviceActions Device="row.Device" Variant="DeviceActionsVariant.Row" Sequence="FilteredIds" />
+                        </td>
                     </tr>
                 }
             </tbody>
