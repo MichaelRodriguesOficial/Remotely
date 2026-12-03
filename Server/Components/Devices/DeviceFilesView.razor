@@ -17,7 +17,7 @@
             <h2 class="panel-title"><i class="fa-solid fa-folder-open"></i> Arquivos</h2>
             <p class="panel-description mb-0">
                 Navegue nas pastas do computador. Baixe arquivos (pastas vêm em .zip), envie para a pasta aberta,
-                crie, renomeie ou exclua. Limite de @InventoryFormat.Bytes(FileManagerLimits.MaxDownloadBytes) por arquivo.
+                crie, renomeie ou exclua. Limite de @LimitText por arquivo.
             </p>
         </div>
         <div class="diag-launcher-actions">
@@ -52,7 +52,7 @@
             </button>
             @if (_editingPath)
             {
-                <input class="form-control form-control-sm fm-path-input" @ref="_pathInput" @bind="_pathText"
+                <input class="form-control form-control-sm fm-path-input" @ref="_pathInput" @bind="_pathText" @bind:event="oninput"
                        placeholder="@(IsWindows ? @"C:\Users" : "/home")" aria-label="Caminho"
                        @onkeydown="OnPathKeyDown" @onblur="() => _editingPath = false" />
             }
@@ -386,6 +386,7 @@ else if (_listing is not null)
     private bool IsWindows => Device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
     private string UploadInputId => $"fm-upload-{Device.ID}";
     private string DownloadLinkId => $"fm-download-{Device.ID}";
+    private static string LimitText => $"{AppConstants.MaxUploadFileSize / 1_000_000} MB";
 
     private string CountText
     {
@@ -809,7 +810,7 @@ else if (_listing is not null)
         if (files.Count == 0)
         {
             SetUploadStatus(tooBig.Count > 0
-                ? $"Muito grande(s) (limite {InventoryFormat.Bytes(AppConstants.MaxUploadFileSize)}): {string.Join(", ", tooBig)}."
+                ? $"Muito grande(s) (limite {LimitText}): {string.Join(", ", tooBig)}."
                 : "Nenhum arquivo escolhido.", failed: true);
             return;
         }
