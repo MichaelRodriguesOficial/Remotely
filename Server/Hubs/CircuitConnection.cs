@@ -78,6 +78,15 @@ public interface ICircuitConnection
     Task<Result<DeviceCommandResult>> ControlService(string deviceId, string serviceName, string action);
     Task<Result<DeviceCommandResult>> SetServiceStartup(string deviceId, string serviceName, string startupType);
 
+    /// <summary>Aba Arquivos: conteúdo de uma pasta (vazio = só os locais).</summary>
+    Task<Result<DeviceDirectoryListing>> ListDirectory(string deviceId, string path);
+    Task<Result<DeviceCommandResult>> CreateFolder(string deviceId, string parentPath, string name);
+    Task<Result<DeviceCommandResult>> RenamePath(string deviceId, string path, string newName);
+    Task<Result<DeviceCommandResult>> DeletePaths(string deviceId, IReadOnlyCollection<string> paths);
+
+    /// <summary>O agente envia o arquivo (ou a pasta em .zip) ao servidor; devolve o ID para baixar.</summary>
+    Task<Result<DeviceFileDownload>> PrepareDownload(string deviceId, string path);
+
     Task UninstallAgents(string[] deviceIDs);
     Task UpdateTags(string deviceID, string tags);
 
@@ -725,6 +734,110 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         return result;
     }
 
+    public const int MaxDeleteItems = 200;
+
+    public Task<Result<DeviceDirectoryListing>> ListDirectory(string deviceId, string path) =>
+        CallFileTool(deviceId, TimeSpan.FromSeconds(60), (agent, ct) => agent.ListDirectory(path ?? string.Empty, ct));
+
+    public async Task<Result<DeviceCommandResult>> CreateFolder(string deviceId, string parentPath, string name)
+    {
+        if (!FileManagerLimits.IsValidName(name, out var error))
+        {
+            return Result.Fail<DeviceCommandResult>(error);
+        }
+        if (string.IsNullOrWhiteSpace(parentPath))
+        {
+            return Result.Fail<DeviceCommandResult>("Abra uma pasta antes.");
+        }
+
+        var result = await CallFileTool(deviceId, TimeSpan.FromSeconds(30),
+            (agent, ct) => agent.CreateFolder(parentPath, name.Trim(), ct));
+        LogSystemToolAction(deviceId, $"create folder {name} in {parentPath}", result);
+        return result;
+    }
+
+    public async Task<Result<DeviceCommandResult>> RenamePath(string deviceId, string path, string newName)
+    {
+        if (!FileManagerLimits.IsValidName(newName, out var error))
+        {
+            return Result.Fail<DeviceCommandResult>(error);
+        }
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return Result.Fail<DeviceCommandResult>("Nada selecionado.");
+        }
+
+        var result = await CallFileTool(deviceId, TimeSpan.FromSeconds(60),
+            (agent, ct) => agent.RenamePath(path, newName.Trim(), ct));
+        LogSystemToolAction(deviceId, $"rename {path} to {newName}", result);
+        return result;
+    }
+
+    public async Task<Result<DeviceCommandResult>> DeletePaths(string deviceId, IReadOnlyCollection<string> paths)
+    {
+        var list = paths.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToArray();
+        if (list.Length == 0)
+        {
+            return Result.Fail<DeviceCommandResult>("Nada selecionado.");
+        }
+        if (list.Length > MaxDeleteItems)
+        {
+            return Result.Fail<DeviceCommandResult>($"Exclua no máximo {MaxDeleteItems} itens por vez.");
+        }
+
+        var result = await CallFileTool(deviceId, TimeSpan.FromMinutes(5),
+            (agent, ct) => agent.DeletePaths(list, ct));
+        LogSystemToolAction(deviceId, $"delete {string.Join(", ", list)}", result);
+        return result;
+    }
+
+    public async Task<Result<DeviceFileDownload>> PrepareDownload(string deviceId, string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return Result.Fail<DeviceFileDownload>("Nada selecionado.");
+        }
+
+        var token = _expiringTokenService.GetToken(Time.Now.AddMinutes(15));
+        var result = await CallFileTool(deviceId, TimeSpan.FromMinutes(12),
+            (agent, ct) => agent.UploadPathToServer(path, token, ct));
+
+        if (result.IsSuccess && result.Value.Success && !string.IsNullOrWhiteSpace(result.Value.FileId))
+        {
+            // O agente envia só com o token; o arquivo passa a ser da organização de quem pediu,
+            // assim ninguém de outra organização consegue baixá-lo.
+            await _dataService.ClaimSharedFiles([result.Value.FileId], User.OrganizationID);
+        }
+
+        _agentSessionCache.TryGetByDeviceId(deviceId, out var device);
+        _logger.LogInformation(
+            "User {userName} downloaded {path} from device {deviceName} ({deviceId}). Success: {success}. {message}",
+            User.UserName,
+            path,
+            device?.DeviceName,
+            deviceId,
+            result.IsSuccess && result.Value.Success,
+            result.IsSuccess ? result.Value.Message : result.Reason);
+        return result;
+    }
+
+    /// <summary>
+    /// Aba Arquivos: mesma permissão do "Enviar arquivo" (gerenciar dispositivos), acesso ao computador
+    /// e agente com a capacidade <see cref="AgentCapabilities.Files"/>.
+    /// </summary>
+    private Task<Result<T>> CallFileTool<T>(
+        string deviceId,
+        TimeSpan timeout,
+        Func<IAgentHubClient, CancellationToken, Task<T>> call)
+    {
+        if (!HasPermission(AccessPermission.ManageDevices))
+        {
+            return Task.FromResult(Result.Fail<T>("Seu perfil não permite mexer nos arquivos do computador."));
+        }
+
+        return CallAgentTool(deviceId, timeout, AgentCapabilities.Files, call);
+    }
+
     /// <summary>
     /// Pedido das abas Processos e Serviços ao agente: mesma permissão das abas Eventos e Diagnóstico
     /// (gerenciar dispositivos ou reparos), acesso ao computador e agente novo o bastante.
@@ -739,13 +852,22 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return Result.Fail<T>("Seu perfil não permite ver nem mexer em processos e serviços.");
         }
 
+        return await CallAgentTool(deviceId, timeout, AgentCapabilities.SystemTools, call);
+    }
+
+    private async Task<Result<T>> CallAgentTool<T>(
+        string deviceId,
+        TimeSpan timeout,
+        string capability,
+        Func<IAgentHubClient, CancellationToken, Task<T>> call)
+    {
         var (canAccess, connectionId) = CanAccessDevice(deviceId);
         if (!canAccess)
         {
             return Result.Fail<T>("Dispositivo offline ou sem acesso.");
         }
 
-        if (!_agentSessionCache.HasCapability(deviceId, AgentCapabilities.SystemTools))
+        if (!_agentSessionCache.HasCapability(deviceId, capability))
         {
             return Result.Fail<T>("O agente deste computador é de uma versão antiga. Use \"Atualizar agente\" e tente de novo.");
         }

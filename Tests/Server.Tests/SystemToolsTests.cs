@@ -11,6 +11,10 @@ using Remotely.Shared.Entities;
 using Remotely.Shared.Interfaces;
 using Remotely.Shared.Models;
 using Remotely.Shared.Protocol;
+using Microsoft.AspNetCore.Http;
+using System.IO;
+using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Bitbound.SimpleMessenger;
@@ -137,5 +141,98 @@ public class SystemToolsTests
 
         Assert.IsFalse(result.IsSuccess);
         _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task ListDirectory_OldAgent_AsksToUpdate()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Files)).Returns(false);
+
+        var result = await _circuit.ListDirectory(_testData.Org1Device1.ID, "/home");
+
+        Assert.IsFalse(result.IsSuccess);
+        StringAssert.Contains(result.Reason, "Atualizar agente");
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task ListDirectory_RepairsOnlyProfile_IsRefused()
+    {
+        _accessProfiles
+            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Returns(new UserPermissions(false, false, false, true, "Suporte"));
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Files)).Returns(true);
+
+        var result = await _circuit.ListDirectory(_testData.Org1Device1.ID, "/home");
+
+        Assert.IsFalse(result.IsSuccess);
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task ListDirectory_ReturnsWhatTheAgentSends()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Files)).Returns(true);
+        _agentHub.SingleClientProxyMock
+            .Setup(x => x.ListDirectory("/home", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeviceDirectoryListing { Path = "/home", Entries = [new() { Name = "ana", IsDirectory = true }] });
+
+        var result = await _circuit.ListDirectory(_testData.Org1Device1.ID, "/home");
+
+        Assert.IsTrue(result.IsSuccess);
+        Assert.AreEqual("ana", result.Value.Entries[0].Name);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("..")]
+    [DataRow("a/b")]
+    [DataRow(@"..\..\Windows")]
+    public async Task CreateFolder_InvalidName_DoesNotReachAgent(string name)
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Files)).Returns(true);
+
+        var result = await _circuit.CreateFolder(_testData.Org1Device1.ID, "/home", name);
+
+        Assert.IsFalse(result.IsSuccess);
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task DeletePaths_TooMany_IsRefused()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Files)).Returns(true);
+        var paths = Enumerable.Range(0, CircuitConnection.MaxDeleteItems + 1).Select(x => $"/tmp/{x}").ToArray();
+
+        var result = await _circuit.DeletePaths(_testData.Org1Device1.ID, paths);
+
+        Assert.IsFalse(result.IsSuccess);
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task PrepareDownload_FileUploadedByAgent_BelongsToUserOrganization()
+    {
+        var dataService = IoCActivator.ServiceProvider.GetRequiredService<IDataService>();
+        var bytes = Encoding.UTF8.GetBytes("conteudo");
+        var formFile = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "relatorio.txt")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "text/plain"
+        };
+        // O agente envia só com o token: o arquivo chega sem organização.
+        var fileId = await dataService.AddSharedFile(formFile, string.Empty);
+
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Files)).Returns(true);
+        _agentHub.SingleClientProxyMock
+            .Setup(x => x.UploadPathToServer("/tmp/relatorio.txt", It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeviceFileDownload { Success = true, FileId = fileId, FileName = "relatorio.txt", Size = bytes.Length });
+
+        var result = await _circuit.PrepareDownload(_testData.Org1Device1.ID, "/tmp/relatorio.txt");
+
+        Assert.IsTrue(result.IsSuccess);
+        Assert.AreEqual(fileId, result.Value.FileId);
+        var stored = await dataService.GetSharedFiled(fileId);
+        Assert.AreEqual(_testData.Org1Admin1.OrganizationID, stored.Value.OrganizationID);
     }
 }

@@ -22,6 +22,7 @@ public partial class DeviceWorkspace : AuthComponentBase
         new("events", "Eventos", "fa-solid fa-list-ul", x => x.CanManageOrRepair),
         new("processes", "Processos", "fa-solid fa-microchip", x => x.CanManageOrRepair),
         new("services", "Serviços", "fa-solid fa-gears", x => x.CanManageOrRepair),
+        new("files", "Arquivos", "fa-solid fa-folder-open", x => x.Permissions.ManageDevices),
         new("script-history", "Scripts", "fa-solid fa-clock-rotate-left", _ => true),
         new("remote-logs", "Logs do agente", "fa-solid fa-file-lines", _ => true)
     ];

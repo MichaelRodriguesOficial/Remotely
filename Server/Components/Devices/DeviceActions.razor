@@ -70,7 +70,7 @@
         </div>
         @if (!InModal)
         {
-            @MenuItem("fa-solid fa-window-maximize", "Abrir", "Detalhes, inventário, diagnóstico e mais", () => Open(DeviceModalState.DefaultTab))
+            @MenuItem("fa-solid fa-window-maximize", "Abrir", null, () => Open(DeviceModalState.DefaultTab))
         }
         @MenuItem("fa-solid fa-up-right-from-square", "Abrir em nova aba", null, OpenInNewTab)
 
@@ -93,6 +93,7 @@
         @if (_permissions.ManageDevices)
         {
             <div class="da-menu-sep"></div>
+            @MenuItem("fa-solid fa-folder-open", "Arquivos", null, () => Open("files"), !Device.IsOnline)
             @MenuItem("fa-solid fa-upload", "Enviar arquivo...", null, OpenSendFile, !Device.IsOnline)
             @if (Device.IsOnline)
             {
@@ -186,7 +187,7 @@
         // Menu fixo na tela, junto ao clique: não é cortado pela tabela com rolagem nem pela janela do computador.
         var x = args.ClientX.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
         var y = args.ClientY.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
-        _menuStyle = $"left: max(0.5rem, calc({x}px - 16rem)); top: min({y}px + 0.75rem, calc(100vh - 0.5rem - var(--da-menu-h, 28rem)));";
+        _menuStyle = $"left: max(0.5rem, calc({x}px - 16rem)); top: max(0.5rem, min({y}px + 0.75rem, calc(100vh - 0.5rem - min(var(--da-menu-h), 100vh - 1rem))));";
         _menuOpen = true;
     }
 

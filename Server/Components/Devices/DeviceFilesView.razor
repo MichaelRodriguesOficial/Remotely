@@ -1,0 +1,938 @@
+@inherits AuthComponentBase
+@implements IDisposable
+@using Remotely.Server.Models.Messages
+@using Remotely.Shared
+@using Remotely.Shared.Models.Inventory
+@using Remotely.Shared.Protocol
+@inject ICircuitConnection CircuitConnection
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+@inject ILogger<DeviceFilesView> Logger
+
+@* Aba Arquivos: navegar nas pastas do computador, baixar, enviar, criar, renomear e excluir. *@
+<section class="panel st-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-folder-open"></i> Arquivos</h2>
+            <p class="panel-description mb-0">
+                Navegue nas pastas do computador. Baixe arquivos (pastas vêm em .zip), envie para a pasta aberta,
+                crie, renomeie ou exclua. Limite de @InventoryFormat.Bytes(FileManagerLimits.MaxDownloadBytes) por arquivo.
+            </p>
+        </div>
+        <div class="diag-launcher-actions">
+            @if (HasFolder)
+            {
+                <button type="button" class="btn btn-ghost" disabled="@(!CanLoad || _uploading)" @onclick="StartNewFolder">
+                    <i class="fa-solid fa-folder-plus"></i> Nova pasta
+                </button>
+                <label class="btn btn-ghost mb-0 @(!CanLoad || _uploading ? "disabled" : "")" for="@UploadInputId" title="Enviar arquivos do seu computador para esta pasta">
+                    <i class="fa-solid @(_uploading ? "fa-circle-notch fa-spin" : "fa-upload")"></i> Enviar para cá
+                </label>
+            }
+            <button type="button" class="btn btn-primary" disabled="@(!CanLoad || _loading)" @onclick="Reload">
+                <i class="fa-solid @(_loading ? "fa-circle-notch fa-spin" : "fa-rotate")"></i>
+                @(_listing is null ? "Carregar" : "Atualizar")
+            </button>
+        </div>
+    </div>
+
+    @* O InputFile fica sempre na página: o envio lê os arquivos por ele. *@
+    <InputFile @key="_inputKey" id="@UploadInputId" class="d-none" multiple OnChange="OnUploadChosen" disabled="@(!CanLoad || _uploading || !HasFolder)" />
+
+    @if (_listing is not null)
+    {
+        <div class="fm-pathbar">
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Locais" disabled="@(!HasFolder)" @onclick="@(() => Open(string.Empty))">
+                <i class="fa-solid fa-house"></i>
+            </button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Pasta de cima" disabled="@(_listing.ParentPath is null && !HasFolder)"
+                    @onclick="GoUp">
+                <i class="fa-solid fa-arrow-up"></i>
+            </button>
+            @if (_editingPath)
+            {
+                <input class="form-control form-control-sm fm-path-input" @ref="_pathInput" @bind="_pathText"
+                       placeholder="@(IsWindows ? @"C:\Users" : "/home")" aria-label="Caminho"
+                       @onkeydown="OnPathKeyDown" @onblur="() => _editingPath = false" />
+            }
+            else
+            {
+                <nav class="fm-crumbs" aria-label="Caminho" @onclick="EditPath" title="Clique para digitar um caminho">
+                    @if (!HasFolder)
+                    {
+                        <span class="fm-crumb-muted">Locais</span>
+                    }
+                    else
+                    {
+                        var crumbs = DevicePath.Breadcrumbs(_listing.Path);
+                        for (var i = 0; i < crumbs.Count; i++)
+                        {
+                            var crumb = crumbs[i];
+                            if (i > 0)
+                            {
+                                <i class="fa-solid fa-chevron-right fm-crumb-sep"></i>
+                            }
+                            <button type="button" class="fm-crumb @(i == crumbs.Count - 1 ? "current" : "")"
+                                    @onclick="() => Open(crumb.Path)" @onclick:stopPropagation>
+                                @crumb.Name
+                            </button>
+                        }
+                    }
+                </nav>
+            }
+            @if (HasFolder)
+            {
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Copiar caminho" @onclick="() => Copy(_listing.Path)">
+                    <i class="fa-regular fa-copy"></i>
+                </button>
+            }
+        </div>
+    }
+</section>
+
+@if (!Device.IsOnline)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-plug-circle-xmark"></i></div>
+        <h3>Dispositivo offline</h3>
+        <p>Os arquivos são lidos na hora: o computador precisa estar online.</p>
+    </div>
+}
+else if (!CanView)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Sem permissão</h3>
+        <p>Seu perfil não permite mexer nos arquivos do computador (precisa de "gerenciar dispositivos").</p>
+    </div>
+}
+else if (_loading && _listing is null)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Abrindo os arquivos do computador...</div>
+}
+else if (_error is not null && _listing is null)
+{
+    <div class="diag-notice diag-notice-danger mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_error</span></div>
+}
+else if (_listing is not null)
+{
+    @if (_uploadStatus is not null)
+    {
+        <div class="diag-notice @(_uploadFailed ? "" : _uploading ? "diag-notice-info" : "diag-notice-success") fm-notice mt-3">
+            <i class="fa-solid @(_uploading ? "fa-circle-notch fa-spin" : _uploadFailed ? "fa-triangle-exclamation" : "fa-circle-check")"></i>
+            <span>@_uploadStatus</span>
+            @if (!_uploading)
+            {
+                <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar aviso" @onclick="() => _uploadStatus = null">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            }
+        </div>
+    }
+
+    <div class="fm-layout mt-3">
+        <aside class="panel fm-places" aria-label="Locais">
+            <h3 class="fm-places-title">Locais</h3>
+            @foreach (var place in _listing.Places)
+            {
+                var active = HasFolder && string.Equals(place.FullPath.TrimEnd('\\', '/'), _listing.Path.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+                <button type="button" class="fm-place @(active ? "active" : "")" title="@place.FullPath" @onclick="() => Open(place.FullPath)">
+                    <i class="@PlaceIcon(place)"></i>
+                    <span class="fm-place-name">@place.Name</span>
+                    @if (place.Size is > 0 && place.FreeSpace is not null)
+                    {
+                        <span class="fm-place-bar" title="@($"{InventoryFormat.Bytes(place.FreeSpace.Value)} livres de {InventoryFormat.Bytes(place.Size.Value)}")">
+                            <span style="width: @UsedPercent(place)%" class="@(UsedPercent(place) >= 90 ? "full" : "")"></span>
+                        </span>
+                    }
+                </button>
+            }
+        </aside>
+
+        <section class="panel fm-main @(_loading ? "is-loading" : "")">
+            @if (!HasFolder)
+            {
+                <div class="fm-start">
+                    @foreach (var place in _listing.Places)
+                    {
+                        <button type="button" class="fm-tile" @onclick="() => Open(place.FullPath)">
+                            <i class="@PlaceIcon(place)"></i>
+                            <strong>@place.Name</strong>
+                            @if (place.Size is > 0 && place.FreeSpace is not null)
+                            {
+                                <span class="fm-place-bar"><span style="width: @UsedPercent(place)%" class="@(UsedPercent(place) >= 90 ? "full" : "")"></span></span>
+                                <small>@InventoryFormat.Bytes(place.FreeSpace.Value) livres de @InventoryFormat.Bytes(place.Size.Value)</small>
+                            }
+                            else
+                            {
+                                <small>@place.FullPath</small>
+                            }
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                @if (_error is not null)
+                {
+                    <div class="diag-notice diag-notice-warning mb-2"><i class="fa-solid fa-triangle-exclamation"></i><span>@_error</span></div>
+                }
+                @if (_listing.Error is not null)
+                {
+                    <div class="diag-notice diag-notice-warning mb-2"><i class="fa-solid fa-triangle-exclamation"></i><span>@_listing.Error</span></div>
+                }
+
+                <div class="fm-tools">
+                    <div class="input-group input-group-sm fm-filter">
+                        <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <input class="form-control" placeholder="Filtrar nesta pasta" aria-label="Filtrar nesta pasta"
+                               @bind="_search" @bind:event="oninput" />
+                    </div>
+                    <label class="form-check form-switch st-auto mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" @bind="_showHidden" />
+                        <span class="form-check-label">Mostrar ocultos</span>
+                    </label>
+                    <span class="st-muted ms-auto">@CountText</span>
+                </div>
+
+                @if (_selected.Count > 0)
+                {
+                    <div class="fm-selection">
+                        <strong>@_selected.Count selecionado(s)</strong>
+                        @if (_selected.Count == 1)
+                        {
+                            <button type="button" class="btn btn-ghost btn-sm" disabled="@IsBusy(_selected.First())" @onclick="() => Download(_selected.First())">
+                                <i class="fa-solid fa-download"></i> Baixar
+                            </button>
+                        }
+                        <button type="button" class="btn btn-ghost btn-sm text-danger" @onclick="DeleteSelected">
+                            <i class="fa-solid fa-trash-can"></i> Excluir
+                        </button>
+                        <button type="button" class="btn btn-ghost btn-sm ms-auto" @onclick="() => _selected.Clear()">Limpar seleção</button>
+                    </div>
+                }
+
+                var rows = Visible.ToList();
+                <div class="st-table fm-table" role="table" aria-label="Arquivos e pastas">
+                    <div class="st-row st-head" role="row">
+                        <span role="columnheader">
+                            <input type="checkbox" class="form-check-input" aria-label="Selecionar todos"
+                                   checked="@(rows.Count > 0 && rows.All(x => _selected.Contains(x.FullPath)))"
+                                   @onchange="args => SelectAll(rows, args.Value is true)" />
+                        </span>
+                        @SortHeader("Nome", FileSort.Name)
+                        @SortHeader("Tamanho", FileSort.Size)
+                        @SortHeader("Modificado", FileSort.Modified)
+                        <span role="columnheader" class="text-end">Ações</span>
+                    </div>
+
+                    @if (_newFolder)
+                    {
+                        <div class="st-row fm-editing" role="row">
+                            <span role="cell"></span>
+                            <span role="cell" class="fm-name">
+                                <i class="fa-solid fa-folder fm-icon-folder"></i>
+                                <input class="form-control form-control-sm" @ref="_nameInput" @bind="_nameText" @bind:event="oninput"
+                                       aria-label="Nome da nova pasta" @onkeydown="OnNewFolderKeyDown" />
+                            </span>
+                            <span role="cell"></span>
+                            <span role="cell"></span>
+                            <span role="cell" class="st-actions">
+                                <button type="button" class="btn btn-primary btn-sm" disabled="@_savingName" @onclick="SaveNewFolder">Criar</button>
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="CancelEdit">Cancelar</button>
+                            </span>
+                        </div>
+                    }
+
+                    @foreach (var entry in rows.Take(_shown))
+                    {
+                        var busy = IsBusy(entry.FullPath);
+                        var selected = _selected.Contains(entry.FullPath);
+                        <div class="st-row @(selected ? "fm-selected" : "") @(entry.Hidden ? "fm-hidden" : "")" role="row" @key="entry.FullPath">
+                            <span role="cell">
+                                <input type="checkbox" class="form-check-input" aria-label="Selecionar @entry.Name" checked="@selected"
+                                       @onchange="args => Toggle(entry.FullPath, args.Value is true)" />
+                            </span>
+                            @if (_renaming == entry.FullPath)
+                            {
+                                <span role="cell" class="fm-name">
+                                    <i class="@DevicePath.Icon(entry.Name, entry.IsDirectory) @(entry.IsDirectory ? "fm-icon-folder" : "")"></i>
+                                    <input class="form-control form-control-sm" @ref="_nameInput" @bind="_nameText" @bind:event="oninput"
+                                           aria-label="Novo nome" @onkeydown="args => OnRenameKeyDown(args, entry)" />
+                                </span>
+                            }
+                            else if (entry.IsDirectory)
+                            {
+                                <button type="button" role="cell" class="fm-name fm-open" title="@entry.FullPath" @onclick="() => Open(entry.FullPath)">
+                                    <i class="@(entry.Kind == "link" ? "fa-solid fa-folder-tree" : "fa-solid fa-folder") fm-icon-folder"></i>
+                                    <span>@entry.Name</span>
+                                </button>
+                            }
+                            else
+                            {
+                                <span role="cell" class="fm-name" title="@entry.FullPath">
+                                    <i class="@DevicePath.Icon(entry.Name, false)"></i>
+                                    <span>@entry.Name</span>
+                                    @if (entry.Kind == "link")
+                                    {
+                                        <small class="st-muted">atalho</small>
+                                    }
+                                </span>
+                            }
+                            <span role="cell" class="st-num st-muted">@(entry.IsDirectory ? "—" : InventoryFormat.Bytes(entry.Size ?? 0))</span>
+                            <span role="cell" class="st-muted">@(entry.Modified?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</span>
+                            <span role="cell" class="st-actions">
+                                @if (_renaming == entry.FullPath)
+                                {
+                                    <button type="button" class="btn btn-primary btn-sm" disabled="@_savingName" @onclick="() => SaveRename(entry)">Salvar</button>
+                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="CancelEdit">Cancelar</button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-ghost btn-icon btn-sm" disabled="@busy"
+                                            title="@(entry.IsDirectory ? "Baixar pasta (.zip)" : "Baixar")" @onclick="() => Download(entry.FullPath)">
+                                        <i class="fa-solid @(busy ? "fa-circle-notch fa-spin" : "fa-download")"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-ghost btn-icon btn-sm" disabled="@busy" title="Renomear" @onclick="() => StartRename(entry)">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" disabled="@busy" title="Excluir" @onclick="() => Delete([entry.FullPath])">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                }
+                            </span>
+                        </div>
+                    }
+                </div>
+
+                @if (rows.Count == 0 && !_newFolder)
+                {
+                    <p class="text-muted text-center my-3">
+                        @(string.IsNullOrWhiteSpace(_search) ? (_hiddenCount > 0 ? "Só há itens ocultos nesta pasta." : "Pasta vazia.") : "Nada com esse filtro.")
+                    </p>
+                }
+                else if (_shown < rows.Count)
+                {
+                    <div class="text-center mt-2">
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _shown += 300">
+                            Mostrar mais (@(rows.Count - _shown) restantes)
+                        </button>
+                    </div>
+                }
+                @if (_listing.Truncated)
+                {
+                    <p class="st-muted text-center mt-2 mb-0">
+                        A pasta tem mais de @FileManagerLimits.MaxEntries itens; só os primeiros vieram. Use o filtro ou abra uma subpasta.
+                    </p>
+                }
+            }
+        </section>
+    </div>
+}
+
+@if (_download is not null)
+{
+    <a id="@DownloadLinkId" href="@($"/api/FileSharing/{Uri.EscapeDataString(_download.Value.Id)}")" download="@_download.Value.Name" hidden>baixar</a>
+}
+
+@code {
+    private enum FileSort { Name, Size, Modified }
+
+    private const int MaxUploadFiles = 20;
+    private static readonly TimeSpan UploadAgentTimeout = TimeSpan.FromMinutes(3);
+
+    private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _busy = new(StringComparer.Ordinal);
+    private DeviceDirectoryListing? _listing;
+    private string? _error;
+    private string? _search;
+    private bool _showHidden;
+    private bool _loading;
+    private int _shown = 300;
+    private int _hiddenCount;
+    private FileSort _sort = FileSort.Name;
+    private bool _descending;
+
+    private bool _editingPath;
+    private string _pathText = string.Empty;
+    private ElementReference _pathInput;
+    private bool _focusPath;
+
+    private bool _newFolder;
+    private string? _renaming;
+    private string _nameText = string.Empty;
+    private bool _savingName;
+    private ElementReference _nameInput;
+    private bool _focusName;
+
+    private (string Id, string Name)? _download;
+    private bool _clickDownload;
+
+    private bool _uploading;
+    private bool _uploadFailed;
+    private string? _uploadStatus;
+    private string? _uploadTransferId;
+    private string? _uploadFolder;
+    private CancellationTokenSource? _uploadTimeout;
+    private Guid _inputKey = Guid.NewGuid();
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    private bool CanView => Permissions.ManageDevices;
+    private bool CanLoad => Device.IsOnline && CanView;
+    private bool HasFolder => !string.IsNullOrEmpty(_listing?.Path);
+    private bool IsWindows => Device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
+    private string UploadInputId => $"fm-upload-{Device.ID}";
+    private string DownloadLinkId => $"fm-download-{Device.ID}";
+
+    private string CountText
+    {
+        get
+        {
+            if (_listing is null)
+            {
+                return string.Empty;
+            }
+            var folders = _listing.Entries.Count(x => x.IsDirectory);
+            var files = _listing.Entries.Count - folders;
+            var text = $"{folders} pasta(s), {files} arquivo(s)";
+            return !_showHidden && _hiddenCount > 0 ? $"{text} · {_hiddenCount} oculto(s)" : text;
+        }
+    }
+
+    private IEnumerable<DeviceFileEntry> Visible
+    {
+        get
+        {
+            IEnumerable<DeviceFileEntry> rows = _listing?.Entries ?? [];
+            if (!_showHidden)
+            {
+                rows = rows.Where(x => !x.Hidden);
+            }
+            var term = _search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                rows = rows.Where(x => x.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Pastas sempre primeiro, como no Explorador.
+            var ordered = rows.OrderByDescending(x => x.IsDirectory);
+            return (_sort, _descending) switch
+            {
+                (FileSort.Size, false) => ordered.ThenBy(x => x.Size ?? 0).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase),
+                (FileSort.Size, true) => ordered.ThenByDescending(x => x.Size ?? 0).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase),
+                (FileSort.Modified, false) => ordered.ThenBy(x => x.Modified ?? DateTimeOffset.MinValue),
+                (FileSort.Modified, true) => ordered.ThenByDescending(x => x.Modified ?? DateTimeOffset.MinValue),
+                (FileSort.Name, true) => ordered.ThenByDescending(x => x.Name, StringComparer.CurrentCultureIgnoreCase),
+                _ => ordered.ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+            };
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await Register<FileTransferResultMessage, string>(CircuitConnection.ConnectionId, HandleUploadResult);
+        if (CanLoad)
+        {
+            await Open(string.Empty);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (_clickDownload && _download is not null)
+        {
+            _clickDownload = false;
+            JsInterop.InvokeClick(DownloadLinkId);
+        }
+        if (_focusPath)
+        {
+            _focusPath = false;
+            await FocusSafe(_pathInput);
+        }
+        if (_focusName)
+        {
+            _focusName = false;
+            await FocusSafe(_nameInput);
+        }
+    }
+
+    public new void Dispose()
+    {
+        _uploadTimeout?.Cancel();
+        base.Dispose();
+    }
+
+    private static async Task FocusSafe(ElementReference element)
+    {
+        try
+        {
+            await element.FocusAsync();
+        }
+        catch
+        {
+            // O campo pode ter saído da tela antes do foco.
+        }
+    }
+
+    private RenderFragment SortHeader(string label, FileSort sort) => __builder =>
+    {
+        var active = _sort == sort;
+        <button type="button" role="columnheader" class="st-sort @(active ? "active" : "")" @onclick="() => SetSort(sort)">
+            @label
+            @if (active)
+            {
+                <i class="fa-solid @(_descending ? "fa-caret-down" : "fa-caret-up")"></i>
+            }
+        </button>
+    };
+
+    private void SetSort(FileSort sort)
+    {
+        if (_sort == sort)
+        {
+            _descending = !_descending;
+            return;
+        }
+        _sort = sort;
+        _descending = sort is FileSort.Size or FileSort.Modified;
+    }
+
+    private static string PlaceIcon(DeviceFileEntry place) => place.Kind switch
+    {
+        "drive" => "fa-solid fa-hard-drive",
+        "user" => place.Name.Contains('›') ? "fa-solid fa-folder" : "fa-solid fa-user",
+        _ => "fa-solid fa-folder"
+    };
+
+    private static int UsedPercent(DeviceFileEntry place)
+    {
+        if (place.Size is not > 0 || place.FreeSpace is null)
+        {
+            return 0;
+        }
+        return (int)Math.Clamp(Math.Round(100d * (place.Size.Value - place.FreeSpace.Value) / place.Size.Value), 0, 100);
+    }
+
+    private bool IsBusy(string path) => _busy.Contains(path);
+
+    private Task Reload() => Open(_listing?.Path ?? string.Empty);
+
+    private Task GoUp()
+    {
+        if (_listing?.ParentPath is { } parent)
+        {
+            return Open(parent);
+        }
+        return Open(string.Empty);
+    }
+
+    private async Task Open(string path)
+    {
+        if (!CanLoad)
+        {
+            return;
+        }
+
+        var samePath = string.Equals(path, _listing?.Path, StringComparison.Ordinal);
+        _loading = true;
+        _editingPath = false;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.ListDirectory(Device.ID, path);
+            if (!result.IsSuccess)
+            {
+                _error = result.Reason;
+                return;
+            }
+
+            if (_listing is not null && result.Value.Error is not null && !string.IsNullOrEmpty(path) && !samePath)
+            {
+                // Pasta sem acesso ou que sumiu: fica onde estava e só avisa.
+                ToastService.ShowToast2(result.Value.Error, Enums.ToastType.Warning);
+                return;
+            }
+
+            _listing = result.Value;
+            _error = null;
+            _hiddenCount = _listing.Entries.Count(x => x.Hidden);
+            _shown = 300;
+            if (!samePath)
+            {
+                _search = null;
+                _selected.Clear();
+                CancelEdit();
+            }
+            else
+            {
+                _selected.RemoveWhere(x => !_listing.Entries.Any(e => e.FullPath == x));
+            }
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void EditPath()
+    {
+        _pathText = _listing?.Path ?? string.Empty;
+        _editingPath = true;
+        _focusPath = true;
+    }
+
+    private async Task OnPathKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            var target = _pathText.Trim();
+            _editingPath = false;
+            await Open(target);
+        }
+        else if (args.Key == "Escape")
+        {
+            _editingPath = false;
+        }
+    }
+
+    private void Toggle(string path, bool selected)
+    {
+        if (selected)
+        {
+            _selected.Add(path);
+        }
+        else
+        {
+            _selected.Remove(path);
+        }
+    }
+
+    private void SelectAll(IEnumerable<DeviceFileEntry> rows, bool selected)
+    {
+        foreach (var row in rows)
+        {
+            Toggle(row.FullPath, selected);
+        }
+    }
+
+    private void StartNewFolder()
+    {
+        _renaming = null;
+        _newFolder = true;
+        _nameText = "Nova pasta";
+        _focusName = true;
+    }
+
+    private void StartRename(DeviceFileEntry entry)
+    {
+        _newFolder = false;
+        _renaming = entry.FullPath;
+        _nameText = entry.Name;
+        _focusName = true;
+    }
+
+    private void CancelEdit()
+    {
+        _newFolder = false;
+        _renaming = null;
+        _nameText = string.Empty;
+        _savingName = false;
+    }
+
+    private async Task OnNewFolderKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            await SaveNewFolder();
+        }
+        else if (args.Key == "Escape")
+        {
+            CancelEdit();
+        }
+    }
+
+    private async Task OnRenameKeyDown(KeyboardEventArgs args, DeviceFileEntry entry)
+    {
+        if (args.Key == "Enter")
+        {
+            await SaveRename(entry);
+        }
+        else if (args.Key == "Escape")
+        {
+            CancelEdit();
+        }
+    }
+
+    private async Task SaveNewFolder()
+    {
+        if (_listing is null || _savingName)
+        {
+            return;
+        }
+        if (!FileManagerLimits.IsValidName(_nameText, out var error))
+        {
+            ToastService.ShowToast2(error, Enums.ToastType.Warning);
+            return;
+        }
+
+        _savingName = true;
+        var result = await CircuitConnection.CreateFolder(Device.ID, _listing.Path, _nameText);
+        _savingName = false;
+        if (ShowResult(result))
+        {
+            CancelEdit();
+            await Reload();
+        }
+    }
+
+    private async Task SaveRename(DeviceFileEntry entry)
+    {
+        if (_savingName)
+        {
+            return;
+        }
+        if (_nameText.Trim() == entry.Name)
+        {
+            CancelEdit();
+            return;
+        }
+        if (!FileManagerLimits.IsValidName(_nameText, out var error))
+        {
+            ToastService.ShowToast2(error, Enums.ToastType.Warning);
+            return;
+        }
+
+        _savingName = true;
+        _busy.Add(entry.FullPath);
+        var result = await CircuitConnection.RenamePath(Device.ID, entry.FullPath, _nameText);
+        _busy.Remove(entry.FullPath);
+        _savingName = false;
+        if (ShowResult(result))
+        {
+            _selected.Remove(entry.FullPath);
+            CancelEdit();
+            await Reload();
+        }
+    }
+
+    private Task DeleteSelected() => Delete(_selected.ToArray());
+
+    private async Task Delete(IReadOnlyCollection<string> paths)
+    {
+        if (paths.Count == 0 || _listing is null)
+        {
+            return;
+        }
+
+        var entries = _listing.Entries.Where(x => paths.Contains(x.FullPath)).ToList();
+        var folders = entries.Count(x => x.IsDirectory);
+        var what = paths.Count == 1
+            ? $"\"{entries.FirstOrDefault()?.Name ?? paths.First()}\"{(folders == 1 ? " e tudo o que há dentro" : "")}"
+            : $"{paths.Count} itens{(folders > 0 ? $" ({folders} pasta(s) com tudo o que há dentro)" : "")}";
+        var text = $"Excluir {what} de {Device.DeviceName}? Não vai para a lixeira: não dá para desfazer.";
+        if (!await JsInterop.Confirm(new ConfirmOptions("Excluir de vez", text, "Excluir", Danger: true, Icon: "fa-solid fa-trash-can")))
+        {
+            return;
+        }
+
+        foreach (var path in paths)
+        {
+            _busy.Add(path);
+        }
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.DeletePaths(Device.ID, paths);
+            ShowResult(result);
+        }
+        finally
+        {
+            foreach (var path in paths)
+            {
+                _busy.Remove(path);
+                _selected.Remove(path);
+            }
+        }
+        await Reload();
+    }
+
+    private async Task Download(string path)
+    {
+        if (IsBusy(path))
+        {
+            return;
+        }
+
+        _busy.Add(path);
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.PrepareDownload(Device.ID, path);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+            if (!result.Value.Success || string.IsNullOrWhiteSpace(result.Value.FileId))
+            {
+                ToastService.ShowToast2(result.Value.Message, Enums.ToastType.Warning);
+                return;
+            }
+
+            _download = (result.Value.FileId, result.Value.FileName ?? "arquivo");
+            _clickDownload = true;
+        }
+        finally
+        {
+            _busy.Remove(path);
+            StateHasChanged();
+        }
+    }
+
+    private async Task OnUploadChosen(InputFileChangeEventArgs args)
+    {
+        if (_listing is null || !HasFolder || _uploading || User is null)
+        {
+            return;
+        }
+
+        var files = args.GetMultipleFiles(MaxUploadFiles).ToList();
+        var tooBig = files.Where(x => x.Size > AppConstants.MaxUploadFileSize).Select(x => x.Name).ToList();
+        files = files.Where(x => x.Size <= AppConstants.MaxUploadFileSize).ToList();
+        if (files.Count == 0)
+        {
+            SetUploadStatus(tooBig.Count > 0
+                ? $"Muito grande(s) (limite {InventoryFormat.Bytes(AppConstants.MaxUploadFileSize)}): {string.Join(", ", tooBig)}."
+                : "Nenhum arquivo escolhido.", failed: true);
+            return;
+        }
+
+        _uploading = true;
+        _uploadFolder = _listing.Path;
+        SetUploadStatus($"Enviando {files.Count} arquivo(s) para {_uploadFolder}...", failed: false);
+        try
+        {
+            var fileIds = new List<string>();
+            foreach (var file in files)
+            {
+                fileIds.Add(await DataService.AddSharedFile(file, User.OrganizationID, OnUploadProgress));
+            }
+
+            _uploadTransferId = Guid.NewGuid().ToString();
+            SetUploadStatus($"Gravando {files.Count} arquivo(s) no computador...", failed: false);
+            var result = await CircuitConnection.SendFilesToDevice(Device.ID, _uploadTransferId, fileIds.ToArray(),
+                FileTransferDestinations.ForPath(_uploadFolder));
+            if (!result.IsSuccess)
+            {
+                FinishUpload(result.Reason, failed: true);
+                return;
+            }
+
+            if (tooBig.Count > 0)
+            {
+                ToastService.ShowToast2($"Ficaram de fora por serem grandes demais: {string.Join(", ", tooBig)}.", Enums.ToastType.Warning);
+            }
+            StartUploadTimeout(_uploadTransferId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error while uploading files to the file manager folder.");
+            FinishUpload("Falha ao enviar o arquivo para o servidor.", failed: true);
+        }
+        finally
+        {
+            _inputKey = Guid.NewGuid();
+        }
+    }
+
+    private void OnUploadProgress(double percent, string fileName)
+    {
+        if (_uploading && _uploadTransferId is null)
+        {
+            _uploadStatus = $"Enviando {fileName}: {percent:0}%";
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void StartUploadTimeout(string transferId)
+    {
+        _uploadTimeout?.Cancel();
+        _uploadTimeout = new CancellationTokenSource();
+        var token = _uploadTimeout.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(UploadAgentTimeout, token);
+                await InvokeAsync(() =>
+                {
+                    if (_uploading && _uploadTransferId == transferId)
+                    {
+                        FinishUpload("O computador não confirmou o recebimento. Atualize a pasta para conferir.", failed: true);
+                    }
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // Chegou a resposta.
+            }
+        });
+    }
+
+    private async Task HandleUploadResult(object subscriber, FileTransferResultMessage message)
+    {
+        if (message.DeviceId != Device.ID || message.TransferId != _uploadTransferId)
+        {
+            return;
+        }
+
+        await InvokeAsync(async () =>
+        {
+            _uploadTimeout?.Cancel();
+            FinishUpload(message.Success ? "Arquivo(s) enviados para esta pasta." : message.Detail, failed: !message.Success);
+            if (string.Equals(_listing?.Path, _uploadFolder, StringComparison.Ordinal))
+            {
+                await Reload();
+            }
+        });
+    }
+
+    private void FinishUpload(string status, bool failed)
+    {
+        _uploading = false;
+        _uploadTransferId = null;
+        SetUploadStatus(status, failed);
+    }
+
+    private void SetUploadStatus(string status, bool failed)
+    {
+        _uploadStatus = status;
+        _uploadFailed = failed;
+        StateHasChanged();
+    }
+
+    private async Task Copy(string text)
+    {
+        await JsInterop.SetClipboardText(text);
+        ToastService.ShowToast2("Caminho copiado.", Enums.ToastType.Success);
+    }
+
+    private bool ShowResult(Result<DeviceCommandResult> result)
+    {
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+            return false;
+        }
+
+        ToastService.ShowToast2(result.Value.Message, result.Value.Success ? Enums.ToastType.Success : Enums.ToastType.Warning);
+        return result.Value.Success;
+    }
+}

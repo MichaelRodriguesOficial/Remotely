@@ -1,7 +1,9 @@
 name: Release
 
 # - Pull requests: compila os agents (.NET 10, no Windows), a imagem Docker com esses
-#   agents e faz um teste de fumaça (sem publicar).
+#   agents e faz um teste de fumaça (sem publicar). O servidor e o agente Linux do PR
+#   vão para o pré-release fixo "preview" (substituído a cada PR), para testar o
+#   build antes de publicar a versão.
 # - Push no master com uma versão nova no arquivo VERSION (ex.: 1.0.1): cria a tag
 #   vX.Y.Z e o release com as notas do CHANGELOG.md, publica a imagem no Docker Hub
 #   (se os secrets DOCKERHUB_USERNAME/DOCKERHUB_TOKEN existirem) e no GHCR, e anexa
@@ -309,6 +311,51 @@ jobs:
       - name: Resumo
         if: needs.version.outputs.publish == 'true'
         run: echo "::notice title=Imagem publicada::${{ steps.tags.outputs.tags }}"
+
+  preview-package:
+    needs: [ version, agents ]
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publicar servidor do PR
+        run: |
+          dotnet publish Server/Server.csproj -c Release -o publish \
+            -r linux-x64 --self-contained false \
+            -p:DebugType=None -p:DebugSymbols=false \
+            -p:TypeScriptCompileBlocked=true
+          find publish/wwwroot/Content -type f ! -name 'Install-*' -delete
+          find publish/wwwroot/Content -mindepth 1 -type d -empty -delete
+
+      - name: Agents compilados neste build
+        uses: actions/download-artifact@v4
+        with:
+          name: agents-content
+          path: agents-content
+
+      - name: Empacotar (servidor + agente Linux)
+        run: |
+          cp agents-content/AgentVersion.txt agents-content/Remotely-Linux.zip publish/wwwroot/Content/
+          (cd publish && zip -qr ../Remotely_Server_Preview.zip .)
+          ls -lh Remotely_Server_Preview.zip
+
+      - name: Enviar ao pré-release "preview"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          notes="Build de teste do PR #${{ github.event.pull_request.number }} (${{ github.event.pull_request.head.sha }}). Não use em produção: é substituído a cada PR."
+          if gh release view preview --repo "$repo" > /dev/null 2>&1; then
+            gh release edit preview --repo "$repo" --prerelease --notes "$notes"
+          else
+            gh release create preview --repo "$repo" --prerelease --title "Prévia de PR (teste)" --notes "$notes" --target "${{ github.event.pull_request.head.sha }}"
+          fi
+          gh release upload preview Remotely_Server_Preview.zip --clobber --repo "$repo"
 
   server-package:
     needs: [ version, create-release, agents ]

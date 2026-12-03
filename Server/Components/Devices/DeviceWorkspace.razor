@@ -114,6 +114,9 @@ else
                 case "services":
                     <DeviceServicesView @key="_device.ID" Device="_device" />
                     break;
+                case "files":
+                    <DeviceFilesView @key="_device.ID" Device="_device" />
+                    break;
                 case "script-history":
                     <ScriptHistoryView Device="_device" Results="_scriptResults" OnRefresh="LoadScriptHistory" />
                     break;

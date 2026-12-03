@@ -134,4 +134,19 @@ public interface IAgentHubClient
 
     /// <summary>Muda como o serviço inicia (<see cref="Remotely.Shared.Protocol.ServiceStartupTypes"/>).</summary>
     Task<DeviceCommandResult> SetServiceStartup(string serviceName, string startupType, CancellationToken cancellationToken);
+
+    /// <summary>Conteúdo de uma pasta (vazio = só os locais: unidades e pastas de usuário).</summary>
+    Task<DeviceDirectoryListing> ListDirectory(string path, CancellationToken cancellationToken);
+
+    Task<DeviceCommandResult> CreateFolder(string parentPath, string name, CancellationToken cancellationToken);
+
+    Task<DeviceCommandResult> RenamePath(string path, string newName, CancellationToken cancellationToken);
+
+    /// <summary>Exclui de vez (sem lixeira) os arquivos e pastas.</summary>
+    Task<DeviceCommandResult> DeletePaths(string[] paths, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Envia o arquivo ao servidor (pasta vai compactada em .zip) com o token, para o técnico baixar.
+    /// </summary>
+    Task<DeviceFileDownload> UploadPathToServer(string path, string expiringToken, CancellationToken cancellationToken);
 }

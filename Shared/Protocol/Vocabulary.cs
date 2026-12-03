@@ -40,7 +40,10 @@ public static class AgentCapabilities
     /// <summary>Abas Processos e Serviços.</summary>
     public const string SystemTools = "tools1";
 
-    public static readonly string[] All = [Chat2, SystemTools];
+    /// <summary>Aba Arquivos.</summary>
+    public const string Files = "files1";
+
+    public static readonly string[] All = [Chat2, SystemTools, Files];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>
@@ -169,4 +172,44 @@ public static class AgentServiceNames
         string.Equals(name, Windows, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, Linux, StringComparison.Ordinal) ||
         string.Equals(name, "remotely-agent", StringComparison.Ordinal);
+}
+
+/// <summary>Limites da aba Arquivos.</summary>
+public static class FileManagerLimits
+{
+    /// <summary>Itens por pasta enviados ao painel (pastas enormes vêm cortadas, com aviso).</summary>
+    public const int MaxEntries = 3000;
+
+    /// <summary>Maior arquivo (ou pasta compactada) que dá para baixar: o mesmo limite do envio.</summary>
+    public const long MaxDownloadBytes = Remotely.Shared.AppConstants.MaxUploadFileSize;
+
+    /// <summary>Nome de arquivo ou pasta aceitável para criar ou renomear (sem caminho).</summary>
+    public static bool IsValidName(string? name, out string error)
+    {
+        error = string.Empty;
+        var value = name?.Trim() ?? string.Empty;
+        if (value.Length == 0)
+        {
+            error = "Informe um nome.";
+            return false;
+        }
+        if (value.Length > 255)
+        {
+            error = "Nome longo demais.";
+            return false;
+        }
+        if (value is "." or "..")
+        {
+            error = "Nome inválido.";
+            return false;
+        }
+        // Barras e caracteres que o Windows não aceita, valendo também no Linux para o nome
+        // funcionar nos dois.
+        if (value.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|', '\0']) >= 0)
+        {
+            error = "O nome não pode ter / \\ : * ? \" < > |";
+            return false;
+        }
+        return true;
+    }
 }

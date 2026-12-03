@@ -18,16 +18,17 @@
             <HeaderTools>
                 @if (!string.IsNullOrEmpty(ModalState.Position))
                 {
+                    @* Só com lista: abrir um computador sozinho não mostra setas. *@
                     <span class="dm-position">@ModalState.Position</span>
+                    <button type="button" class="btn btn-ghost btn-icon" title="Anterior (Alt+←)" aria-label="Computador anterior"
+                            disabled="@(!ModalState.HasPrevious)" @onclick="ModalState.Previous">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-icon" title="Próximo (Alt+→)" aria-label="Próximo computador"
+                            disabled="@(!ModalState.HasNext)" @onclick="ModalState.Next">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
                 }
-                <button type="button" class="btn btn-ghost btn-icon" title="Anterior" aria-label="Computador anterior"
-                        disabled="@(!ModalState.HasPrevious)" @onclick="ModalState.Previous">
-                    <i class="fa-solid fa-chevron-left"></i>
-                </button>
-                <button type="button" class="btn btn-ghost btn-icon" title="Próximo" aria-label="Próximo computador"
-                        disabled="@(!ModalState.HasNext)" @onclick="ModalState.Next">
-                    <i class="fa-solid fa-chevron-right"></i>
-                </button>
                 <button type="button" class="btn btn-ghost btn-icon" title="Abrir em nova aba" @onclick="() => OpenInNewTab(deviceId)">
                     <i class="fa-solid fa-up-right-from-square"></i>
                 </button>

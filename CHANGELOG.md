@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.22.0 — 2026-12-03
+
+### Arquivos
+- Nova aba **Arquivos** na janela do computador (e no menu **...**): navegue nas pastas como no Explorador.
+- **Locais** à esquerda: unidades (com espaço livre), pastas dos usuários (Área de Trabalho, Downloads, Documentos) e, no Linux, raiz, /home, /tmp e /var/log.
+- Barra de caminho clicável; clique nela para digitar um caminho. Botões para subir uma pasta e copiar o caminho.
+- **Baixar** arquivos para o seu computador; **pastas vêm compactadas em .zip** (arquivos em uso ficam de fora, com um aviso dentro do .zip). Limite de 100 MB por download.
+- **Enviar para cá**: manda arquivos do seu computador direto para a pasta aberta.
+- **Nova pasta**, **Renomear** e **Excluir** (vários de uma vez, com confirmação; não vai para a lixeira). Raízes de unidade não podem ser renomeadas nem excluídas, e atalhos (links) são apagados sem tocar no destino.
+- Filtro por nome, ordenação por nome, tamanho ou data, e opção **Mostrar ocultos**.
+- Permissão: a mesma do **Enviar arquivo** (gerenciar dispositivos). Cada criação, renomeação, exclusão e download fica no log do servidor com usuário e computador.
+- O arquivo baixado passa a pertencer à organização de quem pediu: ninguém de outra organização consegue abri-lo.
+- Precisa do agente desta versão: em agentes antigos a aba pede para **Atualizar agente**.
+
+### Ajustes na tela de Dispositivos
+- O menu **...** não é mais cortado embaixo da tela.
+- A coluna de ações do Inventário e do Diagnóstico fica fixa à direita, visível mesmo em tabelas largas.
+- Com um só computador na lista, a janela não mostra mais as setas anterior/próximo.
+- Na janela do computador, as abas ficam sempre à vista; só o conteúdo rola.
+- O seletor de itens por página não sobrepõe mais o número.
+
+### Testes antes de publicar
+- Cada pull request agora gera uma **prévia do servidor** (pré-lançamento "preview", com o agente Linux da mesma versão), para testar antes de juntar na master.
+
 ## v1.21.0 — 2026-12-03
 
 ### Uma tela de Dispositivos com três modos

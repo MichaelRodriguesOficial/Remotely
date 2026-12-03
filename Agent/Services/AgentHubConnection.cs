@@ -19,6 +19,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Net.Http.Json;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -422,6 +423,123 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.ServiceManager.SetStartup(serviceName, startupType), cancellationToken);
         _logger.LogInformation("Service {service} startup set to {startup} by the server. {message}", serviceName, startupType, result.Message);
         return result;
+    }
+
+    public async Task<DeviceDirectoryListing> ListDirectory(string path, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceDirectoryListing { Error = "Servidor não verificado." };
+        }
+
+        return await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.List(path), cancellationToken);
+    }
+
+    public async Task<DeviceCommandResult> CreateFolder(string parentPath, string name, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+
+        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.CreateFolder(parentPath, name), cancellationToken);
+        _logger.LogInformation("Create folder {name} in {parent} requested by the server. {message}", name, parentPath, result.Message);
+        return result;
+    }
+
+    public async Task<DeviceCommandResult> RenamePath(string path, string newName, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+
+        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.Rename(path, newName), cancellationToken);
+        _logger.LogInformation("Rename {path} to {name} requested by the server. {message}", path, newName, result.Message);
+        return result;
+    }
+
+    public async Task<DeviceCommandResult> DeletePaths(string[] paths, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+
+        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.Delete(paths ?? []), cancellationToken);
+        _logger.LogInformation("Delete {paths} requested by the server. {message}", string.Join(", ", paths ?? []), result.Message);
+        return result;
+    }
+
+    public async Task<DeviceFileDownload> UploadPathToServer(string path, string expiringToken, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceFileDownload { Message = "Servidor não verificado." };
+        }
+
+        Remotely.Agent.Services.SystemTools.FileManager.PreparedUpload? prepared = null;
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(TimeSpan.FromMinutes(10));
+
+            prepared = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.Prepare(path, cts.Token), cts.Token);
+
+            using var client = _httpFactory.CreateClient();
+            client.Timeout = TimeSpan.FromMinutes(10);
+            client.DefaultRequestHeaders.Add(AppConstants.ExpiringTokenHeaderName, expiringToken);
+
+            await using var stream = new FileStream(prepared.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var content = new MultipartFormDataContent();
+            using var fileContent = new StreamContent(stream);
+            fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+            content.Add(fileContent, "file", prepared.FileName);
+
+            using var response = await client.PostAsync($"{_connectionInfo?.Host}/API/FileSharing", content, cts.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new DeviceFileDownload { Message = $"O servidor recusou o arquivo ({(int)response.StatusCode})." };
+            }
+
+            var ids = await response.Content.ReadFromJsonAsync<string[]>(cts.Token);
+            var fileId = ids?.FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(fileId))
+            {
+                return new DeviceFileDownload { Message = "O servidor não devolveu o arquivo." };
+            }
+
+            _logger.LogInformation("Uploaded {path} ({size} bytes) to the server for download.", path, prepared.Size);
+            return new DeviceFileDownload
+            {
+                Success = true,
+                Message = "Arquivo pronto.",
+                FileId = fileId,
+                FileName = prepared.FileName,
+                Size = prepared.Size
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            return new DeviceFileDownload { Message = "Demorou demais para preparar o arquivo." };
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FileNotFoundException)
+        {
+            return new DeviceFileDownload { Message = ex.Message };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new DeviceFileDownload { Message = "Sem permissão para ler esse item (ou ele está em uso)." };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error while uploading {path} to the server.", path);
+            return new DeviceFileDownload { Message = $"Não foi possível enviar o arquivo: {ex.Message}" };
+        }
+        finally
+        {
+            Remotely.Agent.Services.SystemTools.FileManager.TryDelete(prepared?.TempFile);
+        }
     }
 
     public Task PowerAction(string action, int delaySeconds)
@@ -1057,6 +1175,16 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, string, DeviceCommandResult>(nameof(ControlService), (name, action) => ControlService(name, action, CancellationToken.None));
 
         _hubConnection.On<string, string, DeviceCommandResult>(nameof(SetServiceStartup), (name, startup) => SetServiceStartup(name, startup, CancellationToken.None));
+
+        _hubConnection.On<string, DeviceDirectoryListing>(nameof(ListDirectory), path => ListDirectory(path, CancellationToken.None));
+
+        _hubConnection.On<string, string, DeviceCommandResult>(nameof(CreateFolder), (parent, name) => CreateFolder(parent, name, CancellationToken.None));
+
+        _hubConnection.On<string, string, DeviceCommandResult>(nameof(RenamePath), (path, name) => RenamePath(path, name, CancellationToken.None));
+
+        _hubConnection.On<string[], DeviceCommandResult>(nameof(DeletePaths), paths => DeletePaths(paths, CancellationToken.None));
+
+        _hubConnection.On<string, string, DeviceFileDownload>(nameof(UploadPathToServer), (path, token) => UploadPathToServer(path, token, CancellationToken.None));
 
         _hubConnection.On<string>(nameof(WakeDevice), WakeDevice);
     }
