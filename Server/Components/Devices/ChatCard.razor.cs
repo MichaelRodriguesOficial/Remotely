@@ -13,14 +13,7 @@ namespace Remotely.Server.Components.Devices;
 
 public partial class ChatCard : AuthComponentBase
 {
-    private static readonly string[] Emojis =
-    [
-        "😀", "😄", "😁", "😅", "😂", "🙂", "😉", "😊", "😍", "😎", "🤔", "😐",
-        "🙄", "😬", "😢", "😭", "😡", "😱", "🥳", "🤗", "😇", "👍", "👎", "👌",
-        "🙏", "👏", "🙌", "👋", "💪", "🤝", "❤️", "🔥", "✨", "💯", "✅", "❌",
-        "⚠️", "❓", "💡", "🎉", "☕", "💻", "🖥️", "🖨️", "📱", "🔌", "🔒", "🔑",
-        "🛠️", "📄", "📊", "📎", "📁", "📅", "⏰", "📧", "📝", "🔍", "💬", "⏳"
-    ];
+    private static readonly string[] Emojis = ChatEmojis.Groups.SelectMany(x => x.Emojis).ToArray();
 
     private readonly List<ChatAttachmentDto> _pending = [];
     private readonly string _fileInputId = $"chat-file-{Guid.NewGuid():N}";
@@ -88,12 +81,12 @@ public partial class ChatCard : AuthComponentBase
 
         switch (message.Kind)
         {
-            case "typing":
-                session.TypingUntil = DateTimeOffset.Now.AddSeconds(4.5);
+            case ChatKinds.Typing:
+                session.TypingUntil = DateTimeOffset.Now.Add(ChatLimits.TypingVisibleFor);
                 await InvokeAsync(StateHasChanged);
-                _ = Task.Delay(4700).ContinueWith(_ => InvokeAsync(StateHasChanged));
+                _ = Task.Delay(ChatLimits.TypingVisibleFor + TimeSpan.FromMilliseconds(200)).ContinueWith(_ => InvokeAsync(StateHasChanged));
                 return;
-            case "read":
+            case ChatKinds.Read:
                 foreach (var item in session.ChatHistory.Where(x => x.Origin == ChatHistoryItemOrigin.Self))
                 {
                     item.IsRead = true;
@@ -141,7 +134,7 @@ public partial class ChatCard : AuthComponentBase
     {
         if (!string.IsNullOrWhiteSpace(messageId) && Session.DeviceId is { } deviceId)
         {
-            await CircuitConnection.SendChat(deviceId, string.Empty, [], "read", messageId);
+            await CircuitConnection.SendChat(deviceId, string.Empty, [], ChatKinds.Read, messageId);
         }
     }
 
@@ -160,7 +153,7 @@ public partial class ChatCard : AuthComponentBase
                 }
                 if (file.Size > ChatLimits.MaxAttachmentBytes)
                 {
-                    ToastService.ShowToast2($"{file.Name} passa de 25 MB.", Enums.ToastType.Warning);
+                    ToastService.ShowToast2($"{file.Name} passa de {ChatLimits.MaxAttachmentText}.", Enums.ToastType.Warning);
                     continue;
                 }
 
@@ -200,7 +193,7 @@ public partial class ChatCard : AuthComponentBase
             return;
         }
         _lastTypingSent = DateTimeOffset.Now;
-        await CircuitConnection.SendChat(deviceId, string.Empty, [], "typing");
+        await CircuitConnection.SendChat(deviceId, string.Empty, [], ChatKinds.Typing);
     }
 
     private async Task EvaluateInputKeydown(KeyboardEventArgs args)
@@ -231,7 +224,7 @@ public partial class ChatCard : AuthComponentBase
             Attachments = attachments
         };
 
-        var sent = await CircuitConnection.SendChat(deviceId, text, attachments, "message", item.Id);
+        var sent = await CircuitConnection.SendChat(deviceId, text, attachments, ChatKinds.Message, item.Id);
         if (!sent)
         {
             ToastService.ShowToast2("O computador não está conectado.", Enums.ToastType.Warning);

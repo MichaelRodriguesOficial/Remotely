@@ -41,7 +41,7 @@ public static class PowerActionPrompt
 
         var result = await circuitConnection.PowerAction(
             online.Select(x => x.ID).ToArray(),
-            restart ? "restart" : "shutdown",
+            restart ? PowerActionNames.Restart : PowerActionNames.Shutdown,
             DelaySeconds);
         if (!result.IsSuccess)
         {

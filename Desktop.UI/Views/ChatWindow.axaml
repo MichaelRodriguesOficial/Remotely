@@ -304,7 +304,7 @@
             </Button.Flyout>
           </Button>
           <Button Grid.Column="2" Classes="ChatTool" Command="{Binding AttachCommand}"
-                  ToolTip.Tip="Anexar imagem ou documento (até 25 MB)">
+                  ToolTip.Tip="{Binding AttachTip}">
             <PathIcon Data="{x:Static v:ChatIcons.Attach}" Width="14" Height="16" />
           </Button>
           <TextBox Grid.Column="4" x:Name="InputBox" Classes="ChatInput" Text="{Binding InputText}" Watermark="Mensagem"

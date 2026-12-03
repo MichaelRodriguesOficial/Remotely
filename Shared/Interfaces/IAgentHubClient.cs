@@ -109,7 +109,7 @@ public interface IAgentHubClient
     Task CancelDiagnostics();
 
     /// <summary>
-    /// Reinicia ("restart"), desliga ("shutdown") ou reinicia em modo de segurança com rede ("restart-safe")
+    /// Reinicia, desliga ou reinicia em modo de segurança com rede (<see cref="Remotely.Shared.Protocol.PowerActionNames"/>)
     /// o computador com aviso ao usuário.
     /// </summary>
     Task PowerAction(string action, int delaySeconds);

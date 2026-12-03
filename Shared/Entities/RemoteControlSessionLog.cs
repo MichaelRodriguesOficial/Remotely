@@ -46,7 +46,7 @@ public class RemoteControlSessionLog
     public string? EndReason { get; set; }
 
     /// <summary>O que o técnico fez na sessão (anotado ao encerrar).</summary>
-    [StringLength(4000)]
+    [StringLength(Protocol.TextLimits.SessionNote)]
     public string? Note { get; set; }
 
     /// <summary>Gravação da sessão (caminho relativo à pasta de gravações), quando gravada.</summary>

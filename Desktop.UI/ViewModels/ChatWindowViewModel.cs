@@ -31,14 +31,6 @@ public interface IChatChannel
 
 public class ChatWindowViewModel : BrandedViewModelBase
 {
-    /// <summary>Os mesmos grupos e emojis do visualizador (ChatPanel.ts, EmojiGroups).</summary>
-    public static readonly IReadOnlyList<(string Name, string Icon, string[] Emojis)> EmojiCatalog =
-    [
-        ("Rostos", "😀", ["😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "🙂", "😉", "😍", "😘", "😎", "🤓", "🤔", "🤨", "😐", "😑", "🙄", "😏", "😬", "😴", "😌", "😕", "🙁", "😟", "😢", "😭", "😤", "😡", "🤯", "😳", "😱", "🥲", "🥳", "🤗", "🤝", "🫡", "😇"]),
-        ("Gestos", "👍", ["👍", "👎", "👌", "✌️", "🤞", "🙏", "👏", "🙌", "👋", "✋", "👉", "👈", "👆", "👇", "💪", "🫶", "❤️", "💙", "💚", "💜", "🔥", "✨", "⭐", "💯", "✅", "❌", "⚠️", "❓", "❗", "💡"]),
-        ("TI", "💻", ["💻", "🖥️", "⌨️", "🖱️", "🖨️", "📱", "📞", "☎️", "🔌", "🔋", "💾", "📀", "🧰", "🛠️", "🔧", "🔨", "⚙️", "🔒", "🔓", "🔑", "🛡️", "🌐", "📶", "📡", "🐛", "🚀", "📦", "🗑️", "♻️", "⏳"]),
-        ("Trabalho", "📄", ["📄", "📃", "📑", "📊", "📈", "📉", "📋", "📌", "📎", "🖇️", "📁", "📂", "🗂️", "📅", "🗓️", "⏰", "⏱️", "✉️", "📧", "📨", "📝", "✏️", "🖊️", "🔍", "💬", "🗨️", "☕", "🍕", "🎉", "🏁"])
-    ];
 
     private static readonly IBrush TypingBrush = new SolidColorBrush(Color.Parse("#A5B4FC"));
     private static readonly IBrush IdleBrush = new SolidColorBrush(Color.Parse("#64748B"));
@@ -68,7 +60,7 @@ public class ChatWindowViewModel : BrandedViewModelBase
         AttachCommand = new AsyncRelayCommand(PickAndAttach);
         HideCommand = new RelayCommand(() => HideRequested?.Invoke(this, EventArgs.Empty));
         OpenLinkCommand = new RelayCommand<string>(OpenLink);
-        EmojiGroups = EmojiCatalog.Select(x => new EmojiGroupViewModel(x.Name, x.Icon, x.Emojis, SelectEmojiGroup)).ToList();
+        EmojiGroups = ChatEmojis.Groups.Select(x => new EmojiGroupViewModel(x.Name, x.Icon, x.Emojis, SelectEmojiGroup)).ToList();
         SelectEmojiGroup(EmojiGroups[0]);
         Pending.CollectionChanged += (_, _) => NotifyPropertyChanged(nameof(HasPending));
         Messages.CollectionChanged += (_, _) => NotifyPropertyChanged(nameof(HasNoMessages));
@@ -142,6 +134,8 @@ public class ChatWindowViewModel : BrandedViewModelBase
 
     public ICommand AttachCommand { get; }
 
+    public string AttachTip => $"Anexar imagem ou documento (até {ChatLimits.MaxAttachmentText})";
+
     public ICommand HideCommand { get; }
 
     public ICommand OpenLinkCommand { get; }
@@ -173,7 +167,7 @@ public class ChatWindowViewModel : BrandedViewModelBase
         StatusText = $"{(string.IsNullOrWhiteSpace(senderName) ? PeerName : senderName)} está digitando...";
         _typingTimer?.Dispose();
         _typingTimer = new System.Threading.Timer(_ => _dispatcher.Post(() => StatusText = IdleStatus),
-            null, TimeSpan.FromSeconds(4.5), Timeout.InfiniteTimeSpan);
+            null, ChatLimits.TypingVisibleFor, Timeout.InfiniteTimeSpan);
     }
 
     public void MarkReadUpTo(string messageId)
@@ -238,7 +232,7 @@ public class ChatWindowViewModel : BrandedViewModelBase
                 }
                 if (info.Length > ChatLimits.MaxAttachmentBytes)
                 {
-                    AddSystem($"{info.Name} passa de 25 MB e não pode ser enviado pelo chat.");
+                    AddSystem($"{info.Name} passa de {ChatLimits.MaxAttachmentText} e não pode ser enviado pelo chat.");
                     continue;
                 }
 

@@ -1,8 +1,9 @@
 import { DtoWrapper } from "./Interfaces/Dtos.js";
 import { CreateGUID } from "./Utilities.js";
+import { DtoChunkSize } from "./Contracts.js";
 const Chunks = {};
 const MsgPack = window["MessagePack"];
-export function ChunkDto(dto, dtoType, requestId = null, chunkSize = 50000) {
+export function ChunkDto(dto, dtoType, requestId = null, chunkSize = DtoChunkSize) {
     const messageBytes = MsgPack.encode(dto);
     const instanceId = CreateGUID();
     const chunks = [];

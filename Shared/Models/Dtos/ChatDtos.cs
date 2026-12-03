@@ -73,6 +73,12 @@ public static class ChatLimits
 
     public const int MaxTextLength = 4000;
 
+    /// <summary>Quanto tempo o "digitando..." fica na tela depois do último sinal.</summary>
+    public static readonly TimeSpan TypingVisibleFor = TimeSpan.FromSeconds(4.5);
+
+    /// <summary>"25 MB": o limite de anexo como aparece nas telas.</summary>
+    public static string MaxAttachmentText => FormatSize(MaxAttachmentBytes);
+
     private static readonly Dictionary<string, string> _types = new(StringComparer.OrdinalIgnoreCase)
     {
         [".png"] = "image/png",

@@ -7,9 +7,12 @@ namespace Remotely.Shared.Helpers;
 
 public static class DtoChunker
 {
+    /// <summary>Tamanho máximo de cada pedaço (o visualizador usa o mesmo, Contracts.ts DtoChunkSize).</summary>
+    public const int DefaultChunkSize = 50_000;
+
     private static readonly MemoryCache _cache = new(new MemoryCacheOptions());
 
-    public static IEnumerable<DtoWrapper> ChunkDto<T>(T dto, DtoType dtoType, string requestId = "", int chunkSize = 50_000)
+    public static IEnumerable<DtoWrapper> ChunkDto<T>(T dto, DtoType dtoType, string requestId = "", int chunkSize = DefaultChunkSize)
     {
         var dtoBytes = MessagePackSerializer.Serialize(dto);
         var instanceId = Guid.NewGuid().ToString();

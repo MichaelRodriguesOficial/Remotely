@@ -380,12 +380,7 @@ public partial class DeviceCard : AuthComponentBase
             return;
         }
 
-        JsInterop.OpenWindow(
-            $"/Viewer" +
-                $"?mode=Unattended&sessionId={session.UnattendedSessionId}" +
-                $"&accessKey={session.AccessKey}" +
-                $"&viewonly={viewOnly}", 
-            "_blank");
+        JsInterop.OpenWindow(ViewerUrl.Unattended(session.UnattendedSessionId, session.AccessKey, viewOnly), "_blank");
     }
 
     private void ToggleIsSelected(ChangeEventArgs args)

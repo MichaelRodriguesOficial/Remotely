@@ -9,6 +9,7 @@ import { ApplyInputHandlers } from "./InputEventHandlers.js";
 import { ViewerHubConnection } from "./ViewerHubConnection.js";
 import { GetSettings, SetSettings } from "./SettingsService.js";
 import { RemoteControlViewerOptions } from "./Interfaces/Dtos.js";
+import { ViewerQuery } from "./Contracts.js";
 
 var queryString = Utilities.ParseSearchString();
 
@@ -18,11 +19,11 @@ export const ViewerApp = {
     ViewerHubConnection: new ViewerHubConnection(),
     DtoMessageHandler: new DtoMessageHandler(),
     SessionRecorder: new SessionRecorder(),
-    SessionId: queryString["sessionId"] ? decodeURIComponent(queryString["sessionId"]) : "",
-    AccessKey: queryString["accessKey"] ? decodeURIComponent(queryString["accessKey"]) : "",
-    RequesterName: queryString["requesterName"] ? decodeURIComponent(queryString["requesterName"]) : "",
-    ViewOnlyMode: queryString["viewonly"] ?
-        decodeURIComponent(queryString["viewonly"]).toLowerCase() == "true" :
+    SessionId: queryString[ViewerQuery.SessionId] ? decodeURIComponent(queryString[ViewerQuery.SessionId]) : "",
+    AccessKey: queryString[ViewerQuery.AccessKey] ? decodeURIComponent(queryString[ViewerQuery.AccessKey]) : "",
+    RequesterName: queryString[ViewerQuery.RequesterName] ? decodeURIComponent(queryString[ViewerQuery.RequesterName]) : "",
+    ViewOnlyMode: queryString[ViewerQuery.ViewOnly] ?
+        decodeURIComponent(queryString[ViewerQuery.ViewOnly]).toLowerCase() == "true" :
         false,
     Mode: RemoteControlMode.Unknown,
     /** Computador desta sessão (para o painel lateral). Vem das opções do servidor. */
@@ -44,8 +45,8 @@ export const ViewerApp = {
     Settings: GetSettings(),
 
     Init: () => {
-        ViewerApp.Mode = queryString["mode"] ?
-            RemoteControlMode[decodeURIComponent(queryString["mode"])] :
+        ViewerApp.Mode = queryString[ViewerQuery.Mode] ?
+            RemoteControlMode[decodeURIComponent(queryString[ViewerQuery.Mode])] ?? RemoteControlMode.Unknown :
             RemoteControlMode.Attended;
 
         if (ViewerApp.ViewOnlyMode) {

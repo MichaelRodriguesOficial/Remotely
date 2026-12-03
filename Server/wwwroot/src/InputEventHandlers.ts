@@ -65,6 +65,7 @@ import { RemoteControlMode } from "./Enums/RemoteControlMode.js";
 import { GetDistanceBetween } from "./Utilities.js";
 import { InitChatPanel } from "./ChatPanel.js";
 import { ShowToast } from "./UI.js";
+import { GlpiModes, UnattendedViewerQuery, ViewerQuery } from "./Contracts.js";
 
 var isDragging: boolean;
 var currentPointerDevice: string;
@@ -222,7 +223,7 @@ export function ApplyInputHandlers() {
                     }
                 }
                 else if (saved.Value) {
-                    ShowToast(result.glpiMode == "ticket"
+                    ShowToast(result.glpiMode == GlpiModes.Ticket
                         ? `Chamado #${saved.Value} aberto no GLPI.`
                         : `Acompanhamento adicionado ao chamado #${saved.Value}.`);
                 }
@@ -422,9 +423,9 @@ export function ApplyInputHandlers() {
     InviteButton.addEventListener("click", (ev) => {
         var url = "";
         if (ViewerApp.Mode == RemoteControlMode.Attended) {
-            url = `${location.origin}${location.pathname}?sessionId=${ViewerApp.SessionId}`;
+            url = `${location.origin}${location.pathname}?${ViewerQuery.SessionId}=${encodeURIComponent(ViewerApp.SessionId)}`;
         } else {
-            url = `${location.origin}${location.pathname}?mode=Unattended&sessionId=${ViewerApp.SessionId}&accessKey=${ViewerApp.AccessKey}`;
+            url = `${location.origin}${location.pathname}` + UnattendedViewerQuery(ViewerApp.SessionId, ViewerApp.AccessKey, ViewerApp.ViewOnlyMode);
         }
         CopyText(url).then(copied => {
             ShowToast(copied ? "Link copiado para a área de transferência." : "Não foi possível copiar o link.");

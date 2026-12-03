@@ -14,6 +14,12 @@ public interface IAgentHubSessionCache
     bool TryGetByDeviceId(string deviceId, [NotNullWhen(true)] out Device? device);
     bool TryGetConnectionId(string deviceId, [NotNullWhen(true)] out string? serviceConnectionId);
     bool TryRemoveByConnectionId(string connectionId, [NotNullWhen(true)] out Device? device);
+
+    /// <summary>Recursos que o agente anunciou ao conectar (<see cref="AgentCapabilities"/>).</summary>
+    void SetCapabilities(string deviceId, string[]? capabilities);
+
+    /// <summary>Agentes antigos não anunciam nada: o recurso novo só é usado com quem avisou que tem.</summary>
+    bool HasCapability(string deviceId, string capability);
 }
 
 public class AgentHubSessionCache : IAgentHubSessionCache
@@ -21,6 +27,7 @@ public class AgentHubSessionCache : IAgentHubSessionCache
 
     private readonly ConcurrentDictionary<string, Device> _connectionIdToDeviceLookup = new();
     private readonly ConcurrentDictionary<string, string> _deviceIdToConnectionIdLookup = new();
+    private readonly ConcurrentDictionary<string, string[]> _capabilities = new();
 
     public void AddOrUpdateByConnectionId(string connectionId, Device device)
     {
@@ -74,11 +81,27 @@ public class AgentHubSessionCache : IAgentHubSessionCache
         if (_connectionIdToDeviceLookup.TryRemove(connectionId, out var lookupResult))
         {
             device = lookupResult;
-            _ = _deviceIdToConnectionIdLookup.TryRemove(lookupResult.ID, out _);
+            // Se o agente já reconectou por outra conexão, a nova continua valendo.
+            if (_deviceIdToConnectionIdLookup.TryRemove(new KeyValuePair<string, string>(lookupResult.ID, connectionId)))
+            {
+                _capabilities.TryRemove(lookupResult.ID, out _);
+            }
             return true;
         }
 
         device = null;
         return false;
     }
+
+    public void SetCapabilities(string deviceId, string[]? capabilities)
+    {
+        if (!string.IsNullOrWhiteSpace(deviceId))
+        {
+            _capabilities[deviceId] = capabilities ?? [];
+        }
+    }
+
+    public bool HasCapability(string deviceId, string capability) =>
+        _capabilities.TryGetValue(deviceId, out var capabilities) &&
+        capabilities.Contains(capability, StringComparer.OrdinalIgnoreCase);
 }

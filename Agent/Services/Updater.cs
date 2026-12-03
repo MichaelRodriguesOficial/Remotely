@@ -1,0 +1,122 @@
+using Microsoft.Extensions.Logging;
+using Remotely.Agent.Interfaces;
+using Remotely.Shared.Models;
+using Remotely.Shared.Protocol;
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Remotely.Agent.Services;
+
+/// <summary>
+/// Reinstala o agente com o pacote atual do servidor: baixa o instalador e o pacote e roda o instalador.
+/// O servidor decide quando (agente desatualizado ou botão "Atualizar agente").
+/// </summary>
+public class Updater : IUpdater
+{
+    private static readonly TimeSpan DownloadTimeout = TimeSpan.FromHours(6);
+
+    private readonly IConfigService _configService;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<Updater> _logger;
+    private readonly SemaphoreSlim _lock = new(1, 1);
+
+    public Updater(IConfigService configService, IHttpClientFactory httpClientFactory, ILogger<Updater> logger)
+    {
+        _configService = configService;
+        _httpClientFactory = httpClientFactory;
+        _logger = logger;
+    }
+
+    public async Task InstallLatestVersion()
+    {
+        if (!await _lock.WaitAsync(0))
+        {
+            _logger.LogInformation("Atualização já em andamento.");
+            return;
+        }
+
+        try
+        {
+            var connection = _configService.GetConnectionInfo();
+            var plan = PlanFor(connection);
+            var installerPath = Path.Combine(Path.GetTempPath(), plan.InstallerFileName);
+            var packagePath = Path.Combine(Path.GetTempPath(), "RemotelyUpdate.zip");
+
+            _logger.LogInformation("Baixando o instalador e o pacote {package}.", plan.PackageId);
+            await Download($"{connection.Host}{plan.InstallerPath}", installerPath);
+            await Download($"{connection.Host}/api/AgentUpdate/DownloadPackage/{plan.PackageId}", packagePath);
+
+            _logger.LogInformation("Rodando o instalador para atualizar.");
+            plan.Launch(installerPath, packagePath, connection);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao atualizar o agente.");
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private async Task Download(string url, string filePath)
+    {
+        using var client = _httpClientFactory.CreateClient();
+        client.Timeout = DownloadTimeout;
+        using var source = await client.GetStreamAsync(url);
+        using var target = new FileStream(filePath, FileMode.Create);
+        await source.CopyToAsync(target);
+    }
+
+    private sealed record Plan(
+        string PackageId,
+        string InstallerPath,
+        string InstallerFileName,
+        Action<string, string, ConnectionInfo> Launch);
+
+    private static Plan PlanFor(ConnectionInfo connection)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return new Plan(
+                Environment.Is64BitOperatingSystem ? AgentPackages.WindowsX64 : AgentPackages.WindowsX86,
+                "/Content/Install-Remotely.ps1",
+                "Install-Remotely.ps1",
+                (installer, package, info) => Process.Start(
+                    "powershell.exe",
+                    $"-ExecutionPolicy Bypass -File \"{installer}\" -Path \"{package}\" " +
+                    $"-OrganizationId {info.OrganizationID} -ServerUrl {info.Host}"));
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            var distro = RuntimeInformation.OSDescription.Contains("Manjaro", StringComparison.OrdinalIgnoreCase)
+                ? "ManjaroInstaller-x64"
+                : "UbuntuInstaller-x64";
+            return new Plan(AgentPackages.Linux, $"/API/ClientDownloads/{distro}/{connection.OrganizationID}", "RemotelyUpdate.sh", RunShellInstaller);
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            var arm = RuntimeInformation.OSArchitecture == Architecture.Arm64;
+            return new Plan(
+                arm ? AgentPackages.MacOsArm64 : AgentPackages.MacOsX64,
+                $"/API/ClientDownloads/MacOSInstaller-{(arm ? "arm64" : "x64")}/{connection.OrganizationID}",
+                "RemotelyUpdate.sh",
+                RunShellInstaller);
+        }
+
+        throw new PlatformNotSupportedException();
+    }
+
+    private static void RunShellInstaller(string installer, string package, ConnectionInfo _)
+    {
+        Process.Start("sudo", $"chmod +x {installer}").WaitForExit();
+        Process.Start("sudo", $"{installer} --path {package}");
+    }
+}

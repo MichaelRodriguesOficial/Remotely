@@ -45,36 +45,14 @@ public class AgentUpdateController : ControllerBase
                 return BadRequest();
             }
 
-            string filePath;
-
-            switch (platform.ToLower())
+            var fileName = AgentPackages.FileName(platform);
+            if (fileName is null)
             {
-                case "win-x64":
-                    filePath = Path.Combine(_hostEnv.WebRootPath, "Content", "Remotely-Win-x64.zip");
-                    break;
-                case "win-x86":
-                    filePath = Path.Combine(_hostEnv.WebRootPath, "Content", "Remotely-Win-x86.zip");
-                    break;
-                case "linux":
-                    filePath = Path.Combine(_hostEnv.WebRootPath, "Content", "Remotely-Linux.zip");
-                    break;
-                case "macos-x64":
-                    filePath = Path.Combine(_hostEnv.WebRootPath, "Content", "Remotely-MacOS-x64.zip");
-                    break;
-                case "macos-arm64":
-                    filePath = Path.Combine(_hostEnv.WebRootPath, "Content", "Remotely-MacOS-arm64.zip");
-                    break;
-                default:
-                    _logger.LogWarning(
-                        "Unknown platform requested in {className}. " +
-                        "Platform: {platform}. " +
-                        "IP: {remoteIp}.",
-                        nameof(AgentUpdateController),
-                        platform,
-                        remoteIp);
-                    return BadRequest();
+                _logger.LogWarning("Pacote de agente desconhecido pedido: {platform} (IP {remoteIp}).", platform, remoteIp);
+                return BadRequest();
             }
 
+            var filePath = Path.Combine(_hostEnv.WebRootPath, "Content", fileName);
             var fileStream = System.IO.File.OpenRead(filePath);
 
             return File(fileStream, "application/octet-stream", "RemotelyUpdate.zip");

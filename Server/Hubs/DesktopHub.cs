@@ -282,6 +282,11 @@ public class DesktopHub : Hub<IDesktopHubClient>
         return _viewerHub.Clients.Client(viewerId).ShowMessage(message);
     }
 
+    public Task SendConsentRequestToViewer(string viewerId, int autoAcceptSeconds)
+    {
+        return _viewerHub.Clients.Client(viewerId).ConsentRequested(Math.Max(0, autoAcceptSeconds));
+    }
+
     private async Task RestartScreenCaster()
     {
         SessionInfo.StreamerState = StreamerState.Reconnecting;

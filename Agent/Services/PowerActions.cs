@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
+using Remotely.Shared.Protocol;
 
 namespace Remotely.Agent.Services;
 
@@ -12,7 +13,7 @@ internal static class PowerActions
 {
     public static (bool Success, string Output) Execute(string action, int delaySeconds)
     {
-        if (action == RestartSafeMode)
+        if (action == PowerActionNames.RestartSafeMode)
         {
             if (!OperatingSystem.IsWindows())
             {
@@ -23,11 +24,11 @@ internal static class PowerActions
             {
                 return (false, prepareOutput);
             }
-            action = "restart";
+            action = PowerActionNames.Restart;
         }
 
-        var restart = action == "restart";
-        if (!restart && action != "shutdown")
+        var restart = action == PowerActionNames.Restart;
+        if (!restart && action != PowerActionNames.Shutdown)
         {
             return (false, "Ação inválida.");
         }
@@ -82,9 +83,6 @@ internal static class PowerActions
             return (false, ex.Message);
         }
     }
-
-    /// <summary>Reiniciar em modo de segurança com rede (só Windows), pedido no visualizador.</summary>
-    public const string RestartSafeMode = "restart-safe";
 
     private const string ServiceName = "Remotely_Service";
     private static string SafeBootMarker => Path.Combine(AppContext.BaseDirectory, "safeboot.pending");

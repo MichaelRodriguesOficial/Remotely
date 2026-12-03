@@ -36,9 +36,9 @@ public class RemoteControlViewerOptions
     [DataMember]
     public string? DevicePlatform { get; init; }
 
-    /// <summary>Tela preta: "Allow" (o técnico liga), "Auto" (liga ao conectar) ou "Deny".</summary>
+    /// <summary>Tela preta: um de <see cref="Protocol.PrivacyScreenModes"/>.</summary>
     [DataMember]
-    public string PrivacyScreen { get; init; } = "Allow";
+    public string PrivacyScreen { get; init; } = Protocol.PrivacyScreenModes.Allow;
 
     /// <summary>GLPI configurado: ao encerrar, a anotação pode virar chamado ou acompanhamento.</summary>
     [DataMember]

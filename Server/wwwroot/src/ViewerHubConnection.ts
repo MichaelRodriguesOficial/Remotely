@@ -13,6 +13,7 @@ import { Result } from "./Models/Result.js";
 import { RemoteControlViewerOptions } from "./Interfaces/Dtos.js";
 import { GetSettings, SetSettings } from "./SettingsService.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
+import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
 
 const MsgPack: MessagePack = window["MessagePack"];
 
@@ -142,7 +143,7 @@ export class ViewerHubConnection {
         hide(UI.ClipboardTransferButton, options.AllowClipboard === false || noInput);
         hide(UI.BlockInputButton, noSystem);
         const platform = (options.DevicePlatform || "").toLowerCase();
-        hide(UI.PrivacyScreenButton, noSystem || options.PrivacyScreen == "Deny" ||
+        hide(UI.PrivacyScreenButton, noSystem || options.PrivacyScreen == PrivacyScreenModes.Deny ||
             (platform.length > 0 && !platform.includes("windows")));
         RequestAutoPrivacy();
         hide(UI.CtrlAltDelButton, noSystem);
@@ -339,9 +340,8 @@ export class ViewerHubConnection {
             this.Connection.stop();
         });
         hubConnection.on("RelaunchedScreenCasterReady", (newSessionId: string, newAccessKey: string) => {
-            const newUrl =
-                `${location.origin}${location.pathname}` +
-                `?mode=Unattended&sessionId=${newSessionId}&accessKey=${newAccessKey}&viewOnly=${ViewerApp.ViewOnlyMode}`;
+            const newUrl = `${location.origin}${location.pathname}` +
+                UnattendedViewerQuery(newSessionId, newAccessKey, ViewerApp.ViewOnlyMode);
             window.history.replaceState(null, "", newUrl);
             if (ViewerApp.IsWaitingForRestart) {
                 UI.ShowWaitOverlay("Computador de volta", "Reconectando a imagem...");
@@ -360,12 +360,10 @@ export class ViewerHubConnection {
             ShowToast("Reconectando");
         });
 
+        hubConnection.on("ConsentRequested", (autoAcceptSeconds: number) => {
+            UI.StartConsentCountdown(autoAcceptSeconds);
+        });
         hubConnection.on("ShowMessage", (message: string) => {
-            const consent = /aceita sozinho em (\d+) s/.exec(message || "");
-            if (consent) {
-                UI.StartConsentCountdown(Number(consent[1]));
-                return;
-            }
             UI.StopConsentCountdown();
             if (ViewerApp.IsWaitingForRestart) {
                 UI.ShowWaitOverlay("Reiniciando o computador", message);

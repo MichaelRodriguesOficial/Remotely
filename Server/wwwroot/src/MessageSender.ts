@@ -26,6 +26,7 @@ import { CreateGUID } from "./Utilities.js";
 import { FileTransferProgress } from "./UI.js";
 import { DtoType } from "./Enums/DtoType.js";
 import { RemoteControlMode } from "./Enums/RemoteControlMode.js";
+import { FileSliceBytes } from "./Contracts.js";
 
 export class MessageSender {
     async GetWindowsSessions() {
@@ -115,7 +116,7 @@ export class MessageSender {
         const total = batch ? batch.TotalBytes : buffer.byteLength;
         const before = batch ? batch.SentBefore : 0;
 
-        for (var i = 0; i < buffer.byteLength; i += 50_000) {
+        for (var i = 0; i < buffer.byteLength; i += FileSliceBytes) {
             if (isCanceled()) {
                 const cancel = new FileDto(null, fileName, messageId, true, false);
                 cancel.Canceled = true;
@@ -124,11 +125,11 @@ export class MessageSender {
                 return false;
             }
 
-            let dto = new FileDto(buffer.slice(i, i + 50_000), fileName, messageId, false, false);
+            let dto = new FileDto(buffer.slice(i, i + FileSliceBytes), fileName, messageId, false, false);
 
             await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.File);
 
-            FileTransferProgress.value = total > 0 ? (before + i + 50_000) / total : 1;
+            FileTransferProgress.value = total > 0 ? (before + i + FileSliceBytes) / total : 1;
         }
 
         dto = new FileDto(null, fileName, messageId, true, false);

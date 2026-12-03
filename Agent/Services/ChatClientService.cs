@@ -11,6 +11,7 @@ using System.Runtime.Caching;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Remotely.Shared.Protocol;
 
 namespace Remotely.Agent.Services;
 
@@ -89,7 +90,7 @@ public class ChatClientService : IChatClientService
             ChatSession chatSession;
             if (!_chatClients.Contains(senderConnectionID))
             {
-                if (disconnected || chatMessage.Kind != "message")
+                if (disconnected || chatMessage.Kind != ChatKinds.Message)
                 {
                     // Não abre o chat só para "saiu", "digitando" ou "lida".
                     return;

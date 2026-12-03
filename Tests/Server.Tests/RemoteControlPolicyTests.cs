@@ -5,6 +5,7 @@ using Remotely.Server.Models;
 using Remotely.Server.Services;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Models.Dtos;
+using Remotely.Shared.Protocol;
 
 namespace Remotely.Server.Tests;
 
@@ -18,7 +19,7 @@ public class RemoteControlPolicyTests
         var (require, seconds, mode) = RemoteControlPolicy.Resolve(settings, null);
         Assert.IsTrue(require);
         Assert.AreEqual(30, seconds);
-        Assert.AreEqual(RemoteControlPolicy.AutoAccept, mode);
+        Assert.AreEqual(ConsentModes.AutoAccept, mode);
     }
 
     [TestMethod]
@@ -33,12 +34,12 @@ public class RemoteControlPolicyTests
     [TestMethod]
     public void Resolve_GroupOverridesServer()
     {
-        var settings = new SettingsModel { RemoteControlConsent = RemoteControlPolicy.Ask };
-        var group = new DeviceGroup { Name = "Servidores", RemoteControlConsent = RemoteControlPolicy.Never };
+        var settings = new SettingsModel { RemoteControlConsent = ConsentModes.Ask };
+        var group = new DeviceGroup { Name = "Servidores", RemoteControlConsent = ConsentModes.Never };
         var (require, seconds, mode) = RemoteControlPolicy.Resolve(settings, group);
         Assert.IsFalse(require);
         Assert.AreEqual(0, seconds);
-        Assert.AreEqual(RemoteControlPolicy.Never, mode);
+        Assert.AreEqual(ConsentModes.Never, mode);
     }
 
     [TestMethod]
@@ -51,7 +52,7 @@ public class RemoteControlPolicyTests
     [TestMethod]
     public void Normalize_UnknownValue_IsAutoAccept()
     {
-        Assert.AreEqual(RemoteControlPolicy.AutoAccept, RemoteControlPolicy.Normalize("qualquer"));
+        Assert.AreEqual(ConsentModes.AutoAccept, RemoteControlPolicy.Normalize("qualquer"));
     }
 
     [TestMethod]

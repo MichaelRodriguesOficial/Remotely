@@ -1,5 +1,6 @@
 ﻿import { ScreenViewer } from "./UI.js";
 import { ViewerApp } from "./App.js";
+import { FileSliceBytes } from "./Contracts.js";
 
 export class SessionRecorder {
     private recorder: MediaRecorder;
@@ -32,8 +33,8 @@ export class SessionRecorder {
             }
             pending = pending.then(async () => {
                 const buffer = await event.data.arrayBuffer();
-                for (let i = 0; i < buffer.byteLength; i += 50_000) {
-                    subject.next(new Uint8Array(buffer.slice(i, i + 50_000)));
+                for (let i = 0; i < buffer.byteLength; i += FileSliceBytes) {
+                    subject.next(new Uint8Array(buffer.slice(i, i + FileSliceBytes)));
                 }
             }).catch(e => console.warn("Recording chunk failed.", e));
         };

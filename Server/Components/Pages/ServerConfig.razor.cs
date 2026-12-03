@@ -82,7 +82,7 @@ public partial class ServerConfig : AuthComponentBase
         // A opção antiga "Pedir consentimento do usuário" virou o modo "Sempre exigir o aceite".
         if (Input.EnforceAttendedAccess)
         {
-            Input.RemoteControlConsent = RemoteControlPolicy.Ask;
+            Input.RemoteControlConsent = ConsentModes.Ask;
             Input.EnforceAttendedAccess = false;
         }
 

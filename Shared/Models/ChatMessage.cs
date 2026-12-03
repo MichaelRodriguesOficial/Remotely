@@ -25,8 +25,8 @@ public class ChatMessage
     /// <summary>Anexos guardados no servidor (FileId).</summary>
     public List<ChatAttachmentDto> Attachments { get; set; } = [];
 
-    /// <summary>"message" (padrão), "typing" ou "read" (MessageId lida em <see cref="Message"/>).</summary>
-    public string Kind { get; set; } = "message";
+    /// <summary>Um de <see cref="Protocol.ChatKinds"/> (no "read", o id da mensagem lida vai em <see cref="Message"/>).</summary>
+    public string Kind { get; set; } = Protocol.ChatKinds.Message;
 
     /// <summary>Token para o app do usuário baixar e enviar anexos pelo servidor (vale algumas horas).</summary>
     public string? FileToken { get; set; }

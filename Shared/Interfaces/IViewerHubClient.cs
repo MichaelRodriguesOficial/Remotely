@@ -17,6 +17,10 @@ public interface IViewerHubClient
     Task ScreenCasterDisconnected();
 
     Task SendDtoToViewer(byte[] dtoWrapper);
+
+    /// <summary>O app do computador está pedindo o aceite do usuário (0 = sem aceite automático).</summary>
+    Task ConsentRequested(int autoAcceptSeconds);
+
     Task ShowMessage(string message);
 
     Task ViewerRemoved();

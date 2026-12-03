@@ -125,7 +125,7 @@ public class RemoteControlAuditService : IRemoteControlAuditService
             }
             if (note is not null)
             {
-                log.Note = Truncate(note.Trim(), 4000);
+                log.Note = Truncate(note.Trim(), TextLimits.SessionNote);
             }
             if (ticketId is not null)
             {

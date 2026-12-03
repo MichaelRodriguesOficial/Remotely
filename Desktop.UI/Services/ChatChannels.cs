@@ -8,6 +8,7 @@ using Remotely.Desktop.UI.ViewModels;
 using Remotely.Shared;
 using Remotely.Shared.Models;
 using Remotely.Shared.Models.Dtos;
+using Remotely.Shared.Protocol;
 
 namespace Remotely.Desktop.UI.Services;
 
@@ -63,7 +64,7 @@ public class PipeChatChannel : IChatChannel
         var chat = new ChatMessage(string.Empty, message.Text)
         {
             Id = message.Id,
-            Kind = "message"
+            Kind = ChatKinds.Message
         };
 
         foreach (var attachment in message.Attachments)
@@ -86,9 +87,9 @@ public class PipeChatChannel : IChatChannel
         return await Write(chat);
     }
 
-    public Task SendTyping() => Write(new ChatMessage { Kind = "typing" });
+    public Task SendTyping() => Write(new ChatMessage { Kind = ChatKinds.Typing });
 
-    public Task SendRead(string messageId) => Write(new ChatMessage { Kind = "read", Message = messageId });
+    public Task SendRead(string messageId) => Write(new ChatMessage { Kind = ChatKinds.Read, Message = messageId });
 
     public async Task<byte[]?> LoadAttachment(ChatAttachmentDto attachment)
     {

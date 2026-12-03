@@ -98,14 +98,13 @@ public class Program
         services.AddSingleton<IUninstaller, Uninstaller>();
         services.AddSingleton<IScriptExecutor, ScriptExecutor>();
         services.AddSingleton<IProcessInvoker, ProcessInvoker>();
-        services.AddSingleton<IUpdateDownloader, UpdateDownloader>();
+        services.AddSingleton<IUpdater, Updater>();
         services.AddSingleton<IFileLogsManager, FileLogsManager>();
         services.AddSingleton<IScriptingShellFactory, ScriptingShellFactory>();
 
         if (OperatingSystem.IsWindows())
         {
             services.AddSingleton<IAppLauncher, AppLauncherWin>();
-            services.AddSingleton<IUpdater, UpdaterWin>();
             services.AddSingleton<IDeviceInformationService, DeviceInfoGeneratorWin>();
             services.AddSingleton<IInventoryCollector, InventoryCollectorWin>();
             services.AddSingleton<IElevationDetector, ElevationDetectorWin>();
@@ -113,7 +112,6 @@ public class Program
         else if (OperatingSystem.IsLinux())
         {
             services.AddSingleton<IAppLauncher, AppLauncherLinux>();
-            services.AddSingleton<IUpdater, UpdaterLinux>();
             services.AddSingleton<IDeviceInformationService, DeviceInfoGeneratorLinux>();
             services.AddSingleton<IInventoryCollector, InventoryCollectorLinux>();
             services.AddSingleton<IElevationDetector, ElevationDetectorLinux>();
@@ -121,7 +119,6 @@ public class Program
         else if (OperatingSystem.IsMacOS())
         {
             services.AddSingleton<IAppLauncher, AppLauncherMac>();
-            services.AddSingleton<IUpdater, UpdaterMac>();
             services.AddSingleton<IDeviceInformationService, DeviceInfoGeneratorMac>();
             services.AddSingleton<IInventoryCollector, InventoryCollectorMac>();
             services.AddSingleton<IElevationDetector, ElevationDetectorMac>();

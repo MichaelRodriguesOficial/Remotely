@@ -4,6 +4,7 @@ import { WindowsSession } from "./Models/WindowsSession.js";
 import { WindowsSessionType } from "./Enums/WindowsSessionType.js";
 import { RemoteControlMode } from "./Enums/RemoteControlMode.js";
 import { SessionMetricsDto } from "./Interfaces/Dtos.js";
+import { GlpiMode, GlpiModes, SessionNoteMaxLength } from "./Contracts.js";
 
 export var AudioButton = document.getElementById("audioButton") as HTMLButtonElement;
 export var MenuButton = document.getElementById("menuButton") as HTMLButtonElement;
@@ -113,6 +114,11 @@ var consentTimer = -1;
 /** "Pedindo permissão ao usuário (aceita sozinho em 30 s)": conta para baixo na tela. */
 export function StartConsentCountdown(seconds: number) {
     StopConsentCountdown();
+    if (!(seconds > 0)) {
+        SetStatusMessage("Pedindo permissão ao usuário");
+        ShowToast("Pedindo permissão ao usuário");
+        return;
+    }
     let remaining = seconds;
     const render = () => {
         SetStatusMessage(remaining > 0
@@ -255,7 +261,7 @@ export function HideWaitOverlay() {
 /** Confirmação na própria página (sem o confirm() do navegador, que trava o visualizador). */
 export interface SessionNoteResult {
     note: string;
-    glpiMode: "none" | "followup" | "ticket";
+    glpiMode: GlpiMode;
     ticketId: string;
 }
 
@@ -280,13 +286,13 @@ export function PromptSessionNote(glpiEnabled: boolean): Promise<SessionNoteResu
         body.textContent = "Anote o que foi feito. Fica no histórico de sessões remotas.";
         const text = document.createElement("textarea");
         text.className = "note-text";
-        text.maxLength = 4000;
+        text.maxLength = SessionNoteMaxLength;
         text.rows = 5;
         text.placeholder = "Ex.: Instalei a impressora da recepção e atualizei o driver.";
         text.setAttribute("aria-label", "O que foi feito na sessão");
         card.append(heading, body, text);
 
-        let mode: SessionNoteResult["glpiMode"] = "none";
+        let mode: GlpiMode = GlpiModes.None;
         const ticket = document.createElement("input");
         if (glpiEnabled) {
             const group = document.createElement("div");
@@ -298,9 +304,9 @@ export function PromptSessionNote(glpiEnabled: boolean): Promise<SessionNoteResu
             title.textContent = "GLPI";
             group.appendChild(title);
             const options: [SessionNoteResult["glpiMode"], string][] = [
-                ["none", "Não registrar"],
-                ["followup", "Acompanhamento no chamado nº"],
-                ["ticket", "Abrir chamado novo"]
+                [GlpiModes.None, "Não registrar"],
+                [GlpiModes.Followup, "Acompanhamento no chamado nº"],
+                [GlpiModes.Ticket, "Abrir chamado novo"]
             ];
             ticket.type = "text";
             ticket.inputMode = "numeric";
@@ -315,16 +321,16 @@ export function PromptSessionNote(glpiEnabled: boolean): Promise<SessionNoteResu
                 radio.type = "radio";
                 radio.name = "noteGlpi";
                 radio.value = value;
-                radio.checked = value == "none";
+                radio.checked = value == GlpiModes.None;
                 radio.onchange = () => {
                     mode = value;
-                    ticket.disabled = value != "followup";
-                    if (value == "followup") {
+                    ticket.disabled = value != GlpiModes.Followup;
+                    if (value == GlpiModes.Followup) {
                         ticket.focus();
                     }
                 };
                 row.append(radio, document.createTextNode(" " + label));
-                if (value == "followup") {
+                if (value == GlpiModes.Followup) {
                     row.appendChild(ticket);
                 }
                 group.appendChild(row);
@@ -356,19 +362,19 @@ export function PromptSessionNote(glpiEnabled: boolean): Promise<SessionNoteResu
         };
         ok.onclick = () => {
             const note = text.value.trim();
-            if (mode != "none" && !note) {
+            if (mode != GlpiModes.None && !note) {
                 error.textContent = "Escreva o que foi feito para registrar no GLPI.";
                 text.focus();
                 return;
             }
-            if (mode == "followup" && !/^\s*#?\d+\s*$/.test(ticket.value)) {
+            if (mode == GlpiModes.Followup && !/^\s*#?\d+\s*$/.test(ticket.value)) {
                 error.textContent = "Informe o número do chamado.";
                 ticket.focus();
                 return;
             }
             finish({ note, glpiMode: mode, ticketId: ticket.value.trim().replace("#", "") });
         };
-        skip.onclick = () => finish({ note: "", glpiMode: "none", ticketId: "" });
+        skip.onclick = () => finish({ note: "", glpiMode: GlpiModes.None, ticketId: "" });
         cancel.onclick = () => finish(null);
         // Nada do que é digitado aqui vai para o computador remoto.
         const stop = (ev: KeyboardEvent) => {

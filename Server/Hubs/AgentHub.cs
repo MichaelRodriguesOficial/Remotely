@@ -28,12 +28,12 @@ public class AgentHub : Hub<IAgentHubClient>
     private readonly IAgentUpdater _agentUpdater;
     private readonly IRemoteControlSessionCache _remoteControlSessions;
     private readonly IAgentHubSessionCache _serviceSessionCache;
-    private readonly IHubContext<ViewerHub> _viewerHubContext;
+    private readonly IHubContext<ViewerHub, IViewerHubClient> _viewerHubContext;
 
     public AgentHub(
         IDataService dataService,
         IAgentHubSessionCache serviceSessionCache,
-        IHubContext<ViewerHub> viewerHubContext,
+        IHubContext<ViewerHub, IViewerHubClient> viewerHubContext,
         ICircuitManager circuitManager,
         IExpiringTokenService expiringTokenService,
         IRemoteControlSessionCache remoteControlSessionCache,
@@ -112,7 +112,7 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
 
-        var kind = message.Kind is "typing" or "read" ? message.Kind : "message";
+        var kind = ChatKinds.Normalize(message.Kind);
         var attachments = (message.Attachments ?? [])
             .Where(x => !string.IsNullOrWhiteSpace(x.FileId))
             .Take(ChatLimits.MaxAttachmentsPerMessage)
@@ -252,9 +252,9 @@ public class AgentHub : Hub<IAgentHubClient>
             }
 
             Device = result.Value;
-            AgentFeatures.Set(Device.ID, device.Features);
 
             _serviceSessionCache.AddOrUpdateByConnectionId(Context.ConnectionId, Device);
+            _serviceSessionCache.SetCapabilities(Device.ID, device.Features);
             _agentUpdater.AgentCameOnline(Device.ID);
 
             var userIDs = _circuitManager.Connections.Select(x => x.User.Id);
@@ -564,7 +564,7 @@ public class AgentHub : Hub<IAgentHubClient>
             return Task.CompletedTask;
         }
 
-        return _viewerHubContext.Clients.Clients(viewerIDs).SendAsync("ConnectionFailed");
+        return _viewerHubContext.Clients.Clients(viewerIDs).ConnectionFailed();
     }
 
     public Task SendLogs(string logChunk, string requesterConnectionId)

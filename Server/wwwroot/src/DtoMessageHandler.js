@@ -7,6 +7,7 @@ import { ReceiveFile, HandleFileSaved, HandleClipboardFiles } from "./FileTransf
 import { HandleFolderList } from "./FolderPicker.js";
 import { TryComplete } from "./DtoChunker.js";
 import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead } from "./ChatPanel.js";
+import { PrivacyScreenModes } from "./Contracts.js";
 const MsgPack = window["MessagePack"];
 /**
  * Grupo com "tela preta liga sozinha ao conectar": pede assim que a tela chega e as opções da
@@ -14,7 +15,7 @@ const MsgPack = window["MessagePack"];
  */
 export function RequestAutoPrivacy() {
     const options = ViewerApp.Options;
-    if ((options === null || options === void 0 ? void 0 : options.PrivacyScreen) == "Auto" &&
+    if ((options === null || options === void 0 ? void 0 : options.PrivacyScreen) == PrivacyScreenModes.Auto &&
         ViewerApp.ScreenReady &&
         !ViewerApp.PrivacyAutoRequested &&
         !ViewerApp.PrivacyScreenOn &&

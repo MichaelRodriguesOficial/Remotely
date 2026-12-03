@@ -105,11 +105,11 @@
                 </div>
             }
             <button type="button" class="chat-tool" title="Emojis" @onclick="() => _showEmojis = !_showEmojis"><i class="fa-regular fa-face-smile"></i></button>
-            <label class="chat-tool" title="Anexar imagem ou documento (até 25 MB)" for="@_fileInputId">
+            <label class="chat-tool" title="Anexar imagem ou documento (até @ChatLimits.MaxAttachmentText)" for="@_fileInputId">
                 <i class="fa-solid fa-paperclip"></i>
             </label>
             <InputFile id="@_fileInputId" class="d-none" multiple OnChange="OnFilesSelected" />
-            <input class="chat-input" maxlength="4000" placeholder="Mensagem" autocomplete="off"
+            <input class="chat-input" maxlength="@ChatLimits.MaxTextLength" placeholder="Mensagem" autocomplete="off"
                    value="@_inputText" @oninput="OnTyping" @onkeydown="EvaluateInputKeydown" />
             <button type="button" class="chat-send" title="Enviar (Enter)" @onclick="SendMessage" disabled="@_uploading">
                 <i class="fa-solid fa-paper-plane"></i>

@@ -26,7 +26,7 @@ public class AgentHubTests
         var circuitConnection = new Mock<ICircuitConnection>();
         circuitManager.Setup(x => x.Connections).Returns(new[] { circuitConnection.Object });
         circuitConnection.Setup(x => x.User).Returns(_testData.Org1Admin1);
-        var viewerHub = new Mock<IHubContext<ViewerHub>>();
+        var viewerHub = new Mock<IHubContext<ViewerHub, IViewerHubClient>>();
         var expiringTokenService = new Mock<IExpiringTokenService>();
         var serviceSessionCache = new Mock<IAgentHubSessionCache>();
         var remoteControlSessions = new Mock<IRemoteControlSessionCache>();
@@ -69,7 +69,7 @@ public class AgentHubTests
         var circuitConnection = new Mock<ICircuitConnection>();
         circuitManager.Setup(x => x.Connections).Returns(new[] { circuitConnection.Object });
         circuitConnection.Setup(x => x.User).Returns(_testData.Org1Admin1);
-        var viewerHub = new Mock<IHubContext<ViewerHub>>();
+        var viewerHub = new Mock<IHubContext<ViewerHub, IViewerHubClient>>();
         var expiringTokenService = new Mock<IExpiringTokenService>();
         var serviceSessionCache = new Mock<IAgentHubSessionCache>();
         var remoteControlSessions = new Mock<IRemoteControlSessionCache>();

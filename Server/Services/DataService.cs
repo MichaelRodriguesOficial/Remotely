@@ -1399,7 +1399,7 @@ public class DataService : IDataService
         }
 
         var privacy = RemoteControlPolicy.NormalizePrivacy(privacyScreen);
-        group.PrivacyScreen = privacy == RemoteControlPolicy.PrivacyAllow ? null : privacy;
+        group.PrivacyScreen = privacy == PrivacyScreenModes.Allow ? null : privacy;
         group.RecordSessions = recordSessions;
         await dbContext.SaveChangesAsync();
         return Result.Ok();

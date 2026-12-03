@@ -568,7 +568,7 @@ app.MapPost("/api/viewer/reconnect", async (HttpContext http, ViewerReconnectReq
 
     return Results.Json(new
     {
-        url = $"/Viewer?mode=Unattended&sessionId={session.UnattendedSessionId}&accessKey={Uri.EscapeDataString(session.AccessKey)}&viewonly={request.ViewOnly}"
+        url = ViewerUrl.Unattended(session.UnattendedSessionId, session.AccessKey, request.ViewOnly)
     });
 }).RequireAuthorization(PolicyNames.TwoFactorRequired).DisableAntiforgery();
 

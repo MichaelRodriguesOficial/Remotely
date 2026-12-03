@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Remotely.Server.Models;
 using Remotely.Shared.Entities;
+using Remotely.Shared.Interfaces;
 
 namespace Remotely.Server.API;
 
@@ -14,18 +15,18 @@ namespace Remotely.Server.API;
 public class LoginController : ControllerBase
 {
     private readonly IDataService _dataService;
-    private readonly IHubContext<DesktopHub> _desktopHub;
+    private readonly IHubContext<DesktopHub, IDesktopHubClient> _desktopHub;
     private readonly IRemoteControlSessionCache _remoteControlSessionCache;
     private readonly SignInManager<RemotelyUser> _signInManager;
-    private readonly IHubContext<ViewerHub> _viewerHub;
+    private readonly IHubContext<ViewerHub, IViewerHubClient> _viewerHub;
     private readonly ILogger<LoginController> _logger;
 
     public LoginController(
         SignInManager<RemotelyUser> signInManager,
         IDataService dataService,
-        IHubContext<DesktopHub> casterHubContext,
+        IHubContext<DesktopHub, IDesktopHubClient> casterHubContext,
         IRemoteControlSessionCache remoteControlSessionCache,
-        IHubContext<ViewerHub> viewerHubContext,
+        IHubContext<ViewerHub, IViewerHubClient> viewerHubContext,
         ILogger<LoginController> logger)
     {
         _signInManager = signInManager;
@@ -54,8 +55,8 @@ public class LoginController : ControllerBase
 
             foreach (var session in activeSessions)
             {
-                await _desktopHub.Clients.Client(session.DesktopConnectionId).SendAsync("Disconnect", "User logged out.");
-                await _viewerHub.Clients.Clients(session.ViewerList).SendAsync("ConnectionFailed");
+                await _desktopHub.Clients.Client(session.DesktopConnectionId).Disconnect("O técnico saiu da conta.");
+                await _viewerHub.Clients.Clients(session.ViewerList).ConnectionFailed();
             }
         }
         await _signInManager.SignOutAsync();

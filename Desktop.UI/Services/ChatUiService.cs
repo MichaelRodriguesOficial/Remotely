@@ -5,6 +5,7 @@ using Remotely.Desktop.UI.Controls.Dialogs;
 using Remotely.Shared.Models;
 using Remotely.Shared.Models.Dtos;
 using System.ComponentModel;
+using Remotely.Shared.Protocol;
 
 namespace Remotely.Desktop.UI.Services;
 
@@ -81,10 +82,10 @@ public class ChatUiService : IChatUiService
 
             switch (chatMessage.Kind)
             {
-                case "typing":
+                case ChatKinds.Typing:
                     _pipeViewModel.ShowTyping(chatMessage.SenderName);
                     break;
-                case "read":
+                case ChatKinds.Read:
                     _pipeViewModel.MarkReadUpTo(chatMessage.Message);
                     break;
                 default:
@@ -145,7 +146,7 @@ public class ChatUiService : IChatUiService
                 {
                     _typingPreview = null;
                     PublishState();
-                }), null, TimeSpan.FromSeconds(4.5), System.Threading.Timeout.InfiniteTimeSpan);
+                }), null, ChatLimits.TypingVisibleFor, System.Threading.Timeout.InfiniteTimeSpan);
             }
         });
     }

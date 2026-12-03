@@ -54,8 +54,8 @@ public class RemoteControlSession : IDisposable
     /// <summary>Grupo do computador (para avisos de sessão).</summary>
     public string? DeviceGroupId { get; set; }
 
-    /// <summary>Tela preta pelo grupo: "Allow", "Auto" ou "Deny".</summary>
-    public string PrivacyScreen { get; set; } = "Allow";
+    /// <summary>Tela preta pelo grupo: um de <see cref="PrivacyScreenModes"/>.</summary>
+    public string PrivacyScreen { get; set; } = PrivacyScreenModes.Allow;
 
     /// <summary>Gravar esta sessão no servidor (configuração geral ou do grupo).</summary>
     public bool RecordSession { get; set; }

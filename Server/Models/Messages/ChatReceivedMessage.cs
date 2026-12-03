@@ -7,7 +7,7 @@ public record ChatReceivedMessage(
     string DeviceName,
     string MessageText,
     bool DidDisconnect = false,
-    string Kind = "message",
+    string Kind = ChatKinds.Message,
     string? MessageId = null,
     IReadOnlyList<ChatAttachmentDto>? Attachments = null,
     string? SenderName = null);

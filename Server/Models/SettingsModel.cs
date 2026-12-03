@@ -29,8 +29,8 @@ public class SettingsModel
     public bool RedirectToHttps { get; set; } = true;
     public bool RemoteControlNotifyUser { get; set; } = true;
 
-    /// <summary>Aceite do usuário: "AutoAccept" (pergunta e aceita sozinho), "Ask" (exige) ou "Never".</summary>
-    public string RemoteControlConsent { get; set; } = "AutoAccept";
+    /// <summary>Aceite do usuário: um de <see cref="ConsentModes"/>.</summary>
+    public string RemoteControlConsent { get; set; } = ConsentModes.AutoAccept;
 
     /// <summary>Segundos até o aceite automático (modo AutoAccept).</summary>
     public int RemoteControlConsentSeconds { get; set; } = 30;

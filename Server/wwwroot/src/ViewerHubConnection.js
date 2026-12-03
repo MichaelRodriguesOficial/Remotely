@@ -8,6 +8,7 @@ import { HubConnectionState } from "./Enums/HubConnectionState.js";
 import { StreamingState } from "./Models/StreamingState.js";
 import { GetSettings, SetSettings } from "./SettingsService.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
+import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
 const MsgPack = window["MessagePack"];
 var signalR = window["signalR"];
 export class ViewerHubConnection {
@@ -119,7 +120,7 @@ export class ViewerHubConnection {
         hide(UI.ClipboardTransferButton, options.AllowClipboard === false || noInput);
         hide(UI.BlockInputButton, noSystem);
         const platform = (options.DevicePlatform || "").toLowerCase();
-        hide(UI.PrivacyScreenButton, noSystem || options.PrivacyScreen == "Deny" ||
+        hide(UI.PrivacyScreenButton, noSystem || options.PrivacyScreen == PrivacyScreenModes.Deny ||
             (platform.length > 0 && !platform.includes("windows")));
         RequestAutoPrivacy();
         hide(UI.CtrlAltDelButton, noSystem);
@@ -293,7 +294,7 @@ export class ViewerHubConnection {
         });
         hubConnection.on("RelaunchedScreenCasterReady", (newSessionId, newAccessKey) => {
             const newUrl = `${location.origin}${location.pathname}` +
-                `?mode=Unattended&sessionId=${newSessionId}&accessKey=${newAccessKey}&viewOnly=${ViewerApp.ViewOnlyMode}`;
+                UnattendedViewerQuery(newSessionId, newAccessKey, ViewerApp.ViewOnlyMode);
             window.history.replaceState(null, "", newUrl);
             if (ViewerApp.IsWaitingForRestart) {
                 UI.ShowWaitOverlay("Computador de volta", "Reconectando a imagem...");
@@ -310,12 +311,10 @@ export class ViewerHubConnection {
             UI.SetStatusMessage("Reconectando");
             ShowToast("Reconectando");
         });
+        hubConnection.on("ConsentRequested", (autoAcceptSeconds) => {
+            UI.StartConsentCountdown(autoAcceptSeconds);
+        });
         hubConnection.on("ShowMessage", (message) => {
-            const consent = /aceita sozinho em (\d+) s/.exec(message || "");
-            if (consent) {
-                UI.StartConsentCountdown(Number(consent[1]));
-                return;
-            }
             UI.StopConsentCountdown();
             if (ViewerApp.IsWaitingForRestart) {
                 UI.ShowWaitOverlay("Reiniciando o computador", message);

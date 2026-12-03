@@ -159,7 +159,7 @@ public partial class ManageOrganization : AuthComponentBase
         }
 
         var normalized = RemoteControlPolicy.NormalizePrivacy(privacy);
-        group.PrivacyScreen = normalized == RemoteControlPolicy.PrivacyAllow ? null : normalized;
+        group.PrivacyScreen = normalized == PrivacyScreenModes.Allow ? null : normalized;
         group.RecordSessions = record;
         var label = RemoteControlPolicy.PrivacyOptions.First(x => x.Value == normalized).Label.ToLowerInvariant();
         ToastService.ShowToast2($"Grupo {group.Name}: tela preta \"{label}\"{(record ? ", sessões gravadas" : "")}.", ToastType.Success);

@@ -3,11 +3,8 @@ import { DtoType } from "./Enums/DtoType.js";
 import { ChatAttachmentDto, ChatMessageDto, ChatSignalDto } from "./Interfaces/Dtos.js";
 import { ShowToast } from "./UI.js";
 import { CreateGUID } from "./Utilities.js";
+import { ChatMaxAttachmentBytes, ChatMaxAttachments, ChatMaxTextLength, ChatTypingVisibleMs } from "./Contracts.js";
 
-/** Tamanho máximo de cada anexo (igual ao do computador remoto). */
-const MaxAttachmentBytes = 25 * 1024 * 1024;
-const MaxAttachments = 10;
-const MaxText = 4000;
 
 const EmojiGroups: [string, string, string[]][] = [
     ["smileys", "😀", ["😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "🙂", "😉", "😍", "😘", "😎", "🤓", "🤔", "🤨", "😐", "😑", "🙄", "😏", "😬", "😴", "😌", "😕", "🙁", "😟", "😢", "😭", "😤", "😡", "🤯", "😳", "😱", "🥲", "🥳", "🤗", "🤝", "🫡", "😇"]],
@@ -181,7 +178,7 @@ export function ReceiveChatTyping(dto: ChatSignalDto) {
     typingLabel.textContent = `${dto?.SenderName || "Usuário"} está digitando...`;
     typingLabel.classList.remove("d-none");
     window.clearTimeout(typingTimer);
-    typingTimer = window.setTimeout(() => typingLabel.classList.add("d-none"), 4500);
+    typingTimer = window.setTimeout(() => typingLabel.classList.add("d-none"), ChatTypingVisibleMs);
 }
 
 /** Confirmação de leitura: marca as mensagens enviadas até MessageId. */
@@ -218,12 +215,12 @@ function AddFiles(files: File[]) {
         return;
     }
     for (const file of files) {
-        if (pending.length >= MaxAttachments) {
-            ShowToast(`Até ${MaxAttachments} anexos por mensagem.`);
+        if (pending.length >= ChatMaxAttachments) {
+            ShowToast(`Até ${ChatMaxAttachments} anexos por mensagem.`);
             break;
         }
-        if (file.size > MaxAttachmentBytes) {
-            ShowToast(`${file.name} passa de 25 MB. Use Arquivos → Enviar.`);
+        if (file.size > ChatMaxAttachmentBytes) {
+            ShowToast(`${file.name} passa de ${ChatMaxAttachmentBytes / 1024 / 1024} MB. Use Arquivos → Enviar.`);
             continue;
         }
         const isImage = file.type.startsWith("image/") && !file.type.includes("svg");
@@ -270,7 +267,7 @@ function RenderPending() {
 }
 
 async function SendCurrent() {
-    const text = input.value.trim().slice(0, MaxText);
+    const text = input.value.trim().slice(0, ChatMaxTextLength);
     if (!text && pending.length == 0) {
         return;
     }

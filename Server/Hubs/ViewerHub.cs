@@ -208,7 +208,7 @@ public class ViewerHub : Hub<IViewerHubClient>
 
     /// <summary>
     /// Anotação do que foi feito na sessão (fica no histórico) e, se pedido, acompanhamento num chamado
-    /// do GLPI ou um chamado novo. glpiMode: "none", "followup" ou "ticket".
+    /// do GLPI ou um chamado novo. glpiMode: um de <see cref="GlpiModes"/>.
     /// </summary>
     public async Task<Result<string>> SaveSessionNote(string? note, string? glpiMode, string? ticketId)
     {
@@ -219,13 +219,13 @@ public class ViewerHub : Hub<IViewerHubClient>
         }
 
         note = note?.Trim() ?? string.Empty;
-        if (note.Length > 4000)
+        if (note.Length > TextLimits.SessionNote)
         {
-            note = note[..4000];
+            note = note[..TextLimits.SessionNote];
         }
 
-        var mode = (glpiMode ?? "none").Trim().ToLowerInvariant();
-        if (mode == "none" || string.IsNullOrWhiteSpace(note))
+        var mode = (glpiMode ?? GlpiModes.None).Trim().ToLowerInvariant();
+        if (mode == GlpiModes.None || string.IsNullOrWhiteSpace(note))
         {
             if (!string.IsNullOrWhiteSpace(note))
             {
@@ -252,8 +252,8 @@ public class ViewerHub : Hub<IViewerHubClient>
 
         Result<string> result = mode switch
         {
-            "followup" => await _glpi.AddFollowup(settings, ticketId ?? string.Empty, content),
-            "ticket" => await _glpi.CreateTicket(settings, $"Acesso remoto - {machine}", content, machine),
+            GlpiModes.Followup => await _glpi.AddFollowup(settings, ticketId ?? string.Empty, content),
+            GlpiModes.Ticket => await _glpi.CreateTicket(settings, $"Acesso remoto - {machine}", content, machine),
             _ => Result.Fail<string>("Opção do GLPI inválida.")
         };
 
@@ -367,7 +367,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             Context.User?.Identity?.Name,
             Context.ConnectionId);
 
-        await _agentHub.Clients.Client(agentConnectionId).PowerAction(safeMode ? "restart-safe" : "restart", 0);
+        await _agentHub.Clients.Client(agentConnectionId).PowerAction(safeMode ? PowerActionNames.RestartSafeMode : PowerActionNames.Restart, 0);
 
         var others = session.ViewerList.Where(x => x != Context.ConnectionId).ToList();
         if (others.Count > 0)
@@ -561,7 +561,7 @@ public class ViewerHub : Hub<IViewerHubClient>
 
         // Tela preta proibida pelo grupo do computador.
         if (dtoType == DtoType.TogglePrivacyScreen &&
-            RemoteControlPolicy.NormalizePrivacy(SessionInfo.PrivacyScreen) == RemoteControlPolicy.PrivacyDeny)
+            RemoteControlPolicy.NormalizePrivacy(SessionInfo.PrivacyScreen) == PrivacyScreenModes.Deny)
         {
             return Task.CompletedTask;
         }

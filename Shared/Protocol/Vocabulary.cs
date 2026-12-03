@@ -1,0 +1,109 @@
+namespace Remotely.Shared.Protocol;
+
+// Valores que viajam entre servidor, agente, app desktop e visualizador.
+// Os dois lados de cada conversa usam estas constantes: mudar aqui muda nos dois.
+// O visualizador (TypeScript) tem a cópia em Server/wwwroot/src/Contracts.ts, conferida por WireContractTests.
+
+/// <summary>Ações de energia que o painel e o visualizador pedem ao agente.</summary>
+public static class PowerActionNames
+{
+    public const string Restart = "restart";
+    public const string Shutdown = "shutdown";
+
+    /// <summary>Reinicia em modo de segurança com rede (só Windows).</summary>
+    public const string RestartSafeMode = "restart-safe";
+
+    public static bool IsValid(string? action) => action is Restart or Shutdown or RestartSafeMode;
+}
+
+/// <summary>Tipos de mensagem do chat avulso (agente ↔ servidor ↔ app do usuário).</summary>
+public static class ChatKinds
+{
+    public const string Message = "message";
+
+    /// <summary>"Digitando...": não aparece na conversa.</summary>
+    public const string Typing = "typing";
+
+    /// <summary>Confirmação de leitura: o id da mensagem lida vai no texto.</summary>
+    public const string Read = "read";
+
+    /// <summary>Qualquer valor desconhecido vira mensagem comum.</summary>
+    public static string Normalize(string? kind) => kind is Typing or Read ? kind : Message;
+}
+
+/// <summary>Recursos que o agente anuncia ao conectar (agentes antigos não mandam nenhum).</summary>
+public static class AgentCapabilities
+{
+    /// <summary>Chat com anexos, "digitando" e leitura.</summary>
+    public const string Chat2 = "chat2";
+
+    public static readonly string[] All = [Chat2];
+}
+
+/// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>
+public static class AgentPackages
+{
+    public const string WindowsX64 = "win-x64";
+    public const string WindowsX86 = "win-x86";
+    public const string Linux = "linux";
+    public const string MacOsX64 = "macos-x64";
+    public const string MacOsArm64 = "macos-arm64";
+
+    /// <summary>Arquivo em wwwroot/Content para cada pacote, ou null se o id não existe.</summary>
+    public static string? FileName(string? packageId) => packageId?.ToLowerInvariant() switch
+    {
+        WindowsX64 => "Remotely-Win-x64.zip",
+        WindowsX86 => "Remotely-Win-x86.zip",
+        Linux => "Remotely-Linux.zip",
+        MacOsX64 => "Remotely-MacOS-x64.zip",
+        MacOsArm64 => "Remotely-MacOS-arm64.zip",
+        _ => null
+    };
+}
+
+/// <summary>Modo de aceite do usuário antes do acesso (configuração do servidor e dos grupos).</summary>
+public static class ConsentModes
+{
+    /// <summary>Pergunta e aceita sozinho depois de alguns segundos.</summary>
+    public const string AutoAccept = "AutoAccept";
+
+    /// <summary>Só entra se o usuário aceitar.</summary>
+    public const string Ask = "Ask";
+
+    /// <summary>Não pergunta.</summary>
+    public const string Never = "Never";
+}
+
+/// <summary>Tela preta (privacidade) durante o acesso.</summary>
+public static class PrivacyScreenModes
+{
+    /// <summary>O técnico pode ligar.</summary>
+    public const string Allow = "Allow";
+
+    /// <summary>Liga sozinha ao conectar.</summary>
+    public const string Auto = "Auto";
+
+    /// <summary>Proibida.</summary>
+    public const string Deny = "Deny";
+}
+
+/// <summary>O que fazer com a anotação da sessão no GLPI.</summary>
+public static class GlpiModes
+{
+    public const string None = "none";
+    public const string Followup = "followup";
+    public const string Ticket = "ticket";
+}
+
+/// <summary>Limites de texto que o servidor guarda e as telas respeitam.</summary>
+public static class TextLimits
+{
+    /// <summary>Anotação da sessão de acesso.</summary>
+    public const int SessionNote = 4000;
+
+    /// <summary>Nome da organização.</summary>
+    public const int OrganizationName = 25;
+
+    /// <summary>Etiquetas do dispositivo (todas juntas).</summary>
+    public const int DeviceTags = 200;
+}

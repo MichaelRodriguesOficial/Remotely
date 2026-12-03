@@ -12,6 +12,7 @@ using Remotely.Shared.Interfaces;
 using Remotely.Shared.Helpers;
 using Remotely.Shared.Models;
 using Remotely.Shared.Dtos;
+using Remotely.Shared.Protocol;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -672,7 +673,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
     }
 
     /// <summary>Recursos deste agente que o servidor só usa quando o agente avisa que tem.</summary>
-    private static readonly string[] AgentFeatures = ["chat2"];
 
     /// <summary>Chat avulso com anexos, emojis, "digitando" e "lida".</summary>
     public async Task SendChatMessageV2(ChatMessage message, string orgName, string orgId, string senderConnectionId)
@@ -999,7 +999,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
     {
         var device = await _deviceInfoService.CreateDevice(_connectionInfo!.DeviceID, $"{_connectionInfo.OrganizationID}");
         device.AgentKey = GetAgentKey();
-        device.Features = AgentFeatures;
+        device.Features = AgentCapabilities.All;
         return device;
     }
 

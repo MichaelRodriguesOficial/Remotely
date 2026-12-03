@@ -24,6 +24,7 @@ import { TryComplete } from "./DtoChunker.js";
 import { MessagePack } from "./Interfaces/MessagePack.js";
 import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead } from "./ChatPanel.js";
 import { ChatMessageDto, ChatSignalDto } from "./Interfaces/Dtos.js";
+import { PrivacyScreenModes } from "./Contracts.js";
 
 const MsgPack: MessagePack = window["MessagePack"];
 
@@ -33,7 +34,7 @@ const MsgPack: MessagePack = window["MessagePack"];
  */
 export function RequestAutoPrivacy() {
     const options = ViewerApp.Options;
-    if (options?.PrivacyScreen == "Auto" &&
+    if (options?.PrivacyScreen == PrivacyScreenModes.Auto &&
         ViewerApp.ScreenReady &&
         !ViewerApp.PrivacyAutoRequested &&
         !ViewerApp.PrivacyScreenOn &&

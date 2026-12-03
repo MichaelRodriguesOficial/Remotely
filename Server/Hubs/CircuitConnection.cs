@@ -44,7 +44,7 @@ public interface ICircuitConnection
     Task SendChat(string message, string deviceId, bool isDisconnecting = false);
 
     /// <summary>Chat avulso completo: anexos já guardados no servidor (FileId), "typing" e "read".</summary>
-    Task<bool> SendChat(string deviceId, string message, IReadOnlyList<ChatAttachmentDto> attachments, string kind = "message", string? messageId = null);
+    Task<bool> SendChat(string deviceId, string message, IReadOnlyList<ChatAttachmentDto> attachments, string kind = ChatKinds.Message, string? messageId = null);
 
     /// <summary>
     /// Manda o agente baixar arquivos já enviados ao servidor e salvar no destino escolhido.
@@ -66,7 +66,7 @@ public interface ICircuitConnection
     /// <summary>Cancela o diagnóstico ou reparo em andamento no dispositivo.</summary>
     Task<Result> CancelDiagnostics(string deviceId);
 
-    /// <summary>Reinicia ou desliga os dispositivos online (ação "restart" ou "shutdown"). Devolve quantos receberam o comando.</summary>
+    /// <summary>Reinicia ou desliga os dispositivos online (<see cref="PowerActionNames.Restart"/> ou <see cref="PowerActionNames.Shutdown"/>). Devolve quantos receberam o comando.</summary>
     Task<Result<int>> PowerAction(string[] deviceIds, string action, int delaySeconds);
 
     /// <summary>Eventos do Windows (ou journal do Linux) de um dispositivo online, para a aba Eventos.</summary>
@@ -369,7 +369,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     }
 
-    public async Task<bool> SendChat(string deviceId, string message, IReadOnlyList<ChatAttachmentDto> attachments, string kind = "message", string? messageId = null)
+    public async Task<bool> SendChat(string deviceId, string message, IReadOnlyList<ChatAttachmentDto> attachments, string kind = ChatKinds.Message, string? messageId = null)
     {
         if (!HasPermission(AccessPermission.RemoteControl) ||
             !_dataService.DoesUserHaveAccessToDevice(deviceId, User) ||
@@ -380,10 +380,10 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return false;
         }
 
-        if (!AgentFeatures.Has(deviceId, AgentFeatures.Chat2))
+        if (!_agentSessionCache.HasCapability(deviceId, AgentCapabilities.Chat2))
         {
             // Agente antigo: só texto (os anexos viram uma linha com o nome).
-            if (kind != "message")
+            if (kind != ChatKinds.Message)
             {
                 return true;
             }
@@ -402,7 +402,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         };
         if (messageId is not null)
         {
-            if (kind == "read")
+            if (kind == ChatKinds.Read)
             {
                 chat.Message = messageId;
             }
@@ -642,7 +642,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return Result.Fail<int>("Seu perfil não permite reiniciar ou desligar computadores.");
         }
 
-        if (action is not ("restart" or "shutdown"))
+        if (action is not (PowerActionNames.Restart or PowerActionNames.Shutdown))
         {
             return Result.Fail<int>("Ação inválida.");
         }
