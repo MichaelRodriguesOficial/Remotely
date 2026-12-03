@@ -1011,7 +1011,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
     /// </summary>
     private async Task<DeviceClientDto> DescribeThisDevice()
     {
-        var device = await _deviceInfoService.CreateDevice(_connectionInfo!.DeviceID, _connectionInfo.OrganizationID);
+        var device = await _deviceInfoService.CreateDevice(_connectionInfo!.DeviceID, $"{_connectionInfo.OrganizationID}");
         device.AgentKey = GetAgentKey();
         device.Features = AgentFeatures;
         return device;
