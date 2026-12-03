@@ -19,9 +19,8 @@ public static class RemoteControlPolicy
         _ => ConsentModes.AutoAccept
     };
 
-    /// <summary>Modo do servidor. A opção antiga "Pedir consentimento" ligada vale como "Ask".</summary>
-    public static string ServerMode(SettingsModel settings) =>
-        settings.EnforceAttendedAccess ? ConsentModes.Ask : Normalize(settings.RemoteControlConsent);
+    /// <summary>Modo do servidor (a opção antiga "Pedir consentimento" já vira "Ask" em <see cref="SettingsModel.Normalize"/>).</summary>
+    public static string ServerMode(SettingsModel settings) => Normalize(settings.RemoteControlConsent);
 
     /// <summary>
     /// Aceite efetivo para um computador: o do grupo, se definido, senão o do servidor.
@@ -37,7 +36,7 @@ public static class RemoteControlPolicy
         {
             ConsentModes.Never => (false, 0, mode),
             ConsentModes.Ask => (true, 0, mode),
-            _ => (true, Math.Clamp(settings.RemoteControlConsentSeconds, 5, 300), mode)
+            _ => (true, settings.RemoteControlConsentSeconds, mode)
         };
     }
 

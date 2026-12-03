@@ -119,7 +119,7 @@ public class ClientDownloadsController : ControllerBase
     [HttpGet("{platformID}")]
     public async Task<IActionResult> GetInstaller(string platformID)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }

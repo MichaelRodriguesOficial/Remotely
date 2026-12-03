@@ -48,7 +48,7 @@ public class RemoteControlController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> Get(string deviceID)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }

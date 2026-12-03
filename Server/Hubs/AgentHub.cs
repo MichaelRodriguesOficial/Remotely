@@ -257,19 +257,7 @@ public class AgentHub : Hub<IAgentHubClient>
             _serviceSessionCache.SetCapabilities(Device.ID, device.Features);
             _agentUpdater.AgentCameOnline(Device.ID);
 
-            var userIDs = _circuitManager.Connections.Select(x => x.User.Id);
-
-            var filteredUserIDs = _dataService.FilterUsersByDevicePermission(userIDs, Device.ID);
-
-            var connections = _circuitManager.Connections
-                .Where(x => x.User.OrganizationID == Device.OrganizationID &&
-                    filteredUserIDs.Contains(x.User.Id));
-
-            foreach (var connection in connections)
-            {
-                var message = new DeviceStateChangedMessage(Device);
-                await _messenger.Send(message, connection.ConnectionId);
-            }
+            await NotifyPanels(Device, new DeviceStateChangedMessage(Device));
 
             return true;
         }
@@ -318,19 +306,7 @@ public class AgentHub : Hub<IAgentHubClient>
 
         _serviceSessionCache.AddOrUpdateByConnectionId(Context.ConnectionId, Device);
 
-        var userIDs = _circuitManager.Connections.Select(x => x.User.Id);
-
-        var filteredUserIDs = _dataService.FilterUsersByDevicePermission(userIDs, Device.ID);
-
-        var connections = _circuitManager.Connections
-            .Where(x => x.User.OrganizationID == Device.OrganizationID &&
-                filteredUserIDs.Contains(x.User.Id));
-
-        foreach (var connection in connections)
-        {
-            var message = new DeviceStateChangedMessage(Device);
-            await _messenger.Send(message, connection.ConnectionId);
-        }
+        await NotifyPanels(Device, new DeviceStateChangedMessage(Device));
 
         await CheckForPendingScriptRuns();
     }
@@ -360,16 +336,7 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
 
-        var userIDs = _circuitManager.Connections.Select(x => x.User.Id);
-        var filteredUserIDs = _dataService.FilterUsersByDevicePermission(userIDs, device.ID);
-        var connections = _circuitManager.Connections
-            .Where(x => x.User.OrganizationID == device.OrganizationID &&
-                filteredUserIDs.Contains(x.User.Id));
-
-        foreach (var connection in connections)
-        {
-            await _messenger.Send(new DiagnosticsUpdatedMessage(device.ID, report.RunId), connection.ConnectionId);
-        }
+        await NotifyPanels(device, new DiagnosticsUpdatedMessage(device.ID, report.RunId));
 
         // Reparo concluído: refaz os testes ligados a ele para mostrar se resolveu.
         var run = result.Value;
@@ -442,17 +409,8 @@ public class AgentHub : Hub<IAgentHubClient>
         device.ProcessorName = updated.ProcessorName;
         device.InventoryUpdatedAt = updated.InventoryUpdatedAt;
 
-        var userIDs = _circuitManager.Connections.Select(x => x.User.Id);
-        var filteredUserIDs = _dataService.FilterUsersByDevicePermission(userIDs, device.ID);
-        var connections = _circuitManager.Connections
-            .Where(x => x.User.OrganizationID == device.OrganizationID &&
-                filteredUserIDs.Contains(x.User.Id));
-
-        foreach (var connection in connections)
-        {
-            await _messenger.Send(new DeviceStateChangedMessage(device), connection.ConnectionId);
-            await _messenger.Send(new InventoryUpdatedMessage(device.ID), connection.ConnectionId);
-        }
+        await NotifyPanels(device, new DeviceStateChangedMessage(device));
+        await NotifyPanels(device, new InventoryUpdatedMessage(device.ID));
     }
 
     public Task DisplayMessage(string consoleMessage, string popupMessage, string className, string requesterId)
@@ -487,19 +445,7 @@ public class AgentHub : Hub<IAgentHubClient>
 
                 Device.IsOnline = false;
 
-                var userIDs = _circuitManager.Connections.Select(x => x.User.Id);
-
-                var filteredUserIDs = _dataService.FilterUsersByDevicePermission(userIDs, Device.ID);
-
-                var connections = _circuitManager.Connections
-                    .Where(x => x.User.OrganizationID == Device.OrganizationID &&
-                        filteredUserIDs.Contains(x.User.Id));
-
-                foreach (var connection in connections)
-                {
-                    var message = new DeviceStateChangedMessage(Device);
-                    await _messenger.Send(message, connection.ConnectionId);
-                }
+                await NotifyPanels(Device, new DeviceStateChangedMessage(Device));
             }
             await base.OnDisconnectedAsync(exception);
         }
@@ -622,5 +568,16 @@ public class AgentHub : Hub<IAgentHubClient>
         }
 
         return false;
+    }
+
+    /// <summary>Avisa os painéis abertos de quem vê este computador (<see cref="DeviceAccess"/>).</summary>
+    private async Task NotifyPanels<TMessage>(Device device, TMessage message) where TMessage : class
+    {
+        var panels = _circuitManager.Connections.ToArray();
+        var allowed = _dataService.FilterUsersByDevicePermission(panels.Select(x => x.User.Id).Distinct(), device.ID);
+        foreach (var panel in panels.Where(x => allowed.Contains(x.User.Id)))
+        {
+            await _messenger.Send(message, panel.ConnectionId);
+        }
     }
 }

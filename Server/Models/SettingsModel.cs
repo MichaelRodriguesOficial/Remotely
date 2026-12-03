@@ -1,4 +1,5 @@
-﻿using Remotely.Shared.Enums;
+﻿using Remotely.Server.Services;
+using Remotely.Shared.Enums;
 
 namespace Remotely.Server.Models;
 
@@ -8,7 +9,15 @@ public class SettingsModel
 
     public bool AllowApiLogin { get; set; }
     public List<string> BannedDevices { get; set; } = [];
+    /// <summary>Dias que alertas, resultados, arquivos compartilhados e gravações ficam guardados. Zero ou menos: para sempre.</summary>
     public double DataRetentionInDays { get; set; } = 90;
+
+    /// <summary>Retenção zero ou negativa: nada é apagado por idade.</summary>
+    public bool KeepsDataForever => DataRetentionInDays <= 0;
+
+    /// <summary>Registros mais antigos que isto podem ser apagados (nunca, se <see cref="KeepsDataForever"/>).</summary>
+    public DateTimeOffset RetentionCutoff(DateTimeOffset now) =>
+        KeepsDataForever ? DateTimeOffset.MinValue : now.AddDays(-DataRetentionInDays);
     public bool EnableRemoteControlRecording { get; set; }
     public bool EnableWindowsEventLog { get; set; }
     public bool EnforceAttendedAccess { get; set; }
@@ -90,4 +99,30 @@ public enum UserNameDisplayFormat
     LastCommaFirst = 1,
     /// <summary>Exatamente como o Windows/Linux informa.</summary>
     Original = 2
+
+    /// <summary>
+    /// Deixa os valores dentro dos limites e converte opções antigas. Roda ao ler e ao salvar,
+    /// então quem usa a configuração não precisa conferir de novo.
+    /// </summary>
+    public SettingsModel Normalize()
+    {
+        if (EnforceAttendedAccess)
+        {
+            // Opção antiga "Pedir consentimento": hoje é o modo "Sempre exigir o aceite".
+            RemoteControlConsent = ConsentModes.Ask;
+            EnforceAttendedAccess = false;
+        }
+
+        RemoteControlConsent = RemoteControlPolicy.Normalize(RemoteControlConsent);
+        RemoteControlConsentSeconds = Math.Clamp(RemoteControlConsentSeconds, 5, 300);
+        RemoteControlIdleMinutes = Math.Clamp(RemoteControlIdleMinutes, 0, 480);
+        ScheduledDiagnosticsIntervalDays = Math.Clamp(ScheduledDiagnosticsIntervalDays, 1, 30);
+        MaxConcurrentUpdates = MaxConcurrentUpdates <= 0 ? 10 : MaxConcurrentUpdates;
+        RemoteControlNotifyWebhook = RemoteControlNotifyWebhook?.Trim() ?? string.Empty;
+        RemoteControlNotifyEmails = RemoteControlNotifyEmails?.Trim() ?? string.Empty;
+        GlpiUrl = GlpiUrl?.Trim().TrimEnd('/') ?? string.Empty;
+        GlpiAppToken = GlpiAppToken?.Trim() ?? string.Empty;
+        GlpiUserToken = GlpiUserToken?.Trim() ?? string.Empty;
+        return this;
+    }
 }

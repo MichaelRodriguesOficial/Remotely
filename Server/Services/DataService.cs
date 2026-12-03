@@ -258,7 +258,6 @@ public class DataService : IDataService
     private readonly IAppDbFactory _appDbFactory;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly ILogger<DataService> _logger;
-    private readonly SemaphoreSlim _settingsLock = new(1, 1);
 
     public DataService(
         IHostEnvironment hostEnvironment,
@@ -1170,12 +1169,12 @@ public class DataService : IDataService
         var settings = await GetSettings();
         using var dbContext = _appDbFactory.GetContext();
 
-        if (settings.DataRetentionInDays < 0)
+        if (settings.KeepsDataForever)
         {
             return;
         }
 
-        var expirationDate = DateTimeOffset.Now - TimeSpan.FromDays(settings.DataRetentionInDays);
+        var expirationDate = settings.RetentionCutoff(DateTimeOffset.Now);
 
         var scriptRuns = await dbContext.ScriptRuns
             .Include(x => x.Results)
@@ -1597,15 +1596,8 @@ public class DataService : IDataService
         using var dbContext = _appDbFactory.GetContext();
 
         return dbContext.Devices
-            .Include(x => x.DeviceGroup)
-            .ThenInclude(x => x!.Users)
-            .Any(device => 
-                device.OrganizationID == remotelyUser.OrganizationID &&
-                device.ID == deviceId &&
-                (
-                    remotelyUser.IsAdministrator ||
-                    device.DeviceGroup!.Users.Any(user => user.Id == remotelyUser.Id
-                )));
+            .Where(x => x.ID == deviceId)
+            .Any(DeviceAccess.VisibleTo(remotelyUser));
     }
 
     public bool DoesUserHaveAccessToDevice(string deviceId, string remotelyUserId)
@@ -1627,15 +1619,8 @@ public class DataService : IDataService
         using var dbContext = _appDbFactory.GetContext();
 
         return dbContext.Devices
-            .Include(x => x.DeviceGroup)
-            .ThenInclude(x => x!.Users)
-            .Where(device =>
-                device.OrganizationID == remotelyUser.OrganizationID &&
-                deviceIds.Contains(device.ID) &&
-                (
-                    remotelyUser.IsAdministrator ||
-                    device.DeviceGroup!.Users.Any(user => user.Id == remotelyUser.Id
-                )))
+            .Where(x => deviceIds.Contains(x.ID))
+            .Where(DeviceAccess.VisibleTo(remotelyUser))
             .Select(x => x.ID)
             .ToArray();
     }
@@ -1985,7 +1970,7 @@ public class DataService : IDataService
 
         if (string.IsNullOrWhiteSpace(userName))
         {
-            return Array.Empty<Device>();
+            return [];
         }
 
         var user = dbContext.Users
@@ -1994,24 +1979,12 @@ public class DataService : IDataService
 
         if (user is null)
         {
-            return Array.Empty<Device>();
+            return [];
         }
 
-        if (user.IsAdministrator)
-        {
-            return dbContext.Devices
-                .AsNoTracking()
-                .Where(x => x.OrganizationID == user.OrganizationID)
-                .ToArray();
-        }
-
-        return dbContext.Users
+        return dbContext.Devices
             .AsNoTracking()
-            .Include(x => x.DeviceGroups)
-            .ThenInclude(x => x.Devices)
-            .Where(x => x.UserName == userName)
-            .SelectMany(x => x.DeviceGroups)
-            .SelectMany(x => x.Devices)
+            .Where(DeviceAccess.VisibleTo(user))
             .ToArray();
     }
 
@@ -2267,21 +2240,8 @@ public class DataService : IDataService
 
     public async Task<SettingsModel> GetSettings()
     {
-        await _settingsLock.WaitAsync();
-        try
-        {
-            using var dbContext = _appDbFactory.GetContext();
-            return await dbContext.GetAppSettings();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting settings from database.");
-            return new();
-        }
-        finally
-        {
-            _settingsLock.Release();
-        }
+        using var dbContext = _appDbFactory.GetContext();
+        return await dbContext.GetAppSettings();
     }
 
     public async Task<Result<SharedFile>> GetSharedFiled(string fileId)
@@ -2471,31 +2431,8 @@ public class DataService : IDataService
 
     public async Task SaveSettings(SettingsModel settings)
     {
-        await _settingsLock.WaitAsync();
-        try
-        {
-            using var dbContext = _appDbFactory.GetContext();
-            var record = await dbContext.KeyValueRecords.FindAsync(SettingsModel.DbKey);
-            if (record is null)
-            {
-                record = new()
-                {
-                    Key = SettingsModel.DbKey,
-                };
-                await dbContext.KeyValueRecords.AddAsync(record);
-                await dbContext.SaveChangesAsync();
-            }
-            record.Value = JsonSerializer.Serialize(settings);
-            await dbContext.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while saving settings to database.");
-        }
-        finally
-        {
-            _settingsLock.Release();
-        }
+        using var dbContext = _appDbFactory.GetContext();
+        await dbContext.SaveAppSettings(settings);
     }
 
     public async Task SetAllDevicesNotOnline()
@@ -2726,7 +2663,7 @@ public class DataService : IDataService
         var settings = await GetSettings();
         using var dbContext = _appDbFactory.GetContext();
 
-        var expirationDate = DateTimeOffset.Now.AddDays(-settings.DataRetentionInDays);
+        var expirationDate = settings.RetentionCutoff(DateTimeOffset.Now);
         var expiredFiles = dbContext.SharedFiles.Where(x => x.Timestamp < expirationDate);
         dbContext.RemoveRange(expiredFiles);
 
@@ -2748,34 +2685,22 @@ public class DataService : IDataService
     private string[] FilterUsersByDevicePermissionInternal(AppDb dbContext, IEnumerable<string> userIDs, string deviceID)
     {
         var device = dbContext.Devices
+             .AsNoTracking()
              .Include(x => x.DeviceGroup)
              .ThenInclude(x => x!.Users)
              .FirstOrDefault(x => x.ID == deviceID);
 
         if (device is null)
         {
-            return Array.Empty<string>();
+            return [];
         }
 
-        var orgUsers = dbContext.Users
-            .Where(user =>
-                user.OrganizationID == device.OrganizationID &&
-                userIDs.Contains(user.Id));
+        var groupMembers = device.DeviceGroup?.Users.Select(x => x.Id).ToArray() ?? [];
+        var candidates = userIDs.ToArray();
 
-        if (string.IsNullOrWhiteSpace(device.DeviceGroupID))
-        {
-            return orgUsers
-                .Select(x => x.Id)
-                .ToArray();
-        }
-
-        var allowedUsers = device?.DeviceGroup?.Users?.Select(x => x.Id) ?? Array.Empty<string>();
-
-        return orgUsers
-            .Where(user =>
-                user.IsAdministrator ||
-                allowedUsers.Contains(user.Id)
-            )
+        return dbContext.Users
+            .Where(x => candidates.Contains(x.Id))
+            .Where(DeviceAccess.CanSee(device, groupMembers))
             .Select(x => x.Id)
             .ToArray();
     }

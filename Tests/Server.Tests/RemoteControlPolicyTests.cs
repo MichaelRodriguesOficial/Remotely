@@ -25,7 +25,8 @@ public class RemoteControlPolicyTests
     [TestMethod]
     public void Resolve_LegacyEnforceAttendedAccess_IsAsk()
     {
-        var settings = new SettingsModel { EnforceAttendedAccess = true };
+        // A configuração lida do banco passa por Normalize (AppDbExtensions.GetAppSettings).
+        var settings = new SettingsModel { EnforceAttendedAccess = true }.Normalize();
         var (require, seconds, _) = RemoteControlPolicy.Resolve(settings, null);
         Assert.IsTrue(require);
         Assert.AreEqual(0, seconds);
@@ -45,7 +46,7 @@ public class RemoteControlPolicyTests
     [TestMethod]
     public void Resolve_ClampsAutoAcceptSeconds()
     {
-        var settings = new SettingsModel { RemoteControlConsentSeconds = 1 };
+        var settings = new SettingsModel { RemoteControlConsentSeconds = 1 }.Normalize();
         Assert.AreEqual(5, RemoteControlPolicy.Resolve(settings, null).AutoAcceptSeconds);
     }
 

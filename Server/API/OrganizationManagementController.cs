@@ -39,7 +39,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> ChangeIsAdmin(string userId, [FromBody] bool isAdmin)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -61,7 +61,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> DeleteInvite(string inviteID)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -81,7 +81,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> DeleteUser(string userId)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -110,7 +110,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public IActionResult DeviceGroup()
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -122,7 +122,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> DeviceGroup([FromBody] string deviceGroupId)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -140,7 +140,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> DeviceGroup([FromBody] DeviceGroup deviceGroup)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -162,7 +162,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> DeviceGroupRemoveUser([FromBody] string userID, string groupID)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -183,7 +183,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public IActionResult DeviceGroupAddUser([FromBody] string userID, string groupID)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -206,7 +206,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> GenerateResetUrl(string userId)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -237,7 +237,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> Name([FromBody] string organizationName)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -260,7 +260,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> SetDefault([FromBody] bool isDefault)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -273,7 +273,7 @@ public class OrganizationManagementController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> SendInvite([FromBody] InviteViewModel invite)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }

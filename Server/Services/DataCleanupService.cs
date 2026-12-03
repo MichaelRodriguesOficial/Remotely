@@ -88,6 +88,10 @@ public class DataCleanupService : BackgroundService, IDisposable
         var dataService = scope.ServiceProvider.GetRequiredService<IDataService>();
         var audit = scope.ServiceProvider.GetRequiredService<IRemoteControlAuditService>();
         var settings = await dataService.GetSettings();
+        if (settings.KeepsDataForever)
+        {
+            return;
+        }
         var days = Math.Max(365, settings.DataRetentionInDays);
         var removed = await audit.Prune(TimeSpan.FromDays(days));
         if (removed > 0)
@@ -107,7 +111,11 @@ public class DataCleanupService : BackgroundService, IDisposable
             return;
         }
 
-        var expirationDate = _systemTime.Now.UtcDateTime - TimeSpan.FromDays(settings.DataRetentionInDays);
+        if (settings.KeepsDataForever)
+        {
+            return;
+        }
+        var expirationDate = settings.RetentionCutoff(_systemTime.Now).UtcDateTime;
 
         var files = Directory
             .GetFiles(

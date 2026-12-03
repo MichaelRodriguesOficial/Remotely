@@ -29,7 +29,7 @@ public class SavedScriptsController : ControllerBase
 
         // Logged-in users and API keys may only read scripts from their own organization.
         // Agents authenticate with an expiring token and have no organization header.
-        if (Request.Headers.TryGetOrganizationId(out var orgId) &&
+        if (HttpContext.TryGetOrganizationId(out var orgId) &&
             result.Value.OrganizationID != orgId)
         {
             return NotFound();

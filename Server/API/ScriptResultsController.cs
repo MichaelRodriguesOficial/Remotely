@@ -32,7 +32,7 @@ public class ScriptResultsController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public ActionResult DownloadAll()
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -46,7 +46,7 @@ public class ScriptResultsController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<ActionResult> DownloadResults(string scriptId)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }

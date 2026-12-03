@@ -33,7 +33,7 @@ public class AlertsController : ControllerBase
     [HttpPost("Create")]
     public async Task<IActionResult> Create(AlertOptions alertOptions)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -127,7 +127,7 @@ public class AlertsController : ControllerBase
     [HttpDelete("Delete/{alertID}")]
     public async Task<IActionResult> Delete(string alertID)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -151,7 +151,7 @@ public class AlertsController : ControllerBase
     [HttpDelete("DeleteAll")]
     public async Task<IActionResult> DeleteAll()
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }

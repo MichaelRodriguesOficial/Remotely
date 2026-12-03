@@ -32,7 +32,7 @@ public class FileSharingController : ControllerBase
 
         // When the caller is tied to an organization (logged-in user or API key),
         // don't allow access to files that belong to another organization.
-        if (Request.Headers.TryGetOrganizationId(out var orgId) &&
+        if (HttpContext.TryGetOrganizationId(out var orgId) &&
             !string.IsNullOrWhiteSpace(sharedFile.OrganizationID) &&
             sharedFile.OrganizationID != orgId)
         {
@@ -55,7 +55,7 @@ public class FileSharingController : ControllerBase
 
         var fileIds = new List<string>();
 
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             orgId = string.Empty;
         }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Remotely.Server.Models;
 using Remotely.Server.Services;
+using Remotely.Shared.Entities;
 using System.Security.Principal;
 
 namespace Remotely.Server.Auth;
@@ -18,13 +19,18 @@ public class TwoFactorRequiredHandler(
             var userResult = await _dataService.GetUserByName(identity.Name!);
 
             if (!userResult.IsSuccess ||
-                !userResult.Value.TwoFactorEnabled)
+                !IsSatisfiedBy(settings, userResult.Value))
             {
                 context.Fail();
                 return;
             }
         }
         context.Succeed(requirement);
+    }
+
+    public static bool IsSatisfiedBy(SettingsModel settings, RemotelyUser user)
+    {
+        return !settings.Require2FA || user.TwoFactorEnabled;
     }
 
     private bool IsTwoFactorRequired(IIdentity identity, SettingsModel settings)

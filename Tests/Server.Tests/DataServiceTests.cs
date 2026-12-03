@@ -90,6 +90,14 @@ public class DataServiceTests
         Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User1));
         Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User2));
 
+        // Avisos ao vivo e alertas seguem a mesma regra: computador sem grupo só para administradores.
+        var everyone = new[] { _testData.Org1Admin1, _testData.Org1Admin2, _testData.Org1User1, _testData.Org1User2, _testData.Org2User1 }
+            .Select(x => x.Id)
+            .ToArray();
+        CollectionAssert.AreEquivalent(
+            new[] { _testData.Org1Admin1.Id, _testData.Org1Admin2.Id },
+            _dataService.FilterUsersByDevicePermission(everyone, _testData.Org1Device1.ID));
+
         var groupID = _testData.Org1Group1.ID;
         _dataService.AddUserToDeviceGroup(_testData.Org1Id, groupID, _testData.Org1User1.UserName!, out _);
         _testData.Org1Device1.DeviceGroupID = groupID;
@@ -116,6 +124,10 @@ public class DataServiceTests
         Assert.AreEqual(0, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org1User2).Length);
         Assert.AreEqual(0, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org2User1).Length);
         Assert.AreEqual(0, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org2User2).Length);
+
+        CollectionAssert.AreEquivalent(
+            new[] { _testData.Org1Admin1.Id, _testData.Org1Admin2.Id, _testData.Org1User1.Id },
+            _dataService.FilterUsersByDevicePermission(everyone, _testData.Org1Device1.ID));
     }
 
     [TestMethod]

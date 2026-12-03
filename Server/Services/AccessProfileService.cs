@@ -1,3 +1,4 @@
+using Remotely.Server.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Remotely.Server.Data;
 using Remotely.Server.Models;
@@ -324,20 +325,13 @@ public class AccessProfileService : IAccessProfileService
             }
         }
 
-        Dictionary<string, List<AccessProfile>> loaded;
-        try
-        {
-            using var dbContext = _appDbFactory.GetContext();
-            var record = dbContext.KeyValueRecords.AsNoTracking().FirstOrDefault(x => x.Key == DbKey);
-            loaded = string.IsNullOrWhiteSpace(record?.Value)
-                ? new()
-                : JsonSerializer.Deserialize<Dictionary<string, List<AccessProfile>>>(record.Value, _jsonOptions) ?? new();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while loading access profiles.");
-            loaded = new();
-        }
+        // Sem catch de propósito: se o banco falhar, quem não é administrador fica sem acesso
+        // (perfil vazio daria acesso total a todo mundo).
+        using var dbContext = _appDbFactory.GetContext();
+        var record = dbContext.KeyValueRecords.AsNoTracking().FirstOrDefault(x => x.Key == DbKey);
+        var loaded = string.IsNullOrWhiteSpace(record?.Value)
+            ? new()
+            : JsonSerializer.Deserialize<Dictionary<string, List<AccessProfile>>>(record.Value, _jsonOptions) ?? new();
 
         lock (_cacheLock)
         {
@@ -348,17 +342,7 @@ public class AccessProfileService : IAccessProfileService
 
     private async Task Persist(AppDb dbContext, Dictionary<string, List<AccessProfile>> all)
     {
-        var json = JsonSerializer.Serialize(all, _jsonOptions);
-        var record = await dbContext.KeyValueRecords.FirstOrDefaultAsync(x => x.Key == DbKey);
-        if (record is null)
-        {
-            await dbContext.KeyValueRecords.AddAsync(new KeyValueRecord { Key = DbKey, Value = json });
-        }
-        else
-        {
-            record.Value = json;
-        }
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveJsonRecord(DbKey, all, _jsonOptions);
 
         lock (_cacheLock)
         {

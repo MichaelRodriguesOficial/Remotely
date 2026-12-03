@@ -43,7 +43,7 @@ public class ScriptingController : ControllerBase
     [HttpPost("[action]/{mode}/{deviceID}")]
     public async Task<ActionResult<ScriptResult>> ExecuteCommand(string mode, string deviceID)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }

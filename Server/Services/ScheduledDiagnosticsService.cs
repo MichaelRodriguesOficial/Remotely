@@ -87,7 +87,7 @@ public class ScheduledDiagnosticsService : BackgroundService
             return 0;
         }
 
-        var interval = TimeSpan.FromDays(Math.Clamp(settings.ScheduledDiagnosticsIntervalDays, 1, 30));
+        var interval = TimeSpan.FromDays(settings.ScheduledDiagnosticsIntervalDays);
         var online = _sessionCache.GetAllDevices()
             .Where(x => !string.IsNullOrWhiteSpace(x.AgentVersion))
             .ToList();

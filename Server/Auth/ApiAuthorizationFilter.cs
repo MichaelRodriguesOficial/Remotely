@@ -1,89 +1,49 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Remotely.Server.Services;
-using Remotely.Shared;
-using System.Net;
 
 namespace Remotely.Server.Auth;
 
-public class ApiAuthorizationFilter : IAsyncAuthorizationFilter
+/// <summary>
+/// Admits administrators who satisfy the 2FA rule, or a valid API key.
+/// </summary>
+public class ApiAuthorizationFilter(
+    IDataService _dataService,
+    ILogger<ApiAuthorizationFilter> _logger) : IAsyncAuthorizationFilter
 {
-    private readonly IDataService _dataService;
-    private readonly ILogger<ApiAuthorizationFilter> _logger;
-
-    public ApiAuthorizationFilter(
-        IDataService dataService, 
-        ILogger<ApiAuthorizationFilter> logger)
-    {
-        _dataService = dataService;
-        _logger = logger;
-    }
-
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         try
         {
-            await Authorize(context);
+            var organizationId = await GetOrganizationId(context.HttpContext);
+            if (string.IsNullOrWhiteSpace(organizationId))
+            {
+                context.Result = new UnauthorizedResult();
+                return;
+            }
+            context.HttpContext.SetOrganizationId(organizationId);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while authorizing API key.");
-            // Fail closed.  An exception must never result in an authorized request.
-            context.HttpContext.Request.Headers["OrganizationID"] = string.Empty;
             context.Result = new UnauthorizedResult();
         }
     }
 
-    private async Task Authorize(AuthorizationFilterContext context)
+    private async Task<string?> GetOrganizationId(HttpContext http)
     {
-        var http = context.HttpContext;
-        http.Request.Headers["OrganizationID"] = string.Empty;
-
         if (http.User.Identity?.IsAuthenticated == true)
         {
             var userResult = await _dataService.GetUserByName($"{http.User.Identity.Name}");
             var settings = await _dataService.GetSettings();
             if (userResult.IsSuccess &&
                 userResult.Value.IsAdministrator &&
-                (!settings.Require2FA || userResult.Value.TwoFactorEnabled))
+                TwoFactorRequiredHandler.IsSatisfiedBy(settings, userResult.Value))
             {
-                http.Request.Headers["OrganizationID"] = userResult.Value.OrganizationID;
-                return;
+                return userResult.Value.OrganizationID;
             }
         }
 
-        if (http.Request.Headers.TryGetValue(AppConstants.ApiKeyHeaderName, out var apiHeaderValue))
-        {
-            var headerComponents = apiHeaderValue.ToString().Split(":");
-            if (headerComponents.Length < 2)
-            {
-                http.Response.StatusCode = (int)HttpStatusCode.Forbidden;
-                context.Result = new UnauthorizedResult();
-                return;
-            };
-
-            var keyId = headerComponents[0].Trim();
-            var secret = headerComponents[1].Trim();
-
-            var isValid = await _dataService.ValidateApiKey(
-                       keyId,
-                       secret,
-                       http.Request.Path,
-                       $"{http.Connection.RemoteIpAddress}");
-
-            if (isValid)
-            {
-                var keyResult = await _dataService.GetApiKey(keyId);
-
-                if (keyResult.IsSuccess)
-                {
-                    http.Request.Headers["OrganizationID"] = keyResult.Value.OrganizationID;
-                    return;
-                }
-            }
-        }
-
-        http.Response.StatusCode = (int)HttpStatusCode.Forbidden;
-        context.Result = new UnauthorizedResult();
+        return await ApiCaller.GetApiKeyOrganization(http, _dataService);
     }
 }

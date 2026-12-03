@@ -47,6 +47,9 @@ public partial class ServerConfig : AuthComponentBase
     [Inject]
     public required IAgentUpdater AgentUpdater { get; init; }
 
+    [Inject]
+    public required ILogger<ServerConfig> Logger { get; init; }
+
     private SettingsModel Input { get; set; } = new();
     private IReadOnlyList<string> OutdatedDevices => AgentUpdater.GetOutdatedOnlineDeviceIds();
     private int TotalDevices => DataService.GetTotalDevices();
@@ -78,13 +81,6 @@ public partial class ServerConfig : AuthComponentBase
         }
 
         Input = await DataService.GetSettings();
-
-        // A opção antiga "Pedir consentimento do usuário" virou o modo "Sempre exigir o aceite".
-        if (Input.EnforceAttendedAccess)
-        {
-            Input.RemoteControlConsent = ConsentModes.Ask;
-            Input.EnforceAttendedAccess = false;
-        }
 
         _userList.AddRange(DataService.GetAllUsersForServer().OrderBy(x => x.UserName));
         _devicesWithoutKey = await DataService.CountDevicesWithoutAgentKey();
@@ -208,25 +204,37 @@ public partial class ServerConfig : AuthComponentBase
 
     private async Task Save()
     {
-        Input.ScheduledDiagnosticsIntervalDays = Math.Clamp(Input.ScheduledDiagnosticsIntervalDays, 1, 30);
-        Input.RemoteControlConsent = RemoteControlPolicy.Normalize(Input.RemoteControlConsent);
-        Input.RemoteControlConsentSeconds = Math.Clamp(Input.RemoteControlConsentSeconds, 5, 300);
-        Input.RemoteControlIdleMinutes = Math.Clamp(Input.RemoteControlIdleMinutes, 0, 480);
-        Input.RemoteControlNotifyWebhook = Input.RemoteControlNotifyWebhook?.Trim() ?? string.Empty;
-        Input.RemoteControlNotifyEmails = Input.RemoteControlNotifyEmails?.Trim() ?? string.Empty;
-        Input.GlpiUrl = Input.GlpiUrl?.Trim().TrimEnd('/') ?? string.Empty;
-        Input.GlpiAppToken = Input.GlpiAppToken?.Trim() ?? string.Empty;
-        Input.GlpiUserToken = Input.GlpiUserToken?.Trim() ?? string.Empty;
-        await DataService.SaveSettings(Input);
+        if (await TrySave())
+        {
+            ToastService.ShowToast("Configuração salva.");
+        }
+    }
 
-        ToastService.ShowToast("Configuração salva.");
+    /// <summary>Salva e mostra os valores como ficaram (limites aplicados). Falha aparece na tela.</summary>
+    private async Task<bool> TrySave()
+    {
+        try
+        {
+            await DataService.SaveSettings(Input);
+            Input = await DataService.GetSettings();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Erro ao salvar a configuração do servidor.");
+            ToastService.ShowToast2("Não foi possível salvar a configuração. Veja os logs do servidor.", Enums.ToastType.Error);
+            return false;
+        }
     }
 
     private async Task SaveAndTestSmtpSettings()
     {
         EnsureUserSet();
 
-        await DataService.SaveSettings(Input);
+        if (!await TrySave())
+        {
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(User.Email))
         {
@@ -234,7 +242,7 @@ public partial class ServerConfig : AuthComponentBase
             return;
         }
 
-        var success = await EmailSender.SendEmailAsync(User.Email, "Remotely Test Email", "Congratulations! Your SMTP settings are working!", User.OrganizationID);
+        var success = await EmailSender.SendEmailAsync(User.Email, "Remotely: e-mail de teste", "Tudo certo: o servidor consegue enviar e-mails.", User.OrganizationID);
         if (success)
         {
             ToastService.ShowToast($"E-mail de teste enviado para {User.Email}. Verifique a caixa de entrada (ou o spam).");

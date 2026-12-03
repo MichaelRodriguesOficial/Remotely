@@ -30,7 +30,7 @@ public class DevicesController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public IEnumerable<Device> Get()
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Array.Empty<Device>();
         }
@@ -48,7 +48,7 @@ public class DevicesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<Device>> Get(string id)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
@@ -117,7 +117,7 @@ public class DevicesController : ControllerBase
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
     public async Task<IActionResult> Update([FromBody] DeviceSetupOptions deviceOptions)
     {
-        if (!Request.Headers.TryGetOrganizationId(out var orgId))
+        if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
             return Unauthorized();
         }
