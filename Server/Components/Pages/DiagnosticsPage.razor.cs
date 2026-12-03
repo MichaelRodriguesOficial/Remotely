@@ -432,7 +432,7 @@ public partial class DiagnosticsPage : AuthComponentBase
                 {
                     started++;
                 }
-                else if (result.Reason?.Contains(CircuitConnection.ActiveRunText) == true)
+                else if (result.Reason?.Contains(Remotely.Server.Hubs.CircuitConnection.ActiveRunText) == true)
                 {
                     busy++;
                 }
