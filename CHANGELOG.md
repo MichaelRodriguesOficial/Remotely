@@ -16,6 +16,8 @@
 
 ### Ajustes na tela de Dispositivos
 - O menu **...** não é mais cortado embaixo da tela.
+- **Esc** fecha o menu **...**.
+- Na janela do computador, as abas não somem mais quando a lista (processos, serviços) é longa.
 - A coluna de ações do Inventário e do Diagnóstico fica fixa à direita, visível mesmo em tabelas largas.
 - Com um só computador na lista, a janela não mostra mais as setas anterior/próximo.
 - Na janela do computador, as abas ficam sempre à vista; só o conteúdo rola.

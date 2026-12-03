@@ -13,7 +13,7 @@
 @* Ações de um computador, iguais no cartão, nas linhas do Inventário e do Diagnóstico e no cabeçalho da janela do computador. *@
 @* Cliques e teclas aqui (menu e janelas de terminal/envio) não chegam ao cartão nem à linha da tabela,
    que abrem a janela do computador. *@
-<div class="da-host" @onclick:stopPropagation @onkeydown:stopPropagation>
+<div class="da-host" @onclick:stopPropagation @onkeydown="OnHostKeyDown" @onkeydown:stopPropagation>
 <div class="da @($"da-{Variant.ToString().ToLowerInvariant()}")">
     @if (_permissions.RemoteControl && Variant != DeviceActionsVariant.Row)
     {
@@ -192,6 +192,14 @@
     }
 
     private void CloseMenu() => _menuOpen = false;
+
+    private void OnHostKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape" && _menuOpen)
+        {
+            _menuOpen = false;
+        }
+    }
 
     private async Task Run(Func<Task> action)
     {
