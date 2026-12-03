@@ -26,7 +26,6 @@ public partial class ServerConfig : AuthComponentBase
     private string? _trustedCorsOriginSelected;
     private string? _trustedCorsOriginToAdd;
 
-
     [Inject]
     public required ICircuitManager CircuitManager { get; init; }
 
@@ -35,12 +34,6 @@ public partial class ServerConfig : AuthComponentBase
 
     [Inject]
     public required IEmailSenderEx EmailSender { get; init; }
-
-    [Inject]
-    public required IWebHostEnvironment HostEnv { get; init; }
-
-    [Inject]
-    public required ILogger<ServerConfig> Logger { get; init; }
 
     [Inject]
     public required IModalService ModalService { get; init; }
@@ -53,7 +46,6 @@ public partial class ServerConfig : AuthComponentBase
 
     [Inject]
     public required IAgentUpdater AgentUpdater { get; init; }
-
 
     private SettingsModel Input { get; set; } = new();
     private IReadOnlyList<string> OutdatedDevices => AgentUpdater.GetOutdatedOnlineDeviceIds();
@@ -135,7 +127,6 @@ public partial class ServerConfig : AuthComponentBase
         Input.TrustedCorsOrigins.Add(_trustedCorsOriginToAdd);
         _trustedCorsOriginToAdd = null;
     }
-
 
     private void HandleBannedDeviceKeyDown(KeyboardEventArgs args)
     {

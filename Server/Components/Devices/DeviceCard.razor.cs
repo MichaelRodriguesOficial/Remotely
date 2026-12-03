@@ -35,7 +35,6 @@ public partial class DeviceCard : AuthComponentBase
     [CascadingParameter]
     public DevicesFrame ParentFrame { get; init; } = null!;
 
-
     [Inject]
     public required ISelectedCardsStore SelectedCards { get; init; }
 
@@ -51,9 +50,6 @@ public partial class DeviceCard : AuthComponentBase
     [Inject]
     public required IChatSessionStore ChatCache { get; init; }
 
-    [Inject]
-    public required ILogger<DeviceCard> Logger { get; init; }
-
     private bool IsExpanded => _state == DeviceCardState.Expanded;
 
     private Remotely.Server.Models.UserNameDisplayFormat NameFormat =>
@@ -65,9 +61,6 @@ public partial class DeviceCard : AuthComponentBase
 
     [Inject]
     private IJsInterop JsInterop { get; init; } = null!;
-
-    [Inject]
-    private IModalService ModalService { get; init; } = null!;
 
     [Inject]
     private IAgentHubSessionCache ServiceSessionCache { get; init; } = null!;
@@ -198,7 +191,6 @@ public partial class DeviceCard : AuthComponentBase
 
         await CircuitConnection.TriggerHeartbeat(Device.ID);
     }
-
 
     private string GetCardStateClass()
     {

@@ -23,7 +23,6 @@ public class ModalService : IModalService
     public List<ModalButton> Buttons { get; } = new List<ModalButton>();
     public string[]? Body { get; private set; }
     public RenderFragment? RenderBody { get; private set; }
-    public bool ShowInput { get; private set; }
     public string Title { get; private set; } = string.Empty;
     public async Task ShowModal(string title, string[] body, ModalButton[]? buttons = null)
     {

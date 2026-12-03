@@ -29,32 +29,7 @@ public interface IChatChannel
     Task<byte[]?> LoadAttachment(ChatAttachmentDto attachment);
 }
 
-public interface IChatWindowViewModel : IBrandedViewModelBase
-{
-    string PeerName { get; }
-    string StatusText { get; }
-    string WindowTitle { get; }
-    string EmptyText { get; }
-    ObservableCollection<ChatItemViewModel> Messages { get; }
-    ObservableCollection<PendingAttachmentViewModel> Pending { get; }
-    bool HasPending { get; }
-    bool HasNoMessages { get; }
-    bool CanHide { get; }
-    string InputText { get; set; }
-    IReadOnlyList<EmojiGroupViewModel> EmojiGroups { get; }
-    EmojiGroupViewModel SelectedEmojiGroup { get; }
-    ICommand SendCommand { get; }
-    ICommand AttachCommand { get; }
-    ICommand HideCommand { get; }
-
-    Task SendChatMessage();
-    void InsertEmoji(string emoji, int caretIndex);
-    Task AddFiles(IEnumerable<string> paths);
-    void NotifyTyping();
-    void MarkRead();
-}
-
-public class ChatWindowViewModel : BrandedViewModelBase, IChatWindowViewModel
+public class ChatWindowViewModel : BrandedViewModelBase
 {
     /// <summary>Os mesmos grupos e emojis do visualizador (ChatPanel.ts, EmojiGroups).</summary>
     public static readonly IReadOnlyList<(string Name, string Icon, string[] Emojis)> EmojiCatalog =

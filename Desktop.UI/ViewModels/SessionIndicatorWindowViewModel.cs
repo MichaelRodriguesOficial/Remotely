@@ -43,7 +43,6 @@ public interface ISessionIndicatorWindowViewModel : IBrandedViewModelBase
 public class SessionIndicatorWindowViewModel : BrandedViewModelBase, ISessionIndicatorWindowViewModel
 {
     private readonly IShutdownService _shutdownService;
-    private readonly IDialogProvider _dialogProvider;
     private readonly IAppState _appState;
     private readonly DateTimeOffset _startedAt = DateTimeOffset.Now;
     private readonly System.Threading.Timer _timer;
@@ -53,7 +52,6 @@ public class SessionIndicatorWindowViewModel : BrandedViewModelBase, ISessionInd
         IBrandingProvider brandingProvider,
         IUiDispatcher dispatcher,
         IShutdownService shutdownService,
-        IDialogProvider dialogProvider,
         IAppState appState,
         IChatUiService chatUi,
         ILogger<BrandedViewModelBase> logger)
@@ -64,7 +62,6 @@ public class SessionIndicatorWindowViewModel : BrandedViewModelBase, ISessionInd
         chatUi.SessionChatChanged += (_, state) => _dispatcher.Post(() => ApplyChatState(state));
         _chatUi = chatUi;
         _shutdownService = shutdownService;
-        _dialogProvider = dialogProvider;
         _appState = appState;
         EndSessionCommand = new AsyncRelayCommand(PromptForExit);
         ConfirmEndCommand = new AsyncRelayCommand(EndSession);

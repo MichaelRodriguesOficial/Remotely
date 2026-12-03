@@ -45,7 +45,6 @@ public interface ICircuitConnection
 
     /// <summary>Chat avulso completo: anexos já guardados no servidor (FileId), "typing" e "read".</summary>
     Task<bool> SendChat(string deviceId, string message, IReadOnlyList<ChatAttachmentDto> attachments, string kind = "message", string? messageId = null);
-    Task<bool> TransferFileFromBrowserToAgent(string deviceId, string transferId, string[] fileIds);
 
     /// <summary>
     /// Manda o agente baixar arquivos já enviados ao servidor e salvar no destino escolhido.
@@ -98,7 +97,6 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private readonly ISelectedCardsStore _cardStore;
     private readonly IAuthService _authService;
     private readonly ICircuitManager _circuitManager;
-    private readonly IRemoteControlSessionCache _remoteControlSessionCache;
     private readonly IExpiringTokenService _expiringTokenService;
     private readonly ILogger<CircuitConnection> _logger;
     private readonly IAgentHubSessionCache _agentSessionCache;
@@ -117,7 +115,6 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         ICircuitManager circuitManager,
         IToastService toastService,
         IExpiringTokenService expiringTokenService,
-        IRemoteControlSessionCache remoteControlSessionCache,
         IAgentHubSessionCache agentSessionCache,
         IMessenger messenger,
         IAccessProfileService accessProfiles,
@@ -135,12 +132,10 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         _circuitManager = circuitManager;
         _toastService = toastService;
         _expiringTokenService = expiringTokenService;
-        _remoteControlSessionCache = remoteControlSessionCache;
         _agentSessionCache = agentSessionCache;
         _messenger = messenger;
         _logger = logger;
     }
-
 
     public string ConnectionId { get; } = Guid.NewGuid().ToString();
 
@@ -149,7 +144,6 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         get => _user ?? throw new InvalidOperationException("User is not set.");
         internal set => _user = value;
     }
-
 
     private bool HasPermission(AccessPermission permission)
     {
@@ -525,40 +519,6 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         return Result.Ok();
     }
 
-    public async Task<bool> TransferFileFromBrowserToAgent(string deviceId, string transferId, string[] fileIds)
-    {
-        if (!HasPermission(AccessPermission.ManageDevices))
-        {
-            return false;
-        }
-
-        if (!_agentSessionCache.TryGetConnectionId(deviceId, out var connectionId))
-        {
-            return false;
-        }
-
-        if (!_dataService.DoesUserHaveAccessToDevice(deviceId, User))
-        {
-            _logger.LogWarning("User {username} does not have access to device ID {deviceId} and attempted file upload.",
-                User.UserName,
-                deviceId);
-
-            return false;
-        }
-
-        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(5));
-
-        await _agentHubContext.Clients
-            .Client(connectionId)
-            .TransferFileFromBrowserToAgent(
-                transferId,
-                fileIds,
-                ConnectionId,
-                authToken);
-
-        return true;
-    }
-
     public async Task TriggerHeartbeat(string deviceId)
     {
         var (canAccess, connectionId) = CanAccessDevice(deviceId);
@@ -925,7 +885,6 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return (false, string.Empty);
         }
 
-
         return (true, connectionId);
     }
 
@@ -950,7 +909,6 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             }
         }
     }
-
 
     private async Task SendWakeCommand(Device deviceToWake, IEnumerable<Device> peerDevices)
     {

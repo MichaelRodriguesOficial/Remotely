@@ -13,30 +13,7 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.*" />
     <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.*" />
     <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
-    <PackageReference Include="System.Security.Principal.Windows" Version="5.0.0" />
     <PackageReference Include="System.Text.Json" Version="10.0.*" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="Entities\ScriptResult.cs">
-      <LastGenOutput>ScriptResult.cs.d.ts</LastGenOutput>
-      <Generator>DtsGenerator</Generator>
-    </Compile>
-    <Compile Update="Entities\Device.cs">
-      <Generator></Generator>
-    </Compile>
-    <Compile Update="Models\RemotelyUserOptions.cs">
-      <LastGenOutput>RemotelyUserOptions.cs.d.ts</LastGenOutput>
-      <Generator>DtsGenerator</Generator>
-    </Compile>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="Models\RemotelyUserOptions.cs.d.ts">
-      <DependentUpon>RemotelyUserOptions.cs</DependentUpon>
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-    </None>
   </ItemGroup>
 
 </Project>

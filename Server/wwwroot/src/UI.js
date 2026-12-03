@@ -36,8 +36,6 @@ export var TouchKeyboardInput = document.getElementById("touchKeyboardInput");
 export var ClipboardTransferMenu = document.getElementById("clipboardTransferMenu");
 export var ClipboardTransferButton = document.getElementById("clipboardTransferButton");
 export var TypeClipboardButton = document.getElementById("typeClipboardButton");
-export var ConnectionP2PIcon = document.getElementById("connectionP2PIcon");
-export var ConnectionRelayedIcon = document.getElementById("connectionRelayedIcon");
 export var WindowsSessionSelect = document.getElementById("windowsSessionSelect");
 export var ViewOnlyButton = document.getElementById("viewOnlyButton");
 export var FullScreenButton = document.getElementById("fullScreenButton");
@@ -54,14 +52,12 @@ export var WindowsSessionMenu = document.getElementById("windowsSessionMenu");
 export var WindowsSessionMenuButton = document.getElementById("windowsSessionMenuButton");
 export var MetricsButton = document.getElementById("metricsButton");
 export var MetricsFrame = document.getElementById("metricsFrame");
-export var BetaPillPullDown = document.getElementById("betaPillPullDown");
 export var MachineNameLabel = document.getElementById("machineNameLabel");
 export var SessionTimerLabel = document.getElementById("sessionTimerLabel");
 export var MonitorButtons = document.getElementById("monitorButtons");
 export var MonitorGroup = document.getElementById("monitorGroup");
 export var PanelButton = document.getElementById("panelButton");
 export var SidePanel = document.getElementById("sidePanel");
-export var SidePanelFrame = document.getElementById("sidePanelFrame");
 export var SidePanelClose = document.getElementById("sidePanelClose");
 export var SidePanelPopout = document.getElementById("sidePanelPopout");
 export var RestartButton = document.getElementById("restartButton");
@@ -238,9 +234,6 @@ export function HideWaitOverlay() {
         window.clearInterval(waitTimer);
         waitTimer = -1;
     }
-}
-export function IsWaitOverlayShown() {
-    return !!WaitOverlay && !WaitOverlay.classList.contains("d-none");
 }
 /**
  * Ao encerrar: o que foi feito na sessão (fica no histórico) e, com o GLPI configurado,
@@ -421,35 +414,6 @@ export function CloseAllPopupMenus(exceptMenuId) {
         if (x.id != exceptMenuId) {
             x.classList.remove("open");
         }
-    });
-}
-export function Prompt(promptMessage) {
-    return new Promise((resolve, reject) => {
-        var modalDiv = document.createElement("div");
-        modalDiv.classList.add("modal-prompt");
-        var messageDiv = document.createElement("div");
-        messageDiv.textContent = promptMessage;
-        var responseInput = document.createElement("input");
-        var buttonsDiv = document.createElement("div");
-        buttonsDiv.classList.add("buttons-footer");
-        var cancelButton = document.createElement("button");
-        cancelButton.innerHTML = "Cancelar";
-        var okButton = document.createElement("button");
-        okButton.innerHTML = "OK";
-        buttonsDiv.appendChild(okButton);
-        buttonsDiv.appendChild(cancelButton);
-        modalDiv.appendChild(messageDiv);
-        modalDiv.appendChild(responseInput);
-        modalDiv.appendChild(buttonsDiv);
-        document.body.appendChild(modalDiv);
-        okButton.onclick = () => {
-            modalDiv.remove();
-            resolve(responseInput.value);
-        };
-        cancelButton.onclick = () => {
-            modalDiv.remove();
-            resolve(null);
-        };
     });
 }
 export function SetScreenSize(width, height) {

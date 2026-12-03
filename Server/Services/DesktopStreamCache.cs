@@ -6,11 +6,9 @@ namespace Remotely.Server.Services;
 
 public interface IDesktopStreamCache
 {
-    void AddOrUpdate(Guid streamId, StreamSignaler signaler, Func<Guid, StreamSignaler, StreamSignaler> updateFactory);
 
     StreamSignaler GetOrAdd(Guid streamId, Func<Guid, StreamSignaler> createFactory);
 
-    bool TryGet(Guid streamId, [NotNullWhen(true)] out StreamSignaler? signaler);
     bool TryRemove(Guid streamId, [NotNullWhen(true)] out StreamSignaler? signaler);
     Task<Result<StreamSignaler>> WaitForStreamSession(Guid streamId, string viewerConnectionId, TimeSpan timeout);
 }
@@ -25,19 +23,9 @@ public class DesktopStreamCache : IDesktopStreamCache
         _logger = logger;
     }
 
-    public void AddOrUpdate(Guid streamId, StreamSignaler signaler, Func<Guid, StreamSignaler, StreamSignaler> updateFactory)
-    {
-        _streamingSessions.AddOrUpdate(streamId, signaler, updateFactory);
-    }
-
     public StreamSignaler GetOrAdd(Guid streamId, Func<Guid, StreamSignaler> createFactory)
     {
         return _streamingSessions.GetOrAdd(streamId, createFactory);
-    }
-
-    public bool TryGet(Guid streamId, [NotNullWhen(true)] out StreamSignaler? signaler)
-    {
-        return _streamingSessions.TryGetValue(streamId, out signaler);
     }
 
     public bool TryRemove(Guid streamId, [NotNullWhen(true)] out StreamSignaler? signaler)

@@ -9,7 +9,6 @@ public class SettingsModel
     public bool AllowApiLogin { get; set; }
     public List<string> BannedDevices { get; set; } = [];
     public double DataRetentionInDays { get; set; } = 90;
-    public string DbProvider { get; set; } = "SQLite";
     public bool EnableRemoteControlRecording { get; set; }
     public bool EnableWindowsEventLog { get; set; }
     public bool EnforceAttendedAccess { get; set; }

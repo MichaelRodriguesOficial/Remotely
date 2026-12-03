@@ -39,8 +39,6 @@ export var TouchKeyboardInput = document.getElementById("touchKeyboardInput") as
 export var ClipboardTransferMenu = document.getElementById("clipboardTransferMenu") as HTMLDivElement;
 export var ClipboardTransferButton = document.getElementById("clipboardTransferButton") as HTMLButtonElement;
 export var TypeClipboardButton = document.getElementById("typeClipboardButton") as HTMLButtonElement;
-export var ConnectionP2PIcon = document.getElementById("connectionP2PIcon") as HTMLElement;
-export var ConnectionRelayedIcon = document.getElementById("connectionRelayedIcon") as HTMLElement;
 export var WindowsSessionSelect = document.getElementById("windowsSessionSelect") as HTMLSelectElement;
 export var ViewOnlyButton = document.getElementById("viewOnlyButton") as HTMLButtonElement;
 export var FullScreenButton = document.getElementById("fullScreenButton") as HTMLButtonElement;
@@ -57,14 +55,12 @@ export var WindowsSessionMenu = document.getElementById("windowsSessionMenu") as
 export var WindowsSessionMenuButton = document.getElementById("windowsSessionMenuButton") as HTMLButtonElement;
 export var MetricsButton = document.getElementById("metricsButton") as HTMLButtonElement;
 export var MetricsFrame = document.getElementById("metricsFrame") as HTMLDivElement;
-export var BetaPillPullDown = document.getElementById("betaPillPullDown") as HTMLDivElement;
 export var MachineNameLabel = document.getElementById("machineNameLabel") as HTMLElement;
 export var SessionTimerLabel = document.getElementById("sessionTimerLabel") as HTMLElement;
 export var MonitorButtons = document.getElementById("monitorButtons") as HTMLDivElement;
 export var MonitorGroup = document.getElementById("monitorGroup") as HTMLDivElement;
 export var PanelButton = document.getElementById("panelButton") as HTMLButtonElement;
 export var SidePanel = document.getElementById("sidePanel") as HTMLElement;
-export var SidePanelFrame = document.getElementById("sidePanelFrame") as HTMLIFrameElement;
 export var SidePanelClose = document.getElementById("sidePanelClose") as HTMLButtonElement;
 export var SidePanelPopout = document.getElementById("sidePanelPopout") as HTMLAnchorElement;
 export var RestartButton = document.getElementById("restartButton") as HTMLButtonElement;
@@ -254,10 +250,6 @@ export function HideWaitOverlay() {
         window.clearInterval(waitTimer);
         waitTimer = -1;
     }
-}
-
-export function IsWaitOverlayShown(): boolean {
-    return !!WaitOverlay && !WaitOverlay.classList.contains("d-none");
 }
 
 /** Confirmação na própria página (sem o confirm() do navegador, que trava o visualizador). */
@@ -457,46 +449,6 @@ export function CloseAllPopupMenus(exceptMenuId: string) {
     })
 }
 
-export function Prompt(promptMessage: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-        var modalDiv = document.createElement("div");
-        modalDiv.classList.add("modal-prompt");
-
-        var messageDiv = document.createElement("div");
-        messageDiv.textContent = promptMessage;
-
-        var responseInput = document.createElement("input");
-
-        var buttonsDiv = document.createElement("div");
-        buttonsDiv.classList.add("buttons-footer");
-
-        var cancelButton = document.createElement("button");
-        cancelButton.innerHTML = "Cancelar";
-
-        var okButton = document.createElement("button");
-        okButton.innerHTML = "OK";
-
-        buttonsDiv.appendChild(okButton);
-        buttonsDiv.appendChild(cancelButton);
-        modalDiv.appendChild(messageDiv);
-        modalDiv.appendChild(responseInput);
-        modalDiv.appendChild(buttonsDiv);
-
-        document.body.appendChild(modalDiv);
-
-        okButton.onclick = () => {
-            modalDiv.remove();
-            resolve(responseInput.value);
-        }
-
-        cancelButton.onclick = () => {
-            modalDiv.remove();
-            resolve(null);
-        }
-    });
-}
-
-
 export function SetScreenSize(width: number, height: number) {
     ScreenViewer.width = width;
     ScreenViewer.height = height;
@@ -521,7 +473,6 @@ export function ShowToast(message: string, durationMs: number = 5000) {
         messageDiv.remove();
     }, Math.max(durationMs, 5000));
 }
-
 
 export function ToggleConnectUI(shown: boolean) {
     if (!shown) {
@@ -627,7 +578,6 @@ export function UpdateDisplays(selectedDisplay: string, displayNames: string[]) 
         ChangeScreenButton.title = "Escolher o monitor do computador remoto.";
     }
 }
-
 
 export function UpdateMetrics(metricsDto: SessionMetricsDto) {
     FpsDiv.innerHTML = metricsDto.Fps.toFixed(0);

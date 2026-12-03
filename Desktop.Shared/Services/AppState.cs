@@ -17,7 +17,6 @@ public interface IAppState
     string AccessKey { get; }
     Dictionary<string, string> ArgDict { get; }
     string Host { get; set; }
-    bool IsElevate { get; }
     bool IsRelaunch { get; }
     AppMode Mode { get; set; }
     string OrganizationId { get; set; }
@@ -43,21 +42,18 @@ public interface IAppState
     void InvokeScreenCastRequested(ScreenCastRequest viewerIdAndRequesterName);
     void InvokeViewerAdded(IViewer viewer);
     void InvokeViewerRemoved(string viewerID);
-    void UpdateHost(string host);
 }
 
 public class AppState : IAppState
 {
     private readonly Dictionary<string, string> _argDict = new();
     private readonly ILogger<AppState> _logger;
-    private readonly IMessenger _messenger;
     private string _host = string.Empty;
 
     private bool _isConfigured;
 
-    public AppState(IMessenger messenger, ILogger<AppState> logger)
+    public AppState(ILogger<AppState> logger)
     {
-        _messenger = messenger;
         _logger = logger;
     }
 
@@ -87,11 +83,9 @@ public class AppState : IAppState
         set
         {
             _host = value?.Trim()?.TrimEnd('/') ?? string.Empty;
-            _messenger.Send(new AppStateHostChangedMessage(_host));
         }
     }
 
-    public bool IsElevate { get; private set; }
     public bool IsRelaunch { get; private set; }
     public AppMode Mode { get; set; }
     public string OrganizationId { get; set; } = string.Empty;
@@ -129,7 +123,6 @@ public class AppState : IAppState
         PipeName = pipeName;
         IsRelaunch = relaunch;
         RelaunchViewers = viewers.Split(",");
-        IsElevate = elevate;
     }
 
     public void InvokeScreenCastRequested(ScreenCastRequest viewerIdAndRequesterName)
@@ -145,11 +138,6 @@ public class AppState : IAppState
     public void InvokeViewerRemoved(string viewerID)
     {
         ViewerRemoved?.Invoke(null, viewerID);
-    }
-
-    public void UpdateHost(string host)
-    {
-        Host = host;
     }
 
     private void ProcessArgs()

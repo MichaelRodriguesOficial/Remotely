@@ -28,7 +28,6 @@ public class CircuitConnectionTests
     private Mock<ICircuitManager> _circuitManager;
     private Mock<IToastService> _toastService;
     private Mock<IExpiringTokenService> _expiringTokenService;
-    private Mock<IRemoteControlSessionCache> _remoteControlSessionCache;
     private Mock<IMessenger> _messenger;
     private Mock<IAgentHubSessionCache> _agentSessionCache;
     private Mock<ILogger<CircuitConnection>> _logger;
@@ -49,7 +48,6 @@ public class CircuitConnectionTests
         _circuitManager = new Mock<ICircuitManager>();
         _toastService = new Mock<IToastService>();
         _expiringTokenService = new Mock<IExpiringTokenService>();
-        _remoteControlSessionCache = new Mock<IRemoteControlSessionCache>();
         _messenger = new Mock<IMessenger>();
         _agentSessionCache = new Mock<IAgentHubSessionCache>();
         _logger = new Mock<ILogger<CircuitConnection>>();
@@ -66,7 +64,6 @@ public class CircuitConnectionTests
             _circuitManager.Object,
             _toastService.Object,
             _expiringTokenService.Object,
-            _remoteControlSessionCache.Object,
             _agentSessionCache.Object,
             _messenger.Object,
             _accessProfiles.Object,

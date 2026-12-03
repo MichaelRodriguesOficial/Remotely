@@ -83,12 +83,6 @@ public interface IAgentHubClient
         ScriptInputType scriptInputType, 
         string authToken);
 
-    Task TransferFileFromBrowserToAgent(
-        string transferId, 
-        string[] fileIds, 
-        string requesterId, 
-        string expiringToken);
-
     /// <summary>
     /// Baixa os arquivos enviados pelo painel e salva no destino escolhido
     /// (ver <see cref="Remotely.Shared.Models.FileTransferDestinations"/>). Responde com FileTransferResult.

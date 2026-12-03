@@ -40,19 +40,11 @@ public partial class DeviceDetails : AuthComponentBase
     [Inject]
     private IDataService DataService { get; set; } = null!;
 
-
     [Inject]
     private IJsInterop JsInterop { get; set; } = null!;
 
     [Inject]
-    private IModalService ModalService { get; set; } = null!;
-
-    [Inject]
-    private NavigationManager NavManager { get; set; } = null!;
-
-    [Inject]
     private IToastService ToastService { get; set; } = null!;
-
 
     protected override async Task OnInitializedAsync()
     {

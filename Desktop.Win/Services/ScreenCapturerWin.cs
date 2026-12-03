@@ -121,16 +121,6 @@ public class ScreenCapturerWin : IScreenCapturer
         return _imageHelper.GetDiffArea(CurrentFrame, _previousFrame, CaptureFullscreen);
     }
 
-    public Result<SKBitmap> GetImageDiff()
-    {
-
-        if (CurrentFrame is null)
-        {
-            return Result.Fail<SKBitmap>("Current frame cannot be empty.");
-        }
-        return _imageHelper.GetImageDiff(CurrentFrame, _previousFrame);
-    }
-
     public Result<SKBitmap> GetNextFrame()
     {
         lock (_screenBoundsLock)
@@ -186,11 +176,6 @@ public class ScreenCapturerWin : IScreenCapturer
                 return Result.Fail<SKBitmap>(e);
             }
         }
-    }
-
-    public int GetScreenCount()
-    {
-        return DisplaysEnumerationHelper.GetDisplays().Count();
     }
 
     public Rectangle GetVirtualScreenBounds()

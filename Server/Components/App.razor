@@ -1,6 +1,4 @@
-﻿@inject AuthenticationStateProvider AuthProvider
-@inject IDataService DataService
-@inject IThemeProvider ThemeProvider
+﻿@inject IThemeProvider ThemeProvider
 
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -96,21 +94,11 @@
     [CascadingParameter]
     public required HttpContext HttpContext { get; set; }
 
-    private RemotelyUser? _user;
     private Theme _theme;
 
     protected override async Task OnInitializedAsync()
     {
         _theme = await ThemeProvider.GetEffectiveTheme();
-        var state = await AuthProvider.GetAuthenticationStateAsync();
-        if (state.User.Identity is { IsAuthenticated: true } identity)
-        {
-            var userResult = await DataService.GetUserByName($"{identity.Name}");
-            if (userResult.IsSuccess)
-            {
-                _user = userResult.Value;
-            }
-        }
         await base.OnInitializedAsync();
     }
 

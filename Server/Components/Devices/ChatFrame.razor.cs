@@ -12,9 +12,6 @@ public partial class ChatFrame : AuthComponentBase
     private ICollection<ChatSession> _chatSessions = Array.Empty<ChatSession>();
 
     [Inject]
-    private ISelectedCardsStore CardStore { get; init; } = null!;
-
-    [Inject]
     private IChatSessionStore ChatCache { get; init; } = null!;
 
     [Inject]

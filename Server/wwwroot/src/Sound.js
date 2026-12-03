@@ -1,7 +1,4 @@
 export const Sound = new class {
-    constructor() {
-        this._fileReader = new FileReader();
-    }
     Init() {
         if (this._context) {
             // Already initialized.
@@ -13,7 +10,6 @@ export const Sound = new class {
         else if (window["webkitAudioContext"]) {
             this._context = new window["webkitAudioContext"];
         }
-        this._fileReader.onload;
     }
     async Play(buffer) {
         if (!this._context) {

@@ -20,24 +20,20 @@ public class FileTransferServiceWin : IFileTransferService
     private static readonly ConcurrentDictionary<string, FileTransferWindow> _fileTransferWindows =
         new();
 
-    private static readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<FileTransferServiceWin> _logger;
     private readonly IViewModelFactory _viewModelFactory;
-    private readonly IDialogProvider _dialogProvider;
     private readonly IFileTransferProgressService _progressService;
 
     public FileTransferServiceWin(
         IUiDispatcher dispatcher,
         IViewModelFactory viewModelFactory,
-        IDialogProvider dialogProvider,
         IFileTransferProgressService progressService,
         ILogger<FileTransferServiceWin> logger)
     {
         _progressService = progressService;
         _dispatcher = dispatcher;
         _viewModelFactory = viewModelFactory;
-        _dialogProvider = dialogProvider;
         _logger = logger;
     }
 

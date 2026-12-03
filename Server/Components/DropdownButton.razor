@@ -1,6 +1,4 @@
-﻿@inject IJsInterop JsInterop
-
-<div class="@WrapperClass">
+﻿<div class="@WrapperClass">
     <button class="btn dropdown-toggle @ButtonClass"
             type="button"
             data-bs-toggle="dropdown">
@@ -23,7 +21,6 @@
 
     [Parameter]
     public string? DropDownMenuClass { get; set; }
-
 
     [Parameter]
     public RenderFragment? ChildListItems { get; set; }

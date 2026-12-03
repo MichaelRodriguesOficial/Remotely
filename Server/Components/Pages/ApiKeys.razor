@@ -5,11 +5,9 @@
 @inherits AuthComponentBase
 
 @inject IDataService DataService
-@inject AuthenticationStateProvider AuthProvider
 @inject IJsInterop JsInterop
 @inject IModalService ModalService
 @inject IToastService ToastService
-
 
 <PageHeader Title="Chaves de API"
             Subtitle="Integre o Remotely com scripts, n8n, GLPI e outras ferramentas."
@@ -167,7 +165,6 @@ else if (User is not null)
         _alertMessage = string.Empty;
         _newKeySecret = string.Empty;
     }
-
 
     private async Task RenameKey(string keyId)
     {

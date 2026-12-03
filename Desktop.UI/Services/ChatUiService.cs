@@ -27,7 +27,6 @@ public class ChatUiService : IChatUiService
 
     public ChatUiService(
         IUiDispatcher dispatcher,
-        IDialogProvider dialogProvider,
         IViewModelFactory viewModelFactory,
         ISessionChat sessionChat,
         ILogger<ChatUiService> logger)
@@ -258,7 +257,7 @@ public class ChatUiService : IChatUiService
         // Fechar só esconde: a conversa continua enquanto a sessão durar.
         _sessionWindow.Closing += (_, e) =>
         {
-            if (_sessionWindow is not null && !_sessionWindow.ForceClose)
+            if (_sessionWindow is not null)
             {
                 e.Cancel = true;
                 _sessionWindow.Hide();

@@ -82,7 +82,6 @@ public class DiagnosticsRunner : IDiagnosticsRunner
                 MemoryTestMarker.Save(diagnostic, scheduledAt);
                 if (WindowsDiagnostics.ScheduleMemoryTest(test))
                 {
-                    MemoryTestMarker.Save(diagnostic, scheduledAt);
                     await report(diagnostic);
                     return;
                 }
@@ -381,15 +380,9 @@ public class DiagnosticsRunner : IDiagnosticsRunner
                 break;
 
             case DiagnosticTests.MemoryTest:
-                if (OperatingSystem.IsWindows())
-                {
-                    WindowsDiagnostics.ScheduleMemoryTest(test);
-                }
-                else
-                {
-                    test.Status = DiagnosticStatus.Skipped;
-                    test.Summary = "Disponível só no Windows. No Linux, use o memtest86+ no menu de inicialização.";
-                }
+                // No Windows, Run agenda o teste antes de chegar aqui.
+                test.Status = DiagnosticStatus.Skipped;
+                test.Summary = "Disponível só no Windows. No Linux, use o memtest86+ no menu de inicialização.";
                 break;
         }
     }

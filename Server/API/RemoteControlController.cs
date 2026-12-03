@@ -131,8 +131,6 @@ public class RemoteControlController : ControllerBase
             }
         }
 
-        var sessionCount = _remoteControlSessionCache.Sessions.Count(x => x.OrganizationId == orgId);
-
         var sessionId = Guid.NewGuid();
         var accessKey = RandomGenerator.GenerateAccessKey();
 

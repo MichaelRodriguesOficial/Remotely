@@ -56,16 +56,6 @@ public class ScreenCapturerLinux : IScreenCapturer
         return _imageHelper.GetDiffArea(_currentFrame, _previousFrame, CaptureFullscreen);
     }
 
-    public Result<SKBitmap> GetImageDiff()
-    {
-        if (_currentFrame is null)
-        {
-            return Result.Fail<SKBitmap>("Current frame is null.");
-        }
-
-        return _imageHelper.GetImageDiff(_currentFrame, _previousFrame);
-    }
-
     public Result<SKBitmap> GetNextFrame()
     {
         lock (_screenBoundsLock)
@@ -88,10 +78,6 @@ public class ScreenCapturerLinux : IScreenCapturer
                 return Result.Fail<SKBitmap>(ex);
             }
         }
-    }
-    public int GetScreenCount()
-    {
-        return _x11Screens.Count;
     }
 
     public Rectangle GetVirtualScreenBounds()

@@ -15,11 +15,7 @@ public interface IScreenCapturer : IDisposable
     IEnumerable<string> GetDisplayNames();
     SKRect GetFrameDiffArea();
 
-    Result<SKBitmap> GetImageDiff();
-
     Result<SKBitmap> GetNextFrame();
-
-    int GetScreenCount();
 
     Rectangle GetVirtualScreenBounds();
 

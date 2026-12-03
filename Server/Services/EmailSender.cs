@@ -19,21 +19,6 @@ public interface IEmailSenderEx
 
 public sealed record EmailAttachment(string FileName, string ContentType, byte[] Content);
 
-public class EmailSender : IEmailSender
-{
-    public EmailSender(IEmailSenderEx emailSenderEx)
-    {
-        EmailSenderEx = emailSenderEx;
-    }
-
-    private IEmailSenderEx EmailSenderEx { get; }
-
-    public Task SendEmailAsync(string email, string subject, string htmlMessage)
-    {
-        return EmailSenderEx.SendEmailAsync(email, subject, htmlMessage, string.Empty);
-    }
-}
-
 public class EmailSenderEx : IEmailSenderEx, IEmailSender<RemotelyUser>
 {
     private readonly IDataService _dataService;

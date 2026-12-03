@@ -3,8 +3,6 @@
 @using Remotely.Server.Data
 
 @inject SignInManager<RemotelyUser> SignInManager
-@inject IdentityRedirectManager RedirectManager
-
 @if (externalLogins.Length == 0)
 {
     <div>

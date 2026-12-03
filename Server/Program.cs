@@ -297,7 +297,6 @@ services.AddRateLimiter(options =>
 });
 services.AddHttpClient();
 services.AddLogging();
-services.AddScoped<IEmailSender, EmailSender>();
 if (builder.Environment.IsDevelopment())
 {
     services.AddScoped<IEmailSenderEx, EmailSenderFake>();

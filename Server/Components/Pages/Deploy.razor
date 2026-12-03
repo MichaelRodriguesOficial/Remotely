@@ -4,7 +4,6 @@
 @attribute [Authorize]
 @inject NavigationManager NavMan
 @inject IAuthService Auth
-@inject IDataService DataService
 @inject IJsInterop JsInterop
 @inject IToastService Toasts
 @inject IWebHostEnvironment HostEnv
@@ -198,7 +197,6 @@
             $"sudo chmod +x /tmp/Install-Remotely.sh && " +
             $"sudo /tmp/Install-Remotely.sh";
     }
-
 
     private async Task HandleWin64FileChanged(InputFileChangeEventArgs ev)
     {

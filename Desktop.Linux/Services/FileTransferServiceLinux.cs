@@ -15,25 +15,20 @@ namespace Remotely.Desktop.Linux.Services;
 public class FileTransferServiceLinux : IFileTransferService
 {
     private static readonly ConcurrentDictionary<string, FileTransferWindow> _fileTransferWindows = new();
-    private static readonly ConcurrentDictionary<string, FileStream> _partialTransfers = new();
-    private static readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly IViewModelFactory _viewModelFactory;
     private readonly IUiDispatcher _dispatcher;
-    private readonly IDialogProvider _dialogProvider;
     private readonly ILogger<FileTransferServiceLinux> _logger;
     private readonly IFileTransferProgressService _progressService;
 
     public FileTransferServiceLinux(
         IViewModelFactory viewModelFactory,
         IUiDispatcher dispatcher,
-        IDialogProvider dialogProvider,
         IFileTransferProgressService progressService,
         ILogger<FileTransferServiceLinux> logger)
     {
         _progressService = progressService;
         _viewModelFactory = viewModelFactory;
         _dispatcher = dispatcher;
-        _dialogProvider = dialogProvider;
         _logger = logger;
     }
 

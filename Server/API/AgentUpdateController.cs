@@ -86,15 +86,6 @@ public class AgentUpdateController : ControllerBase
         }
     }
 
-
-    [HttpGet("[action]/{platform}/{downloadId}")]
-    [EnableRateLimiting(PolicyNames.AgentUpdateDownloads)]
-    [Obsolete("This method is only for backwards compatibility.  Remove after a few releases.")]
-    public async Task<ActionResult> DownloadPackage(string platform, string downloadId)
-    {
-        return await DownloadPackage(platform);
-    }
-
     private async Task<bool> CheckForDeviceBan(string deviceIp)
     {
         if (string.IsNullOrWhiteSpace(deviceIp))

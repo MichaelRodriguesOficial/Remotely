@@ -5,22 +5,6 @@ namespace Remotely.Shared.Utilities;
 // TODO: Make instanced and put behind interface.
 public static class EnvironmentHelper
 {
-    public static string AgentExecutableFileName
-    {
-        get
-        {
-            switch (Platform)
-            {
-                case Platform.Windows:
-                    return "Remotely_Agent.exe";
-                case Platform.Linux:
-                case Platform.MacOS:
-                    return "Remotely_Agent";
-                default:
-                    throw new PlatformNotSupportedException();
-            }
-        }
-    }
 
     public static string DesktopExecutableFileName
     {
@@ -39,7 +23,6 @@ public static class EnvironmentHelper
         }
     }
 
-
     public static bool IsDebug
     {
         get
@@ -51,7 +34,6 @@ public static class EnvironmentHelper
 #endif
 }
 }
-
 
     public static bool IsLinux => OperatingSystem.IsLinux();
 

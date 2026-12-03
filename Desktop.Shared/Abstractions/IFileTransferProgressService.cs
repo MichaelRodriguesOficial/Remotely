@@ -23,19 +23,3 @@ public interface IFileTransferProgress : IDisposable
     void Complete(string? message = null);
 }
 
-/// <summary>Sem interface gráfica (ou sem tela): não mostra nada.</summary>
-public sealed class NullFileTransferProgressService : IFileTransferProgressService
-{
-    public IFileTransferProgress Begin(bool incoming, string technicianName, long totalBytes, int fileCount) => new NullProgress();
-
-    private sealed class NullProgress : IFileTransferProgress
-    {
-        private readonly CancellationTokenSource _cts = new();
-        public CancellationToken CancellationToken => _cts.Token;
-        public void AddBytes(long bytes) { }
-        public void Complete(string? message = null) { }
-        public void Dispose() => _cts.Dispose();
-        public void FileFinished(string fileName, bool success) { }
-        public void FileStarted(string fileName, long size) { }
-    }
-}

@@ -39,9 +39,6 @@ public partial class ChatWindow : Window
     /// <summary>Chat avulso: fechar a janela encerra o app (e avisa o técnico).</summary>
     public bool ExitOnClose { get; set; }
 
-    /// <summary>Chat da sessão: normalmente fechar só esconde.</summary>
-    public bool ForceClose { get; set; }
-
     private ChatWindowViewModel? ViewModel => DataContext as ChatWindowViewModel;
 
     private void Subscribe()

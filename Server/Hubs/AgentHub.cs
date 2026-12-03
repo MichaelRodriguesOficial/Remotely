@@ -307,7 +307,6 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
 
-
         var result = await _dataService.AddOrUpdateDevice(device);
 
         if (!result.IsSuccess)
@@ -332,7 +331,6 @@ public class AgentHub : Hub<IAgentHubClient>
             var message = new DeviceStateChangedMessage(Device);
             await _messenger.Send(message, connection.ConnectionId);
         }
-
 
         await CheckForPendingScriptRuns();
     }
@@ -468,28 +466,6 @@ public class AgentHub : Hub<IAgentHubClient>
         return _messenger.Send(message, requesterId);
     }
 
-    public Task DownloadFile(string fileID, string requesterId)
-    {
-        if (Device is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        var message = new DownloadFileMessage(fileID);
-        return _messenger.Send(message, requesterId);
-    }
-
-    public Task DownloadFileProgress(int progressPercent, string requesterId)
-    {
-        if (Device is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        var message = new DownloadFileProgressMessage(progressPercent);
-        return _messenger.Send(message, requesterId);
-    }
-
     public async Task<string> GetServerUrl()
     {
         var settings = await _dataService.GetSettings();
@@ -610,17 +586,6 @@ public class AgentHub : Hub<IAgentHubClient>
         }
         Device.ServerVerificationToken = verificationToken;
         _dataService.SetServerVerificationToken(Device.ID, verificationToken);
-    }
-
-    public Task TransferCompleted(string transferId, string requesterId)
-    {
-        if (Device is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        var message = new TransferCompleteMessage(transferId);
-        return _messenger.Send(message, requesterId);
     }
 
     /// <summary>Resposta do agente ao "Enviar arquivo": onde salvou ou por que falhou.</summary>

@@ -7,7 +7,6 @@ public interface IOtpProvider
 {
     bool Exists(string otp);
     string GetOtp(string deviceId);
-    bool OtpMatchesDevice(string otp, string deviceId);
 }
 
 public class OtpProvider : IOtpProvider
@@ -26,14 +25,4 @@ public class OtpProvider : IOtpProvider
         return otp;
     }
 
-    public bool OtpMatchesDevice(string otp, string deviceId)
-    {
-        if (_otpCache.TryGetValue(otp, out var cachedItem) &&
-            cachedItem is string cachedDevice &&
-            cachedDevice == deviceId)
-        {
-            return true;
-        }
-        return false;
-    }
 }

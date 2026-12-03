@@ -1,8 +1,4 @@
-﻿window.addClassName = (element, className) => {
-    element.classList.add(className);
-}
-
-window.getSelectionStart = (element) => {
+﻿window.getSelectionStart = (element) => {
     return element.selectionStart;
 }
 
@@ -12,10 +8,6 @@ window.invokeClick = elementId => {
 
 window.invokeConfirm = async (message) => {
     return confirm(message);
-}
-
-window.invokeAlert = async (message) => {
-    alert(message);
 }
 
 window.invokePrompt = async (message) => {
@@ -58,71 +50,11 @@ window.setClipboardText = async (text) => {
     }
 }
 
-window.setStyleProperty = (element, propertyName, value) => {
-    element.style[propertyName] = value;
-}
-
-window.startDraggingY = (element, clientY) => {
-    if (!element) {
-        return;
-    }
-
-    var startTop = Number(clientY);
-
-    function pointerMove(ev) {
-        if (Math.abs(ev.clientY - startTop) > 10) {
-            if (ev.clientY < 0 || ev.clientY > window.innerHeight - element.clientHeight) {
-                return;
-            }
-
-            element.style.top = `${ev.clientY}px`;
-        }
-    }
-
-    function pointerUpOrLeave(ev) {
-        window.removeEventListener("pointermove", pointerMove);
-        window.removeEventListener("pointerup", pointerUpOrLeave);
-        window.removeEventListener("pointerleave", pointerUpOrLeave);
-    }
-
-    pointerUpOrLeave();
-
-    window.addEventListener("pointermove", pointerMove);
-    window.addEventListener("pointerup", pointerUpOrLeave);
-    window.addEventListener("pointerleave", pointerUpOrLeave);
-}
-
-window.autoHeight = () => {
-    document.querySelectorAll(".auto-height").forEach(x => {
-        var desiredHeight = window.innerHeight - x.getBoundingClientRect().top;
-        x.style.height = `${desiredHeight}px`;
-        x.style.opacity = 1;
-    })
-}
-
 window.openWindow = (url, target) => {
     window.open(url, target);
 }
 
-window.addEventListener("load", () => {
-    window.addEventListener("resize", () => {
-        autoHeight();
-    });
-    autoHeight();
-})
 
-window.addBeforeUnloadHandler = () => {
-    window.addEventListener("beforeunload", (ev) => {
-        if (location.href.indexOf("localhost") == -1) {
-            // All three methods have been implemented in different browsers at some point.
-            // Might as well cover all bases.
-            ev.preventDefault();
-            var msg = "This will disconnect your session.  Are you sure you want to exit?";
-            ev.returnValue = msg;
-            return msg;
-        }
-    })
-}
 // Baixa um arquivo gerado no servidor (exportações).
 window.remotelyDownloadFile = (fileName, contentType, base64) => {
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));

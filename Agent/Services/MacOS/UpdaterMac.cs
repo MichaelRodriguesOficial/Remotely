@@ -63,10 +63,6 @@ public class UpdaterMac : IUpdater
 
             Process.Start("sudo", $"{installerPath} --path {zipPath}");
         }
-        catch (WebException ex) when (ex.Status == WebExceptionStatus.Timeout)
-        {
-            _logger.LogWarning("Timed out while waiting to download update.");
-        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while installing latest version.");

@@ -731,9 +731,6 @@
     private string BuildJson() =>
         _selectedReport is null ? "{}" : DiagnosticSerializer.ToJson(_selectedReport);
 
-    private static string TestNames(string tests) =>
-        string.Join(", ", tests.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => DiagnosticTests.Get(x)?.Name ?? x));
-
     private static string FormatDuration(TimeSpan span) =>
         span.TotalMinutes >= 1 ? $"{(int)span.TotalMinutes} min {span.Seconds} s" : $"{span.Seconds} s";
 

@@ -4,31 +4,12 @@
  * @param splitter
  * @param parts
  */
-export function Split(originalString:string, splitter: string, parts: number):Array<string> {
-    var returnArray = [];
-    var remainingString = originalString;
-    for (var i = 1; i < parts; i++) {
-        if (remainingString.indexOf(splitter) == -1) {
-            break;
-        }
-        returnArray.push(remainingString.slice(0, remainingString.indexOf(splitter)));
-        remainingString = remainingString.slice(remainingString.indexOf(splitter) + splitter.length);
-    }
-    returnArray.push(remainingString);
-    return returnArray;
-}
 
 export function CreateGUID() {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
         var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
         return v.toString(16);
     });
-}
-
-export function EncodeForHTML(text: string) {
-    var tempDiv = document.createElement("div");
-    tempDiv.innerText = text;
-    return tempDiv.innerHTML;
 }
 
 export function ParseSearchString() {
@@ -62,39 +43,6 @@ export function GetUint64(dataview: DataView, byteOffset: number, littleEndian: 
     return combined;
 }
 
-export async function When(predicate: () => boolean, pollingTimeMs: number = 100) {
-    return new Promise<void>((resolve, reject) => {
-        function checkCondition() {
-            if (predicate()) {
-                resolve();
-            }
-            else {
-                window.setTimeout(() => {
-                    checkCondition();
-                }, pollingTimeMs);
-            }
-        }
-        checkCondition();
-    })
-}
-
-// Useful for testing.
-export async function WaitFor(waitMilliseconds: number) : Promise<void> {
-    return new Promise<void>((resolve) => {
-        window.setTimeout(() => {
-            resolve();
-        }, waitMilliseconds);
-    })
-}
-
-export function ConvertBase64ToUInt8Array(base64:string) {
-    var binaryString = window.atob(base64);
-    var bytes = new Uint8ClampedArray(binaryString.length);
-    for (var i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-    }
-    return bytes;
-}
 
 export function ConvertUInt8ArrayToBase64(array: Uint8Array): string {
     var base64String = '';
@@ -104,17 +52,4 @@ export function ConvertUInt8ArrayToBase64(array: Uint8Array): string {
     return btoa(base64String);
 }
 
-export function FormatScriptOutput(output: string) {
-    return EncodeForHTML(output).replace(/ /g, "&nbsp;").replace(/\n/g, "<br>");
-}
-
-export function FormatScriptOutputArray(output: string[]) {
-    return output.map(x => EncodeForHTML(x)).join("<br>");
-}
-
-export function RemoveFromArray(array: Array<any>, item: any) {
-    var index = array.indexOf(item);
-    if (index > -1) {
-        array.splice(index, 1);
-    }
-};
+;

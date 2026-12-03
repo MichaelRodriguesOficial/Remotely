@@ -310,9 +310,6 @@ export class ViewerHubConnection {
             UI.SetStatusMessage("Reconectando");
             ShowToast("Reconectando");
         });
-        hubConnection.on("CursorChange", (cursor) => {
-            UI.UpdateCursor(cursor.ImageBytes, cursor.HotSpot.X, cursor.HotSpot.Y, cursor.CssOverride);
-        });
         hubConnection.on("ShowMessage", (message) => {
             const consent = /aceita sozinho em (\d+) s/.exec(message || "");
             if (consent) {
@@ -326,9 +323,6 @@ export class ViewerHubConnection {
             }
             ShowToast(message);
             UI.SetStatusMessage(message);
-        });
-        hubConnection.on("WindowsSessions", (windowsSessions) => {
-            UI.UpdateWindowsSessions(windowsSessions);
         });
         hubConnection.on("PingViewer", () => "Pong");
     }

@@ -29,7 +29,6 @@ public interface IDesktopHubConnection
     Task NotifyViewersRelaunchedScreenCasterReady(string[] viewerIDs);
     Task SendAttendedSessionInfo(string machineName);
 
-    Task SendConnectionFailedToViewers(List<string> viewerIDs);
     Task SendConnectionRequestDenied(string viewerID);
     Task SendDtoToViewer<T>(T dto, string viewerId);
 
@@ -242,7 +241,6 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         return Connection.SendAsync("NotifyRequesterUnattendedReady");
     }
 
-
     public Task NotifyViewersRelaunchedScreenCasterReady(string[] viewerIDs)
     {
         if (Connection is null)
@@ -304,16 +302,6 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         }
 
         return Connection.InvokeAsync("ReceiveAttendedSessionInfo", machineName);
-    }
-
-    public Task SendConnectionFailedToViewers(List<string> viewerIDs)
-    {
-        if (Connection is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        return Connection.SendAsync("SendConnectionFailedToViewers", viewerIDs);
     }
 
     public Task SendConnectionRequestDenied(string viewerID)

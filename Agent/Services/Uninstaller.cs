@@ -18,12 +18,6 @@ public class Uninstaller : IUninstaller
         {
             Process.Start("cmd.exe", "/c sc delete Remotely_Service");
 
-            var view = Environment.Is64BitOperatingSystem ?
-                "/reg:64" :
-                "/reg:32";
-
-            Process.Start("cmd.exe", @$"/c REG DELETE HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Remotely /f {view}");
-
             var currentDir = Path.GetDirectoryName(typeof(Uninstaller).Assembly.Location);
             Process.Start("cmd.exe", $"/c timeout 5 & rd /s /q \"{currentDir}\"");
         }

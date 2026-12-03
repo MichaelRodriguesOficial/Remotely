@@ -11,7 +11,6 @@ public interface IBrandingProvider
 {
     BrandingInfo CurrentBranding { get; }
     Task Initialize();
-    void SetBrandingInfo(BrandingInfo brandingInfo);
 }
 
 public class BrandingProvider : IBrandingProvider
@@ -20,7 +19,6 @@ public class BrandingProvider : IBrandingProvider
     private readonly IEmbeddedServerDataProvider _embeddedDataSearcher;
     private readonly ILogger<BrandingProvider> _logger;
     private BrandingInfo? _brandingInfo;
-
 
     public BrandingProvider(
         IAppState appState,
@@ -65,11 +63,6 @@ public class BrandingProvider : IBrandingProvider
 
             _brandingInfo.Icon = ms.ToArray();
         }
-    }
-
-    public void SetBrandingInfo(BrandingInfo brandingInfo)
-    {
-        _brandingInfo = brandingInfo;
     }
 
     private async Task<Result<BrandingInfo>> TryGetBrandingInfo()

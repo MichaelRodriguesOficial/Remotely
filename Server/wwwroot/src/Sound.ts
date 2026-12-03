@@ -1,6 +1,5 @@
 ﻿export const Sound = new class {
     private _context: AudioContext;
-    private _fileReader: FileReader = new FileReader();
 
     Init() {
         if (this._context) {
@@ -15,7 +14,6 @@
             this._context = new window["webkitAudioContext"];
         }
 
-        this._fileReader.onload
     }
 
     async Play(buffer: Uint8Array) {

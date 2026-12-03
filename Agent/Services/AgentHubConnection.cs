@@ -29,7 +29,6 @@ namespace Remotely.Agent.Services;
 
 public interface IAgentHubConnection : IAgentHubClient
 {
-    bool IsConnected { get; }
 
     Task Connect();
     Task SendHeartbeat();
@@ -94,8 +93,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _appLifetime = appLifetime;
         _scriptingShellFactory = scriptingShellFactory;
     }
-
-    public bool IsConnected => _hubConnection?.State == HubConnectionState.Connected;
 
     public async Task ChangeWindowsSession(string viewerConnectionId, string sessionId, string accessKey, string userConnectionId, string requesterName, string orgName, string orgId, int targetSessionId)
     {
@@ -748,12 +745,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
     }
 
-    /// <summary>Método antigo: salva na pasta temporária do agente, como o Remotely original.</summary>
-    public Task TransferFileFromBrowserToAgent(string transferId, string[] fileIds, string requesterId, string expiringToken)
-    {
-        return ReceiveFiles(transferId, fileIds, requesterId, expiringToken, FileTransferDestinations.Temp);
-    }
-
     public async Task ReceiveFiles(string transferId, string[] fileIds, string requesterId, string expiringToken, string destination)
     {
         try
@@ -816,7 +807,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             }
 
             await SendFileTransferResult(transferId, requesterId, true, detail);
-            await _hubConnection.SendAsync("TransferCompleted", transferId, requesterId);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -977,10 +967,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             RestartScreenCaster);
 
         _hubConnection.On<Guid, int, string, ScriptInputType, string>(nameof(RunScript), RunScript);
-
-        _hubConnection.On<string, string[], string, string>(
-            nameof(TransferFileFromBrowserToAgent),
-            TransferFileFromBrowserToAgent);
 
         _hubConnection.On<string, string[], string, string, string>(nameof(ReceiveFiles), ReceiveFiles);
 

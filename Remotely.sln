@@ -7,14 +7,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Agent", "Agent\Agent.csproj
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Utilities", "Utilities", "{2CAC9A2B-1402-465F-83F8-958B4E081CA3}"
 	ProjectSection(SolutionItems) = preProject
+		Utilities\Build-Agents.ps1 = Utilities\Build-Agents.ps1
 		Utilities\Add-Migration.ps1 = Utilities\Add-Migration.ps1
-		Utilities\Example_Apache_Config.txt = Utilities\Example_Apache_Config.txt
-		Utilities\Example_Nginx_Config.txt = Utilities\Example_Nginx_Config.txt
-		Utilities\Get-PSCommands.ps1 = Utilities\Get-PSCommands.ps1
-		Utilities\Get-WindowsCommands.ps1 = Utilities\Get-WindowsCommands.ps1
-		Utilities\Publish.ps1 = Utilities\Publish.ps1
 		Utilities\Remove-Migration.ps1 = Utilities\Remove-Migration.ps1
-		Utilities\signtool.exe = Utilities\signtool.exe
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Assets", "Assets", "{D96B47F6-EF3E-4AF6-A1BE-006D531DDBA4}"
@@ -52,11 +47,6 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Desktop.Shared", "Desktop.Shared\Desktop.Shared.csproj", "{38099844-F6B6-4975-BEC5-D58A547145F0}"
 EndProject
 Project("{E53339B2-1760-4266-BCC7-CA923CBCF16C}") = "docker-compose", "docker-compose\docker-compose.dcproj", "{90EC49B2-B56A-4ECD-8F63-2162DD140F7C}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "pipelines", "pipelines", "{9484AB47-2F99-43DE-9F5D-5B8679B01B3B}"
-	ProjectSection(SolutionItems) = preProject
-		.azure-pipelines\Release Build.yml = .azure-pipelines\Release Build.yml
-	EndProjectSection
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Desktop.UI", "Desktop.UI\Desktop.UI.csproj", "{167EDC38-E455-4564-A61C-784A57B2AB0A}"
 EndProject
@@ -224,7 +214,6 @@ Global
 		{48D9D0E6-5781-44A9-84C0-56F56C2A1193} = {0754E195-7080-4AAC-B5A3-A9923B1283CE}
 		{6C25240C-613D-4A86-A04E-784BA6726094} = {0754E195-7080-4AAC-B5A3-A9923B1283CE}
 		{B6C1030D-1F74-4143-BB70-FC79C0274653} = {0754E195-7080-4AAC-B5A3-A9923B1283CE}
-		{9484AB47-2F99-43DE-9F5D-5B8679B01B3B} = {2176596E-12DA-4766-96E1-4D23EA7DBEC8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {EAE10B28-119B-437C-9E68-06F0EE3F968A}

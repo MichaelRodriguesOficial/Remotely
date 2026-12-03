@@ -1,9 +1,7 @@
 import * as UI from "./UI.js";
 import { ViewerApp } from "./App.js";
-import { CursorInfo } from "./Models/CursorInfo.js";
 import { RemoteControlMode } from "./Enums/RemoteControlMode.js";
 import { ShowToast } from "./UI.js";
-import { WindowsSession } from "./Models/WindowsSession.js";
 import { DtoType } from "./Enums/DtoType.js";
 import { HubConnection } from "./Models/HubConnection.js";
 import { ChunkDto } from "./DtoChunker.js";
@@ -362,10 +360,6 @@ export class ViewerHubConnection {
             ShowToast("Reconectando");
         });
 
-        hubConnection.on("CursorChange", (cursor: CursorInfo) => {
-            UI.UpdateCursor(cursor.ImageBytes, cursor.HotSpot.X, cursor.HotSpot.Y, cursor.CssOverride);
-        });
-
         hubConnection.on("ShowMessage", (message: string) => {
             const consent = /aceita sozinho em (\d+) s/.exec(message || "");
             if (consent) {
@@ -379,9 +373,6 @@ export class ViewerHubConnection {
             }
             ShowToast(message);
             UI.SetStatusMessage(message);
-        });
-        hubConnection.on("WindowsSessions", (windowsSessions: Array<WindowsSession>) => {
-            UI.UpdateWindowsSessions(windowsSessions);
         });
         hubConnection.on("PingViewer", () => "Pong");
     }

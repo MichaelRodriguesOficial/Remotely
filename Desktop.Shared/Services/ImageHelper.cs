@@ -11,7 +11,6 @@ public interface IImageHelper
     SKBitmap CropBitmap(SKBitmap bitmap, SKRect cropArea);
     byte[] EncodeBitmap(SKBitmap bitmap, SKEncodedImageFormat format, int quality);
     SKRect GetDiffArea(SKBitmap currentFrame, SKBitmap? previousFrame, bool forceFullscreen = false);
-    Result<SKBitmap> GetImageDiff(SKBitmap currentFrame, SKBitmap? previousFrame, bool forceFullscreen = false);
 }
 
 public class ImageHelper : IImageHelper
@@ -42,82 +41,6 @@ public class ImageHelper : IImageHelper
         return cropped;
     }
 
-    public Result<SKBitmap> GetImageDiff(SKBitmap currentFrame, SKBitmap? previousFrame, bool forceFullscreen = false)
-    {
-        try
-        {
-            if (currentFrame is null)
-            {
-                return Result.Fail<SKBitmap>("Current frame cannot be null.");
-            }
-
-            if (previousFrame is null || forceFullscreen)
-            {
-                return Result.Ok(currentFrame.Copy());
-            }
-
-
-            if (currentFrame.Height != previousFrame.Height ||
-                currentFrame.Width != previousFrame.Width ||
-                currentFrame.BytesPerPixel != previousFrame.BytesPerPixel)
-            {
-                return Result.Fail<SKBitmap>("Frames are not of equal size.");
-            }
-
-            var width = currentFrame.Width;
-            var height = currentFrame.Height;
-            var anyChanges = false;
-            var diffFrame = new SKBitmap(width, height);
-
-            var bytesPerPixel = currentFrame.BytesPerPixel;
-            var totalSize = currentFrame.ByteCount;
-
-            unsafe
-            {
-                byte* scan1 = (byte*)currentFrame.GetPixels().ToPointer();
-                byte* scan2 = (byte*)previousFrame.GetPixels().ToPointer();
-                byte* scan3 = (byte*)diffFrame.GetPixels().ToPointer();
-
-                for (var row = 0; row < height; row++)
-                {
-                    for (var column = 0; column < width; column++)
-                    {
-                        var index = (row * width * bytesPerPixel) + (column * bytesPerPixel);
-
-                        byte* data1 = scan1 + index;
-                        byte* data2 = scan2 + index;
-                        byte* data3 = scan3 + index;
-
-                        if (data1[0] != data2[0] ||
-                            data1[1] != data2[1] ||
-                            data1[2] != data2[2] ||
-                            data1[3] != data2[3])
-                        {
-                            anyChanges = true;
-                            data3[0] = data2[0];
-                            data3[1] = data2[1];
-                            data3[2] = data2[2];
-                            data3[3] = data2[3];
-                        }
-
-                    }
-                }
-            }
-
-            if (anyChanges)
-            {
-                return Result.Ok(diffFrame);
-            }
-
-            diffFrame.Dispose();
-            return Result.Fail<SKBitmap>("No difference found.");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting image diff.");
-            return Result.Fail<SKBitmap>(ex);
-        }
-    }
     public SKRect GetDiffArea(SKBitmap currentFrame, SKBitmap? previousFrame, bool forceFullscreen = false)
     {
         try
@@ -131,7 +54,6 @@ public class ImageHelper : IImageHelper
             {
                 return currentFrame.ToRectangle();
             }
-
 
             if (currentFrame.Height != previousFrame.Height ||
                 currentFrame.Width != previousFrame.Width ||

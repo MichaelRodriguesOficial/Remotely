@@ -148,11 +148,6 @@ public class DesktopHub : Hub<IDesktopHubClient>
                 SessionInfo.AccessKey);
     }
 
-    public override async Task OnConnectedAsync()
-    {
-        await base.OnConnectedAsync();
-    }
-
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         _logger.LogDebug("Desktop app disconnected. Streamer State: {state}.  Viewer Count: {count}",
@@ -246,11 +241,6 @@ public class DesktopHub : Hub<IDesktopHubClient>
         SessionInfo.OrganizationName = organizationName;
 
         return Task.FromResult(Result.Ok());
-    }
-
-    public Task SendConnectionFailedToViewers(List<string> viewerIDs)
-    {
-        return _viewerHub.Clients.Clients(viewerIDs).ConnectionFailed();
     }
 
     public async Task SendConnectionRequestDenied(string viewerID)

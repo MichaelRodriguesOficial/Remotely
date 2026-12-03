@@ -5,12 +5,6 @@ namespace Remotely.Server.Services;
 
 public interface IJsInterop
 {
-    void AddBeforeUnloadHandler();
-
-    void AddClassName(ElementReference element, string className);
-    ValueTask Alert(string message);
-
-    void AutoHeight();
 
     /// <summary>Confirmação simples (janela do painel; cai no confirm do navegador fora do layout).</summary>
     ValueTask<bool> Confirm(string message);
@@ -39,8 +33,6 @@ public interface IJsInterop
 
     ValueTask<bool> SetClipboardText(string text);
 
-    void SetStyleProperty(ElementReference element, string propertyName, string value);
-    void StartDraggingY(ElementReference element, double clientY);
 }
 
 public class JsInterop : IJsInterop
@@ -52,26 +44,6 @@ public class JsInterop : IJsInterop
     {
         _jsRuntime = jSRuntime;
         _confirmService = confirmService;
-    }
-
-    public void AddBeforeUnloadHandler()
-    {
-        _jsRuntime.InvokeVoidAsync("addBeforeUnloadHandler");
-    }
-
-    public void AddClassName(ElementReference element, string className)
-    {
-        _jsRuntime.InvokeVoidAsync("addClassName", element, className);
-    }
-
-    public ValueTask Alert(string message)
-    {
-        return _jsRuntime.InvokeVoidAsync("invokeAlert", message);
-    }
-
-    public void AutoHeight()
-    {
-        _jsRuntime.InvokeVoidAsync("autoHeight");
     }
 
     public ValueTask<bool> Confirm(string message) =>
@@ -142,12 +114,4 @@ public class JsInterop : IJsInterop
         return await _jsRuntime.InvokeAsync<bool>("setClipboardText", text);
     }
 
-    public void SetStyleProperty(ElementReference element, string propertyName, string value)
-    {
-        _jsRuntime.InvokeVoidAsync("setStyleProperty", element, propertyName, value);
-    }
-    public void StartDraggingY(ElementReference element, double clientY)
-    {
-        _jsRuntime.InvokeVoidAsync("startDraggingY", element, clientY);
-    }
 }
