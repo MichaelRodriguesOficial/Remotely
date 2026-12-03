@@ -514,8 +514,8 @@ public class DiagnosticsRunner : IDiagnosticsRunner
         }
 
         await PingTarget(test, "Gateway", gateway, isWifi ? 30 : 10, cancellationToken);
-        await PingTarget(test, "Internet (1.1.1.1)", IPAddress.Parse("1.1.1.1"), 150, cancellationToken);
-        await PingTarget(test, "Internet (8.8.8.8)", IPAddress.Parse("8.8.8.8"), 150, cancellationToken);
+        await PingTarget(test, $"{InternetPingLabel} (1.1.1.1)", IPAddress.Parse("1.1.1.1"), 150, cancellationToken);
+        await PingTarget(test, $"{InternetPingLabel} (8.8.8.8)", IPAddress.Parse("8.8.8.8"), 150, cancellationToken);
 
         // DNS.
         var dnsWatch = Stopwatch.StartNew();
@@ -567,7 +567,7 @@ public class DiagnosticsRunner : IDiagnosticsRunner
 
             // Se o servidor responde mas nenhum ping à internet volta, o ICMP está bloqueado
             // (firewall da empresa), não é falta de conexão.
-            var internetPings = test.Items.Where(x => x.Label.StartsWith("Internet", StringComparison.Ordinal)).ToList();
+            var internetPings = test.Items.Where(x => x.Label.StartsWith(InternetPingLabel, StringComparison.Ordinal)).ToList();
             if (times.Count > 0 && internetPings.Count > 0 && internetPings.All(x => x.Status == DiagnosticStatus.Error))
             {
                 foreach (var item in internetPings)
@@ -578,6 +578,9 @@ public class DiagnosticsRunner : IDiagnosticsRunner
             }
         }
     }
+
+    /// <summary>Início do rótulo dos pings de internet; usado para achá-los no resultado.</summary>
+    private const string InternetPingLabel = "Internet";
 
     private static async Task PingTarget(DiagnosticTestResult test, string label, IPAddress address, int warnLatencyMs, CancellationToken cancellationToken)
     {

@@ -107,12 +107,15 @@ public class AppLauncherLinux : IAppLauncher
     {
         try
         {
+            // Como no Windows: o app avisa os visualizadores que voltou.
             StartLinuxDesktopApp(sessionId, accessKey,
                 "--mode", "Unattended",
+                "--relaunch", "true",
                 "--host", _connectionInfo.Host,
                 "--requester-name", requesterName,
                 "--org-name", orgName,
-                "--org-id", orgId);
+                "--org-id", orgId,
+                "--viewers", string.Join(",", viewerIds));
         }
         catch (Exception ex)
         {

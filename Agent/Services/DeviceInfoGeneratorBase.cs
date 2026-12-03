@@ -84,8 +84,8 @@ public abstract class DeviceInfoGeneratorBase
 
             if (systemDrive != null && systemDrive.TotalSize > 0 && systemDrive.TotalFreeSpace > 0)
             {
-                var totalStorage = Math.Round((double)(systemDrive.TotalSize / 1024 / 1024 / 1024), 2);
-                var usedStorage = Math.Round((double)((systemDrive.TotalSize - systemDrive.TotalFreeSpace) / 1024 / 1024 / 1024), 2);
+                var totalStorage = ToGb(systemDrive.TotalSize);
+                var usedStorage = ToGb(systemDrive.TotalSize - systemDrive.TotalFreeSpace);
 
                 return (usedStorage, totalStorage);
             }
@@ -109,8 +109,8 @@ public abstract class DeviceInfoGeneratorBase
                 DriveType = x.DriveType,
                 Name = x.Name,
                 RootDirectory = x.RootDirectory.FullName,
-                FreeSpace = x.TotalFreeSpace > 0 ? Math.Round((double)(x.TotalFreeSpace / 1024 / 1024 / 1024), 2) : 0,
-                TotalSize = x.TotalSize > 0 ? Math.Round((double)(x.TotalSize / 1024 / 1024 / 1024), 2) : 0,
+                FreeSpace = ToGb(x.TotalFreeSpace),
+                TotalSize = ToGb(x.TotalSize),
                 VolumeLabel = x.VolumeLabel
             }).ToList();
         }
@@ -120,6 +120,9 @@ public abstract class DeviceInfoGeneratorBase
             return new();
         }
     }
+
+    /// <summary>Bytes em GB com duas casas (a divisão é feita em double, sem truncar).</summary>
+    private static double ToGb(long bytes) => bytes > 0 ? Math.Round(bytes / 1024d / 1024 / 1024, 2) : 0;
 
     private IEnumerable<string> GetMacAddresses()
     {
