@@ -23,7 +23,7 @@
             {
                 <button class="btn btn-ghost btn-icon btn-sm" title="Abrir detalhes em nova aba"
                         @onclick:stopPropagation
-                        @onclick="OpenDeviceDetails">
+                        @onclick="() => OpenDeviceDetails()">
                     <i class="fa-solid fa-up-right-from-square"></i>
                 </button>
                 <button class="btn btn-ghost btn-icon btn-sm" title="Recolher">
@@ -143,7 +143,7 @@
                 }
                 @if (!_permissions.ManageDevices)
                 {
-                    <button class="btn btn-secondary" @onclick="OpenDeviceDetails">
+                    <button class="btn btn-secondary" @onclick="() => OpenDeviceDetails()">
                         <i class="fa-solid fa-up-right-from-square"></i> Detalhes
                     </button>
                 }
@@ -191,6 +191,16 @@
                             <li>
                                 <button class="dropdown-item" disabled="@(!Device.IsOnline)" @onclick="() => _sendFileOpen = true">
                                     <i class="fa-solid fa-upload"></i> Enviar arquivo...
+                                </button>
+                            </li>
+                            <li>
+                                <button class="dropdown-item" disabled="@(!Device.IsOnline)" @onclick='() => OpenDeviceDetails("processes")'>
+                                    <i class="fa-solid fa-microchip"></i> Processos
+                                </button>
+                            </li>
+                            <li>
+                                <button class="dropdown-item" disabled="@(!Device.IsOnline)" @onclick='() => OpenDeviceDetails("services")'>
+                                    <i class="fa-solid fa-gears"></i> Serviços
                                 </button>
                             </li>
                             <li><hr class="dropdown-divider" /></li>

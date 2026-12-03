@@ -310,9 +310,11 @@ public partial class DeviceCard : AuthComponentBase
         return Task.CompletedTask;
     }
 
-    private void OpenDeviceDetails()
+    private void OpenDeviceDetails() => OpenDeviceDetails(string.Empty);
+
+    private void OpenDeviceDetails(string tab)
     {
-        JsInterop.OpenWindow($"/device-details/{Device.ID}", "_blank");
+        JsInterop.OpenWindow($"/device-details/{Device.ID}/{tab}".TrimEnd('/'), "_blank");
     }
 
     private void StartChat()

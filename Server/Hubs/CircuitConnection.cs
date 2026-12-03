@@ -72,6 +72,12 @@ public interface ICircuitConnection
     /// <summary>Eventos do Windows (ou journal do Linux) de um dispositivo online, para a aba Eventos.</summary>
     Task<Result<DeviceEventResult>> GetEventLog(string deviceId, DeviceEventQuery query);
 
+    Task<Result<DeviceProcessList>> GetProcesses(string deviceId);
+    Task<Result<DeviceCommandResult>> KillProcess(string deviceId, int processId, string expectedName, bool entireTree);
+    Task<Result<DeviceServiceList>> GetServices(string deviceId);
+    Task<Result<DeviceCommandResult>> ControlService(string deviceId, string serviceName, string action);
+    Task<Result<DeviceCommandResult>> SetServiceStartup(string deviceId, string serviceName, string startupType);
+
     Task UninstallAgents(string[] deviceIDs);
     Task UpdateTags(string deviceID, string tags);
 
@@ -146,6 +152,16 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     {
         get => _user ?? throw new InvalidOperationException("User is not set.");
         internal set => _user = value;
+    }
+
+    /// <summary>
+    /// Gerenciar dispositivos ou reparos (abas Eventos, Processos e Serviços). Confere as duas de uma vez:
+    /// HasPermission avisaria "sem permissão" pela primeira mesmo quando a segunda libera.
+    /// </summary>
+    private bool CanManageOrRepair()
+    {
+        var permissions = _accessProfiles.GetPermissions(_user);
+        return permissions.ManageDevices || permissions.Repairs;
     }
 
     private bool HasPermission(AccessPermission permission)
@@ -646,7 +662,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     public async Task<Result<DeviceEventResult>> GetEventLog(string deviceId, DeviceEventQuery query)
     {
-        if (!HasPermission(AccessPermission.ManageDevices) && !HasPermission(AccessPermission.Repairs))
+        if (!CanManageOrRepair())
         {
             return Result.Fail<DeviceEventResult>("Seu perfil não permite ver os eventos do computador.");
         }
@@ -672,6 +688,98 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             _logger.LogWarning(ex, "Error while reading the event log of device {deviceId}.", deviceId);
             return Result.Fail<DeviceEventResult>("Não foi possível ler os eventos. O agente pode estar numa versão antiga: atualize-o.");
         }
+    }
+
+    public Task<Result<DeviceProcessList>> GetProcesses(string deviceId) =>
+        CallSystemTool(deviceId, TimeSpan.FromSeconds(60), (agent, ct) => agent.GetProcesses(1000, ct));
+
+    public async Task<Result<DeviceCommandResult>> KillProcess(string deviceId, int processId, string expectedName, bool entireTree)
+    {
+        var result = await CallSystemTool(deviceId, TimeSpan.FromSeconds(30),
+            (agent, ct) => agent.KillProcess(processId, expectedName, entireTree, ct));
+        LogSystemToolAction(deviceId, $"kill process {expectedName} ({processId}){(entireTree ? " and children" : "")}", result);
+        return result;
+    }
+
+    public Task<Result<DeviceServiceList>> GetServices(string deviceId) =>
+        CallSystemTool(deviceId, TimeSpan.FromSeconds(60), (agent, ct) => agent.GetServices(ct));
+
+    public async Task<Result<DeviceCommandResult>> ControlService(string deviceId, string serviceName, string action)
+    {
+        if (!ServiceActions.IsKnown(action))
+        {
+            return Result.Fail<DeviceCommandResult>("Ação desconhecida.");
+        }
+
+        var result = await CallSystemTool(deviceId, TimeSpan.FromSeconds(90),
+            (agent, ct) => agent.ControlService(serviceName, action, ct));
+        LogSystemToolAction(deviceId, $"{action} service {serviceName}", result);
+        return result;
+    }
+
+    public async Task<Result<DeviceCommandResult>> SetServiceStartup(string deviceId, string serviceName, string startupType)
+    {
+        var result = await CallSystemTool(deviceId, TimeSpan.FromSeconds(60),
+            (agent, ct) => agent.SetServiceStartup(serviceName, startupType, ct));
+        LogSystemToolAction(deviceId, $"set service {serviceName} startup to {startupType}", result);
+        return result;
+    }
+
+    /// <summary>
+    /// Pedido das abas Processos e Serviços ao agente: mesma permissão das abas Eventos e Diagnóstico
+    /// (gerenciar dispositivos ou reparos), acesso ao computador e agente novo o bastante.
+    /// </summary>
+    private async Task<Result<T>> CallSystemTool<T>(
+        string deviceId,
+        TimeSpan timeout,
+        Func<IAgentHubClient, CancellationToken, Task<T>> call)
+    {
+        if (!CanManageOrRepair())
+        {
+            return Result.Fail<T>("Seu perfil não permite ver nem mexer em processos e serviços.");
+        }
+
+        var (canAccess, connectionId) = CanAccessDevice(deviceId);
+        if (!canAccess)
+        {
+            return Result.Fail<T>("Dispositivo offline ou sem acesso.");
+        }
+
+        if (!_agentSessionCache.HasCapability(deviceId, AgentCapabilities.SystemTools))
+        {
+            return Result.Fail<T>("O agente deste computador é de uma versão antiga. Use \"Atualizar agente\" e tente de novo.");
+        }
+
+        try
+        {
+            using var cts = new CancellationTokenSource(timeout);
+            var result = await call(_agentHubContext.Clients.Client(connectionId), cts.Token);
+            return result is null
+                ? Result.Fail<T>("O agente não respondeu.")
+                : Result.Ok(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result.Fail<T>("O computador demorou demais para responder.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error while calling a system tool on device {deviceId}.", deviceId);
+            return Result.Fail<T>("O computador não conseguiu responder. Tente de novo.");
+        }
+    }
+
+    private void LogSystemToolAction(string deviceId, string action, Result<DeviceCommandResult> result)
+    {
+        _agentSessionCache.TryGetByDeviceId(deviceId, out var device);
+        _logger.LogInformation(
+            "User {userName} requested {action} on device {deviceName} ({deviceId}). Success: {success}. {message}",
+            User.UserName,
+            action,
+            device?.DeviceName,
+            deviceId,
+            result.IsSuccess && result.Value.Success,
+            result.IsSuccess ? result.Value.Message : result.Reason);
     }
 
     /// <summary>Trecho da recusa por já haver execução ativa; a tela de Diagnóstico conta essas recusas.</summary>

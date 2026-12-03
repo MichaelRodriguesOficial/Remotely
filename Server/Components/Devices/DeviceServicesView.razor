@@ -1,0 +1,360 @@
+@inherits AuthComponentBase
+@using Remotely.Shared.Protocol
+@inject ICircuitConnection CircuitConnection
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+@* Aba Serviços: serviços do Windows ou unidades do systemd, com iniciar, parar, reiniciar e tipo de início. *@
+<section class="panel st-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-gears"></i> Serviços</h2>
+            <p class="panel-description mb-0">
+                Como em services.msc: veja o estado, inicie, pare, reinicie e escolha como cada serviço inicia.
+            </p>
+        </div>
+        <div class="diag-launcher-actions">
+            <button type="button" class="btn btn-primary" disabled="@(!CanLoad || _loading)" @onclick="Load">
+                <i class="fa-solid @(_loading ? "fa-circle-notch fa-spin" : "fa-rotate")"></i>
+                @(_result is null ? "Carregar" : "Atualizar")
+            </button>
+        </div>
+    </div>
+
+    @if (_result is not null)
+    {
+        <div class="ev-filters">
+            <div class="ev-field ev-levels">
+                <span class="form-label">Estado</span>
+                <div class="ev-level-chips" role="group">
+                    @foreach (var filter in StateFilters)
+                    {
+                        var count = _result.Services.Count(filter.Matches);
+                        <button type="button" class="ev-chip @(_stateFilter == filter.Key ? "active ev-chip-info" : "")"
+                                aria-pressed="@(_stateFilter == filter.Key)" @onclick="() => _stateFilter = filter.Key">
+                            <i class="@filter.Icon"></i> @filter.Label <span class="st-chip-count">@count</span>
+                        </button>
+                    }
+                </div>
+            </div>
+            <div class="ev-field ev-search">
+                <label class="form-label" for="svc-search-@Device.ID">Buscar</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input id="svc-search-@Device.ID" class="form-control" placeholder="Nome, descrição ou conta"
+                           @bind="_search" @bind:event="oninput" />
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+@if (!Device.IsOnline)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-plug-circle-xmark"></i></div>
+        <h3>Dispositivo offline</h3>
+        <p>Os serviços são lidos na hora: o computador precisa estar online.</p>
+    </div>
+}
+else if (!CanView)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Sem permissão</h3>
+        <p>Seu perfil não permite ver os serviços do computador.</p>
+    </div>
+}
+else if (_loading && _result is null)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Lendo os serviços no computador...</div>
+}
+else if (_error is not null && _result is null)
+{
+    <div class="diag-notice diag-notice-danger mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_error</span></div>
+}
+else if (_result is not null)
+{
+    var rows = Visible.ToList();
+    <section class="panel mt-3 @(_loading ? "is-loading" : "")">
+        <div class="st-table st-svc" role="table" aria-label="Serviços">
+            <div class="st-row st-head" role="row">
+                <span role="columnheader">Serviço</span>
+                <span role="columnheader">Estado</span>
+                <span role="columnheader">Início</span>
+                <span role="columnheader">Conta</span>
+                <span role="columnheader" class="text-end">Ações</span>
+            </div>
+            @foreach (var service in rows.Take(_shown))
+            {
+                var busy = _busy.Contains(service.Name);
+                var open = _expanded.Contains(service.Name);
+                var state = StateInfo(service.State);
+                <div class="st-row @(open ? "open" : "")" role="row" @key="service.Name">
+                    <span role="cell" class="st-name st-clickable" title="Clique para ver detalhes" @onclick="() => Toggle(service.Name)">
+                        <strong>@service.DisplayName</strong>
+                        @if (service.DisplayName != service.Name)
+                        {
+                            <small>@service.Name</small>
+                        }
+                        @if (open)
+                        {
+                            <span class="st-details">
+                                @if (!string.IsNullOrWhiteSpace(service.Description))
+                                {
+                                    <span>@service.Description</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(service.Path))
+                                {
+                                    <code>@service.Path</code>
+                                }
+                            </span>
+                        }
+                    </span>
+                    <span role="cell"><span class="ev-badge ev-badge-@state.Css"><i class="@state.Icon"></i> @state.Label</span></span>
+                    <span role="cell">
+                        @if (service.Protected || !_result.SupportedStartupTypes.Contains(service.StartupType))
+                        {
+                            <span class="st-muted">@StartupLabel(service.StartupType)</span>
+                        }
+                        else
+                        {
+                            <select class="form-select form-select-sm st-startup" disabled="@busy" aria-label="Tipo de início de @service.DisplayName"
+                                    value="@service.StartupType" @onchange="args => SetStartup(service, args)">
+                                @foreach (var type in _result.SupportedStartupTypes)
+                                {
+                                    <option value="@type">@StartupLabel(type)</option>
+                                }
+                            </select>
+                        }
+                    </span>
+                    <span role="cell" class="st-user" title="@service.Account">@(service.Account ?? "—")</span>
+                    <span role="cell" class="st-actions">
+                        @if (busy)
+                        {
+                            <span class="st-muted"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+                        }
+                        else if (service.Protected)
+                        {
+                            <span class="st-muted" title="Serviço do agente"><i class="fa-solid fa-shield-halved"></i></span>
+                        }
+                        else
+                        {
+                            if (service.State is ServiceStates.Stopped or ServiceStates.Failed or ServiceStates.Paused)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm text-success" title="Iniciar"
+                                        @onclick="() => Control(service, ServiceActions.Start)">
+                                    <i class="fa-solid fa-play"></i>
+                                </button>
+                            }
+                            if (service.State is ServiceStates.Running or ServiceStates.Paused && service.CanStop)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm" title="Reiniciar"
+                                        @onclick="() => Control(service, ServiceActions.Restart)">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </button>
+                                <button type="button" class="btn btn-ghost btn-sm text-danger" title="Parar"
+                                        @onclick="() => Control(service, ServiceActions.Stop)">
+                                    <i class="fa-solid fa-stop"></i>
+                                </button>
+                            }
+                        }
+                    </span>
+                </div>
+            }
+        </div>
+        @if (rows.Count == 0)
+        {
+            <p class="text-muted text-center my-3">Nenhum serviço com esses filtros.</p>
+        }
+        else if (_shown < rows.Count)
+        {
+            <div class="text-center mt-2">
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _shown += 200">
+                    Mostrar mais (@(rows.Count - _shown) restantes)
+                </button>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private sealed record StateFilter(string Key, string Label, string Icon, Func<DeviceServiceInfo, bool> Matches);
+    private sealed record StateDisplay(string Label, string Css, string Icon);
+
+    private static readonly StateFilter[] StateFilters =
+    [
+        new("all", "Todos", "fa-solid fa-list", _ => true),
+        new("running", "Em execução", "fa-solid fa-circle-play", x => x.State == ServiceStates.Running),
+        new("stopped", "Parados", "fa-solid fa-circle-stop", x => x.State is ServiceStates.Stopped or ServiceStates.Paused),
+        new("problem", "Automáticos parados", "fa-solid fa-triangle-exclamation",
+            x => x.State == ServiceStates.Failed ||
+                 (x.State == ServiceStates.Stopped && x.StartupType is ServiceStartupTypes.Automatic or ServiceStartupTypes.AutomaticDelayed))
+    ];
+
+    private readonly HashSet<string> _busy = [];
+    private readonly HashSet<string> _expanded = [];
+    private DeviceServiceList? _result;
+    private string? _error;
+    private string? _search;
+    private string _stateFilter = "all";
+    private bool _loading;
+    private int _shown = 200;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    private bool CanView => Permissions.ManageDevices || Permissions.Repairs;
+    private bool CanLoad => Device.IsOnline && CanView;
+
+    private IEnumerable<DeviceServiceInfo> Visible
+    {
+        get
+        {
+            var filter = StateFilters.First(x => x.Key == _stateFilter);
+            IEnumerable<DeviceServiceInfo> rows = (_result?.Services ?? []).Where(filter.Matches);
+            var term = _search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                rows = rows.Where(x =>
+                    x.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    x.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    x.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) == true ||
+                    x.Account?.Contains(term, StringComparison.OrdinalIgnoreCase) == true);
+            }
+            return rows;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (CanLoad)
+        {
+            await Load();
+        }
+    }
+
+    private static StateDisplay StateInfo(string state) => state switch
+    {
+        ServiceStates.Running => new("Em execução", "ok", "fa-solid fa-circle-play"),
+        ServiceStates.Starting => new("Iniciando", "info", "fa-solid fa-circle-notch fa-spin"),
+        ServiceStates.Stopping => new("Parando", "warning", "fa-solid fa-circle-notch fa-spin"),
+        ServiceStates.Paused => new("Pausado", "warning", "fa-solid fa-circle-pause"),
+        ServiceStates.Failed => new("Com falha", "error", "fa-solid fa-circle-xmark"),
+        _ => new("Parado", "muted", "fa-solid fa-circle-stop")
+    };
+
+    private static string StartupLabel(string startupType) => startupType switch
+    {
+        ServiceStartupTypes.Automatic => "Automático",
+        ServiceStartupTypes.AutomaticDelayed => "Automático (atraso)",
+        ServiceStartupTypes.Manual => "Manual",
+        ServiceStartupTypes.Disabled => "Desativado",
+        ServiceStartupTypes.Static => "Estático",
+        _ => "Outro"
+    };
+
+    private void Toggle(string name)
+    {
+        if (!_expanded.Remove(name))
+        {
+            _expanded.Add(name);
+        }
+    }
+
+    private async Task Load()
+    {
+        if (!CanLoad || _loading)
+        {
+            return;
+        }
+
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.GetServices(Device.ID);
+            if (!result.IsSuccess)
+            {
+                _error = result.Reason;
+            }
+            else if (result.Value.Error is { } error)
+            {
+                _error = error;
+            }
+            else
+            {
+                _result = result.Value;
+                _error = null;
+            }
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Control(DeviceServiceInfo service, string action)
+    {
+        if (action != ServiceActions.Start)
+        {
+            var verb = action == ServiceActions.Stop ? "Parar" : "Reiniciar";
+            var text = $"{verb} \"{service.DisplayName}\"? Programas que dependem dele podem parar de funcionar " +
+                (action == ServiceActions.Stop ? "até ele ser iniciado de novo." : "por alguns segundos.");
+            if (!await JsInterop.Confirm(new ConfirmOptions($"{verb} serviço", text, verb, Danger: action == ServiceActions.Stop,
+                    Icon: action == ServiceActions.Stop ? "fa-solid fa-stop" : "fa-solid fa-rotate-right")))
+            {
+                return;
+            }
+        }
+
+        await Run(service, () => CircuitConnection.ControlService(Device.ID, service.Name, action));
+    }
+
+    private async Task SetStartup(DeviceServiceInfo service, ChangeEventArgs args)
+    {
+        var startupType = $"{args.Value}";
+        if (startupType == service.StartupType)
+        {
+            return;
+        }
+
+        if (startupType == ServiceStartupTypes.Disabled &&
+            !await JsInterop.Confirm(new ConfirmOptions("Desativar serviço",
+                $"Desativar \"{service.DisplayName}\"? Ele não vai mais iniciar, nem quando outro programa pedir.",
+                "Desativar", Danger: true, Icon: "fa-solid fa-ban")))
+        {
+            // Volta o select ao valor de antes.
+            await Load();
+            return;
+        }
+
+        await Run(service, () => CircuitConnection.SetServiceStartup(Device.ID, service.Name, startupType));
+    }
+
+    private async Task Run(DeviceServiceInfo service, Func<Task<Result<DeviceCommandResult>>> call)
+    {
+        _busy.Add(service.Name);
+        StateHasChanged();
+        try
+        {
+            var result = await call();
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+            }
+            else
+            {
+                ToastService.ShowToast2(result.Value.Message, result.Value.Success ? Enums.ToastType.Success : Enums.ToastType.Warning);
+            }
+        }
+        finally
+        {
+            _busy.Remove(service.Name);
+        }
+
+        await Load();
+    }
+}

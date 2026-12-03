@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.20.0 — 2026-12-03
+
+### Processos
+- Nova aba **Processos** na página do computador (e no menu **Mais** do card): o que está rodando agora, como no Gerenciador de Tarefas.
+- CPU medida na hora (durante um segundo), memória em uso, usuário dono do processo, caminho do programa e quando começou.
+- Ordene por nome, PID, usuário, CPU ou memória; busque por nome, usuário, caminho ou PID; ligue **Atualizar sozinho** para recarregar a cada 5 segundos.
+- **Encerrar** um processo, ou encerrar junto com os que ele abriu, sempre com confirmação. Se o número do processo já tiver sido reaproveitado por outro programa, nada é encerrado.
+- Processos essenciais (que derrubam o Windows ou a sessão, como csrss, lsass, winlogon) e o próprio agente aparecem com um escudo e não podem ser encerrados por aqui.
+
+### Serviços
+- Nova aba **Serviços**: serviços do Windows (como no services.msc) e do systemd no Linux.
+- Estado, tipo de início, conta, descrição e caminho de cada serviço; filtros **Em execução**, **Parados** e **Automáticos parados** (os que deveriam estar rodando e não estão).
+- **Iniciar**, **Parar** e **Reiniciar**, com confirmação para parar e reiniciar.
+- Mudar o tipo de início: Automático, Automático (atraso), Manual ou Desativado no Windows; no Linux, Automático (enable), Manual (disable) ou Desativado (mask).
+- O serviço do agente fica protegido.
+
+### Permissões e registro
+- Valem as mesmas permissões das abas Eventos e Diagnóstico: perfis que podem **gerenciar dispositivos** ou **executar reparos**.
+- Cada ação (encerrar processo, parar serviço, mudar início) fica registrada no log do servidor e no log do agente com quem pediu.
+- Computadores com agente antigo mostram o aviso para usar **Atualizar agente** (o servidor já atualiza os agentes sozinho).
+
+### Correções
+- Um perfil só com "executar reparos" via um aviso falso de "sem permissão" ao abrir a aba Eventos.
+
 ## v1.19.0 — 2026-12-03
 
 Versão de arrumação: o código foi reorganizado para ter um só caminho para cada coisa, o que estava morto saiu e vários erros apareceram (e foram corrigidos) no caminho. Nada muda no jeito de usar.

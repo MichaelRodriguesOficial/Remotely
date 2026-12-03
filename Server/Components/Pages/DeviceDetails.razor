@@ -69,6 +69,12 @@ else
             <TabHeader Name="events" NavigationUri="@($"/device-details/{DeviceId}/events")">
                 <i class="fa-solid fa-list-ul me-1"></i> Eventos
             </TabHeader>
+            <TabHeader Name="processes" NavigationUri="@($"/device-details/{DeviceId}/processes")">
+                <i class="fa-solid fa-microchip me-1"></i> Processos
+            </TabHeader>
+            <TabHeader Name="services" NavigationUri="@($"/device-details/{DeviceId}/services")">
+                <i class="fa-solid fa-gears me-1"></i> Serviços
+            </TabHeader>
             <TabHeader Name="remote-logs" OnActivated="GetRemoteLogs" NavigationUri="@($"/device-details/{DeviceId}/remote-logs")">
                 <i class="fa-solid fa-file-lines me-1"></i> Logs do agente
             </TabHeader>
@@ -197,6 +203,14 @@ else
 
             <TabContent Name="events">
                 <DeviceEventsView @key="_device.ID" Device="_device" />
+            </TabContent>
+
+            <TabContent Name="processes">
+                <DeviceProcessesView @key="_device.ID" Device="_device" />
+            </TabContent>
+
+            <TabContent Name="services">
+                <DeviceServicesView @key="_device.ID" Device="_device" />
             </TabContent>
 
             <TabContent Name="remote-logs">

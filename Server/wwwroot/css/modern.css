@@ -2529,6 +2529,50 @@ label, .form-label {
     .ev-message { grid-column: 1 / -1; }
 }
 
+/* ---------- Processos e Serviços ---------- */
+.st-auto { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0.75rem 0 0; font-size: 0.85rem; color: var(--rm-text-muted); }
+.st-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 1rem; }
+.st-stat { display: inline-flex; align-items: baseline; gap: 0.4rem; font-size: 0.85rem; color: var(--rm-text-muted); }
+    .st-stat strong { font-size: 1.15rem; color: var(--rm-text-strong); font-variant-numeric: tabular-nums; }
+.st-search { flex: 1 1 16rem; margin-left: auto; }
+.st-chip-count { font-variant-numeric: tabular-nums; opacity: 0.75; }
+.st-table { border: 1px solid var(--rm-border); border-radius: var(--rm-radius-sm); overflow: hidden; }
+.st-row {
+    display: grid; gap: 0.75rem; align-items: center;
+    padding: 0.45rem 0.85rem; border-top: 1px solid var(--rm-border); font-size: 0.85rem;
+}
+    .st-row:first-child { border-top: none; }
+    .st-row:hover:not(.st-head) { background: var(--rm-surface-2); }
+    .st-row.open { background: var(--rm-surface-2); align-items: start; }
+.st-proc .st-row { grid-template-columns: minmax(0, 1fr) 4.5rem minmax(6rem, 11rem) 4.5rem 5.5rem 6.5rem 9.5rem; }
+.st-svc .st-row { grid-template-columns: minmax(0, 1fr) 8.5rem 11rem minmax(6rem, 12rem) 7.5rem; }
+.st-head { background: var(--rm-surface-2); font-size: 0.75rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.03em; color: var(--rm-text-muted); }
+.st-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem; }
+    .st-sort:hover, .st-sort.active { color: var(--rm-text-strong); }
+    .st-sort:focus-visible { outline: 2px solid var(--rm-primary, #3b82f6); outline-offset: 2px; border-radius: 4px; }
+.st-name { display: flex; flex-direction: column; min-width: 0; }
+    .st-name strong { color: var(--rm-text-strong); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st-name small { color: var(--rm-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-row.open .st-name strong, .st-row.open .st-name small { white-space: normal; overflow-wrap: anywhere; }
+.st-clickable { cursor: pointer; }
+.st-details { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; color: var(--rm-text); }
+    .st-details code { font-size: 0.78rem; overflow-wrap: anywhere; }
+.st-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-muted { color: var(--rm-text-muted); white-space: nowrap; }
+.st-user { color: var(--rm-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-warm { color: #d97706; font-weight: 600; }
+.st-hot { color: #ef4444; font-weight: 700; }
+.st-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.15rem; }
+.st-startup { max-width: 11rem; }
+.ev-badge-ok { background: rgba(34, 197, 94, 0.13); color: #16a34a; }
+.ev-badge-muted { background: var(--rm-surface-2); color: var(--rm-text-muted); }
+@media (max-width: 900px) {
+    .st-head { display: none; }
+    .st-proc .st-row, .st-svc .st-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .st-row > :not(.st-name):not(.st-actions) { grid-column: 1; }
+    .st-actions { grid-column: 2; grid-row: 1; }
+}
+
 /* ---------- Sessões remotas: anotação, chamado e gravação ---------- */
 .session-record { min-width: 12rem; max-width: 22rem; }
 .session-note {

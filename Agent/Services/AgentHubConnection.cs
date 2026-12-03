@@ -360,6 +360,70 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         return await Task.Run(() => Remotely.Agent.Services.Events.DeviceEventReader.Read(query), cancellationToken);
     }
 
+    public async Task<DeviceProcessList> GetProcesses(int cpuSampleMilliseconds, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceProcessList { Error = "Servidor não verificado." };
+        }
+
+        try
+        {
+            return await Remotely.Agent.Services.SystemTools.ProcessManager.List(cpuSampleMilliseconds, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error while listing processes.");
+            return new DeviceProcessList { Error = $"Não foi possível listar os processos: {ex.Message}" };
+        }
+    }
+
+    public Task<DeviceCommandResult> KillProcess(int processId, string expectedName, bool entireTree, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return Task.FromResult(DeviceCommandResult.Fail("Servidor não verificado."));
+        }
+
+        var result = Remotely.Agent.Services.SystemTools.ProcessManager.Kill(processId, expectedName, entireTree);
+        _logger.LogInformation("Kill process {name} ({pid}) requested by the server. {message}", expectedName, processId, result.Message);
+        return Task.FromResult(result);
+    }
+
+    public async Task<DeviceServiceList> GetServices(CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceServiceList { Error = "Servidor não verificado." };
+        }
+
+        return await Task.Run(() => Remotely.Agent.Services.SystemTools.ServiceManager.List(), cancellationToken);
+    }
+
+    public async Task<DeviceCommandResult> ControlService(string serviceName, string action, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+
+        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.ServiceManager.Control(serviceName, action), cancellationToken);
+        _logger.LogInformation("Service {service} {action} requested by the server. {message}", serviceName, action, result.Message);
+        return result;
+    }
+
+    public async Task<DeviceCommandResult> SetServiceStartup(string serviceName, string startupType, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+
+        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.ServiceManager.SetStartup(serviceName, startupType), cancellationToken);
+        _logger.LogInformation("Service {service} startup set to {startup} by the server. {message}", serviceName, startupType, result.Message);
+        return result;
+    }
+
     public Task PowerAction(string action, int delaySeconds)
     {
         if (!_isServerVerified)
@@ -983,6 +1047,16 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, int>(nameof(PowerAction), PowerAction);
 
         _hubConnection.On<DeviceEventQuery, DeviceEventResult>(nameof(GetEventLog), query => GetEventLog(query, CancellationToken.None));
+
+        _hubConnection.On<int, DeviceProcessList>(nameof(GetProcesses), sample => GetProcesses(sample, CancellationToken.None));
+
+        _hubConnection.On<int, string, bool, DeviceCommandResult>(nameof(KillProcess), (id, name, tree) => KillProcess(id, name, tree, CancellationToken.None));
+
+        _hubConnection.On<DeviceServiceList>(nameof(GetServices), () => GetServices(CancellationToken.None));
+
+        _hubConnection.On<string, string, DeviceCommandResult>(nameof(ControlService), (name, action) => ControlService(name, action, CancellationToken.None));
+
+        _hubConnection.On<string, string, DeviceCommandResult>(nameof(SetServiceStartup), (name, startup) => SetServiceStartup(name, startup, CancellationToken.None));
 
         _hubConnection.On<string>(nameof(WakeDevice), WakeDevice);
     }

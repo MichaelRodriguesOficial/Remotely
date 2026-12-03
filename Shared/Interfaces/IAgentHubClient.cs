@@ -118,4 +118,20 @@ public interface IAgentHubClient
     Task<Remotely.Shared.Models.DeviceEventResult> GetEventLog(Remotely.Shared.Models.DeviceEventQuery query, CancellationToken cancellationToken);
 
     Task WakeDevice(string macAddress);
+
+    /// <summary>Processos em execução, com CPU medida durante <paramref name="cpuSampleMilliseconds"/>.</summary>
+    Task<DeviceProcessList> GetProcesses(int cpuSampleMilliseconds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Encerra o processo, se ainda tiver o nome esperado (o número pode ter sido reaproveitado).
+    /// </summary>
+    Task<DeviceCommandResult> KillProcess(int processId, string expectedName, bool entireTree, CancellationToken cancellationToken);
+
+    Task<DeviceServiceList> GetServices(CancellationToken cancellationToken);
+
+    /// <summary>Inicia, para ou reinicia (<see cref="Remotely.Shared.Protocol.ServiceActions"/>) um serviço.</summary>
+    Task<DeviceCommandResult> ControlService(string serviceName, string action, CancellationToken cancellationToken);
+
+    /// <summary>Muda como o serviço inicia (<see cref="Remotely.Shared.Protocol.ServiceStartupTypes"/>).</summary>
+    Task<DeviceCommandResult> SetServiceStartup(string serviceName, string startupType, CancellationToken cancellationToken);
 }

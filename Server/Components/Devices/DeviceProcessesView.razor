@@ -1,0 +1,337 @@
+@inherits AuthComponentBase
+@implements IDisposable
+@using Remotely.Shared.Models.Inventory
+@inject ICircuitConnection CircuitConnection
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+@* Aba Processos: o que está rodando no computador agora, com CPU medida na hora. *@
+<section class="panel st-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-microchip"></i> Processos</h2>
+            <p class="panel-description mb-0">
+                Como no Gerenciador de Tarefas: CPU medida durante um segundo, memória em uso e quem iniciou cada processo.
+            </p>
+        </div>
+        <div class="diag-launcher-actions">
+            <label class="form-check form-switch st-auto" title="Atualiza a lista a cada 5 segundos enquanto esta aba estiver aberta">
+                <input class="form-check-input" type="checkbox" role="switch" checked="@_autoRefresh" disabled="@(!CanLoad)"
+                       @onchange="ToggleAutoRefresh" />
+                <span class="form-check-label">Atualizar sozinho</span>
+            </label>
+            <button type="button" class="btn btn-primary" disabled="@(!CanLoad || _loading)" @onclick="Load">
+                <i class="fa-solid @(_loading ? "fa-circle-notch fa-spin" : "fa-rotate")"></i>
+                @(_result is null ? "Carregar" : "Atualizar")
+            </button>
+        </div>
+    </div>
+
+    @if (_result is not null)
+    {
+        <div class="st-summary">
+            <span class="st-stat"><span>Processos</span><strong>@_result.Processes.Count</strong></span>
+            <span class="st-stat"><span>CPU</span><strong>@TotalCpu.ToString("0")%</strong></span>
+            <span class="st-stat">
+                <span>Memória</span>
+                <strong>@InventoryFormat.Bytes(TotalMemory)</strong>
+                @if (_result.TotalMemoryBytes > 0)
+                {
+                    <small>de @InventoryFormat.Bytes(_result.TotalMemoryBytes)</small>
+                }
+            </span>
+            <div class="ev-field ev-search st-search">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input class="form-control" placeholder="Nome, usuário, caminho ou PID" aria-label="Buscar processo"
+                           @bind="_search" @bind:event="oninput" />
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+@if (!Device.IsOnline)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-plug-circle-xmark"></i></div>
+        <h3>Dispositivo offline</h3>
+        <p>Os processos são lidos na hora: o computador precisa estar online.</p>
+    </div>
+}
+else if (!CanView)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Sem permissão</h3>
+        <p>Seu perfil não permite ver os processos do computador.</p>
+    </div>
+}
+else if (_loading && _result is null)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Medindo os processos no computador...</div>
+}
+else if (_error is not null && _result is null)
+{
+    <div class="diag-notice diag-notice-danger mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_error</span></div>
+}
+else if (_result is not null)
+{
+    var rows = Visible.ToList();
+    <section class="panel mt-3 @(_loading ? "is-loading" : "")">
+        @if (_error is not null)
+        {
+            <div class="diag-notice diag-notice-warning mb-2"><i class="fa-solid fa-triangle-exclamation"></i><span>@_error</span></div>
+        }
+        <div class="st-table st-proc" role="table" aria-label="Processos">
+            <div class="st-row st-head" role="row">
+                @SortHeader("Nome", ProcessSort.Name)
+                @SortHeader("PID", ProcessSort.Id)
+                @SortHeader("Usuário", ProcessSort.User)
+                @SortHeader("CPU", ProcessSort.Cpu)
+                @SortHeader("Memória", ProcessSort.Memory)
+                <span role="columnheader">Iniciado</span>
+                <span role="columnheader" class="text-end">Ações</span>
+            </div>
+            @foreach (var process in rows.Take(_shown))
+            {
+                var busy = _busy.Contains(process.Id);
+                <div class="st-row" role="row" @key="process.Id">
+                    <span role="cell" class="st-name" title="@(process.Path ?? process.Name)">
+                        <strong>@process.Name</strong>
+                        @if (!string.IsNullOrWhiteSpace(process.Path))
+                        {
+                            <small>@process.Path</small>
+                        }
+                    </span>
+                    <span role="cell" class="st-num">@process.Id</span>
+                    <span role="cell" class="st-user" title="@process.UserName">@ShortUser(process.UserName)</span>
+                    <span role="cell" class="st-num @CpuClass(process.CpuPercent)">@process.CpuPercent.ToString("0.0")%</span>
+                    <span role="cell" class="st-num">@InventoryFormat.Bytes(process.MemoryBytes)</span>
+                    <span role="cell" class="st-muted">@(process.StartTime?.ToLocalTime().ToString("dd/MM HH:mm") ?? "—")</span>
+                    <span role="cell" class="st-actions">
+                        @if (process.Protected)
+                        {
+                            <span class="st-muted" title="Processo do sistema ou do agente"><i class="fa-solid fa-shield-halved"></i></span>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-ghost btn-sm text-danger" disabled="@busy" title="Encerrar"
+                                    @onclick="() => Kill(process, false)">
+                                <i class="fa-solid @(busy ? "fa-circle-notch fa-spin" : "fa-xmark")"></i> Encerrar
+                            </button>
+                            <button type="button" class="btn btn-ghost btn-sm" disabled="@busy" title="Encerrar com os processos que ele abriu"
+                                    @onclick="() => Kill(process, true)">
+                                <i class="fa-solid fa-sitemap"></i>
+                            </button>
+                        }
+                    </span>
+                </div>
+            }
+        </div>
+        @if (rows.Count == 0)
+        {
+            <p class="text-muted text-center my-3">Nenhum processo com essa busca.</p>
+        }
+        else if (_shown < rows.Count)
+        {
+            <div class="text-center mt-2">
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _shown += 200">
+                    Mostrar mais (@(rows.Count - _shown) restantes)
+                </button>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private enum ProcessSort { Name, Id, User, Cpu, Memory }
+
+    private readonly HashSet<int> _busy = [];
+    private DeviceProcessList? _result;
+    private string? _error;
+    private string? _search;
+    private bool _loading;
+    private bool _autoRefresh;
+    private int _shown = 200;
+    private ProcessSort _sort = ProcessSort.Cpu;
+    private bool _descending = true;
+    private System.Threading.Timer? _timer;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    private bool CanView => Permissions.ManageDevices || Permissions.Repairs;
+    private bool CanLoad => Device.IsOnline && CanView;
+
+    private double TotalCpu => Math.Min(100, _result?.Processes.Sum(x => x.CpuPercent) ?? 0);
+    private long TotalMemory => _result?.Processes.Sum(x => x.MemoryBytes) ?? 0;
+
+    private IEnumerable<DeviceProcessInfo> Visible
+    {
+        get
+        {
+            IEnumerable<DeviceProcessInfo> rows = _result?.Processes ?? [];
+            var term = _search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                rows = rows.Where(x =>
+                    x.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    x.UserName?.Contains(term, StringComparison.OrdinalIgnoreCase) == true ||
+                    x.Path?.Contains(term, StringComparison.OrdinalIgnoreCase) == true ||
+                    x.Id.ToString() == term);
+            }
+
+            return (_sort, _descending) switch
+            {
+                (ProcessSort.Name, false) => rows.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase),
+                (ProcessSort.Name, true) => rows.OrderByDescending(x => x.Name, StringComparer.OrdinalIgnoreCase),
+                (ProcessSort.Id, false) => rows.OrderBy(x => x.Id),
+                (ProcessSort.Id, true) => rows.OrderByDescending(x => x.Id),
+                (ProcessSort.User, false) => rows.OrderBy(x => x.UserName ?? "~", StringComparer.OrdinalIgnoreCase),
+                (ProcessSort.User, true) => rows.OrderByDescending(x => x.UserName ?? "", StringComparer.OrdinalIgnoreCase),
+                (ProcessSort.Memory, false) => rows.OrderBy(x => x.MemoryBytes),
+                (ProcessSort.Memory, true) => rows.OrderByDescending(x => x.MemoryBytes),
+                (ProcessSort.Cpu, false) => rows.OrderBy(x => x.CpuPercent).ThenBy(x => x.MemoryBytes),
+                _ => rows.OrderByDescending(x => x.CpuPercent).ThenByDescending(x => x.MemoryBytes)
+            };
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (CanLoad)
+        {
+            await Load();
+        }
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+
+    private RenderFragment SortHeader(string label, ProcessSort sort) => __builder =>
+    {
+        var active = _sort == sort;
+        <button type="button" role="columnheader" class="st-sort @(active ? "active" : "")" @onclick="() => SetSort(sort)">
+            @label
+            @if (active)
+            {
+                <i class="fa-solid @(_descending ? "fa-caret-down" : "fa-caret-up")"></i>
+            }
+        </button>
+    };
+
+    private void SetSort(ProcessSort sort)
+    {
+        if (_sort == sort)
+        {
+            _descending = !_descending;
+            return;
+        }
+
+        _sort = sort;
+        _descending = sort is ProcessSort.Cpu or ProcessSort.Memory;
+    }
+
+    private static string ShortUser(string? userName)
+    {
+        if (string.IsNullOrWhiteSpace(userName))
+        {
+            return "—";
+        }
+        var slash = userName.LastIndexOf('\\');
+        return slash >= 0 ? userName[(slash + 1)..] : userName;
+    }
+
+    private static string CpuClass(double cpu) => cpu switch
+    {
+        >= 50 => "st-hot",
+        >= 15 => "st-warm",
+        _ => ""
+    };
+
+    private void ToggleAutoRefresh(ChangeEventArgs args)
+    {
+        _autoRefresh = args.Value is true;
+        _timer?.Dispose();
+        _timer = null;
+        if (_autoRefresh)
+        {
+            _timer = new System.Threading.Timer(_ => InvokeAsync(Load), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        }
+    }
+
+    private async Task Load()
+    {
+        if (!CanLoad || _loading)
+        {
+            return;
+        }
+
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.GetProcesses(Device.ID);
+            if (!result.IsSuccess)
+            {
+                _error = result.Reason;
+            }
+            else if (result.Value.Error is { } error)
+            {
+                _error = error;
+            }
+            else
+            {
+                _result = result.Value;
+                _error = null;
+            }
+
+            if (_error is not null && _autoRefresh)
+            {
+                // Não fica repetindo um erro a cada 5 segundos.
+                ToggleAutoRefresh(new ChangeEventArgs { Value = false });
+            }
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Kill(DeviceProcessInfo process, bool entireTree)
+    {
+        var text = entireTree
+            ? $"Encerrar \"{process.Name}\" (PID {process.Id}) e todos os processos que ele abriu? O que não foi salvo nesses programas será perdido."
+            : $"Encerrar \"{process.Name}\" (PID {process.Id})? O que não foi salvo nesse programa será perdido.";
+        if (!await JsInterop.Confirm(new ConfirmOptions("Encerrar processo", text, "Encerrar", Danger: true, Icon: "fa-solid fa-xmark")))
+        {
+            return;
+        }
+
+        _busy.Add(process.Id);
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.KillProcess(Device.ID, process.Id, process.Name, entireTree);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+            }
+            else
+            {
+                ToastService.ShowToast2(result.Value.Message, result.Value.Success ? Enums.ToastType.Success : Enums.ToastType.Warning);
+            }
+        }
+        finally
+        {
+            _busy.Remove(process.Id);
+        }
+
+        await Load();
+    }
+}

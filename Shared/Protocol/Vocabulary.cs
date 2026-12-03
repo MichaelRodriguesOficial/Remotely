@@ -37,7 +37,10 @@ public static class AgentCapabilities
     /// <summary>Chat com anexos, "digitando" e leitura.</summary>
     public const string Chat2 = "chat2";
 
-    public static readonly string[] All = [Chat2];
+    /// <summary>Abas Processos e Serviços.</summary>
+    public const string SystemTools = "tools1";
+
+    public static readonly string[] All = [Chat2, SystemTools];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>
@@ -116,4 +119,54 @@ public static class LaunchEnvironment
 {
     public const string SessionId = "REMOTELY_SESSION_ID";
     public const string AccessKey = "REMOTELY_ACCESS_KEY";
+}
+
+/// <summary>Estado de um serviço, igual no Windows e no Linux.</summary>
+public static class ServiceStates
+{
+    public const string Running = "Running";
+    public const string Stopped = "Stopped";
+    public const string Starting = "Starting";
+    public const string Stopping = "Stopping";
+    public const string Paused = "Paused";
+
+    /// <summary>Linux: a unidade falhou.</summary>
+    public const string Failed = "Failed";
+}
+
+/// <summary>Como o serviço inicia.</summary>
+public static class ServiceStartupTypes
+{
+    public const string Automatic = "Automatic";
+
+    /// <summary>Windows: automático com atraso.</summary>
+    public const string AutomaticDelayed = "AutomaticDelayed";
+    public const string Manual = "Manual";
+    public const string Disabled = "Disabled";
+
+    /// <summary>Linux: unidade sem instalação própria (só sobe como dependência).</summary>
+    public const string Static = "Static";
+    public const string Other = "Other";
+}
+
+/// <summary>Ações das abas Processos e Serviços.</summary>
+public static class ServiceActions
+{
+    public const string Start = "start";
+    public const string Stop = "stop";
+    public const string Restart = "restart";
+
+    public static bool IsKnown(string action) => action is Start or Stop or Restart;
+}
+
+/// <summary>Nome do serviço do agente em cada sistema (não pode ser parado pelas abas).</summary>
+public static class AgentServiceNames
+{
+    public const string Windows = "Remotely_Service";
+    public const string Linux = "remotely-agent.service";
+
+    public static bool IsAgent(string name) =>
+        string.Equals(name, Windows, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(name, Linux, StringComparison.Ordinal) ||
+        string.Equals(name, "remotely-agent", StringComparison.Ordinal);
 }
