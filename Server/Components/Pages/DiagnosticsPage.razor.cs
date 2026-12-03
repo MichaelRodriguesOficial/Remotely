@@ -272,22 +272,14 @@ public partial class DiagnosticsPage : AuthComponentBase
         _page = Math.Clamp(_page, 1, TotalPages);
     }
 
-    private static bool Matches(Row row, string term)
-    {
-        string?[] values =
+    private static bool Matches(Row row, string term) =>
+        DeviceSearch.Matches(row.Device, term,
         [
-            row.Device.DeviceName,
-            row.Device.Alias,
             row.UserDisplay,
-            row.Device.CurrentUser,
             row.GroupName,
-            row.Device.Location,
-            row.Device.Tags,
             row.Summary?.LastRepair?.Name,
             .. row.Summary?.Issues.Select(x => x.Name) ?? []
-        ];
-        return values.Any(x => x?.Contains(term, StringComparison.OrdinalIgnoreCase) == true);
-    }
+        ]);
 
     private void SortBy(string key)
     {

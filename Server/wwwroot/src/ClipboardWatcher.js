@@ -41,7 +41,7 @@ export class ClipboardWatcher {
     IsEnabled() {
         var _a;
         return ViewerApp.Settings.ClipboardSync !== false &&
-            ((_a = ViewerApp.Settings.ViewerOptions) === null || _a === void 0 ? void 0 : _a.AllowClipboard) !== false;
+            ((_a = ViewerApp.Options) === null || _a === void 0 ? void 0 : _a.AllowClipboard) !== false;
     }
     Stop() {
         if (this.ClipboardTimer) {

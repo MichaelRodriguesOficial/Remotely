@@ -173,22 +173,7 @@ public partial class DevicesFrame : AuthComponentBase
                 continue;
             }
 
-            if (!string.IsNullOrWhiteSpace(_filter) &&
-                    device.Alias?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.CurrentUser?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.DeviceName?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.Notes?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.Platform?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.Tags?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.AssetTag?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.SerialNumber?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.Model?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.Manufacturer?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.Location?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.DeviceType?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.CurrentUserGivenName?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.CurrentUserSurname?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true &&
-                    device.OSDescription?.Contains(_filter, StringComparison.OrdinalIgnoreCase) != true)
+            if (!DeviceSearch.Matches(device, $"{_filter}"))
             {
                 continue;
             }

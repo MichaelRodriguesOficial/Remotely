@@ -96,9 +96,7 @@ public class ScriptResultsController : ControllerBase
 
             if (savedScript.SendEmailOnError)
             {
-                var deviceResult = await _dataService.GetDevice(
-                    result.DeviceID, 
-                    query => query.Include(x => x.DeviceGroup));
+                var deviceResult = await _dataService.GetDevice(result.DeviceID);
 
                 if (!deviceResult.IsSuccess)
                 {
@@ -106,6 +104,11 @@ public class ScriptResultsController : ControllerBase
                 }
 
                 var device = deviceResult.Value;
+                var groupName = string.IsNullOrWhiteSpace(device.DeviceGroupID)
+                    ? null
+                    : (await _dataService.GetDeviceGroup(device.DeviceGroupID)) is { IsSuccess: true } group
+                        ? group.Value.Name
+                        : null;
 
                 if (!string.IsNullOrWhiteSpace(savedScript.SendErrorEmailTo))
                 {
@@ -119,7 +122,7 @@ public class ScriptResultsController : ControllerBase
                             $"Device ID: {Enc(device.ID)} <br /> " +
                             $"Device Name: {Enc(device.DeviceName)} <br /> " +
                             $"Device Alias: {Enc(device.Alias)} <br /> " +
-                            $"Device Group (if any): {Enc(device.DeviceGroup?.Name)} <br /> " +
+                            $"Device Group (if any): {Enc(groupName)} <br /> " +
 
                             $"Error Output: <br /> <br /> " +
                             $"{string.Join("<br /> <br />", errorOut.Select(Enc))}");

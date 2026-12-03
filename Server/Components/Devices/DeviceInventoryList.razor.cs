@@ -488,7 +488,7 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
 
     private static bool Matches(Row row, Criterion criterion, Dictionary<string, HashSet<string>> inventoryMatches)
     {
-        var term = Fold(criterion.Value);
+        var term = DeviceSearch.Fold(criterion.Value);
 
         if (criterion.Field is { } field)
         {
@@ -497,7 +497,7 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
                 return term.StartsWith("on") ? row.Device.IsOnline : term.StartsWith("off") ? !row.Device.IsOnline : true;
             }
 
-            if (field.Values(row).Any(value => Fold(value).Contains(term)))
+            if (field.Values(row).Any(value => DeviceSearch.Fold(value).Contains(term)))
             {
                 return true;
             }
@@ -508,13 +508,13 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
         // Texto livre: qualquer campo do dispositivo ou do inventário.
         foreach (var anyField in Fields)
         {
-            if (anyField.Keys[0] != "status" && anyField.Values(row).Any(value => Fold(value).Contains(term)))
+            if (anyField.Keys[0] != "status" && anyField.Values(row).Any(value => DeviceSearch.Fold(value).Contains(term)))
             {
                 return true;
             }
         }
 
-        if (Fold(row.Device.Notes).Contains(term))
+        if (DeviceSearch.Matches(row.Device, criterion.Value))
         {
             return true;
         }
@@ -585,7 +585,7 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
             var colon = text.IndexOf(':');
             if (colon > 0)
             {
-                var key = Fold(text[..colon]);
+                var key = DeviceSearch.Fold(text[..colon]);
                 field = Fields.FirstOrDefault(x => x.Keys.Contains(key));
                 if (field is not null)
                 {
@@ -634,31 +634,6 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
         }
     }
 
-    /// <summary>Minúsculas e sem acentos ("Localização" → "localizacao").</summary>
-    private static string Fold(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return string.Empty;
-        }
-
-        var builder = new StringBuilder(value.Length);
-        foreach (var c in value.ToLowerInvariant())
-        {
-            builder.Append(c switch
-            {
-                'á' or 'à' or 'â' or 'ã' or 'ä' => 'a',
-                'é' or 'è' or 'ê' or 'ë' => 'e',
-                'í' or 'ì' or 'î' or 'ï' => 'i',
-                'ó' or 'ò' or 'ô' or 'õ' or 'ö' => 'o',
-                'ú' or 'ù' or 'û' or 'ü' => 'u',
-                'ç' => 'c',
-                'ñ' => 'n',
-                _ => c
-            });
-        }
-        return builder.ToString();
-    }
 
     public new void Dispose()
     {

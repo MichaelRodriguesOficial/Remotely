@@ -114,7 +114,7 @@ let clipboardCard = null;
 /** O usuário copiou arquivos lá: oferece baixar (o navegador não deixa colocar arquivos no Ctrl+V daqui). */
 export function HandleClipboardFiles(dto) {
     var _a, _b;
-    if (!((_a = dto.Files) === null || _a === void 0 ? void 0 : _a.length) || ViewerApp.Settings.ClipboardSync === false || ((_b = ViewerApp.Settings.ViewerOptions) === null || _b === void 0 ? void 0 : _b.AllowFiles) === false) {
+    if (!((_a = dto.Files) === null || _a === void 0 ? void 0 : _a.length) || ViewerApp.Settings.ClipboardSync === false || ((_b = ViewerApp.Options) === null || _b === void 0 ? void 0 : _b.AllowFiles) === false) {
         return;
     }
     clipboardCard === null || clipboardCard === void 0 ? void 0 : clipboardCard.remove();

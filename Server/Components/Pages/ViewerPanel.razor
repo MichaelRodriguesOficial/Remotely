@@ -153,17 +153,7 @@ else
             return;
         }
 
-        _device.IsOnline = message.Device.IsOnline;
-        _device.CurrentUser = message.Device.CurrentUser;
-        _device.CurrentUserGivenName = message.Device.CurrentUserGivenName;
-        _device.CurrentUserSurname = message.Device.CurrentUserSurname;
-        _device.CpuUtilization = message.Device.CpuUtilization;
-        _device.UsedMemory = message.Device.UsedMemory;
-        _device.TotalMemory = message.Device.TotalMemory;
-        _device.UsedStorage = message.Device.UsedStorage;
-        _device.TotalStorage = message.Device.TotalStorage;
-        _device.LastOnline = message.Device.LastOnline;
-        _device.PublicIP = message.Device.PublicIP;
+        _device.ApplyAgentState(message.Device);
         await InvokeAsync(StateHasChanged);
     }
 

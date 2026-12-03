@@ -284,25 +284,18 @@ else
             return;
         }
 
-        static string Cell(string? value)
+        // ReportBuilder.Csv escapa aspas e impede que o Excel leia mensagens como fórmulas.
+        var rows = _result.Entries.Select(entry => (IReadOnlyList<string?>)new[]
         {
-            const string quote = "\"";
-            var text = (value ?? string.Empty).Replace(quote, quote + quote).Replace('\r', ' ').Replace('\n', ' ');
-            return quote + text + quote;
-        }
-        var csv = new System.Text.StringBuilder("Nível;Data e hora;Origem;ID;Mensagem\r\n");
-        foreach (var entry in _result.Entries)
-        {
-            csv.Append(string.Join(";",
-                Cell(entry.Audit ?? LevelFor(entry.Level).Label),
-                Cell(entry.TimeCreated.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")),
-                Cell(entry.Source),
-                Cell(entry.EventId.ToString()),
-                Cell(entry.Message))).Append("\r\n");
-        }
+            entry.Audit ?? LevelFor(entry.Level).Label,
+            entry.TimeCreated.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss"),
+            entry.Source,
+            entry.EventId.ToString(),
+            entry.Message
+        });
+        var csv = ReportBuilder.Csv(["Nível", "Data e hora", "Origem", "ID", "Mensagem"], rows);
 
         var name = $"eventos-{Device.DeviceName}-{_log.ToLowerInvariant()}-{DateTime.Now:yyyy-MM-dd-HHmm}.csv";
-        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
-        await JsInterop.DownloadFile(name, "text/csv;charset=utf-8", bytes);
+        await JsInterop.DownloadFile(name, "text/csv;charset=utf-8", csv);
     }
 }

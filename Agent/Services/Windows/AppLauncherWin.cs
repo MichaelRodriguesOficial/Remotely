@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Remotely.Agent.Interfaces;
 using Remotely.Shared.Models;
+using Remotely.Shared.Protocol;
 using Remotely.Shared.Utilities;
 using System;
 using System.Collections.Generic;
@@ -131,7 +132,7 @@ public class AppLauncherWin : IAppLauncher
             }
             else
             {
-                StartAsCurrentUser(new() { [SessionIdVariable] = sessionId, [AccessKeyVariable] = accessKey },
+                StartAsCurrentUser(new() { [LaunchEnvironment.SessionId] = sessionId, [LaunchEnvironment.AccessKey] = accessKey },
                     "--mode", "Unattended",
                     "--host", _connectionInfo.Host,
                     "--requester-name", requesterName,
@@ -185,7 +186,7 @@ public class AppLauncherWin : IAppLauncher
             }
             else
             {
-                StartAsCurrentUser(new() { [SessionIdVariable] = sessionId, [AccessKeyVariable] = accessKey },
+                StartAsCurrentUser(new() { [LaunchEnvironment.SessionId] = sessionId, [LaunchEnvironment.AccessKey] = accessKey },
                     "--mode", "Unattended",
                     "--relaunch", "true",
                     "--host", _connectionInfo.Host,
@@ -203,10 +204,6 @@ public class AppLauncherWin : IAppLauncher
         }
     }
 
-    // A chave de acesso e o ID da sessão não vão mais na linha de comando (visível para outros programas):
-    // seguem por variável de ambiente, herdada só pelo processo criado, e o app as apaga ao ler.
-    public const string SessionIdVariable = "REMOTELY_SESSION_ID";
-    public const string AccessKeyVariable = "REMOTELY_ACCESS_KEY";
     private static readonly object _environmentLock = new();
 
     private string BuildCommandLine(params string?[] arguments)
@@ -221,8 +218,8 @@ public class AppLauncherWin : IAppLauncher
         {
             try
             {
-                Environment.SetEnvironmentVariable(SessionIdVariable, sessionId);
-                Environment.SetEnvironmentVariable(AccessKeyVariable, accessKey);
+                Environment.SetEnvironmentVariable(LaunchEnvironment.SessionId, sessionId);
+                Environment.SetEnvironmentVariable(LaunchEnvironment.AccessKey, accessKey);
                 return Win32Interop.CreateInteractiveSystemProcess(
                     commandLine,
                     targetSessionId: targetSessionId,
@@ -231,8 +228,8 @@ public class AppLauncherWin : IAppLauncher
             }
             finally
             {
-                Environment.SetEnvironmentVariable(SessionIdVariable, null);
-                Environment.SetEnvironmentVariable(AccessKeyVariable, null);
+                Environment.SetEnvironmentVariable(LaunchEnvironment.SessionId, null);
+                Environment.SetEnvironmentVariable(LaunchEnvironment.AccessKey, null);
             }
         }
     }

@@ -50,7 +50,7 @@ export class ClipboardWatcher {
     /** Desligado pelo técnico ou sem permissão de área de transferência no perfil. */
     IsEnabled(): boolean {
         return ViewerApp.Settings.ClipboardSync !== false &&
-            ViewerApp.Settings.ViewerOptions?.AllowClipboard !== false;
+            ViewerApp.Options?.AllowClipboard !== false;
     }
 
     Stop() {

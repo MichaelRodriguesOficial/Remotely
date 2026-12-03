@@ -128,7 +128,7 @@ let clipboardCard: HTMLElement = null;
 
 /** O usuário copiou arquivos lá: oferece baixar (o navegador não deixa colocar arquivos no Ctrl+V daqui). */
 export function HandleClipboardFiles(dto: FileListDto) {
-    if (!dto.Files?.length || ViewerApp.Settings.ClipboardSync === false || ViewerApp.Settings.ViewerOptions?.AllowFiles === false) {
+    if (!dto.Files?.length || ViewerApp.Settings.ClipboardSync === false || ViewerApp.Options?.AllowFiles === false) {
         return;
     }
 

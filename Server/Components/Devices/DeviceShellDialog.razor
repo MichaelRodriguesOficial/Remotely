@@ -300,7 +300,7 @@
             Devices = DataService.GetDevices([Device.ID])
         };
         await DataService.AddScriptRun(scriptRun);
-        await CircuitConnection.RunScript([Device.ID], script.Id, scriptRun.Id, ScriptInputType.OneTimeScript, false);
+        await CircuitConnection.RunScript([Device.ID], script.Id, scriptRun.Id, ScriptInputType.OneTimeScript);
 
         _tab = "terminal";
         AddLine($"▶ Script rápido: {script.Name} ({ShellLabel(script.Shell)})", "shell-command");

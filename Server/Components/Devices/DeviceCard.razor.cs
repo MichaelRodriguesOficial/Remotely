@@ -128,38 +128,11 @@ public partial class DeviceCard : AuthComponentBase
             return;
         }
 
-        // TODO: It would be cool to decorate user-editable properties
-        // with a "UserEditable" attribute, then use a source generator
-        // to create/update a method that copies property values for
-        // those that do not have the attribute.  We could do the same
-        // with reflection, but this method is called too frequently,
-        // and the performance hit would likely be significant.
-
-        // If the card is expanded, only update the immutable UI
-        // elements, so any changes to the form fields aren't lost.
+        // Expandido, o cartão mostra o formulário: só o que vem do agente é atualizado,
+        // para não perder o que o técnico está editando.
         if (IsExpanded)
         {
-            Device.CurrentUser = message.Device.CurrentUser;
-            Device.Platform = message.Device.Platform;
-            Device.TotalStorage = message.Device.TotalStorage;
-            Device.UsedStorage = message.Device.UsedStorage;
-            Device.Drives = message.Device.Drives;
-            Device.CpuUtilization = message.Device.CpuUtilization;
-            Device.TotalMemory = message.Device.TotalMemory;
-            Device.UsedMemory = message.Device.UsedMemory;
-            Device.AgentVersion = message.Device.AgentVersion;
-            Device.LastOnline = message.Device.LastOnline;
-            Device.PublicIP = message.Device.PublicIP;
-            Device.MacAddresses = message.Device.MacAddresses;
-            Device.OSDescription = message.Device.OSDescription;
-            Device.CurrentUserGivenName = message.Device.CurrentUserGivenName;
-            Device.CurrentUserSurname = message.Device.CurrentUserSurname;
-            Device.DeviceType = message.Device.DeviceType;
-            Device.Manufacturer = message.Device.Manufacturer;
-            Device.Model = message.Device.Model;
-            Device.SerialNumber = message.Device.SerialNumber;
-            Device.ProcessorName = message.Device.ProcessorName;
-            Device.InventoryUpdatedAt = message.Device.InventoryUpdatedAt;
+            Device.ApplyAgentState(message.Device);
         }
         else
         {

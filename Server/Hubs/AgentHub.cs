@@ -344,11 +344,7 @@ public class AgentHub : Hub<IAgentHubClient>
                 $"{run.RequestedBy} (re-teste após {repair.Name.ToLowerInvariant()})",
                 repair.RetestTests);
             await Clients.Caller.RunDiagnostics(retest.ID, repair.RetestTests);
-
-            foreach (var connection in connections)
-            {
-                await _messenger.Send(new DiagnosticsUpdatedMessage(device.ID, retest.ID), connection.ConnectionId);
-            }
+            await NotifyPanels(device, new DiagnosticsUpdatedMessage(device.ID, retest.ID));
         }
     }
 

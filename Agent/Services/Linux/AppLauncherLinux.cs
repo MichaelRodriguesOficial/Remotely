@@ -4,6 +4,7 @@ using Remotely.Agent.Interfaces;
 using Remotely.Shared.Extensions;
 using Remotely.Shared.Models;
 using Remotely.Shared.Primitives;
+using Remotely.Shared.Protocol;
 using Remotely.Shared.Services;
 using Remotely.Shared.Utilities;
 using System;
@@ -55,7 +56,7 @@ public class AppLauncherLinux : IAppLauncher
 
             // Start Desktop app.
             await hubConnection.SendAsync("DisplayMessage", $"Starting chat service.", "Starting chat service.", "bg-success", userConnectionId);
-            return StartLinuxDesktopApp(
+            return StartLinuxDesktopApp(null, null,
                 "--mode", "Chat",
                 "--host", _connectionInfo.Host,
                 "--pipe-name", pipeName,
@@ -88,14 +89,12 @@ public class AppLauncherLinux : IAppLauncher
 
             // Start Desktop app.
             await hubConnection.SendAsync("DisplayMessage", "Starting remote control.", "Starting remote control.", "bg-success", userConnectionId);
-            StartLinuxDesktopApp(
+            StartLinuxDesktopApp(sessionId, accessKey,
                 "--mode", "Unattended",
                 "--host", _connectionInfo.Host,
                 "--requester-name", requesterName,
                 "--org-name", orgName,
-                "--org-id", orgId,
-                "--session-id", sessionId,
-                "--access-key", accessKey);
+                "--org-id", orgId);
         }
         catch (Exception ex)
         {
@@ -108,14 +107,12 @@ public class AppLauncherLinux : IAppLauncher
     {
         try
         {
-            StartLinuxDesktopApp(
+            StartLinuxDesktopApp(sessionId, accessKey,
                 "--mode", "Unattended",
                 "--host", _connectionInfo.Host,
                 "--requester-name", requesterName,
                 "--org-name", orgName,
-                "--org-id", orgId,
-                "--session-id", sessionId,
-                "--access-key", accessKey);
+                "--org-id", orgId);
         }
         catch (Exception ex)
         {
@@ -125,7 +122,7 @@ public class AppLauncherLinux : IAppLauncher
         }
     }
 
-    private int StartLinuxDesktopApp(params string?[] appArguments)
+    private int StartLinuxDesktopApp(string? sessionId, string? accessKey, params string?[] appArguments)
     {
         var sudoArguments = new List<string>();
         var xdisplay = ":0";
@@ -186,7 +183,10 @@ public class AppLauncherLinux : IAppLauncher
         }
 
         // Cada argumento vai separado (ArgumentList): aspas no nome do técnico não viram argumentos novos.
+        // A sessão e a chave vão por variável de ambiente, como no Windows: o sudo limpa o ambiente,
+        // então --preserve-env lista o que deve chegar ao app.
         var psi = new ProcessStartInfo("sudo");
+        psi.ArgumentList.Add($"--preserve-env=DISPLAY,XAUTHORITY,{LaunchEnvironment.SessionId},{LaunchEnvironment.AccessKey}");
         foreach (var argument in sudoArguments)
         {
             psi.ArgumentList.Add(argument);
@@ -197,11 +197,15 @@ public class AppLauncherLinux : IAppLauncher
             psi.ArgumentList.Add(argument ?? string.Empty);
         }
 
-        // A chave de acesso não vai para o log.
-        var loggedArgs = string.Join(' ', appArguments.Select((x, i) => i > 0 && appArguments[i - 1] == "--access-key" ? "***" : x));
+        var loggedArgs = string.Join(' ', appArguments);
 
-        psi.Environment.Add("DISPLAY", xdisplay);
-        psi.Environment.Add("XAUTHORITY", xauthority);
+        psi.Environment["DISPLAY"] = xdisplay;
+        psi.Environment["XAUTHORITY"] = xauthority;
+        if (sessionId is not null && accessKey is not null)
+        {
+            psi.Environment[LaunchEnvironment.SessionId] = sessionId;
+            psi.Environment[LaunchEnvironment.AccessKey] = accessKey;
+        }
         _logger.LogInformation(
             "Attempting to launch screen caster with username {username}, xauthority {xauthority}, display {display}, and args {args}.",
             username,

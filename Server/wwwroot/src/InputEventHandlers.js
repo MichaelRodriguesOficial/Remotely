@@ -230,7 +230,7 @@ export function ApplyInputHandlers() {
         window.clearTimeout(pendingPasteTimer);
         const files = Array.from(((_a = e.clipboardData) === null || _a === void 0 ? void 0 : _a.files) || []);
         if (files.length > 0) {
-            if (((_b = ViewerApp.Settings.ViewerOptions) === null || _b === void 0 ? void 0 : _b.AllowFiles) === false) {
+            if (((_b = ViewerApp.Options) === null || _b === void 0 ? void 0 : _b.AllowFiles) === false) {
                 ShowToast("Seu perfil não permite enviar arquivos.");
                 return;
             }
@@ -239,7 +239,7 @@ export function ApplyInputHandlers() {
             return;
         }
         const text = (_c = e.clipboardData) === null || _c === void 0 ? void 0 : _c.getData("text/plain");
-        if (text && ((_d = ViewerApp.Settings.ViewerOptions) === null || _d === void 0 ? void 0 : _d.AllowClipboard) !== false) {
+        if (text && ((_d = ViewerApp.Options) === null || _d === void 0 ? void 0 : _d.AllowClipboard) !== false) {
             ViewerApp.ClipboardWatcher.LastClipboardText = text;
             await ViewerApp.MessageSender.SendTextTransfer(text, false);
         }

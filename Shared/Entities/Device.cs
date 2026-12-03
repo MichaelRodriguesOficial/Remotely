@@ -189,4 +189,37 @@ public class Device
             return UsedStorage / TotalStorage;
         }
     }
+
+    /// <summary>
+    /// Copia o que o agente informa (estado, uso, hardware e usuário logado) sem tocar nos campos
+    /// que o técnico edita no painel (apelido, grupo, inventário, local, etiquetas, observações).
+    /// </summary>
+    public void ApplyAgentState(Device source)
+    {
+        IsOnline = source.IsOnline;
+        LastOnline = source.LastOnline;
+        AgentVersion = source.AgentVersion;
+        CurrentUser = source.CurrentUser;
+        CurrentUserGivenName = source.CurrentUserGivenName;
+        CurrentUserSurname = source.CurrentUserSurname;
+        Platform = source.Platform;
+        OSDescription = source.OSDescription;
+        OSArchitecture = source.OSArchitecture;
+        Is64Bit = source.Is64Bit;
+        ProcessorCount = source.ProcessorCount;
+        CpuUtilization = source.CpuUtilization;
+        TotalMemory = source.TotalMemory;
+        UsedMemory = source.UsedMemory;
+        TotalStorage = source.TotalStorage;
+        UsedStorage = source.UsedStorage;
+        Drives = source.Drives;
+        PublicIP = source.PublicIP;
+        MacAddresses = source.MacAddresses;
+        DeviceType = source.DeviceType;
+        Manufacturer = source.Manufacturer;
+        Model = source.Model;
+        SerialNumber = source.SerialNumber;
+        ProcessorName = source.ProcessorName;
+        InventoryUpdatedAt = source.InventoryUpdatedAt;
+    }
 }

@@ -107,3 +107,13 @@ public static class TextLimits
     /// <summary>Etiquetas do dispositivo (todas juntas).</summary>
     public const int DeviceTags = 200;
 }
+
+/// <summary>
+/// Variáveis de ambiente com que o agente passa a sessão ao app desktop, fora da linha de comando
+/// (que outros programas do computador conseguem ler). O app as apaga ao ler.
+/// </summary>
+public static class LaunchEnvironment
+{
+    public const string SessionId = "REMOTELY_SESSION_ID";
+    public const string AccessKey = "REMOTELY_ACCESS_KEY";
+}

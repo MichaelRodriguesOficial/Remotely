@@ -333,7 +333,7 @@ export function ApplyInputHandlers() {
 
         const files = Array.from(e.clipboardData?.files || []);
         if (files.length > 0) {
-            if (ViewerApp.Settings.ViewerOptions?.AllowFiles === false) {
+            if (ViewerApp.Options?.AllowFiles === false) {
                 ShowToast("Seu perfil não permite enviar arquivos.");
                 return;
             }
@@ -343,7 +343,7 @@ export function ApplyInputHandlers() {
         }
 
         const text = e.clipboardData?.getData("text/plain");
-        if (text && ViewerApp.Settings.ViewerOptions?.AllowClipboard !== false) {
+        if (text && ViewerApp.Options?.AllowClipboard !== false) {
             ViewerApp.ClipboardWatcher.LastClipboardText = text;
             await ViewerApp.MessageSender.SendTextTransfer(text, false);
         }

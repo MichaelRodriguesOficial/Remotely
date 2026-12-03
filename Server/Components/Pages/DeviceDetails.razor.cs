@@ -151,18 +151,7 @@ public partial class DeviceDetails : AuthComponentBase
         }
 
         // Atualiza só o que vem do agente; os campos do formulário ficam como o usuário deixou.
-        _device.IsOnline = message.Device.IsOnline;
-        _device.CurrentUser = message.Device.CurrentUser;
-        _device.CurrentUserGivenName = message.Device.CurrentUserGivenName;
-        _device.CurrentUserSurname = message.Device.CurrentUserSurname;
-        _device.OSDescription = message.Device.OSDescription;
-        _device.LastOnline = message.Device.LastOnline;
-        _device.DeviceType = message.Device.DeviceType;
-        _device.Manufacturer = message.Device.Manufacturer;
-        _device.Model = message.Device.Model;
-        _device.SerialNumber = message.Device.SerialNumber;
-        _device.ProcessorName = message.Device.ProcessorName;
-        _device.InventoryUpdatedAt = message.Device.InventoryUpdatedAt;
+        _device.ApplyAgentState(message.Device);
         await InvokeAsync(StateHasChanged);
     }
 

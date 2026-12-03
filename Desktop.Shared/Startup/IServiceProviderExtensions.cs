@@ -4,6 +4,7 @@ using Remotely.Desktop.Shared.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Remotely.Shared.Primitives;
+using Remotely.Shared.Protocol;
 using System.CommandLine;
 using System.CommandLine.NamingConventionBinder;
 using System.Runtime.Versioning;
@@ -44,8 +45,8 @@ public static class IServiceProviderExtensions
             }
 
             // O agente passa o ID da sessão e a chave de acesso por variável de ambiente, fora da linha de comando.
-            sessionId = TakeEnvironmentValue("REMOTELY_SESSION_ID", sessionId);
-            accessKey = TakeEnvironmentValue("REMOTELY_ACCESS_KEY", accessKey);
+            sessionId = TakeEnvironmentValue(LaunchEnvironment.SessionId, sessionId);
+            accessKey = TakeEnvironmentValue(LaunchEnvironment.AccessKey, accessKey);
 
             var appState = services.GetRequiredService<IAppState>();
             appState.Configure(

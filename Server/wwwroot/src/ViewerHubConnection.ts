@@ -11,7 +11,6 @@ import { HubConnectionState } from "./Enums/HubConnectionState.js";
 import { StreamingState } from "./Models/StreamingState.js";
 import { Result } from "./Models/Result.js";
 import { RemoteControlViewerOptions } from "./Interfaces/Dtos.js";
-import { GetSettings, SetSettings } from "./SettingsService.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
 import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
 
@@ -191,17 +190,13 @@ export class ViewerHubConnection {
         }
     }
 
-    async GetRemoteControlViewerOptions(): Promise<RemoteControlViewerOptions> {
-        const settings = GetSettings();
-
+    async GetRemoteControlViewerOptions(): Promise<RemoteControlViewerOptions | null> {
         try {
-            settings.ViewerOptions = await this.Connection.invoke<RemoteControlViewerOptions>("GetViewerOptions");
-            SetSettings(settings);
-            return settings.ViewerOptions;
+            return await this.Connection.invoke<RemoteControlViewerOptions>("GetViewerOptions");
         }
         catch (e) {
             console.error("Error while getting viewer options from server.", e);
-            return settings.ViewerOptions;
+            return null;
         }
     }
 
@@ -261,7 +256,9 @@ export class ViewerHubConnection {
         // As permissões do perfil só valem depois que a sessão é aceita.
         // Gravação também: o grupo do computador só é conhecido depois que a sessão é ligada a ele.
         const sessionOptions = await this.GetRemoteControlViewerOptions();
-        this.ApplyPermissions(sessionOptions);
+        if (sessionOptions) {
+            this.ApplyPermissions(sessionOptions);
+        }
 
         const streamingState = new StreamingState();
         ProcessStream(streamingState);
