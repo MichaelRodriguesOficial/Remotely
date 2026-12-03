@@ -74,7 +74,7 @@ public partial class Terminal : AuthComponentBase, IDisposable
 
             await DataService.AddScriptRun(scriptRun);
 
-            await CircuitConnection.RunScript(CardStore.SelectedDevices, script.Id, scriptRun.Id, ScriptInputType.OneTimeScript, false);
+            await CircuitConnection.RunScript(CardStore.SelectedDevices, script.Id, scriptRun.Id, ScriptInputType.OneTimeScript);
 
             ToastService.ShowToast($"Executando o script em {scriptRun.Devices.Count} dispositivo(s).");
         });

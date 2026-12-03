@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Server.Hubs;
 using Remotely.Server.Services;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Enums;
@@ -18,7 +17,7 @@ public class ScriptScheduleDispatcherTests
 {
     private ScriptSchedule _schedule1 = null!;
     private Mock<IDataService> _dataService = null!;
-    private Mock<ICircuitConnection> _circuitConnection = null!;
+    private Mock<IAgentScriptRunner> _scriptRunner = null!;
     private Mock<IAgentHubSessionCache> _serviceSessionCache = null!;
     private Mock<ILogger<ScriptScheduleDispatcher>> _logger = null!;
     private ScriptScheduleDispatcher _dispatcher = null!;
@@ -76,10 +75,10 @@ public class ScriptScheduleDispatcherTests
             x.Contains(_testData.Org1Device2.ID)
         ))).Returns(new List<Device>() { _testData.Org1Device1, _testData.Org1Device2 });
 
-        _circuitConnection = new Mock<ICircuitConnection>();
+        _scriptRunner = new Mock<IAgentScriptRunner>();
         _serviceSessionCache = new Mock<IAgentHubSessionCache>();
         _logger = new Mock<ILogger<ScriptScheduleDispatcher>>();
-        _dispatcher = new ScriptScheduleDispatcher(_dataService.Object, _serviceSessionCache.Object, _circuitConnection.Object, _logger.Object);
+        _dispatcher = new ScriptScheduleDispatcher(_dataService.Object, _serviceSessionCache.Object, _scriptRunner.Object, _logger.Object);
     }
 
     [TestMethod]
@@ -89,7 +88,7 @@ public class ScriptScheduleDispatcherTests
 
         _dataService.Verify(x => x.GetScriptSchedulesDue(), Times.Once);
         _dataService.VerifyNoOtherCalls();
-        _circuitConnection.VerifyNoOtherCalls();
+        _scriptRunner.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -113,13 +112,13 @@ public class ScriptScheduleDispatcherTests
             x.Devices!.Exists(d => d.ID == _testData.Org1Device2.ID))));
         _dataService.VerifyNoOtherCalls();
 
-        _circuitConnection.Verify(x => x.RunScript(
+        _scriptRunner.Verify(x => x.Send(
             It.IsAny<IEnumerable<string>>(),
             _savedScript.Id,
             It.IsAny<int>(),
             ScriptInputType.ScheduledScript,
-            true
+            ScriptScheduleDispatcher.Initiator
         ), Times.Once);
-        _circuitConnection.VerifyNoOtherCalls();
+        _scriptRunner.VerifyNoOtherCalls();
     }
 }

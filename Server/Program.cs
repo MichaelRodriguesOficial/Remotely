@@ -332,6 +332,7 @@ services.AddScoped<IAuthService, AuthService>();
 services.AddScoped<ISelectedCardsStore, SelectedCardsStore>();
 services.AddScoped<IExpiringTokenService, ExpiringTokenService>();
 services.AddScoped<IScriptScheduleDispatcher, ScriptScheduleDispatcher>();
+services.AddScoped<IAgentScriptRunner, AgentScriptRunner>();
 services.AddSingleton<IOtpProvider, OtpProvider>();
 services.AddSingleton<IEmbeddedServerDataProvider, EmbeddedServerDataProvider>();
 services.AddSingleton<ILogsManager, LogsManager>();

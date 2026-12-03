@@ -19,6 +19,7 @@ namespace Remotely.Server.Components.Devices;
 [Authorize]
 public partial class DevicesFrame : AuthComponentBase
 {
+    private readonly string _refreshDebounceKey = Guid.NewGuid().ToString();
     private readonly List<Device> _allDevices = new();
     private readonly string _deviceGroupAll = Guid.NewGuid().ToString();
     private readonly string _deviceGroupNone = Guid.NewGuid().ToString();
@@ -288,12 +289,14 @@ public partial class DevicesFrame : AuthComponentBase
                 }
             }
 
+            // Chave por instância: cada aba do painel tem a sua própria espera.
             Debouncer.Debounce(
                    TimeSpan.FromSeconds(2),
                    async () =>
                    {
                        await InvokeAsync(StateHasChanged);
-                   });
+                   },
+                   _refreshDebounceKey);
         }
         finally
         {

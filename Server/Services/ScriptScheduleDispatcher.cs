@@ -1,5 +1,4 @@
-﻿using Remotely.Server.Hubs;
-using Remotely.Shared.Entities;
+﻿using Remotely.Shared.Entities;
 using Remotely.Shared.Enums;
 using Remotely.Shared.Utilities;
 
@@ -10,23 +9,14 @@ public interface IScriptScheduleDispatcher
     Task DispatchPendingScriptRuns();
 }
 
-public class ScriptScheduleDispatcher : IScriptScheduleDispatcher
+public class ScriptScheduleDispatcher(
+    IDataService _dataService,
+    IAgentHubSessionCache _serviceSessionCache,
+    IAgentScriptRunner _scriptRunner,
+    ILogger<ScriptScheduleDispatcher> _logger) : IScriptScheduleDispatcher
 {
-    private readonly IDataService _dataService;
-    private readonly IAgentHubSessionCache _serviceSessionCache;
-    private readonly ICircuitConnection _circuitConnection;
-    private readonly ILogger<ScriptScheduleDispatcher> _logger;
-
-    public ScriptScheduleDispatcher(IDataService dataService,
-        IAgentHubSessionCache serviceSessionCache,
-        ICircuitConnection circuitConnection,
-        ILogger<ScriptScheduleDispatcher> logger)
-    {
-        _dataService = dataService;
-        _serviceSessionCache = serviceSessionCache;
-        _circuitConnection = circuitConnection;
-        _logger = logger;
-    }
+    /// <summary>Nome mostrado no agente como autor das execuções agendadas.</summary>
+    public const string Initiator = "Remotely Server";
 
     public async Task DispatchPendingScriptRuns()
     {
@@ -92,7 +82,7 @@ public class ScriptScheduleDispatcher : IScriptScheduleDispatcher
 
                     await _dataService.AddScriptRun(scriptRun);
 
-                    await _circuitConnection.RunScript(onlineDevices, schedule.SavedScriptId, scriptRun.Id, ScriptInputType.ScheduledScript, true);
+                    await _scriptRunner.Send(onlineDevices, schedule.SavedScriptId, scriptRun.Id, ScriptInputType.ScheduledScript, Initiator);
 
                     _logger.LogDebug("Created script run for schedule {scheduleName}.", schedule.Name);
 

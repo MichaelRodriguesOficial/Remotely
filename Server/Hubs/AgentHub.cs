@@ -174,14 +174,7 @@ public class AgentHub : Hub<IAgentHubClient>
                     session.UnattendedSessionId);
 
                 session.AgentConnectionId = Context.ConnectionId;
-                await Clients.Caller.RestartScreenCaster(
-                    session.ViewerList.ToArray(),
-                    $"{session.UnattendedSessionId}",
-                    session.AccessKey,
-                    session.UserConnectionId,
-                    session.RequesterName,
-                    session.OrganizationName,
-                    session.OrganizationId);
+                await Clients.Caller.RestartScreenCaster(session);
             }
         }
         catch (Exception ex)

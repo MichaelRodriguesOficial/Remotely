@@ -154,8 +154,7 @@ public interface IDataService
     Task<Result<Organization>> GetDefaultOrganization();
 
     Task<Result<Device>> GetDevice(
-          string deviceId,
-          Action<IQueryable<Device>>? queryBuilder = null);
+          string deviceId);
 
     Task<Result<Device>> GetDevice(string orgId, string deviceId);
 
@@ -213,8 +212,7 @@ public interface IDataService
     int GetTotalDevices();
 
     Task<Result<RemotelyUser>> GetUserByName(
-        string userName, 
-        Action<IQueryable<RemotelyUser>>? queryBuilder = null);
+        string userName);
 
     Task<Result> JoinViaInvitation(string userName, string inviteId);
 
@@ -1856,14 +1854,12 @@ public class DataService : IDataService
     }
 
     public async Task<Result<Device>> GetDevice(
-        string deviceId,
-        Action<IQueryable<Device>>? queryBuilder = null)
+        string deviceId)
     {
         using var dbContext = _appDbFactory.GetContext();
 
         var device = await dbContext.Devices
             .AsNoTracking()
-            .Apply(queryBuilder)
             .FirstOrDefaultAsync(x => x.ID == deviceId);
 
         if (device is null)
@@ -2265,8 +2261,7 @@ public class DataService : IDataService
     }
 
     public async Task<Result<RemotelyUser>> GetUserByName(
-        string userName,
-        Action<IQueryable<RemotelyUser>>? queryBuilder = null)
+        string userName)
     {
         if (string.IsNullOrWhiteSpace(userName))
         {
@@ -2277,7 +2272,6 @@ public class DataService : IDataService
 
         var user = await dbContext.Users
             .AsNoTracking()
-            .Apply(queryBuilder)
             .FirstOrDefaultAsync(x =>
                 x.UserName!.ToLower().Trim() == userName.ToLower().Trim());
 

@@ -95,7 +95,7 @@ public partial class RunScript : AuthComponentBase
             };
 
             await DataService.AddScriptRun(scriptRun);
-            await CircuitConnection.RunScript(onlineDevices, _selectedScript.Id, scriptRun.Id, ScriptInputType.OneTimeScript, false);
+            await CircuitConnection.RunScript(onlineDevices, _selectedScript.Id, scriptRun.Id, ScriptInputType.OneTimeScript);
 
             var pending = scriptRun.Devices.Count - onlineDevices.Length;
             _lastRun = pending > 0

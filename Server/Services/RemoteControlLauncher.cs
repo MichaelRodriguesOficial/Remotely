@@ -4,55 +4,35 @@ using Remotely.Server.Models;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Interfaces;
 using Remotely.Shared.Helpers;
-using Remotely.Shared.Utilities;
 
 namespace Remotely.Server.Services;
 
 /// <summary>
-/// Abre uma sessão de controle remoto autônoma (acesso pelo painel): confere o acesso ao computador,
-/// aplica o aceite do grupo e as permissões do perfil e pede ao agente para abrir o app.
-/// Usado pelo botão do painel e pelo "Reconectar" do visualizador.
+/// Abre uma sessão de controle remoto autônoma: confere o acesso ao computador, aplica o aceite,
+/// a tela preta e a gravação do grupo e as permissões do perfil, e pede ao agente para abrir o app.
+/// Único caminho de início: botão do painel, "Reconectar" do visualizador e API.
 /// </summary>
 public interface IRemoteControlLauncher
 {
     Task<Result<RemoteControlSession>> Launch(RemotelyUser user, string deviceId, bool viewOnly, string requesterConnectionId);
+
+    /// <summary>Início por chave de API: sem usuário, vale a organização da chave e o acesso completo.</summary>
+    Task<Result<RemoteControlSession>> LaunchForOrganization(string organizationId, string deviceId, string requesterConnectionId);
 }
 
-public class RemoteControlLauncher : IRemoteControlLauncher
+public class RemoteControlLauncher(
+    IDataService _dataService,
+    IAgentHubSessionCache _agentSessionCache,
+    IRemoteControlSessionCache _sessionCache,
+    IHubContext<AgentHub, IAgentHubClient> _agentHubContext,
+    IAccessProfileService _accessProfiles,
+    ILogger<RemoteControlLauncher> _logger) : IRemoteControlLauncher
 {
-    private readonly IDataService _dataService;
-    private readonly IAgentHubSessionCache _agentSessionCache;
-    private readonly IRemoteControlSessionCache _sessionCache;
-    private readonly IHubContext<AgentHub, IAgentHubClient> _agentHubContext;
-    private readonly IAccessProfileService _accessProfiles;
-    private readonly ILogger<RemoteControlLauncher> _logger;
-
-    public RemoteControlLauncher(
-        IDataService dataService,
-        IAgentHubSessionCache agentSessionCache,
-        IRemoteControlSessionCache sessionCache,
-        IHubContext<AgentHub, IAgentHubClient> agentHubContext,
-        IAccessProfileService accessProfiles,
-        ILogger<RemoteControlLauncher> logger)
-    {
-        _dataService = dataService;
-        _agentSessionCache = agentSessionCache;
-        _sessionCache = sessionCache;
-        _agentHubContext = agentHubContext;
-        _accessProfiles = accessProfiles;
-        _logger = logger;
-    }
-
     public async Task<Result<RemoteControlSession>> Launch(RemotelyUser user, string deviceId, bool viewOnly, string requesterConnectionId)
     {
         if (!_accessProfiles.GetPermissions(user).RemoteControl)
         {
             return Result.Fail<RemoteControlSession>("Seu perfil não permite acesso remoto.");
-        }
-
-        if (!_agentSessionCache.TryGetByDeviceId(deviceId, out var targetDevice))
-        {
-            return Result.Fail<RemoteControlSession>("O dispositivo não está online.");
         }
 
         if (!_dataService.DoesUserHaveAccessToDevice(deviceId, user))
@@ -64,16 +44,47 @@ public class RemoteControlLauncher : IRemoteControlLauncher
             return Result.Fail<RemoteControlSession>("Não autorizado.");
         }
 
-        if (!_agentSessionCache.TryGetConnectionId(targetDevice.ID, out var serviceConnectionId))
+        return await Start(
+            user.OrganizationID,
+            deviceId,
+            $"{user.UserOptions?.DisplayName}",
+            _accessProfiles.GetRemoteControlPermissions(user),
+            viewOnly,
+            requesterConnectionId);
+    }
+
+    public Task<Result<RemoteControlSession>> LaunchForOrganization(string organizationId, string deviceId, string requesterConnectionId)
+    {
+        return Start(organizationId, deviceId, string.Empty, RemoteControlPermissions.Full, false, requesterConnectionId);
+    }
+
+    private async Task<Result<RemoteControlSession>> Start(
+        string organizationId,
+        string deviceId,
+        string requesterName,
+        RemoteControlPermissions permissions,
+        bool viewOnly,
+        string requesterConnectionId)
+    {
+        if (!_agentSessionCache.TryGetByDeviceId(deviceId, out var targetDevice) ||
+            !_agentSessionCache.TryGetConnectionId(deviceId, out var agentConnectionId))
         {
-            return Result.Fail<RemoteControlSession>("Conexão com o agente não encontrada.");
+            return Result.Fail<RemoteControlSession>("O dispositivo não está online.");
+        }
+
+        if (targetDevice.OrganizationID != organizationId)
+        {
+            return Result.Fail<RemoteControlSession>("Não autorizado.");
+        }
+
+        var orgResult = await _dataService.GetOrganizationNameById(organizationId);
+        if (!orgResult.IsSuccess)
+        {
+            return Result.Fail<RemoteControlSession>(orgResult.Reason);
         }
 
         var settings = await _dataService.GetSettings();
-        var sessionId = Guid.NewGuid();
-        var accessKey = RandomGenerator.GenerateAccessKey();
 
-        // Aceite do usuário: o do grupo do computador ou o padrão do servidor.
         DeviceGroup? deviceGroup = null;
         if (!string.IsNullOrWhiteSpace(targetDevice.DeviceGroupID))
         {
@@ -82,19 +93,19 @@ public class RemoteControlLauncher : IRemoteControlLauncher
         }
         var consent = RemoteControlPolicy.Resolve(settings, deviceGroup);
 
-        // O perfil de acesso define o que o técnico pode fazer; sem "controlar", a sessão é só de visualização.
-        var permissions = _accessProfiles.GetRemoteControlPermissions(user);
-
         var session = new RemoteControlSession()
         {
-            UnattendedSessionId = sessionId,
+            UnattendedSessionId = Guid.NewGuid(),
+            AccessKey = RandomGenerator.GenerateAccessKey(),
             UserConnectionId = requesterConnectionId,
-            AgentConnectionId = serviceConnectionId,
+            AgentConnectionId = agentConnectionId,
             DeviceId = deviceId,
             DeviceGroupId = deviceGroup?.ID,
+            OrganizationId = organizationId,
+            OrganizationName = orgResult.Value,
+            RequesterName = requesterName,
             ViewOnly = viewOnly || !permissions.Input,
             Permissions = permissions,
-            OrganizationId = user.OrganizationID,
             RequireConsent = consent.RequireConsent,
             ConsentAutoAcceptSeconds = consent.AutoAcceptSeconds,
             NotifyUserOnStart = settings.RemoteControlNotifyUser,
@@ -102,22 +113,32 @@ public class RemoteControlLauncher : IRemoteControlLauncher
             RecordSession = settings.EnableRemoteControlRecording || deviceGroup?.RecordSessions == true
         };
 
-        _sessionCache.AddOrUpdate($"{sessionId}", session);
+        _sessionCache.AddOrUpdate($"{session.UnattendedSessionId}", session);
 
-        var orgResult = await _dataService.GetOrganizationNameByUserName($"{user.UserName}");
-        if (!orgResult.IsSuccess)
-        {
-            return Result.Fail<RemoteControlSession>(orgResult.Reason);
-        }
-
-        await _agentHubContext.Clients.Client(serviceConnectionId).RemoteControl(
-            sessionId,
-            accessKey,
+        await _agentHubContext.Clients.Client(agentConnectionId).RemoteControl(
+            session.UnattendedSessionId,
+            session.AccessKey,
             requesterConnectionId,
-            $"{user.UserOptions?.DisplayName}",
-            orgResult.Value,
-            user.OrganizationID);
+            requesterName,
+            session.OrganizationName,
+            organizationId);
 
         return Result.Ok(session);
+    }
+}
+
+/// <summary>Pede ao agente para reabrir o app de uma sessão existente, com os dados da própria sessão.</summary>
+public static class ScreenCasterRestart
+{
+    public static Task RestartScreenCaster(this IAgentHubClient agent, RemoteControlSession session)
+    {
+        return agent.RestartScreenCaster(
+            [.. session.ViewerList],
+            $"{session.UnattendedSessionId}",
+            session.AccessKey,
+            session.UserConnectionId,
+            session.RequesterName,
+            session.OrganizationName,
+            session.OrganizationId);
     }
 }

@@ -39,7 +39,7 @@ public interface ICircuitConnection
 
     Task RemoveDevices(string[] deviceIDs);
 
-    Task RunScript(IEnumerable<string> deviceIds, Guid savedScriptId, int scriptRunId, ScriptInputType scriptInputType, bool runAsHostedService);
+    Task RunScript(IEnumerable<string> deviceIds, Guid savedScriptId, int scriptRunId, ScriptInputType scriptInputType);
 
     Task SendChat(string message, string deviceId, bool isDisconnecting = false);
 
@@ -105,6 +105,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private readonly IAccessProfileService _accessProfiles;
     private readonly IRemoteControlLauncher _launcher;
     private readonly IAgentUpdater _agentUpdater;
+    private readonly IAgentScriptRunner _scriptRunner;
     private RemotelyUser? _user;
 
     public CircuitConnection(
@@ -120,8 +121,10 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         IAccessProfileService accessProfiles,
         IRemoteControlLauncher launcher,
         IAgentUpdater agentUpdater,
+        IAgentScriptRunner scriptRunner,
         ILogger<CircuitConnection> logger)
     {
+        _scriptRunner = scriptRunner;
         _launcher = launcher;
         _agentUpdater = agentUpdater;
         _accessProfiles = accessProfiles;
@@ -299,11 +302,6 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     public async Task<Result<RemoteControlSession>> RemoteControl(string deviceId, bool viewOnly)
     {
-        if (!HasPermission(AccessPermission.RemoteControl))
-        {
-            return Result.Fail<RemoteControlSession>("Seu perfil não permite acesso remoto.");
-        }
-
         var result = await _launcher.Launch(User, deviceId, viewOnly, ConnectionId);
         if (!result.IsSuccess)
         {
@@ -334,39 +332,15 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         IEnumerable<string> deviceIds,
         Guid savedScriptId,
         int scriptRunId,
-        ScriptInputType scriptInputType,
-        bool runAsHostedService)
+        ScriptInputType scriptInputType)
     {
         if (!HasPermission(AccessPermission.Scripts))
         {
             return;
         }
 
-        var username = string.Empty;
-        if (runAsHostedService)
-        {
-            username = "Remotely Server";
-        }
-        else if (User is not null)
-        {
-            username = User.UserName;
-            deviceIds = _dataService.FilterDeviceIdsByUserPermission(deviceIds.ToArray(), User);
-        }
-
-        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(AppConstants.ScriptRunExpirationMinutes));
-
-        var connectionIds = _agentSessionCache.GetConnectionIdsByDeviceIds(deviceIds).ToArray();
-
-        if (connectionIds.Any())
-        {
-            await _agentHubContext.Clients.Clients(connectionIds).RunScript(
-                savedScriptId,
-                scriptRunId,
-                $"{username}",
-                scriptInputType,
-                authToken);
-        }
-
+        var allowed = _dataService.FilterDeviceIdsByUserPermission(deviceIds.ToArray(), User);
+        await _scriptRunner.Send(allowed, savedScriptId, scriptRunId, scriptInputType, $"{User.UserName}");
     }
 
     public async Task<bool> SendChat(string deviceId, string message, IReadOnlyList<ChatAttachmentDto> attachments, string kind = ChatKinds.Message, string? messageId = null)
@@ -837,7 +811,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
                     var group = devicesByGroupId.GetOrAdd(device.DeviceGroupID, key => new());
                     group.Add(device);
                     // We only need the device in one group.
-                    break;
+                    continue;
                 }
 
                 if (!string.IsNullOrWhiteSpace(device.PublicIP))

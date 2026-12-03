@@ -141,7 +141,7 @@ public class ViewerHub : Hub<IViewerHubClient>
                     $"{SessionInfo.UnattendedSessionId}",
                     SessionInfo.AccessKey,
                     SessionInfo.UserConnectionId,
-                    SessionInfo.RequesterUserName,
+                    SessionInfo.RequesterName,
                     SessionInfo.OrganizationName,
                     SessionInfo.OrganizationId,
                     targetWindowsSession);

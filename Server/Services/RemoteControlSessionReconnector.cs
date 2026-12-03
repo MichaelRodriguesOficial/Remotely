@@ -67,16 +67,7 @@ internal class RemoteControlSessionReconnector : BackgroundService
                     await RateLimiter.Throttle(async () =>
                         {
                             await _viewerHub.Clients.Clients(session.ViewerList).Reconnecting();
-                            await _agentHub.Clients
-                                .Client(session.AgentConnectionId)
-                                .RestartScreenCaster(
-                                    [.. session.ViewerList],
-                                    $"{session.UnattendedSessionId}",
-                                    session.AccessKey,
-                                    session.UserConnectionId,
-                                    session.RequesterName,
-                                    session.OrganizationName,
-                                    session.OrganizationId);
+                            await _agentHub.Clients.Client(session.AgentConnectionId).RestartScreenCaster(session);
                         },
                         TimeSpan.FromSeconds(10),
                         key: $"{session.UnattendedSessionId}",

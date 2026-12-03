@@ -207,20 +207,8 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public Task<Result> ReceiveUnattendedSessionInfo(Guid unattendedSessionId, string accessKey, string machineName, string requesterName, string organizationName)
     {
-        if (_sessionCache.TryGetValue($"{unattendedSessionId}", out var existingSession) &&
-            !string.IsNullOrWhiteSpace(existingSession.AccessKey) &&
-            accessKey != existingSession.AccessKey)
-        {
-            _logger.LogWarning(
-                "A desktop session tried to take over an existing session, " +
-                "but the access key didn't match.");
-            var result = Result.Fail("SessionId already exists on the server.");
-            return Task.FromResult(result);
-        }
-
-        // Sessões autônomas são criadas pelo servidor (painel ou API) antes de o app abrir.
-        // Sem ela no cache, o app não cria uma sessão nova: ela viria sem computador, organização,
-        // permissões do técnico nem aceite do usuário.
+        // Sessões autônomas são criadas pelo servidor (RemoteControlLauncher) antes de o app abrir,
+        // já com a chave de acesso. O app só entra numa sessão existente e com a mesma chave.
         if (!_sessionCache.TryGetValue($"{unattendedSessionId}", out var serverSession))
         {
             _logger.LogWarning(
@@ -229,16 +217,17 @@ public class DesktopHub : Hub<IDesktopHubClient>
             return Task.FromResult(Result.Fail("Sessão não encontrada no servidor."));
         }
 
-        SessionInfo = serverSession;
+        if (accessKey != serverSession.AccessKey)
+        {
+            _logger.LogWarning("Desktop app tried to join unattended session {sessionId} with the wrong access key.", unattendedSessionId);
+            return Task.FromResult(Result.Fail("Chave de acesso inválida."));
+        }
 
+        SessionInfo = serverSession;
         SessionInfo.Mode = RemoteControlMode.Unattended;
         SessionInfo.DesktopConnectionId = Context.ConnectionId;
         SessionInfo.StartTime = DateTimeOffset.Now;
-        SessionInfo.UnattendedSessionId = unattendedSessionId;
-        SessionInfo.AccessKey = accessKey;
         SessionInfo.MachineName = machineName;
-        SessionInfo.RequesterName = requesterName;
-        SessionInfo.OrganizationName = organizationName;
 
         return Task.FromResult(Result.Ok());
     }
@@ -303,16 +292,7 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
         SessionInfo.AgentConnectionId = agentConnectionId;
 
-        await _agentHub.Clients
-                 .Client(SessionInfo.AgentConnectionId)
-                 .RestartScreenCaster(
-                        [.. SessionInfo.ViewerList],
-                        $"{SessionInfo.UnattendedSessionId}",
-                        SessionInfo.AccessKey,
-                        SessionInfo.UserConnectionId,
-                        SessionInfo.RequesterName,
-                        SessionInfo.OrganizationName,
-                        SessionInfo.OrganizationId);
+        await _agentHub.Clients.Client(agentConnectionId).RestartScreenCaster(SessionInfo);
     }
     private async Task NotifySessionChangedImpl(SessionSwitchReasonEx reason, int currentSessionId)
     {
@@ -322,23 +302,12 @@ public class DesktopHub : Hub<IDesktopHubClient>
             return;
         }
 
-        _logger.LogDebug("Windows session changed during remote control.  " +
-            "Reason: {reason}.  " +
-            "Current Session ID: {sessionId}.  " +
-            "Session Info: {@sessionInfo}",
+        _logger.LogDebug(
+            "Windows session changed during remote control.  Reason: {reason}.  Current Session ID: {windowsSessionId}.  Session: {sessionId}.",
             reason,
             currentSessionId,
-            SessionInfo);
+            SessionInfo.UnattendedSessionId);
 
-        await _agentHub.Clients
-            .Client(SessionInfo.AgentConnectionId)
-            .RestartScreenCaster(
-                [.. SessionInfo.ViewerList],
-                $"{SessionInfo.UnattendedSessionId}",
-                SessionInfo.AccessKey,
-                SessionInfo.UserConnectionId,
-                SessionInfo.RequesterUserName,
-                SessionInfo.OrganizationName,
-                SessionInfo.OrganizationId);
+        await _agentHub.Clients.Client(SessionInfo.AgentConnectionId).RestartScreenCaster(SessionInfo);
     }
 }

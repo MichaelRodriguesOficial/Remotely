@@ -86,19 +86,6 @@ public class SettingsModel
     public bool UseHsts { get; set; }
     public bool UseHttpLogging { get; set; }
     public UserNameDisplayFormat UserNameDisplayFormat { get; set; } = UserNameDisplayFormat.FirstLast;
-}
-
-/// <summary>
-/// Como o nome do usuário conectado aparece nos cartões e detalhes dos dispositivos.
-/// </summary>
-public enum UserNameDisplayFormat
-{
-    /// <summary>"Michael Silva" (padrão no Brasil).</summary>
-    FirstLast = 0,
-    /// <summary>"Silva, Michael" (comum nos EUA).</summary>
-    LastCommaFirst = 1,
-    /// <summary>Exatamente como o Windows/Linux informa.</summary>
-    Original = 2
 
     /// <summary>
     /// Deixa os valores dentro dos limites e converte opções antigas. Roda ao ler e ao salvar,
@@ -125,4 +112,17 @@ public enum UserNameDisplayFormat
         GlpiUserToken = GlpiUserToken?.Trim() ?? string.Empty;
         return this;
     }
+}
+
+/// <summary>
+/// Como o nome do usuário conectado aparece nos cartões e detalhes dos dispositivos.
+/// </summary>
+public enum UserNameDisplayFormat
+{
+    /// <summary>"Michael Silva" (padrão no Brasil).</summary>
+    FirstLast = 0,
+    /// <summary>"Silva, Michael" (comum nos EUA).</summary>
+    LastCommaFirst = 1,
+    /// <summary>Exatamente como o Windows/Linux informa.</summary>
+    Original = 2
 }

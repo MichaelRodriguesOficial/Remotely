@@ -12,7 +12,7 @@ namespace Remotely.Server.Models;
 /// </summary>
 public class RemoteControlSession : IDisposable
 {
-    private readonly ManualResetEventSlim _sessionReadySignal = new(false);
+    private ManualResetEventSlim _sessionReadySignal = new(false);
     private bool _disposedValue;
     private StreamerState _streamerState;
 
@@ -99,11 +99,12 @@ public class RemoteControlSession : IDisposable
         }
 
         var clone = (RemoteControlSession)MemberwiseClone();
+        clone._sessionReadySignal = new(false);
+        clone._disposedValue = false;
         clone.Created = DateTimeOffset.Now;
         clone.UnattendedSessionId = Guid.NewGuid();
         clone.AccessKey = RandomGenerator.GenerateAccessKey();
         clone.ViewerList = new();
-        clone.ViewOnly = false;
         return clone;
     }
 

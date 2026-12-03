@@ -1,48 +1,22 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
 using Remotely.Server.Models;
 using Remotely.Server.Services;
 using Remotely.Server.Auth;
-using Remotely.Shared.Helpers;
-using Remotely.Server.Extensions;
 using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
 namespace Remotely.Server.API;
 
 [Route("api/[controller]")]
 [ApiController]
-public class RemoteControlController : ControllerBase
+public class RemoteControlController(
+    SignInManager<RemotelyUser> _signInManager,
+    IDataService _dataService,
+    IRemoteControlLauncher _launcher,
+    IAgentHubSessionCache _agentSessionCache,
+    IOtpProvider _otpProvider,
+    ILogger<RemoteControlController> _logger) : ControllerBase
 {
-    private readonly IHubContext<AgentHub, IAgentHubClient> _agentHub;
-    private readonly IRemoteControlSessionCache _remoteControlSessionCache;
-    private readonly IAgentHubSessionCache _serviceSessionCache;
-    private readonly IDataService _dataService;
-    private readonly IOtpProvider _otpProvider;
-    private readonly SignInManager<RemotelyUser> _signInManager;
-    private readonly ILogger<RemoteControlController> _logger;
-
-    public RemoteControlController(
-        SignInManager<RemotelyUser> signInManager,
-        IDataService dataService,
-        IRemoteControlSessionCache remoteControlSessionCache,
-        IHubContext<AgentHub, IAgentHubClient> agentHub,
-        IAgentHubSessionCache serviceSessionCache,
-        IOtpProvider otpProvider,
-        ILogger<RemoteControlController> logger)
-    {
-        _dataService = dataService;
-        _agentHub = agentHub;
-        _remoteControlSessionCache = remoteControlSessionCache;
-        _serviceSessionCache = serviceSessionCache;
-        _otpProvider = otpProvider;
-        _signInManager = signInManager;
-        _logger = logger;
-    }
 
     [HttpGet("{deviceID}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
@@ -80,14 +54,11 @@ public class RemoteControlController : ControllerBase
             return BadRequest();
         }
 
-        var orgId = userResult.Value.OrganizationID;
-
         var result = await _signInManager.PasswordSignInAsync(rcRequest.Email, rcRequest.Password, false, true);
-        if (result.Succeeded &&
-            _dataService.DoesUserHaveAccessToDevice(rcRequest.DeviceID, userResult.Value))
+        if (result.Succeeded)
         {
             _logger.LogInformation("API login successful for {rcRequestEmail}.", rcRequest.Email);
-            return await InitiateRemoteControl(rcRequest.DeviceID, orgId);
+            return await InitiateRemoteControl(rcRequest.DeviceID, userResult.Value);
         }
         else if (result.IsLockedOut)
         {
@@ -103,75 +74,49 @@ public class RemoteControlController : ControllerBase
         return BadRequest();
     }
 
-    private async Task<IActionResult> InitiateRemoteControl(string deviceID, string orgId)
+    private async Task<IActionResult> InitiateRemoteControl(string deviceId, string orgId)
     {
-        if (!_serviceSessionCache.TryGetByDeviceId(deviceID, out var targetDevice) ||
-            !_serviceSessionCache.TryGetConnectionId(deviceID, out var serviceConnectionId))
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var userResult = await _dataService.GetUserByName($"{User.Identity.Name}");
+            return userResult.IsSuccess
+                ? await InitiateRemoteControl(deviceId, userResult.Value)
+                : Unauthorized();
+        }
+
+        if (!_agentSessionCache.TryGetByDeviceId(deviceId, out _))
         {
             return NotFound("The target device couldn't be found.");
         }
 
-        if (targetDevice.OrganizationID != orgId)
+        return await Finish(await _launcher.LaunchForOrganization(orgId, deviceId, HttpContext.Connection.Id));
+    }
+
+    private async Task<IActionResult> InitiateRemoteControl(string deviceId, RemotelyUser user)
+    {
+        if (!_agentSessionCache.TryGetByDeviceId(deviceId, out _))
         {
-            return Unauthorized();
+            return NotFound("The target device couldn't be found.");
         }
 
-        if (User.Identity?.IsAuthenticated == true)
+        return await Finish(await _launcher.Launch(user, deviceId, false, HttpContext.Connection.Id));
+    }
+
+    private async Task<IActionResult> Finish(Result<RemoteControlSession> launch)
+    {
+        if (!launch.IsSuccess)
         {
-            var userResult = await _dataService.GetUserByName($"{User.Identity.Name}");
-
-            if (!userResult.IsSuccess)
-            {
-                return Unauthorized();
-            }
-
-            if (!_dataService.DoesUserHaveAccessToDevice(targetDevice.ID, userResult.Value))
-            {
-                return Unauthorized();
-            }
+            return Unauthorized(launch.Reason);
         }
 
-        var sessionId = Guid.NewGuid();
-        var accessKey = RandomGenerator.GenerateAccessKey();
-
-        var session = new RemoteControlSession()
-        {
-            UnattendedSessionId = sessionId,
-            UserConnectionId = HttpContext.Connection.Id,
-            AgentConnectionId = serviceConnectionId,
-            DeviceId = deviceID,
-            OrganizationId = orgId
-        };
-
-        _remoteControlSessionCache.AddOrUpdate($"{sessionId}", session, (k, v) =>
-        {
-            v.AgentConnectionId = HttpContext.Connection.Id;
-            return v;
-        });
-
-        var orgNameResult = await _dataService.GetOrganizationNameById(orgId);
-
-        if (!orgNameResult.IsSuccess)
-        {
-            return BadRequest("Failed to resolve organization name.");
-        }
-
-        await _agentHub.Clients.Client(serviceConnectionId).RemoteControl(
-            sessionId,
-            accessKey,
-            HttpContext.Connection.Id,
-            string.Empty,
-            orgNameResult.Value,
-            orgId);
-
-        var waitResult = await session.WaitForSessionReady(TimeSpan.FromSeconds(30));
-        if (!waitResult)
+        var session = launch.Value;
+        if (!await session.WaitForSessionReady(TimeSpan.FromSeconds(30)))
         {
             return StatusCode(408, "The remote control process failed to start in time on the remote device.");
         }
-       
-        var otp = _otpProvider.GetOtp(targetDevice.ID);
 
-        return Ok($"{HttpContext.Request.Scheme}://{Request.Host}/Viewer?mode=Unattended&sessionId={sessionId}&accessKey={accessKey}&otp={otp}");
+        var otp = _otpProvider.GetOtp(session.DeviceId);
+        var viewerPath = ViewerUrl.Unattended(session.UnattendedSessionId, session.AccessKey, session.ViewOnly);
+        return Ok($"{Request.Scheme}://{Request.Host}{viewerPath}&otp={Uri.EscapeDataString(otp)}");
     }
 }
