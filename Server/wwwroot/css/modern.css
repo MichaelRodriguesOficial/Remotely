@@ -2566,6 +2566,7 @@ label, .form-label {
 .bulk-section { margin-top: 0.25rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
 
 /* Ações de um computador (cartão, linha, cabeçalho da janela) */
+.da-host { display: contents; }
 .da { display: flex; align-items: center; gap: 0.35rem; }
 .da-header { flex-wrap: wrap; gap: 0.5rem; }
 .da-row { justify-content: flex-end; gap: 0.1rem; }

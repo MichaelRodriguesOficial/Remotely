@@ -11,7 +11,10 @@
 @inject IDeviceListState ListState
 
 @* Ações de um computador, iguais no cartão, nas linhas do Inventário e do Diagnóstico e no cabeçalho da janela do computador. *@
-<div class="da @($"da-{Variant.ToString().ToLowerInvariant()}")" @onclick:stopPropagation>
+@* Cliques e teclas aqui (menu e janelas de terminal/envio) não chegam ao cartão nem à linha da tabela,
+   que abrem a janela do computador. *@
+<div class="da-host" @onclick:stopPropagation @onkeydown:stopPropagation>
+<div class="da @($"da-{Variant.ToString().ToLowerInvariant()}")">
     @if (_permissions.RemoteControl && Variant != DeviceActionsVariant.Row)
     {
         @if (Variant == DeviceActionsVariant.Header)
@@ -116,6 +119,7 @@
 {
     <SendFileDialog Device="Device" OnClose="() => _sendFileOpen = false" />
 }
+</div>
 
 @code {
     private Remotely.Server.Models.UserPermissions _permissions = Remotely.Server.Models.UserPermissions.Full;
