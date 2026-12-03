@@ -233,6 +233,6 @@ public class SystemToolsTests
         Assert.IsTrue(result.IsSuccess);
         Assert.AreEqual(fileId, result.Value.FileId);
         var stored = await dataService.GetSharedFiled(fileId);
-        Assert.AreEqual(_testData.Org1Admin1.OrganizationID, stored.Value.OrganizationID);
+        Assert.AreEqual(_testData.Org1Admin1.OrganizationID, stored.Value?.OrganizationID);
     }
 }
