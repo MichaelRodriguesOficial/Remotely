@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.18.2 — 2026-12-03
+
+### Agente atualiza sozinho
+- **O servidor decide quando atualizar, pela versão.** Agente que conecta (ou reconecta) numa versão mais antiga que a deste servidor recebe na hora o comando para se atualizar, e o servidor confere de novo a cada 10 minutos. Funciona também com os agentes já instalados, sem precisar mexer em cada máquina.
+- Espera a sessão de acesso terminar antes de atualizar (a atualização fecha o app de acesso). Se a tentativa falhar, tenta de novo depois de 1 hora (antes eram 24 horas).
+- Antes, cada agente decidia sozinho comparando a "etiqueta" do arquivo no servidor a cada 6 horas: atrás de proxy ou depois de uma falha, a máquina podia ficar dias desatualizada mesmo aparecendo "Agente desatualizado" no painel.
+- Nova opção **Atualizar agentes sozinho** em Configuração do servidor (ligada por padrão).
+
+### Botão para forçar
+- **Atualizar agente** no menu de cada computador (também conserta uma instalação com problema, reinstalando a versão atual).
+- A etiqueta **Agente desatualizado** do card agora é clicável e atualiza na hora.
+- "Atualizar todos" na Configuração do servidor passa pelo mesmo caminho e diz quantos foram atualizados.
+
+### Correções
+- Ao reconectar sozinho, o agente se registrava sem dizer que tem o chat novo, e o painel voltava ao chat só de texto.
+- Macs com Apple Silicon não conseguiam baixar a atualização.
+- O instalador do Manjaro tinha um erro de sintaxe justamente no modo de atualização.
+- Os instaladores não abortam mais quando o proxy esconde a "etiqueta" (ETag) do arquivo.
+- O antigo "reinstalar agentes" apagava os computadores da lista depois de mandar reinstalar.
+
 ## v1.18.1 — 2026-11-27
 
 ### Chat igual nos dois lados

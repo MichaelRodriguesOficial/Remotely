@@ -123,12 +123,6 @@ function Uninstall-Remotely {
 }
 
 function Install-Remotely {
-	$HeadResponse = Invoke-WebRequest -Uri "$HostName/Content/Remotely-Win-$Platform.zip" -Method Head -UseBasicParsing
-	$ETag = $HeadResponse.Headers["ETag"]
-	if (!$Etag) {
-		Write-Log "Failed to get ETag from server.  Aborting install."
-	}
-
 	if ((Test-Path -Path "$InstallPath") -and (Test-Path -Path "$InstallPath\ConnectionInfo.json")) {
 		$ConnectionInfo = Get-Content -Path "$InstallPath\ConnectionInfo.json" | ConvertFrom-Json
 		if ($ConnectionInfo) {
@@ -178,8 +172,6 @@ function Install-Remotely {
 	Expand-Archive -Path "$env:TEMP\Remotely-Win-$Platform.zip" -DestinationPath "$InstallPath" -Force
 
 	New-Item -ItemType File -Path "$InstallPath\ConnectionInfo.json" -Value (ConvertTo-Json -InputObject $ConnectionInfo) -Force
-
-	New-Item -ItemType File -Path "$InstallPath\etag.txt" -Value $ETag -Force
 
 	if ($DeviceAlias -or $DeviceGroup) {
 		$DeviceSetupOptions = @{

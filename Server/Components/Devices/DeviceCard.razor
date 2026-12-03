@@ -48,7 +48,10 @@
         }
         else if (IsOutdated)
         {
-            <span class="pill warning" title="Versão @Device.AgentVersion">Agente desatualizado</span>
+            <button type="button" class="pill warning pill-action" @onclick="UpdateAgent" @onclick:stopPropagation
+                    title="Versão @Device.AgentVersion. Ele atualiza sozinho assim que puder; clique para atualizar agora.">
+                <i class="fa-solid fa-rotate"></i> Agente desatualizado
+            </button>
         }
         else
         {
@@ -191,6 +194,12 @@
                                 </button>
                             </li>
                             <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <button class="dropdown-item" disabled="@(!Device.IsOnline)" @onclick="UpdateAgent"
+                                        title="Reinstala o agente com a versão deste servidor (também serve para consertar a instalação).">
+                                    <i class="fa-solid fa-rotate"></i> Atualizar agente
+                                </button>
+                            </li>
                             <li>
                                 <button class="dropdown-item text-danger" @onclick="UninstallAgent">
                                     <i class="fa-solid fa-trash-can"></i> Desinstalar agente

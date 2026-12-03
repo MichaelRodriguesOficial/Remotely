@@ -32,7 +32,8 @@ public interface ICircuitConnection
 
     Task GetRemoteLogs(string deviceId);
 
-    Task ReinstallAgents(string[] deviceIDs);
+    /// <summary>Manda os agentes se reinstalarem agora com a versão deste servidor. Devolve quantos estavam online.</summary>
+    Task<int> UpdateAgents(string[] deviceIDs);
 
     Task<Result<RemoteControlSession>> RemoteControl(string deviceID, bool viewOnly);
 
@@ -105,6 +106,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private readonly IToastService _toastService;
     private readonly IAccessProfileService _accessProfiles;
     private readonly IRemoteControlLauncher _launcher;
+    private readonly IAgentUpdater _agentUpdater;
     private RemotelyUser? _user;
 
     public CircuitConnection(
@@ -120,9 +122,11 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         IMessenger messenger,
         IAccessProfileService accessProfiles,
         IRemoteControlLauncher launcher,
+        IAgentUpdater agentUpdater,
         ILogger<CircuitConnection> logger)
     {
         _launcher = launcher;
+        _agentUpdater = agentUpdater;
         _accessProfiles = accessProfiles;
         _dataService = dataService;
         _agentHubContext = agentHubContext;
@@ -286,17 +290,17 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         await base.OnCircuitOpenedAsync(circuit, cancellationToken);
     }
 
-    public async Task ReinstallAgents(string[] deviceIDs)
+    public async Task<int> UpdateAgents(string[] deviceIDs)
     {
         if (!HasPermission(AccessPermission.ManageDevices))
         {
-            return;
+            return 0;
         }
 
         deviceIDs = _dataService.FilterDeviceIdsByUserPermission(deviceIDs, User);
-        var connections = GetActiveConnectionsForUserOrg(deviceIDs);
-        await _agentHubContext.Clients.Clients(connections).ReinstallAgent();
-        _dataService.RemoveDevices(deviceIDs);
+        var sameOrg = deviceIDs
+            .Where(id => _agentSessionCache.TryGetByDeviceId(id, out var device) && device.OrganizationID == User.OrganizationID);
+        return await _agentUpdater.UpdateNow(sameOrg);
     }
 
     public async Task<Result<RemoteControlSession>> RemoteControl(string deviceId, bool viewOnly)

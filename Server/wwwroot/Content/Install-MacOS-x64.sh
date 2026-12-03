@@ -5,7 +5,6 @@ Organization=
 GUID="$(uuidgen)"
 UpdatePackagePath=""
 InstallDir="/usr/local/bin/Remotely"
-ETag=$(curl --head $HostName/Content/Remotely-MacOS-x64.zip | grep -i "etag" | cut -d' ' -f 2)
 LogPath="/var/log/remotely/Agent_Install.log"
 
 mkdir -p /var/log/remotely
@@ -24,11 +23,6 @@ do
         UpdatePackagePath="${Args[$i+1]}"
     fi
 done
-
-if [ -z "$ETag" ]; then
-    echo  "ETag is empty.  Aborting install." | tee -a $LogPath
-    exit 1
-fi
 
 
 # Install Homebrew
@@ -84,7 +78,6 @@ connectionInfo="{
 
 echo "$connectionInfo" > $InstallDir/ConnectionInfo.json
 
-curl --head $HostName/Content/Remotely-MacOS-x64.zip | grep -i "etag" | cut -d' ' -f 2 > $InstallDir/etag.txt
 
 
 plistFile="<?xml version=\"1.0\" encoding=\"UTF-8\"?>

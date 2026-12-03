@@ -766,6 +766,10 @@ label, .form-label {
     .pill.danger { background: rgba(var(--rm-danger-rgb), 0.14); color: var(--rm-danger); }
     .pill.accent { background: rgba(var(--rm-accent-rgb), 0.14); color: var(--rm-accent); }
     .pill.no-dot::before { display: none; }
+    /* Pílula que também é ação (ex.: "Agente desatualizado" atualiza ao clicar). */
+    button.pill.pill-action { border: 0; cursor: pointer; font-family: inherit; }
+    button.pill.pill-action::before { display: none; }
+    button.pill.pill-action:hover { filter: brightness(1.15); text-decoration: underline; }
 
 .meter {
     height: 6px;

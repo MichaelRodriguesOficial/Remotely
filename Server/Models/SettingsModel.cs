@@ -22,6 +22,9 @@ public class SettingsModel
     public bool ForceClientHttps { get; set; }
     public List<string> KnownProxies { get; set; } = [];
     public int MaxConcurrentUpdates { get; set; } = 10;
+
+    /// <summary>Agente que conecta numa versão mais antiga que a deste servidor é atualizado sozinho.</summary>
+    public bool AutoUpdateAgents { get; set; } = true;
     public int MaxOrganizationCount { get; set; } = 1;
     public string MessageOfTheDay { get; set; } = string.Empty;
     public bool RedirectToHttps { get; set; } = true;

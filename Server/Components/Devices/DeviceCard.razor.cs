@@ -20,7 +20,6 @@ public partial class DeviceCard : AuthComponentBase
 {
     private bool _sendFileOpen;
     private ElementReference _card;
-    private Version _currentVersion = new();
     private Theme _theme;
     private DeviceCardState _state;
     private DeviceGroup[] _deviceGroups = Array.Empty<DeviceGroup>();
@@ -60,9 +59,7 @@ public partial class DeviceCard : AuthComponentBase
     private Remotely.Server.Models.UserNameDisplayFormat NameFormat =>
         ParentFrame?.NameFormat ?? Remotely.Server.Models.UserNameDisplayFormat.FirstLast;
 
-    private bool IsOutdated =>
-        Version.TryParse(Device.AgentVersion, out var result) &&
-        result < _currentVersion;
+    private bool IsOutdated => AgentUpdater.IsOutdated(Device.AgentVersion);
 
     private bool IsSelected => SelectedCards.SelectedDevices.Contains(Device.ID);
 
@@ -79,14 +76,13 @@ public partial class DeviceCard : AuthComponentBase
     private IToastService ToastService { get; init; } = null!;
 
     [Inject]
-    private IUpgradeService UpgradeService { get; init; } = null!;
+    private IAgentUpdater AgentUpdater { get; init; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
         EnsureUserSet();
         _theme = await ThemeProvider.GetEffectiveTheme();
-        _currentVersion = UpgradeService.GetCurrentVersion();
         _permissions = Permissions;
         _deviceGroups = DataService.GetDeviceGroups(UserName);
 
@@ -417,6 +413,16 @@ public partial class DeviceCard : AuthComponentBase
         }
 
         SelectedCards.InvokeSelectionsChanged();
+    }
+
+    private async Task UpdateAgent()
+    {
+        var sent = await CircuitConnection.UpdateAgents([Device.ID]);
+        ToastService.ShowToast2(
+            sent > 0
+                ? $"Atualizando o agente de {Device.DeviceName}. O computador fica offline por cerca de um minuto e volta na versão nova."
+                : $"{Device.DeviceName} está offline: o agente atualiza sozinho quando conectar.",
+            sent > 0 ? ToastType.Success : ToastType.Warning);
     }
 
     private async Task UninstallAgent()

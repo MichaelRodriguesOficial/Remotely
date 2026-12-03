@@ -25,6 +25,7 @@ public class AgentHub : Hub<IAgentHubClient>
     private readonly IExpiringTokenService _expiringTokenService;
     private readonly ILogger<AgentHub> _logger;
     private readonly IMessenger _messenger;
+    private readonly IAgentUpdater _agentUpdater;
     private readonly IRemoteControlSessionCache _remoteControlSessions;
     private readonly IAgentHubSessionCache _serviceSessionCache;
     private readonly IHubContext<ViewerHub> _viewerHubContext;
@@ -37,6 +38,7 @@ public class AgentHub : Hub<IAgentHubClient>
         IExpiringTokenService expiringTokenService,
         IRemoteControlSessionCache remoteControlSessionCache,
         IMessenger messenger,
+        IAgentUpdater agentUpdater,
         ILogger<AgentHub> logger,
         IPciIdsDatabase? pciIds = null)
     {
@@ -48,6 +50,7 @@ public class AgentHub : Hub<IAgentHubClient>
         _expiringTokenService = expiringTokenService;
         _remoteControlSessions = remoteControlSessionCache;
         _messenger = messenger;
+        _agentUpdater = agentUpdater;
         _logger = logger;
     }
 
@@ -252,6 +255,7 @@ public class AgentHub : Hub<IAgentHubClient>
             AgentFeatures.Set(Device.ID, device.Features);
 
             _serviceSessionCache.AddOrUpdateByConnectionId(Context.ConnectionId, Device);
+            _agentUpdater.AgentCameOnline(Device.ID);
 
             var userIDs = _circuitManager.Connections.Select(x => x.User.Id);
 

@@ -11,6 +11,7 @@ using Remotely.Shared.Models.Diagnostics;
 using Remotely.Shared.Interfaces;
 using Remotely.Shared.Helpers;
 using Remotely.Shared.Models;
+using Remotely.Shared.Dtos;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -164,10 +165,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
                 _logger.LogInformation("Connected to server.");
 
-                var device = await _deviceInfoService.CreateDevice(_connectionInfo.DeviceID, _connectionInfo.OrganizationID);
-                device.AgentKey = GetAgentKey();
-        device.Features = AgentFeatures;
-                device.Features = AgentFeatures;
+                var device = await DescribeThisDevice();
 
                 var result = await _hubConnection.InvokeAsync<bool>("DeviceCameOnline", device);
 
@@ -739,9 +737,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
                 return;
             }
 
-            var currentInfo = await _deviceInfoService.CreateDevice(_connectionInfo.DeviceID, _connectionInfo.OrganizationID);
-            currentInfo.AgentKey = GetAgentKey();
-            currentInfo.Features = AgentFeatures;
+            var currentInfo = await DescribeThisDevice();
             await _hubConnection
                 .SendAsync("DeviceHeartbeat", currentInfo)
                 .ConfigureAwait(false);
@@ -927,10 +923,8 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
 
         _logger.LogInformation("Reconnected to server.");
-        await _updater.CheckForUpdates();
 
-        var device = await _deviceInfoService.CreateDevice(_connectionInfo.DeviceID, $"{_connectionInfo.OrganizationID}");
-        device.AgentKey = GetAgentKey();
+        var device = await DescribeThisDevice();
 
         if (!await _hubConnection.InvokeAsync<bool>("DeviceCameOnline", device))
         {
@@ -1011,6 +1005,18 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
     /// Chave deste computador. Gerada uma vez e salva antes de ir ao servidor, para o computador
     /// nunca ficar com uma chave que o servidor conhece e ele não.
     /// </summary>
+    /// <summary>
+    /// O que o agente manda ao conectar, reconectar e no heartbeat: dados do computador, chave e recursos.
+    /// Um lugar só, para nenhum desses caminhos esquecer um campo (o servidor apaga o que não vier).
+    /// </summary>
+    private async Task<DeviceClientDto> DescribeThisDevice()
+    {
+        var device = await _deviceInfoService.CreateDevice(_connectionInfo!.DeviceID, _connectionInfo.OrganizationID);
+        device.AgentKey = GetAgentKey();
+        device.Features = AgentFeatures;
+        return device;
+    }
+
     private string? GetAgentKey()
     {
         if (_connectionInfo is null)

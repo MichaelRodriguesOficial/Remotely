@@ -71,6 +71,7 @@ public class CircuitConnectionTests
             _messenger.Object,
             _accessProfiles.Object,
             new Mock<IRemoteControlLauncher>().Object,
+            new Mock<IAgentUpdater>().Object,
             _logger.Object);
     }
 

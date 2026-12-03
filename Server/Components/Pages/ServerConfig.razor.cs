@@ -26,8 +26,6 @@ public partial class ServerConfig : AuthComponentBase
     private string? _trustedCorsOriginSelected;
     private string? _trustedCorsOriginToAdd;
 
-    [Inject]
-    public required IHubContext<AgentHub, IAgentHubClient> AgentHubContext { get; init; }
 
     [Inject]
     public required ICircuitManager CircuitManager { get; init; }
@@ -54,11 +52,11 @@ public partial class ServerConfig : AuthComponentBase
     public required IToastService ToastService { get; init; }
 
     [Inject]
-    public required IUpgradeService UpgradeService { get; init; }
+    public required IAgentUpdater AgentUpdater { get; init; }
 
 
     private SettingsModel Input { get; set; } = new();
-    private IEnumerable<string> OutdatedDevices => GetOutdatedDevices();
+    private IReadOnlyList<string> OutdatedDevices => AgentUpdater.GetOutdatedOnlineDeviceIds();
     private int TotalDevices => DataService.GetTotalDevices();
 
     private IEnumerable<RemotelyUser> UserList
@@ -138,23 +136,6 @@ public partial class ServerConfig : AuthComponentBase
         _trustedCorsOriginToAdd = null;
     }
 
-    private IEnumerable<string> GetOutdatedDevices()
-    {
-        try
-        {
-            var currentVersion = UpgradeService.GetCurrentVersion();
-
-            return ServiceSessionCache.GetAllDevices()
-                .Where(x => Version.TryParse(x.AgentVersion, out var result) && result < currentVersion)
-                .Select(x => x.ID);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error while getting outdated devices.");
-        }
-
-        return Enumerable.Empty<string>();
-    }
 
     private void HandleBannedDeviceKeyDown(KeyboardEventArgs args)
     {
@@ -296,9 +277,7 @@ public partial class ServerConfig : AuthComponentBase
                 .GetDevices(OutdatedDevices)
                 .Select(x => $"{x.DeviceName}");
 
-            var body = (new[] { "Outdated Devices:" })
-                .Concat(outdatedDeviceNames)
-                .ToArray();
+            var body = outdatedDeviceNames.ToArray();
 
             ModalService.ShowModal("Dispositivos desatualizados", body);
         }
@@ -323,9 +302,7 @@ public partial class ServerConfig : AuthComponentBase
             return;
         }
 
-        var agentConnections = ServiceSessionCache.GetConnectionIdsByDeviceIds(OutdatedDevices);
-
-        await AgentHubContext.Clients.Clients(agentConnections).ReinstallAgent();
-        ToastService.ShowToast("Comando de atualização enviado.");
+        var sent = await AgentUpdater.UpdateNow(OutdatedDevices);
+        ToastService.ShowToast($"Atualizando {sent} agente(s). Eles ficam offline por cerca de um minuto e voltam na versão nova.");
     }
 }

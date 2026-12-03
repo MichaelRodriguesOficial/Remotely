@@ -72,8 +72,6 @@ public class Program
             PowerActions.ClearPendingSafeBoot(logger);
         }
 
-        // TODO: Move this to a BackgroundService.
-        await services.GetRequiredService<IUpdater>().BeginChecking();
         await services.GetRequiredService<IAgentHubConnection>().Connect();
     }
 

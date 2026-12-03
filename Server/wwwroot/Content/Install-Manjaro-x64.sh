@@ -4,7 +4,6 @@ Organization=
 GUID=$(cat /proc/sys/kernel/random/uuid)
 UpdatePackagePath=""
 InstallDir="/usr/local/bin/Remotely"
-ETag=$(curl --head $HostName/Content/Remotely-Linux.zip | grep -i "etag" | cut -d' ' -f 2)
 LogPath="/var/log/remotely/Agent_Install.log"
 
 mkdir -p /var/log/remotely
@@ -21,14 +20,9 @@ do
         systemctl daemon-reload
         exit
     elif [ "${Args[$i]}" = "--path" ]; then
-        UpdatePackagePath="${Args[$i+1}"
+        UpdatePackagePath="${Args[$i+1]}"
     fi
 done
-
-if [ -z "$ETag" ]; then
-    echo  "ETag is empty.  Aborting install." | tee -a $LogPath
-    exit 1
-fi
 
 pacman -Sy
 pacman -S dotnet-runtime-8.0 --noconfirm
@@ -77,7 +71,6 @@ connectionInfo="{
 
 echo "$connectionInfo" > $InstallDir/ConnectionInfo.json
 
-curl --head $HostName/Content/Remotely-Linux.zip | grep -i "etag" | cut -d' ' -f 2 > $InstallDir/etag.txt
 
 echo Creating service... | tee -a $LogPath
 
