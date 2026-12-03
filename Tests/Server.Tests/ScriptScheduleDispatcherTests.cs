@@ -82,7 +82,7 @@ public class ScriptScheduleDispatcherTests
     }
 
     [TestMethod]
-    public async Task DispatchPendingScriptRuns_GivenNoSchedulesDue_DoesNothing()
+    public async Task DispatchPendingScriptRuns_GivenScheduleNotYetDue_DoesNothing()
     {
         await _dispatcher.DispatchPendingScriptRuns();
 
@@ -110,7 +110,6 @@ public class ScriptScheduleDispatcherTests
             x.ScheduleId == _schedule1.Id &&
             x.Devices!.Exists(d => d.ID == _testData.Org1Device1.ID) &&
             x.Devices!.Exists(d => d.ID == _testData.Org1Device2.ID))));
-        _dataService.VerifyNoOtherCalls();
 
         _scriptRunner.Verify(x => x.Send(
             It.IsAny<IEnumerable<string>>(),

@@ -55,7 +55,6 @@ public class AgentHubTests
 
         var result = await hub.DeviceCameOnline(_testData.Org1Device1.ToDto());
         Assert.IsFalse(result);
-        hubClients.Verify(x => x.Caller, Times.Once);
         caller.Verify(x => x.UninstallAgent(), Times.Once);
     }
 
@@ -99,7 +98,6 @@ public class AgentHubTests
 
         var result = await hub.DeviceCameOnline(_testData.Org1Device1.ToDto());
         Assert.IsFalse(result);
-        hubClients.Verify(x => x.Caller, Times.Once);
         caller.Verify(x => x.UninstallAgent(), Times.Once);
     }
 

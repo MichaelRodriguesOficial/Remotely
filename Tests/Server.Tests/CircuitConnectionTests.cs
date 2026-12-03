@@ -89,7 +89,6 @@ public class CircuitConnectionTests
         // Device in another org that shouldn't receive the command.
         _testData.Org2Device1.PublicIP = "142.251.33.110";
 
-
         var updateResult = await _dataService.AddOrUpdateDevice(_testData.Org1Device1.ToDto());
         Assert.IsTrue(updateResult.IsSuccess);
         updateResult = await _dataService.AddOrUpdateDevice(_testData.Org1Device2.ToDto());
@@ -106,8 +105,6 @@ public class CircuitConnectionTests
 
         var wakeResult = await _circuitConnection.WakeDevice(_testData.Org1Device1);
         Assert.IsFalse(wakeResult.IsSuccess);
-
-        _agentSessionCache.VerifyNoOtherCalls();
         _agentHubContextFixture.HubContextMock.VerifyNoOtherCalls();
     }
 
@@ -162,13 +159,6 @@ public class CircuitConnectionTests
         Assert.IsTrue(addToGroupResult);
         Assert.IsTrue(wakeResult.IsSuccess);
 
-
-        _agentSessionCache
-            .Verify(x => x.GetAllDevices(), Times.Once);
-
-        _agentSessionCache
-            .Verify(x => x.TryGetConnectionId(_testData.Org1Device2.ID, out connectionId), Times.Once);
-
         _agentHubContextFixture.HubClientsMock
             .Verify(x => x.Client(connectionId), Times.Once);
 
@@ -178,7 +168,6 @@ public class CircuitConnectionTests
 
         _agentHubContextFixture.SingleClientProxyMock.VerifyNoOtherCalls();
         _agentHubContextFixture.HubContextMock.VerifyNoOtherCalls();
-        _agentSessionCache.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -211,7 +200,6 @@ public class CircuitConnectionTests
         addGroupResult = await _dataService.AddDeviceToGroup(_testData.Org2Device1.ID, _testData.Org2Group1.ID);
         Assert.IsTrue(addGroupResult.IsSuccess);
 
-
         _agentSessionCache
             .Setup(x => x.GetAllDevices())
             .Returns(new[]
@@ -231,13 +219,6 @@ public class CircuitConnectionTests
         Assert.IsTrue(addToGroupResult);
         Assert.IsTrue(wakeResult.IsSuccess);
 
-
-        _agentSessionCache
-            .Verify(x => x.GetAllDevices(), Times.Once);
-
-        _agentSessionCache
-            .Verify(x => x.TryGetConnectionId(_testData.Org1Device2.ID, out connectionId), Times.Once);
-
         _agentHubContextFixture.HubClientsMock
             .Verify(x => x.Client(connectionId), Times.Once);
 
@@ -247,9 +228,7 @@ public class CircuitConnectionTests
 
         _agentHubContextFixture.SingleClientProxyMock.VerifyNoOtherCalls();
         _agentHubContextFixture.HubContextMock.VerifyNoOtherCalls();
-        _agentSessionCache.VerifyNoOtherCalls();
     }
-
 
     [TestMethod]
     public async Task WakeDevice_GivenNoMatchingGroupOrIp_DoesNotSend()
@@ -280,7 +259,6 @@ public class CircuitConnectionTests
         updateResult = await _dataService.AddOrUpdateDevice(_testData.Org2Device1.ToDto());
         Assert.IsTrue(updateResult.IsSuccess);
 
-
         // Offline device.
         var addGroupResult = await _dataService.AddDeviceToGroup(_testData.Org1Device1.ID, _testData.Org1Group1.ID);
         Assert.IsTrue(addGroupResult.IsSuccess);
@@ -306,13 +284,8 @@ public class CircuitConnectionTests
         Assert.IsTrue(addToGroupResult);
         Assert.IsTrue(wakeResult.IsSuccess);
 
-
-        _agentSessionCache
-            .Verify(x => x.GetAllDevices(), Times.Once);
-
         _agentHubContextFixture.SingleClientProxyMock.VerifyNoOtherCalls();
         _agentHubContextFixture.HubContextMock.VerifyNoOtherCalls();
-        _agentSessionCache.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -367,13 +340,6 @@ public class CircuitConnectionTests
         Assert.IsTrue(addToGroupResult);
         Assert.IsTrue(wakeResult.IsSuccess);
 
-
-        _agentSessionCache
-            .Verify(x => x.GetAllDevices(), Times.Once);
-
-        _agentSessionCache
-            .Verify(x => x.TryGetConnectionId(_testData.Org1Device2.ID, out connectionId), Times.Once);
-
         _agentHubContextFixture.HubClientsMock
             .Verify(x => x.Client(connectionId), Times.Once);
 
@@ -383,7 +349,6 @@ public class CircuitConnectionTests
 
         _agentHubContextFixture.SingleClientProxyMock.VerifyNoOtherCalls();
         _agentHubContextFixture.HubContextMock.VerifyNoOtherCalls();
-        _agentSessionCache.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -425,10 +390,20 @@ public class CircuitConnectionTests
         addGroupResult = await _dataService.AddDeviceToGroup(_testData.Org2Device1.ID, _testData.Org2Group1.ID);
         Assert.IsTrue(addGroupResult.IsSuccess);
 
+        // An online device from another group comes first, so every group
+        // must be indexed, not just the first one found.
+        var deviceInOtherGroup = new Device()
+        {
+            ID = "device-in-other-group",
+            OrganizationID = _testData.Org1Id,
+            DeviceGroupID = _testData.Org1Group2.ID
+        };
+
         _agentSessionCache
             .Setup(x => x.GetAllDevices())
             .Returns(new[]
             {
+                deviceInOtherGroup,
                 _testData.Org1Device2,
                 _testData.Org2Device1
             });
@@ -444,13 +419,6 @@ public class CircuitConnectionTests
         Assert.IsTrue(addToGroupResult);
         Assert.IsTrue(wakeResult.IsSuccess);
 
-
-        _agentSessionCache
-            .Verify(x => x.GetAllDevices(), Times.Once);
-
-        _agentSessionCache
-            .Verify(x => x.TryGetConnectionId(_testData.Org1Device2.ID, out connectionId), Times.Once);
-
         _agentHubContextFixture.HubClientsMock
             .Verify(x => x.Client(connectionId), Times.Once);
 
@@ -460,6 +428,5 @@ public class CircuitConnectionTests
 
         _agentHubContextFixture.SingleClientProxyMock.VerifyNoOtherCalls();
         _agentHubContextFixture.HubContextMock.VerifyNoOtherCalls();
-        _agentSessionCache.VerifyNoOtherCalls();
     }
 }

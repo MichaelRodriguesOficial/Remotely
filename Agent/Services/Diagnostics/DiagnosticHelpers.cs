@@ -17,7 +17,6 @@ internal static class DiagnosticHelpers
     public static DiagnosticItem Item(string label, string? value, DiagnosticStatus status = DiagnosticStatus.Info, string? hint = null, string? group = null) =>
         new() { Label = label, Value = value, Status = status, Hint = hint, Group = group };
 
-    /// <summary>O pior status entre os itens (erro &gt; alerta &gt; ok).</summary>
     /// <summary>Liga o item ao reparo que o painel oferece no botão "Corrigir".</summary>
     public static DiagnosticItem WithRepair(this DiagnosticItem item, string repair, string? target = null)
     {
@@ -26,6 +25,7 @@ internal static class DiagnosticHelpers
         return item;
     }
 
+    /// <summary>O pior status entre os itens (erro &gt; alerta &gt; ok).</summary>
     public static DiagnosticStatus Worst(IEnumerable<DiagnosticItem> items)
     {
         var list = items.ToList();

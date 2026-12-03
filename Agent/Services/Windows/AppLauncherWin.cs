@@ -38,7 +38,6 @@ public class AppLauncherWin : IAppLauncher
             }
 
 
-            // Start Desktop app.
             await hubConnection.SendAsync("DisplayMessage", $"Starting chat service.", "Starting chat service.", "bg-success", userConnectionId);
             if (WindowsIdentity.GetCurrent().IsSystem)
             {
@@ -104,7 +103,6 @@ public class AppLauncherWin : IAppLauncher
             }
 
 
-            // Start Desktop app.
             await hubConnection.SendAsync("DisplayMessage",
                 "Starting remote control",
                 "Starting remote control",
@@ -154,7 +152,6 @@ public class AppLauncherWin : IAppLauncher
     {
         try
         {
-            // Start Desktop app.                 
             _logger.LogInformation("Restarting screen caster.");
             if (WindowsIdentity.GetCurrent().IsSystem)
             {

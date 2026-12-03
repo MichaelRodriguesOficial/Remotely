@@ -54,7 +54,6 @@ public class AppLauncherLinux : IAppLauncher
             }
 
 
-            // Start Desktop app.
             await hubConnection.SendAsync("DisplayMessage", $"Starting chat service.", "Starting chat service.", "bg-success", userConnectionId);
             return StartLinuxDesktopApp(null, null,
                 "--mode", "Chat",
@@ -87,7 +86,6 @@ public class AppLauncherLinux : IAppLauncher
             }
 
 
-            // Start Desktop app.
             await hubConnection.SendAsync("DisplayMessage", "Starting remote control.", "Starting remote control.", "bg-success", userConnectionId);
             StartLinuxDesktopApp(sessionId, accessKey,
                 "--mode", "Unattended",

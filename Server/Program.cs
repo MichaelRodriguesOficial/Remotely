@@ -675,7 +675,6 @@ static bool IsAuthenticationRequest(HttpRequest request)
 void ConfigureStaticFiles()
 {
     var provider = new FileExtensionContentTypeProvider();
-    // Add new mappings
     provider.Mappings[".ps1"] = "application/octet-stream";
     provider.Mappings[".exe"] = "application/octet-stream";
     provider.Mappings[".dll"] = "application/octet-stream";
