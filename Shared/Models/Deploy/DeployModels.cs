@@ -718,7 +718,7 @@ public static class DeployRules
 
         if (definition.Install.Actions.Count == 0 && definition.Uninstall.Actions.Count == 0)
         {
-            errors.Add("Adicione pelo menos uma ação de instalação ou de desinstalação.");
+            errors.Add("Adicione pelo menos um passo de instalação ou de desinstalação.");
         }
         return errors;
     }
@@ -727,18 +727,18 @@ public static class DeployRules
     {
         if (phase.Checks.Count > DeployLimits.MaxChecks)
         {
-            errors.Add($"{label}: no máximo {DeployLimits.MaxChecks} verificações.");
+            errors.Add($"{label}: no máximo {DeployLimits.MaxChecks} condições.");
         }
         if (phase.Actions.Count > DeployLimits.MaxActions)
         {
-            errors.Add($"{label}: no máximo {DeployLimits.MaxActions} ações.");
+            errors.Add($"{label}: no máximo {DeployLimits.MaxActions} passos.");
         }
 
         for (var i = 0; i < phase.Checks.Count; i++)
         {
             var check = phase.Checks[i];
             var info = DeployCheckTypes.Get(check.Type);
-            var where = $"{label}, verificação {i + 1}";
+            var where = $"{label}, condição {i + 1}";
             if (info is null)
             {
                 errors.Add($"{where}: tipo desconhecido.");
@@ -754,7 +754,7 @@ public static class DeployRules
             }
             if (info.UsesName && string.IsNullOrWhiteSpace(check.Name) && check.Type is not DeployCheckTypes.RegistryValueExists and not DeployCheckTypes.RegistryValueMissing and not DeployCheckTypes.RegistryValueEquals and not DeployCheckTypes.RegistryValueDiffers)
             {
-                errors.Add($"{where}: informe {info.NameLabel?.ToLowerInvariant() ?? "o nome"}.");
+                errors.Add($"{where}: informe {(check.Type is DeployCheckTypes.SoftwareInstalled or DeployCheckTypes.SoftwareMissing ? "o nome do programa" : "o nome")}.");
             }
             if (check.Type is DeployCheckTypes.FileSizeGreater or DeployCheckTypes.FileSizeLower or DeployCheckTypes.FreeSpaceGreater &&
                 !double.TryParse(check.Value?.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out _))
@@ -783,7 +783,7 @@ public static class DeployRules
         {
             var action = phase.Actions[i];
             var info = DeployActionTypes.Get(action.Type);
-            var where = $"{label}, ação {i + 1}";
+            var where = $"{label}, passo {i + 1}";
             if (info is null)
             {
                 errors.Add($"{where}: tipo desconhecido.");
@@ -839,7 +839,7 @@ public static class DeployRules
                 case DeployActionTypes.Reboot:
                     if (i != phase.Actions.Count - 1)
                     {
-                        errors.Add($"{where}: \"Reiniciar\" precisa ser a última ação.");
+                        errors.Add($"{where}: \"Reiniciar\" precisa ser o último passo.");
                     }
                     break;
             }

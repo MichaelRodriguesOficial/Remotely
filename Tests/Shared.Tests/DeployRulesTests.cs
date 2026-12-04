@@ -120,7 +120,7 @@ public class DeployRulesTests
         Assert.IsTrue(errors.Any(x => x.Contains("nome inválido")));
         Assert.IsTrue(errors.Any(x => x.Contains("link http")));
         Assert.IsTrue(errors.Any(x => x.Contains("só funciona em pacotes de Windows")));
-        Assert.IsTrue(errors.Any(x => x.Contains("última ação")));
+        Assert.IsTrue(errors.Any(x => x.Contains("último passo")));
         Assert.IsTrue(errors.Any(x => x.Contains("Bash ou PowerShell Core")));
         Assert.IsTrue(errors.Any(x => x.Contains("não está no pacote")));
         Assert.IsTrue(errors.Any(x => x.Contains("códigos de sucesso")));

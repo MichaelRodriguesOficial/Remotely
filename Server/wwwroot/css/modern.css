@@ -3261,6 +3261,8 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .da-row .da-when { grid-column: 2 / 4; text-align: left; }
     .da-row .da-chevron { grid-row: 1; grid-column: 3; }
     .da-search { max-width: none; margin-left: 0; }
+    .da-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+    .da-tab { white-space: nowrap; }
     .dl-open { grid-template-columns: auto minmax(0, 1fr); }
     .dl-meta, .dl-open .da-when { display: none; }
     .de-layout { grid-template-columns: 1fr; }
