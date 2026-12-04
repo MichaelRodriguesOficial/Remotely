@@ -4,6 +4,7 @@ using Remotely.Server.Data;
 using Remotely.Server.Hubs;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Interfaces;
+using Remotely.Shared.Models;
 using System.Globalization;
 using Remotely.Server.Models;
 using System.Text.Json;
