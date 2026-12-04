@@ -163,7 +163,7 @@ public class PolicyTests
         var saved = await _policies.Save(_testData.Org1Id, new GroupPolicy { ID = "", Name = "P", ReapplyHours = 24 },
             [_testData.Org1Group1.ID], [new PolicyItem { Kind = DeployJobKinds.Package, SourceId = chrome.ID, Name = "c" }], _testData.Org1Admin1);
 
-        Assert.IsTrue((await _policies.Delete(_testData.Org1Id, saved.Value.ID)).IsSuccess);
+        Assert.IsTrue((await _policies.Delete(_testData.Org1Id, saved.Value!.ID)).IsSuccess);
         Assert.IsTrue(Jobs().All(x => x.Status == DeployJobStatuses.Canceled));
         Assert.AreEqual(0, (await _policies.GetPolicies(_testData.Org1Id)).Count);
     }
