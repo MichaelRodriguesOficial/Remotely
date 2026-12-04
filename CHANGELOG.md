@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.29.0 — 2026-12-04
+
+### Novo: **Políticas por grupo** (menu lateral)
+- Uma política diz o que os computadores de um ou mais **grupos** devem ter:
+  - pacotes da biblioteca a **manter instalados** ou **manter removidos** (incluindo winget, MSI, EXE, Windows Update e configurações de registro);
+  - **scripts** que rodam a cada conferência.
+- **Conferência automática:** a cada 6 h, 12 h, todo dia, a cada 3 dias ou toda semana. Opcionalmente, só numa janela de horário (ex.: das 12:00 às 13:00).
+- Quem **entra no grupo** depois também recebe. Computadores desligados recebem quando ligarem.
+- Cada política mostra os grupos, os itens e a situação (quantos ok, com erro, executando).
+- Botões **Reaplicar agora** (recria com a versão atual dos pacotes), **ligar/desligar** e **excluir**. O que já foi instalado continua nos computadores.
+- Por baixo, cada item vira uma implantação "manter aplicado" com o nome da política, visível na **Atividade** do Deploy.
+- Criar e mudar políticas é só para administradores da organização.
+
 ## v1.28.0 — 2026-12-04
 
 ### Deploy: winget, Windows Update e Registro

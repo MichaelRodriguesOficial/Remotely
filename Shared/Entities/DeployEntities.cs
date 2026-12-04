@@ -115,6 +115,10 @@ public class DeployJob
     /// <summary>JSON de <see cref="Models.Deploy.DeployTargets"/>.</summary>
     public string Targets { get; set; } = "{}";
 
+    /// <summary>Política que criou esta implantação (vazio = criada à mão).</summary>
+    [StringLength(64)]
+    public string? PolicyID { get; set; }
+
     /// <summary>Active, Paused, Canceled, Finished (<see cref="Models.Deploy.DeployJobStatuses"/>).</summary>
     [StringLength(20)]
     public string Status { get; set; } = Models.Deploy.DeployJobStatuses.Active;

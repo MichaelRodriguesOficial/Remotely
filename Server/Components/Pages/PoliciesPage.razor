@@ -1,0 +1,529 @@
+@page "/policies"
+@attribute [Authorize]
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Deploy
+@using Remotely.Shared.Models.Deploy
+@inject IPolicyService Policies
+@inject IDeployService DeployService
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+<PageHeader Title="Políticas por grupo"
+            Subtitle="O que cada grupo de computadores deve ter. Quem entra no grupo recebe, e todos são conferidos de novo sozinhos."
+            Icon="fa-solid fa-shield-halved">
+    <Actions>
+        @if (CanEdit)
+        {
+            <button type="button" class="btn btn-primary" @onclick="() => Open(null)">
+                <i class="fa-solid fa-plus"></i> Nova política
+            </button>
+        }
+    </Actions>
+</PageHeader>
+
+@if (!Permissions.Scripts)
+{
+    <div class="empty-state mt-4">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Políticas indisponíveis</h3>
+        <p>O seu perfil de acesso não permite instalar programas nem rodar scripts.</p>
+    </div>
+}
+else if (!_loaded)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Carregando...</div>
+}
+else if (_policies.Count == 0)
+{
+    <div class="po-empty mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h3>Nenhuma política ainda</h3>
+        <p>Uma política junta pacotes e scripts da biblioteca e diz quais grupos devem tê-los. Exemplos:</p>
+        <ul>
+            <li><strong>Padrão do escritório</strong>: Chrome, 7-Zip e Adobe Reader (winget) em todos os grupos.</li>
+            <li><strong>Segurança</strong>: Windows Update de segurança todo dia, das 12:00 às 13:00.</li>
+            <li><strong>Financeiro</strong>: atalho do sistema, impressora e uma chave de registro só no grupo Financeiro.</li>
+        </ul>
+        @if (CanEdit)
+        {
+            <button type="button" class="btn btn-primary" @onclick="() => Open(null)"><i class="fa-solid fa-plus"></i> Criar a primeira</button>
+        }
+        else
+        {
+            <p class="st-muted">Só administradores da organização criam políticas.</p>
+        }
+    </div>
+}
+else
+{
+    <div class="po-list mt-3">
+        @foreach (var policy in _policies)
+        {
+            var items = PolicyService.ReadItems(policy.Items);
+            var groups = PolicyService.ReadGroups(policy.GroupIds);
+            var status = _status.GetValueOrDefault(policy.ID);
+            <article class="po-card @(policy.Enabled ? "" : "off")" @key="policy.ID">
+                <header>
+                    <span class="po-icon"><i class="fa-solid fa-shield-halved"></i></span>
+                    <div class="po-title">
+                        <h2>@policy.Name</h2>
+                        @if (!string.IsNullOrWhiteSpace(policy.Description))
+                        {
+                            <p>@policy.Description</p>
+                        }
+                    </div>
+                    <label class="form-check form-switch mb-0" title="@(policy.Enabled ? "Ligada" : "Desligada")">
+                        <input class="form-check-input" type="checkbox" role="switch" checked="@policy.Enabled" disabled="@(!CanEdit || _busy)"
+                               aria-label="Ligar ou desligar @policy.Name" @onchange="args => Toggle(policy, args.Value is true)" />
+                    </label>
+                </header>
+
+                <div class="po-groups">
+                    <i class="fa-solid fa-layer-group"></i>
+                    @foreach (var groupId in groups)
+                    {
+                        <span class="po-chip">@GroupName(groupId)</span>
+                    }
+                </div>
+
+                <ul class="po-items">
+                    @foreach (var item in items)
+                    {
+                        <li>
+                            <i class="@(item.Kind == DeployJobKinds.Script ? "fa-solid fa-terminal" : item.Operation == DeployOperations.Uninstall ? "fa-solid fa-trash-can" : "fa-solid fa-box-open")"></i>
+                            <span>@item.Name</span>
+                            @if (item.Kind == DeployJobKinds.Package && item.Operation == DeployOperations.Uninstall)
+                            {
+                                <small class="po-remove">remover</small>
+                            }
+                        </li>
+                    }
+                </ul>
+
+                <div class="po-meta">
+                    <span><i class="fa-regular fa-clock"></i> @PolicyRules.ReapplyLabel(policy.ReapplyHours)@(policy.WindowStart is not null ? $", das {policy.WindowStart} às {policy.WindowEnd}" : "")</span>
+                    @if (policy.Enabled && status is not null && status.Total > 0)
+                    {
+                        var okPercent = 100.0 * status.Ok / status.Total;
+                        var failPercent = 100.0 * status.Failed / status.Total;
+                        var runPercent = 100.0 * status.InProgress / status.Total;
+                        <span class="po-status">
+                            <span class="dp-progress" title="@status.Ok ok · @status.Failed com erro · @status.InProgress executando · @status.Waiting esperando">
+                                <span class="ok" style="width: @Css(okPercent)%"></span>
+                                <span class="fail" style="width: @Css(failPercent)%"></span>
+                                <span class="run" style="width: @Css(runPercent)%"></span>
+                            </span>
+                            <small>@status.Ok de @status.Total ok@(status.Failed > 0 ? $" · {status.Failed} com erro" : "")</small>
+                        </span>
+                    }
+                    else if (policy.Enabled)
+                    {
+                        <span class="st-muted">Esperando os computadores dos grupos.</span>
+                    }
+                    else
+                    {
+                        <span class="st-muted">Desligada: nada é enviado.</span>
+                    }
+                </div>
+
+                @if (CanEdit)
+                {
+                    <footer>
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Open(policy)"><i class="fa-solid fa-pen"></i> Editar</button>
+                        <button type="button" class="btn btn-ghost btn-sm" disabled="@(!policy.Enabled || _busy)" title="Recria as implantações com a versão atual dos itens da biblioteca e confere todos agora"
+                                @onclick="() => Reapply(policy)">
+                            <i class="fa-solid fa-rotate"></i> Reaplicar agora
+                        </button>
+                        <a class="btn btn-ghost btn-sm" href="/scripts/activity"><i class="fa-solid fa-chart-simple"></i> Atividade</a>
+                        <button type="button" class="btn btn-ghost btn-sm text-danger ms-auto" disabled="@_busy" @onclick="() => Delete(policy)"><i class="fa-solid fa-trash-can"></i> Excluir</button>
+                    </footer>
+                }
+            </article>
+        }
+    </div>
+    <p class="st-muted po-note mt-3">
+        <i class="fa-solid fa-circle-info"></i>
+        Cada item vira uma implantação "manter aplicado" (aparece na Atividade do Deploy com o nome da política).
+        Os itens rodam cada um por conta própria, sem ordem garantida. Use condições nos pacotes (ex.: "Não instalado pelo winget")
+        para que a conferência periódica não reinstale à toa. Se mudar um pacote na biblioteca, clique em <strong>Reaplicar agora</strong>.
+    </p>
+}
+
+@if (_editing is not null)
+{
+    <div class="dd-backdrop" @onclick="Close"></div>
+    <aside class="dd-drawer mo-drawer" role="dialog" aria-modal="true" aria-labelledby="po-edit-title" tabindex="-1" @onkeydown="OnKeyDown">
+        <header class="mo-drawer-head">
+            <h2 id="po-edit-title">@(string.IsNullOrEmpty(_editing.ID) ? "Nova política" : "Editar política")</h2>
+            <button type="button" class="btn btn-ghost btn-icon" title="Fechar (Esc)" @onclick="Close"><i class="fa-solid fa-xmark"></i></button>
+        </header>
+
+        <section class="mo-step">
+            <h3><span>1</span> Nome</h3>
+            <div class="mo-grid">
+                <label class="form-label" for="po-name">Nome</label>
+                <input id="po-name" class="form-control form-control-sm" placeholder="Ex.: Padrão do escritório" @bind="_editing.Name" @bind:event="oninput" />
+                <label class="form-label" for="po-desc">Descrição</label>
+                <input id="po-desc" class="form-control form-control-sm" placeholder="Opcional" @bind="_editing.Description" />
+            </div>
+        </section>
+
+        <section class="mo-step">
+            <h3><span>2</span> Para quais grupos</h3>
+            @if (_groups.Length == 0)
+            {
+                <p class="st-muted">Crie grupos em Organização → Grupos primeiro.</p>
+            }
+            <div class="po-group-picker">
+                @foreach (var group in _groups)
+                {
+                    var on = _editGroups.Contains(group.ID);
+                    <label class="po-group @(on ? "on" : "")">
+                        <input type="checkbox" class="form-check-input" checked="@on" @onchange="args => ToggleGroup(group.ID, args.Value is true)" />
+                        <span>@group.Name</span>
+                        <small>@(_deviceCounts.GetValueOrDefault(group.ID)) computador(es)</small>
+                    </label>
+                }
+            </div>
+        </section>
+
+        <section class="mo-step">
+            <h3><span>3</span> O que eles devem ter</h3>
+            @if (_editItems.Count == 0)
+            {
+                <p class="st-muted">Nenhum item ainda. Adicione pacotes e scripts da biblioteca.</p>
+            }
+            <ul class="po-edit-items">
+                @for (var i = 0; i < _editItems.Count; i++)
+                {
+                    var index = i;
+                    var item = _editItems[i];
+                    <li>
+                        <i class="@(item.Kind == DeployJobKinds.Script ? "fa-solid fa-terminal" : "fa-solid fa-box-open")"></i>
+                        <span class="po-edit-name">@item.Name</span>
+                        @if (item.Kind == DeployJobKinds.Package)
+                        {
+                            <select class="form-select form-select-sm" aria-label="Instalar ou remover" value="@item.Operation"
+                                    @onchange="args => item.Operation = args.Value?.ToString() ?? DeployOperations.Install">
+                                <option value="@DeployOperations.Install">Manter instalado</option>
+                                <option value="@DeployOperations.Uninstall">Manter removido</option>
+                            </select>
+                        }
+                        else
+                        {
+                            <small class="st-muted">roda a cada reaplicação</small>
+                        }
+                        <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Tirar da política" @onclick="() => _editItems.RemoveAt(index)">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </li>
+                }
+            </ul>
+            <div class="po-add">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input class="form-control" placeholder="Adicionar da biblioteca: digite o nome do pacote ou script" @bind="_librarySearch" @bind:event="oninput" />
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_librarySearch) || _showLibrary)
+                {
+                    <ul class="mo-picker">
+                        @foreach (var entry in LibraryMatches)
+                        {
+                            <li>
+                                <button type="button" @onclick="() => AddItem(entry)">
+                                    <i class="@(entry.Kind == DeployJobKinds.Script ? "fa-solid fa-terminal" : "fa-solid fa-box-open") me-1"></i>
+                                    @entry.Name <small class="st-muted">@entry.Hint</small>
+                                </button>
+                            </li>
+                        }
+                        @if (!LibraryMatches.Any())
+                        {
+                            <li class="st-muted px-2 py-1">Nada com esse nome na biblioteca.</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-ghost btn-sm mt-1" @onclick="() => _showLibrary = true"><i class="fa-solid fa-list"></i> Ver a biblioteca</button>
+                }
+            </div>
+        </section>
+
+        <section class="mo-step">
+            <h3><span>4</span> Quando conferir</h3>
+            <div class="mo-grid">
+                <label class="form-label" for="po-reapply">Conferir de novo</label>
+                <select id="po-reapply" class="form-select form-select-sm mo-short" @bind="_editing.ReapplyHours">
+                    @foreach (var (hours, label) in PolicyRules.ReapplyOptions)
+                    {
+                        <option value="@hours">@label</option>
+                    }
+                </select>
+                <span class="form-label">Só entre</span>
+                <div class="po-window">
+                    <input type="time" class="form-control form-control-sm" aria-label="Início da janela" @bind="_windowStart" />
+                    <span>e</span>
+                    <input type="time" class="form-control form-control-sm" aria-label="Fim da janela" @bind="_windowEnd" />
+                    @if (_windowStart is not null || _windowEnd is not null)
+                    {
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => { _windowStart = null; _windowEnd = null; }">Qualquer hora</button>
+                    }
+                </div>
+            </div>
+            <small class="st-muted d-block mt-1">Computadores desligados recebem quando ligarem (dentro da janela, se houver).</small>
+        </section>
+
+        <section class="mo-summary">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>
+                @if (Errors.Count == 0)
+                {
+                    <strong>@_editGroups.Count grupo(s)</strong>
+                    <span> vão manter </span>
+                    <strong>@_editItems.Count item(ns)</strong>
+                    <span>, conferidos @PolicyRules.ReapplyLabel(_editing.ReapplyHours).ToLowerInvariant().</span>
+                }
+                else
+                {
+                    <span class="text-danger">@Errors[0]</span>
+                }
+            </span>
+        </section>
+
+        <footer class="mo-drawer-foot">
+            <label class="form-check form-switch me-auto mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" @bind="_editing.Enabled" />
+                <span class="form-check-label">Ligada</span>
+            </label>
+            <button type="button" class="btn btn-ghost" @onclick="Close">Cancelar</button>
+            <button type="button" class="btn btn-primary" disabled="@(_busy || Errors.Count > 0)" @onclick="Save">
+                <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-floppy-disk")"></i> Salvar
+            </button>
+        </footer>
+    </aside>
+}
+
+@code {
+    private sealed record LibraryEntry(string Kind, string Id, string Name, string Hint);
+
+    private List<GroupPolicy> _policies = [];
+    private Dictionary<string, PolicyStatus> _status = [];
+    private DeviceGroup[] _groups = [];
+    private Dictionary<string, int> _deviceCounts = [];
+    private List<LibraryEntry> _library = [];
+    private bool _loaded;
+    private bool _busy;
+
+    private GroupPolicy? _editing;
+    private List<string> _editGroups = [];
+    private List<PolicyItem> _editItems = [];
+    private TimeOnly? _windowStart;
+    private TimeOnly? _windowEnd;
+    private string? _librarySearch;
+    private bool _showLibrary;
+
+    private bool CanEdit => User?.IsAdministrator == true && Permissions.Scripts;
+
+    private string? WindowStartText => _windowStart?.ToString("HH:mm");
+    private string? WindowEndText => _windowEnd?.ToString("HH:mm");
+
+    private List<string> Errors => _editing is null
+        ? []
+        : PolicyRules.Validate(_editing.Name, _editGroups, _editItems, _editing.ReapplyHours, WindowStartText, WindowEndText);
+
+    private IEnumerable<LibraryEntry> LibraryMatches
+    {
+        get
+        {
+            var term = _librarySearch?.Trim();
+            return _library
+                .Where(x => !_editItems.Any(i => i.Kind == x.Kind && i.SourceId == x.Id))
+                .Where(x => string.IsNullOrEmpty(term) || x.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Take(30);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User is null || !RendererInfo.IsInteractive || !Permissions.Scripts)
+        {
+            return;
+        }
+        _groups = DataService.GetDeviceGroupsForOrganization(User.OrganizationID).OrderBy(x => x.Name).ToArray();
+        _deviceCounts = DataService.GetDevicesForUser(User.UserName!)
+            .Where(x => x.DeviceGroupID is not null)
+            .GroupBy(x => x.DeviceGroupID!)
+            .ToDictionary(x => x.Key, x => x.Count());
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _policies = await Policies.GetPolicies(User!.OrganizationID);
+        _status = await Policies.GetStatus(User.OrganizationID);
+        _loaded = true;
+    }
+
+    private async Task LoadLibrary()
+    {
+        var packages = await DeployService.GetPackages(User!.OrganizationID);
+        var scripts = await DataService.GetSavedScriptsWithoutContent(User.Id, User.OrganizationID);
+        _library = packages
+            .OrderBy(x => x.Name)
+            .Select(x => new LibraryEntry(DeployJobKinds.Package, x.ID, x.Name,
+                $"pacote · {(x.Platform == DeployPlatforms.Linux ? "Linux" : x.Platform == DeployPlatforms.Any ? "Windows e Linux" : "Windows")}"))
+            .Concat(scripts.OrderBy(x => x.Name).Select(x => new LibraryEntry(DeployJobKinds.Script, x.Id.ToString(), x.Name, "script")))
+            .ToList();
+    }
+
+    private string GroupName(string id) => _groups.FirstOrDefault(x => x.ID == id)?.Name ?? "grupo removido";
+
+    private static string Css(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task Open(GroupPolicy? policy)
+    {
+        await LoadLibrary();
+        _librarySearch = null;
+        _showLibrary = false;
+        if (policy is null)
+        {
+            _editing = new GroupPolicy { ID = string.Empty, Enabled = true, ReapplyHours = 24 };
+            _editGroups = [];
+            _editItems = [];
+            _windowStart = null;
+            _windowEnd = null;
+            return;
+        }
+        _editing = new GroupPolicy
+        {
+            ID = policy.ID,
+            Name = policy.Name,
+            Description = policy.Description,
+            Enabled = policy.Enabled,
+            ReapplyHours = policy.ReapplyHours
+        };
+        _editGroups = PolicyService.ReadGroups(policy.GroupIds);
+        _editItems = PolicyService.ReadItems(policy.Items);
+        _windowStart = TimeOnly.TryParse(policy.WindowStart, out var start) ? start : null;
+        _windowEnd = TimeOnly.TryParse(policy.WindowEnd, out var end) ? end : null;
+    }
+
+    private void Close() => _editing = null;
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            Close();
+        }
+    }
+
+    private void ToggleGroup(string id, bool on)
+    {
+        _editGroups.Remove(id);
+        if (on)
+        {
+            _editGroups.Add(id);
+        }
+    }
+
+    private void AddItem(LibraryEntry entry)
+    {
+        _editItems.Add(new PolicyItem { Kind = entry.Kind, SourceId = entry.Id, Name = entry.Name, Operation = DeployOperations.Install });
+        _librarySearch = null;
+        _showLibrary = false;
+    }
+
+    private async Task Save()
+    {
+        if (_editing is null || User is null || Errors.Count > 0)
+        {
+            return;
+        }
+        _busy = true;
+        try
+        {
+            _editing.WindowStart = WindowStartText;
+            _editing.WindowEnd = WindowEndText;
+            var result = await Policies.Save(User.OrganizationID, _editing, _editGroups, _editItems, User);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                if (!result.Reason.StartsWith("A política foi salva"))
+                {
+                    return;
+                }
+            }
+            else
+            {
+                ToastService.ShowToast2(_editing.Enabled ? "Política salva. Os computadores dos grupos já começam a receber." : "Política salva (desligada).", Enums.ToastType.Success);
+            }
+            _editing = null;
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Toggle(GroupPolicy policy, bool enabled)
+    {
+        _busy = true;
+        try
+        {
+            var result = await Policies.SetEnabled(User!.OrganizationID, policy.ID, enabled, User);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+            }
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Reapply(GroupPolicy policy)
+    {
+        _busy = true;
+        try
+        {
+            var result = await Policies.Reapply(User!.OrganizationID, policy.ID, User);
+            ToastService.ShowToast2(result.IsSuccess ? $"Reaplicando {result.Value} item(ns) em todos os computadores." : result.Reason,
+                result.IsSuccess ? Enums.ToastType.Success : Enums.ToastType.Warning);
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Delete(GroupPolicy policy)
+    {
+        if (!await JsInterop.Confirm(new ConfirmOptions("Excluir política",
+                $"Excluir \"{policy.Name}\"? As implantações dela param. O que já foi instalado continua nos computadores.",
+                "Excluir", Danger: true, Icon: "fa-solid fa-trash-can")))
+        {
+            return;
+        }
+        _busy = true;
+        try
+        {
+            var result = await Policies.Delete(User!.OrganizationID, policy.ID);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+            }
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -317,6 +317,7 @@ services.AddHostedService<DataCleanupService>();
 services.AddHostedService<ScriptScheduler>();
 services.AddHostedService<ScheduledDiagnosticsService>();
 services.AddSingleton<Remotely.Server.Services.Deploy.IDeployService, Remotely.Server.Services.Deploy.DeployService>();
+services.AddSingleton<Remotely.Server.Services.Deploy.IPolicyService, Remotely.Server.Services.Deploy.PolicyService>();
 services.AddScoped<Remotely.Server.Services.Dashboard.IDashboardService, Remotely.Server.Services.Dashboard.DashboardService>();
 services.AddSingleton<Remotely.Server.Services.Monitoring.IMonitoringService, Remotely.Server.Services.Monitoring.MonitoringService>();
 services.AddHostedService<Remotely.Server.Services.Monitoring.MonitorWorker>();

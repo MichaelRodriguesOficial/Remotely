@@ -50,6 +50,7 @@ public class AppDb : IdentityDbContext
     public DbSet<MonitorRule> MonitorRules { get; set; }
     public DbSet<MonitorIncident> MonitorIncidents { get; set; }
     public DbSet<MaintenanceWindow> MaintenanceWindows { get; set; }
+    public DbSet<GroupPolicy> GroupPolicies { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -213,6 +214,10 @@ public class AppDb : IdentityDbContext
             .HasIndex(x => new { x.RuleID, x.DeviceID });
         builder.Entity<MaintenanceWindow>()
             .HasIndex(x => x.OrganizationID);
+        builder.Entity<GroupPolicy>()
+            .HasIndex(x => x.OrganizationID);
+        builder.Entity<DeployJob>()
+            .HasIndex(x => x.PolicyID);
 
         builder.Entity<DeviceInventoryRecord>()
             .HasOne<Device>()

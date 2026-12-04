@@ -40,6 +40,9 @@ public class DeployJobRequest
 
     /// <summary>Autor no histórico quando não é o usuário logado (migração).</summary>
     public string? CreatedByOverride { get; set; }
+
+    /// <summary>Política que está criando a implantação.</summary>
+    public string? PolicyId { get; set; }
 }
 
 /// <summary>Contagem de situações de uma distribuição, para a lista e o detalhe.</summary>
@@ -550,7 +553,8 @@ public class DeployService : IDeployService
             RepeatInterval = request.Repeat,
             NextRunAt = DeployRepeat.Next(startAt, request.Repeat, startAt),
             CreatedAt = now,
-            CreatedBy = request.CreatedByOverride ?? user?.UserName
+            CreatedBy = request.CreatedByOverride ?? user?.UserName,
+            PolicyID = request.PolicyId
         };
 
         db.DeployJobs.Add(entity);

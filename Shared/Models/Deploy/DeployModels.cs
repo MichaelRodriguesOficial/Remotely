@@ -42,6 +42,8 @@ public static class DeployOperations
     public const string Install = "install";
     public const string Uninstall = "uninstall";
 
+    public static readonly string[] All = [Install, Uninstall];
+
     public static string Label(string? operation) => operation == Uninstall ? "Desinstalar" : "Instalar";
 }
 
