@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.33.0 — 2026-12-05
+
+### Monitoramento: quatro novos tipos de regra
+- **Bateria gasta:** avisa quando a bateria do notebook segura menos que X% da carga de fábrica (sugestão: 60%). Usa o último diagnóstico com o teste de bateria, que dá para agendar em Diagnóstico.
+- **Software proibido instalado:** avisa quando aparece um programa da lista (ex.: AnyDesk, TeamViewer, uTorrent).
+- **Software obrigatório ausente:** avisa quando falta um programa da lista (ex.: Microsoft Teams, antivírus da empresa).
+  - Na lista de programas basta parte do nome ("AnyDesk" acha "AnyDesk 8.0"), e * funciona como curinga ("Microsoft 365*").
+  - A conferência usa o último inventário de cada computador.
+- **Fora da área no mapa (geofence):** avisa quando o computador está a mais de X km do centro escolhido.
+  - O centro pode ser colado do Google Maps ou vir da última posição de um computador.
+  - Dá para exigir que fique fora por um tempo mínimo antes de avisar.
+- Estas regras valem também com o computador offline, porque usam os dados guardados no servidor.
+- Os avisos seguem iguais aos das outras regras: no painel, por e-mail e por webhook, com lembrete e aviso de "resolvido".
+
 ## v1.32.1 — 2026-12-05
 
 ### Correções de layout em Dispositivos

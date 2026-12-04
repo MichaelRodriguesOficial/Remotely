@@ -9,6 +9,8 @@ using Remotely.Server.Services.Monitoring;
 using Remotely.Server.Tests.Mocks;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Interfaces;
+using Remotely.Shared.Models.Diagnostics;
+using Remotely.Shared.Models.Inventory;
 using Remotely.Shared.Models.Monitoring;
 using Remotely.Shared.Protocol;
 using System;
@@ -40,6 +42,9 @@ public class MonitoringTests
             db.MonitorIncidents.RemoveRange(db.MonitorIncidents);
             db.MaintenanceWindows.RemoveRange(db.MaintenanceWindows);
             db.Alerts.RemoveRange(db.Alerts);
+            db.DeviceInventories.RemoveRange(db.DeviceInventories);
+            db.DeviceDiagnosticRuns.RemoveRange(db.DeviceDiagnosticRuns);
+            db.DeviceLocations.RemoveRange(db.DeviceLocations);
             await db.SaveChangesAsync();
         }
 
@@ -61,7 +66,7 @@ public class MonitoringTests
         await db.SaveChangesAsync();
     }
 
-    private async Task<MonitorRule> AddRule(string kind, double threshold, int minutes, string? groupId = null)
+    private async Task<MonitorRule> AddRule(string kind, double threshold, int minutes, string? groupId = null, string? target = null)
     {
         var result = await _service.SaveRule(_testData.Org1.ID, new MonitorRule
         {
@@ -69,6 +74,7 @@ public class MonitoringTests
             Kind = kind,
             Threshold = threshold,
             Minutes = minutes,
+            Target = target,
             DeviceGroupID = groupId,
             Severity = MonitorSeverities.Critical,
             CreateAlert = true,
@@ -131,6 +137,131 @@ public class MonitoringTests
         Assert.IsNull(MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.Cpu, Threshold = 90 }, offline, now), "Sem dados frescos: não avalia.");
         Assert.IsTrue(MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.Offline, Minutes = 30 }, offline, now)!.Breached);
         Assert.IsFalse(MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.Offline, Minutes = 60 }, offline, now)!.Breached);
+    }
+
+    [TestMethod]
+    public void Software_MatchesByPartOfNameOrWildcard()
+    {
+        var installed = new[] { "AnyDesk 8.0.14", "Google Chrome", "Microsoft 365 Apps for business - pt-br", "7-Zip 23.01 (x64)" };
+
+        CollectionAssert.AreEqual(new[] { "AnyDesk 8.0.14" }, MonitorLogic.MatchSoftware("anydesk, TeamViewer", installed));
+        CollectionAssert.AreEqual(new[] { "Microsoft 365 Apps for business - pt-br" }, MonitorLogic.MatchSoftware("Microsoft 365*", installed));
+        Assert.AreEqual(0, MonitorLogic.MatchSoftware("*365", installed).Count, "Curinga no começo exige o fim exato.");
+        CollectionAssert.AreEqual(new[] { "Microsoft Teams" }, MonitorLogic.MissingSoftware("Google Chrome; Microsoft Teams", installed));
+        Assert.AreEqual(0, MonitorLogic.SplitSoftware("a, *, ").Count, "Padrões curtos demais são ignorados.");
+    }
+
+    [TestMethod]
+    public void Evaluate_StoredDataKinds_WorkOffline()
+    {
+        var now = DateTimeOffset.Now;
+        var snapshot = new MonitorSnapshot(false, now.AddDays(-2), 0, null, null, null,
+            BatteryHealthPercent: 52,
+            Software: ["AnyDesk 8.0", "Google Chrome"],
+            Position: new MonitorPosition(-22.9068, -43.1729, now.AddHours(-1)));
+
+        var battery = MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.Battery, Threshold = 60 }, snapshot, now)!;
+        Assert.IsTrue(battery.Breached);
+        StringAssert.Contains(battery.Message, "52%");
+        Assert.IsFalse(MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.Battery, Threshold = 50 }, snapshot, now)!.Breached);
+
+        var forbidden = MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.SoftwareForbidden, Target = "AnyDesk, TeamViewer" }, snapshot, now)!;
+        Assert.IsTrue(forbidden.Breached);
+        StringAssert.Contains(forbidden.Message, "AnyDesk 8.0");
+
+        var required = MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.SoftwareRequired, Target = "Google Chrome, Microsoft Teams" }, snapshot, now)!;
+        Assert.IsTrue(required.Breached);
+        StringAssert.Contains(required.Message, "Microsoft Teams");
+
+        // Rio de Janeiro está a ~360 km de São Paulo.
+        var geofence = new MonitorRule { Kind = MonitorKinds.Geofence, Target = "-23.5505, -46.6333", Threshold = 50 };
+        var outside = MonitorLogic.Evaluate(geofence, snapshot, now)!;
+        Assert.IsTrue(outside.Breached);
+        Assert.AreEqual(360, outside.Value!.Value, 15);
+        geofence.Threshold = 500;
+        Assert.IsFalse(MonitorLogic.Evaluate(geofence, snapshot, now)!.Breached);
+
+        var noData = new MonitorSnapshot(true, now, 0, null, null, null);
+        Assert.IsNull(MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.Battery, Threshold = 60 }, noData, now));
+        Assert.IsNull(MonitorLogic.Evaluate(geofence, noData, now));
+        Assert.IsNull(MonitorLogic.Evaluate(new MonitorRule { Kind = MonitorKinds.SoftwareRequired, Target = "Teams" }, noData, now));
+    }
+
+    [TestMethod]
+    public void Validate_NewKinds()
+    {
+        MonitorRule Rule(string kind, double threshold, string? target) => new()
+        {
+            Name = "Regra", Kind = kind, Threshold = threshold, Target = target, Severity = MonitorSeverities.Warning, CreateAlert = true
+        };
+
+        Assert.IsNull(MonitorLogic.Validate(Rule(MonitorKinds.Battery, 60, null)));
+        Assert.IsNotNull(MonitorLogic.Validate(Rule(MonitorKinds.SoftwareForbidden, 0, " , ")));
+        Assert.IsNull(MonitorLogic.Validate(Rule(MonitorKinds.SoftwareForbidden, 0, "AnyDesk")));
+        Assert.IsNotNull(MonitorLogic.Validate(Rule(MonitorKinds.SoftwareRequired, 0, new string('x', 300))));
+        Assert.IsNotNull(MonitorLogic.Validate(Rule(MonitorKinds.Geofence, 5, "abc")));
+        Assert.IsNotNull(MonitorLogic.Validate(Rule(MonitorKinds.Geofence, 0, "-23.55,-46.63")));
+        Assert.IsNull(MonitorLogic.Validate(Rule(MonitorKinds.Geofence, 5, "-23.55,-46.63")));
+        var center = MonitorLogic.ParseCenter("-23.55, -46.63");
+        Assert.IsNotNull(center);
+        Assert.AreEqual(-23.55, center.Value.Latitude, 1e-9);
+        Assert.AreEqual(-46.63, center.Value.Longitude, 1e-9);
+    }
+
+    [TestMethod]
+    public async Task Software_Battery_Geofence_FromStoredData()
+    {
+        await AddRule(MonitorKinds.SoftwareForbidden, 0, 0, target: "AnyDesk");
+        await AddRule(MonitorKinds.Battery, 60, 0);
+        await AddRule(MonitorKinds.Geofence, 20, 0, target: "-23.5505,-46.6333");
+        var device = _testData.Org1Device1;
+        await SetDevice(device.ID, x => { x.IsOnline = false; x.LastOnline = DateTimeOffset.Now.AddDays(-1); });
+
+        var inventory = new DeviceInventory { Software = [new() { Name = "AnyDesk 8.0" }, new() { Name = "7-Zip" }] };
+        var report = new DiagnosticReport
+        {
+            Completed = true,
+            Tests =
+            [
+                new()
+                {
+                    Id = DiagnosticTests.Battery,
+                    Name = "Bateria",
+                    Items = [new() { Label = "Capacidade", Value = "48% da original (20.000 de 42.000 mWh)" }]
+                }
+            ]
+        };
+        using (var db = _dbFactory.GetContext())
+        {
+            db.DeviceInventories.Add(new DeviceInventoryRecord { DeviceID = device.ID, CollectedAt = DateTimeOffset.Now, Data = InventorySerializer.ToJson(inventory) });
+            db.DeviceDiagnosticRuns.Add(new DeviceDiagnosticRun
+            {
+                DeviceID = device.ID,
+                Tests = DiagnosticTests.Battery,
+                StartedAt = DateTimeOffset.Now.AddMinutes(-5),
+                FinishedAt = DateTimeOffset.Now,
+                Status = "Error",
+                Data = DiagnosticSerializer.ToJson(report)
+            });
+            db.DeviceLocations.Add(new DeviceLocation
+            {
+                OrganizationID = _testData.Org1.ID,
+                DeviceID = device.ID,
+                Latitude = -22.9068,
+                Longitude = -43.1729,
+                Source = "windows",
+                CapturedAt = DateTimeOffset.Now
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await _service.RunOnce(DateTimeOffset.Now);
+
+        var incidents = Incidents().Where(x => x.DeviceID == device.ID && x.OpenedAt != null).ToList();
+        CollectionAssert.AreEquivalent(
+            new[] { MonitorKinds.SoftwareForbidden, MonitorKinds.Battery, MonitorKinds.Geofence },
+            incidents.Select(x => x.Kind).ToArray());
+        StringAssert.Contains(incidents.Single(x => x.Kind == MonitorKinds.Battery).Message, "48%");
     }
 
     [TestMethod]

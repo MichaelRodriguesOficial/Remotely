@@ -50,6 +50,23 @@ public static class BatteryHealth
 {
     public const string VerdictLabel = "Veredito";
 
+    /// <summary>
+    /// Menor capacidade (% da original) entre as baterias de um diagnóstico, lida dos itens "Capacidade".
+    /// Null quando o diagnóstico não tem o teste de bateria ou o notebook não informa a capacidade.
+    /// </summary>
+    public static double? LowestCapacityPercent(DiagnosticReport? report)
+    {
+        var values = report?.Tests
+            .Where(x => x.Id == DiagnosticTests.Battery)
+            .SelectMany(x => x.Items)
+            .Where(x => x.Label == "Capacidade" && x.Value is not null)
+            .Select(x => System.Text.RegularExpressions.Regex.Match(x.Value!, @"^\s*(\d+(?:[.,]\d+)?)\s*%"))
+            .Where(x => x.Success)
+            .Select(x => double.Parse(x.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture))
+            .ToList();
+        return values is { Count: > 0 } ? values.Min() : null;
+    }
+
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
     /// <summary>Lê o XML de "powercfg /batteryreport /xml". Retorna uma entrada por bateria.</summary>

@@ -5,6 +5,8 @@ using Remotely.Server.Hubs;
 using Remotely.Server.Services.Dashboard;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Interfaces;
+using Remotely.Shared.Models.Diagnostics;
+using Remotely.Shared.Models.Inventory;
 using Remotely.Shared.Models.Monitoring;
 using Remotely.Shared.Protocol;
 using System.Collections.Concurrent;
@@ -55,6 +57,8 @@ public class MonitoringService : IMonitoringService
     private readonly IHubContext<AgentHub, IAgentHubClient> _agentHub;
     private readonly ILogger<MonitoringService> _logger;
     private readonly ConcurrentDictionary<string, (DateTimeOffset At, Dictionary<string, string> States)> _serviceCache = new();
+    private readonly ConcurrentDictionary<string, (DateTimeOffset CollectedAt, string[] Names)> _softwareCache = new();
+    private readonly ConcurrentDictionary<string, double?> _batteryCache = new();
     private readonly SemaphoreSlim _runLock = new(1, 1);
     private DateTimeOffset _lastCleanup = DateTimeOffset.MinValue;
 
@@ -394,6 +398,16 @@ public class MonitoringService : IMonitoringService
             .ToDictionary(x => x.Key, x => x.OrderByDescending(i => i.StartedAt).First());
 
         var serviceTargets = rules.Where(x => x.Kind == MonitorKinds.Service).ToList();
+        var deviceIds = devices.Select(x => x.ID).ToList();
+        var software = rules.Any(x => MonitorKinds.UsesSoftware(x.Kind))
+            ? await LoadSoftware(db, deviceIds, cancellationToken)
+            : new Dictionary<string, string[]>();
+        var batteries = rules.Any(x => x.Kind == MonitorKinds.Battery)
+            ? await LoadBatteryHealth(db, deviceIds, cancellationToken)
+            : new Dictionary<string, double?>();
+        var positions = rules.Any(x => x.Kind == MonitorKinds.Geofence)
+            ? await LoadPositions(db, orgId, cancellationToken)
+            : new Dictionary<string, MonitorPosition>();
         var notifications = new List<(MonitorRule Rule, MonitorIncident Incident, Device Device, string Event)>();
 
         foreach (var device in devices)
@@ -428,7 +442,10 @@ public class MonitoringService : IMonitoringService
                     Math.Clamp(device.CpuUtilization * 100, 0, 100),
                     device.TotalMemory > 0 ? Math.Clamp(100 * device.UsedMemory / device.TotalMemory, 0, 100) : null,
                     DashboardService.FreePercent(device),
-                    serviceState);
+                    serviceState,
+                    batteries.TryGetValue(device.ID, out var battery) ? battery : null,
+                    software.TryGetValue(device.ID, out var names) ? names : null,
+                    positions.TryGetValue(device.ID, out var position) ? position : null);
 
                 var check = MonitorLogic.Evaluate(rule, snapshot, now);
                 if (check is null)
@@ -524,6 +541,72 @@ public class MonitoringService : IMonitoringService
         }
         return null;
     }
+
+    /// <summary>Nomes dos programas do último inventário de cada computador (cache até o inventário mudar).</summary>
+    private async Task<Dictionary<string, string[]>> LoadSoftware(AppDb db, List<string> deviceIds, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<string, string[]>();
+        var stamps = await db.DeviceInventories.AsNoTracking()
+            .Where(x => deviceIds.Contains(x.DeviceID))
+            .Select(x => new { x.DeviceID, x.CollectedAt })
+            .ToListAsync(cancellationToken);
+        foreach (var stamp in stamps)
+        {
+            if (!_softwareCache.TryGetValue(stamp.DeviceID, out var cached) || cached.CollectedAt != stamp.CollectedAt)
+            {
+                var data = await db.DeviceInventories.AsNoTracking()
+                    .Where(x => x.DeviceID == stamp.DeviceID)
+                    .Select(x => x.Data)
+                    .FirstOrDefaultAsync(cancellationToken);
+                var names = InventorySerializer.FromJson(data)?.Software
+                    .Select(x => x.Name)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray() ?? [];
+                cached = (stamp.CollectedAt, names);
+                _softwareCache[stamp.DeviceID] = cached;
+            }
+            result[stamp.DeviceID] = cached.Names;
+        }
+        return result;
+    }
+
+    /// <summary>Menor capacidade da bateria no último diagnóstico com o teste de bateria de cada computador.</summary>
+    private async Task<Dictionary<string, double?>> LoadBatteryHealth(AppDb db, List<string> deviceIds, CancellationToken cancellationToken)
+    {
+        var runs = (await db.DeviceDiagnosticRuns.AsNoTracking()
+                .Where(x => deviceIds.Contains(x.DeviceID) && x.FinishedAt != null && x.Tests.Contains(DiagnosticTests.Battery))
+                .Select(x => new { x.ID, x.DeviceID, x.FinishedAt })
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => x.DeviceID)
+            .Select(x => x.OrderByDescending(r => r.FinishedAt).First())
+            .ToList();
+
+        var result = new Dictionary<string, double?>();
+        foreach (var run in runs)
+        {
+            if (!_batteryCache.TryGetValue(run.ID, out var health))
+            {
+                var data = await db.DeviceDiagnosticRuns.AsNoTracking()
+                    .Where(x => x.ID == run.ID)
+                    .Select(x => x.Data)
+                    .FirstOrDefaultAsync(cancellationToken);
+                health = BatteryHealth.LowestCapacityPercent(DiagnosticSerializer.FromJson(data));
+                _batteryCache[run.ID] = health;
+            }
+            result[run.DeviceID] = health;
+        }
+        return result;
+    }
+
+    private static async Task<Dictionary<string, MonitorPosition>> LoadPositions(AppDb db, string orgId, CancellationToken cancellationToken) =>
+        (await db.DeviceLocations.AsNoTracking()
+            .Where(x => x.OrganizationID == orgId)
+            .Select(x => new { x.DeviceID, x.Latitude, x.Longitude, x.CapturedAt })
+            .ToListAsync(cancellationToken))
+        .GroupBy(x => x.DeviceID)
+        .Select(x => x.OrderByDescending(p => p.CapturedAt).First())
+        .ToDictionary(x => x.DeviceID, x => new MonitorPosition(x.Latitude, x.Longitude, x.CapturedAt));
 
     private async Task<Dictionary<string, string>?> GetServiceStates(string deviceId, DateTimeOffset now, CancellationToken cancellationToken)
     {

@@ -5,6 +5,7 @@
 @using Remotely.Shared.Models.Monitoring
 @inject IMonitoringService Monitoring
 @inject IDataService DataService
+@inject Remotely.Server.Services.Location.ILocationService Locations
 @inject IJsInterop JsInterop
 @inject IToastService ToastService
 @inject NavigationManager NavManager
@@ -99,10 +100,63 @@ else
             <div class="mo-grid">
                 @if (MonitorKinds.UsesThreshold(_editing.Kind))
                 {
-                    <label class="form-label" for="mo-threshold">@(_editing.Kind == MonitorKinds.Disk ? "Avisar com menos de" : "Avisar acima de")</label>
-                    <div class="input-group input-group-sm mo-short">
-                        <input id="mo-threshold" type="number" min="1" max="99" class="form-control" @bind="_editing.Threshold" />
-                        <span class="input-group-text">@(_editing.Kind == MonitorKinds.Disk ? "% livre" : "% de uso")</span>
+                    <label class="form-label" for="mo-threshold">@(_editing.Kind is MonitorKinds.Disk or MonitorKinds.Battery ? "Avisar com menos de" : "Avisar acima de")</label>
+                    <div>
+                        <div class="input-group input-group-sm mo-short">
+                            <input id="mo-threshold" type="number" min="1" max="99" class="form-control" @bind="_editing.Threshold" />
+                            <span class="input-group-text">@ThresholdUnit(_editing.Kind)</span>
+                        </div>
+                        @if (_editing.Kind == MonitorKinds.Battery)
+                        {
+                            <small class="st-muted">Usa o último diagnóstico com o teste de bateria de cada notebook (dá para agendar em Diagnóstico). Abaixo de 60%, a troca costuma valer a pena.</small>
+                        }
+                    </div>
+                }
+                @if (MonitorKinds.UsesSoftware(_editing.Kind))
+                {
+                    <label class="form-label" for="mo-software">Programas</label>
+                    <div>
+                        <textarea id="mo-software" class="form-control form-control-sm" rows="2" maxlength="256"
+                                  placeholder="@(_editing.Kind == MonitorKinds.SoftwareForbidden ? "AnyDesk, TeamViewer, uTorrent" : "Microsoft Teams, Google Chrome")"
+                                  @bind="_editing.Target"></textarea>
+                        <small class="st-muted">
+                            Separe por vírgula. Basta parte do nome ("AnyDesk" acha "AnyDesk 8.0"); use * para curinga ("Microsoft 365*").
+                            Usa o último inventário de cada computador.
+                        </small>
+                    </div>
+                }
+                @if (_editing.Kind == MonitorKinds.Geofence)
+                {
+                    <label class="form-label" for="mo-center">Centro da área</label>
+                    <div>
+                        <div class="mo-center">
+                            <input id="mo-center" class="form-control form-control-sm" placeholder="-23.5505, -46.6333" @bind="_editing.Target" />
+                            @if (MonitorLogic.ParseCenter(_editing.Target) is { } center)
+                            {
+                                <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="@LocationRules.OpenStreetMapUrl(center.Latitude, center.Longitude)">
+                                    <i class="fa-solid fa-map-location-dot"></i> Ver no mapa
+                                </a>
+                            }
+                        </div>
+                        @if (_located.Count > 0)
+                        {
+                            <select class="form-select form-select-sm mt-1" aria-label="Usar a posição de um computador" @onchange="UseDevicePosition">
+                                <option value="">Usar a última posição de um computador...</option>
+                                @foreach (var (deviceId, name) in _located)
+                                {
+                                    <option value="@deviceId">@name</option>
+                                }
+                            </select>
+                        }
+                        <small class="st-muted">Latitude e longitude. No Google Maps, clique com o botão direito no lugar e clique nos números para copiar.</small>
+                    </div>
+                    <label class="form-label" for="mo-radius">Raio</label>
+                    <div>
+                        <div class="input-group input-group-sm mo-short">
+                            <input id="mo-radius" type="number" min="0.1" max="5000" step="0.1" class="form-control" @bind="_editing.Threshold" />
+                            <span class="input-group-text">km</span>
+                        </div>
+                        <small class="st-muted">Usa a última posição conhecida (aba Localização). Posição pelo IP é aproximada: prefira raios de alguns km.</small>
                     </div>
                 }
                 @if (_editing.Kind == MonitorKinds.Service)
@@ -113,7 +167,9 @@ else
                         <small class="st-muted">Nome interno ou nome de exibição. Computadores sem esse serviço são ignorados.</small>
                     </div>
                 }
-                <label class="form-label" for="mo-minutes">@(_editing.Kind == MonitorKinds.Offline ? "Offline há mais de" : "Por pelo menos")</label>
+                @if (!(MonitorKinds.UsesSoftware(_editing.Kind) || _editing.Kind == MonitorKinds.Battery))
+                {
+                <label class="form-label" for="mo-minutes">@(_editing.Kind == MonitorKinds.Offline ? "Offline há mais de" : _editing.Kind == MonitorKinds.Geofence ? "Fora da área por" : "Por pelo menos")</label>
                 <div>
                     <div class="input-group input-group-sm mo-short">
                         <input id="mo-minutes" type="number" min="0" max="10080" class="form-control" @bind="_editing.Minutes" />
@@ -124,6 +180,7 @@ else
                         <small class="st-muted">CPU, memória e disco chegam a cada 5 minutos (e ao abrir o computador).</small>
                     }
                 </div>
+                }
                 <label class="form-label" for="mo-group">Computadores</label>
                 <select id="mo-group" class="form-select form-select-sm" @bind="_editing.DeviceGroupID">
                     <option value="">Todos</option>
@@ -227,6 +284,10 @@ else
     private string? _testResult;
     private string _incidentFilter = "open";
 
+    // Posições conhecidas, para escolher o centro de uma área (geofence).
+    private Dictionary<string, DeviceLocation> _positions = [];
+    private List<(string DeviceId, string Name)> _located = [];
+
     // Nova manutenção
     private bool _newMaintenance;
     private string _maintenanceTarget = "device";
@@ -256,6 +317,13 @@ else
         }
         _groups = DataService.GetDeviceGroups(User.UserName!).OrderBy(x => x.Name).ToArray();
         _devices = DataService.GetDevicesForUser(User.UserName!).ToDictionary(x => x.ID);
+        _positions = (await Locations.GetLatest(User.OrganizationID))
+            .Where(x => _devices.ContainsKey(x.Key))
+            .ToDictionary(x => x.Key, x => x.Value);
+        _located = _positions.Keys
+            .Select(id => (id, $"{_devices[id].DeviceName} ({_positions[id].Address ?? _positions[id].Source})"))
+            .OrderBy(x => x.Item2, StringComparer.OrdinalIgnoreCase)
+            .ToList();
         await Load();
 
         if (!string.IsNullOrEmpty(QueryDevice) && _devices.ContainsKey(QueryDevice))
@@ -494,6 +562,21 @@ else
         }
     };
 
+    private static string ThresholdUnit(string kind) => kind switch
+    {
+        MonitorKinds.Disk => "% livre",
+        MonitorKinds.Battery => "% da capacidade original",
+        _ => "% de uso"
+    };
+
+    private void UseDevicePosition(ChangeEventArgs e)
+    {
+        if (_editing is not null && e.Value is string id && _positions.TryGetValue(id, out var position))
+        {
+            _editing.Target = MonitorLogic.FormatCenter(position.Latitude, position.Longitude);
+        }
+    }
+
     private static MonitorRule Preset(string kind)
     {
         var (threshold, minutes) = MonitorKinds.Defaults(kind);
@@ -504,7 +587,13 @@ else
             Name = MonitorKinds.Label(kind),
             Threshold = threshold,
             Minutes = minutes,
-            Target = kind == MonitorKinds.Service ? "Spooler" : null,
+            Target = kind switch
+            {
+                MonitorKinds.Service => "Spooler",
+                MonitorKinds.SoftwareForbidden => "AnyDesk, TeamViewer, uTorrent",
+                MonitorKinds.SoftwareRequired => "Microsoft Teams",
+                _ => null
+            },
             Severity = kind == MonitorKinds.Offline || kind == MonitorKinds.Disk ? MonitorSeverities.Critical : MonitorSeverities.Warning,
             CreateAlert = true,
             NotifyResolved = true,
@@ -562,10 +651,8 @@ else
         _editing.Kind = kind;
         _editing.Threshold = threshold;
         _editing.Minutes = minutes;
-        if (kind == MonitorKinds.Service && string.IsNullOrWhiteSpace(_editing.Target))
-        {
-            _editing.Target = "Spooler";
-        }
+        // Cada tipo usa o campo de um jeito (serviço, programas, centro do mapa): recomeça do sugerido.
+        _editing.Target = Preset(kind).Target;
         if (wasDefaultName)
         {
             _editing.Name = MonitorKinds.Label(kind);
