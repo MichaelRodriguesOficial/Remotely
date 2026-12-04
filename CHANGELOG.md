@@ -22,6 +22,7 @@ Inspirada no deploy do GLPI Inventory, aproveitando a conexão em tempo real do 
   - **Tentativas** com intervalo.
   - **Manter aplicado:** reaplica de tempos em tempos e as verificações pulam quem já está certo.
   - Computador offline recebe assim que conecta.
+  - Distribuição só com computadores escolhidos (sem grupos e sem "Manter aplicado") fica **Encerrada** quando todos terminam. "Tentar de novo" reabre.
 - **Situação por computador**, atualizada sozinha:
   - situações: aguardando, enviado, baixando, verificando, executando, concluído, não necessário, erro, nova tentativa, cancelado, incompatível e não executado;
   - **log passo a passo** com a saída dos comandos;
