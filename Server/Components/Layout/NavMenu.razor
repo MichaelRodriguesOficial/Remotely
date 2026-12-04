@@ -99,6 +99,14 @@
                         </NavLink>
                     </li>
                 }
+                @if (_user?.IsAdministrator == true)
+                {
+                    <li class="nav-item">
+                        <NavLink class="nav-link" href="terms">
+                            <i class="fa-solid fa-file-signature" aria-hidden="true"></i> <span>Termos de uso</span>
+                        </NavLink>
+                    </li>
+                }
             </Authorized>
         </AuthorizeView>
 

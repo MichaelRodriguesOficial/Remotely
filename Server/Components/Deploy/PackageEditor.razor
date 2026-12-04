@@ -177,6 +177,8 @@ else
         new("winget", "Do catálogo winget", "Windows. Só o ID (ex.: Google.Chrome), sem enviar instalador.", "fa-brands fa-windows"),
         new("windows-update", "Windows Update", "Instala as atualizações de segurança (ou todas).", "fa-solid fa-shield-halved"),
         new("registry", "Configuração no registro", "Windows. Grava um valor (bom para manter aplicado).", "fa-solid fa-sitemap"),
+        new("usb-block", "Bloquear pendrive", "Windows. Bloqueia pendrive, HD externo, celular (arquivos) e CD/DVD. Teclado e mouse continuam.", "fa-brands fa-usb"),
+        new("usb-readonly", "Pendrive só leitura", "Windows. Deixa abrir arquivos do pendrive, mas não gravar nele.", "fa-solid fa-file-shield"),
         new("linux", "Pacote Linux", "apt/dnf ou um .deb/.rpm.", "fa-brands fa-linux"),
         new("blank", "Em branco", "Monte do zero.", "fa-regular fa-square"),
     ];
@@ -234,7 +236,16 @@ else
             _package = new DeployPackage
             {
                 ID = Guid.NewGuid().ToString(),
-                Platform = Template == "linux" ? DeployPlatforms.Linux : DeployPlatforms.Windows
+                Platform = Template == "linux" ? DeployPlatforms.Linux : DeployPlatforms.Windows,
+                Name = Template switch
+                {
+                    "usb-block" => "Bloquear pendrive e HD externo",
+                    "usb-readonly" => "Pendrive só leitura",
+                    _ => string.Empty
+                },
+                Description = Template is "usb-block" or "usb-readonly"
+                    ? "Vale para dispositivos conectados depois de aplicar; os que já estavam conectados param ao reconectar. Desinstalar volta a liberar."
+                    : null
             };
             _definition = FromTemplate(Template);
             _showUninstall = _definition.Uninstall.Actions.Count > 0;
@@ -251,6 +262,11 @@ else
         }
         _definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(_package.Definition);
     }
+
+    // Mesmas chaves da política de grupo "Acesso ao Armazenamento Removível".
+    private const string RemovableStoragePolicyKey = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices";
+    private const string RemovableDiskPolicyKey = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\RemovableStorageDevices\{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}";
+    private const string UsbStorKey = @"HKLM\SYSTEM\CurrentControlSet\Services\USBSTOR";
 
     private static DeployDefinition FromTemplate(string? template) => template switch
     {
@@ -304,6 +320,92 @@ else
                     ValueKind = RegistryValueKinds.DWord,
                     ValueData = "1"
                 }]
+            }
+        },
+        "usb-block" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Actions =
+                [
+                    new()
+                    {
+                        Label = "Negar acesso a todo armazenamento removível",
+                        Type = DeployActionTypes.Registry,
+                        RegistryMode = RegistryActionModes.SetValue,
+                        Path = RemovableStoragePolicyKey,
+                        ValueName = "Deny_All",
+                        ValueKind = RegistryValueKinds.DWord,
+                        ValueData = "1"
+                    },
+                    new()
+                    {
+                        Label = "Desligar o driver de pendrive (USBSTOR)",
+                        Type = DeployActionTypes.Registry,
+                        RegistryMode = RegistryActionModes.SetValue,
+                        Path = UsbStorKey,
+                        ValueName = "Start",
+                        ValueKind = RegistryValueKinds.DWord,
+                        ValueData = "4"
+                    }
+                ]
+            },
+            Uninstall = new DeployPhase
+            {
+                Actions =
+                [
+                    new()
+                    {
+                        Label = "Liberar armazenamento removível",
+                        Type = DeployActionTypes.Registry,
+                        RegistryMode = RegistryActionModes.DeleteValue,
+                        Path = RemovableStoragePolicyKey,
+                        ValueName = "Deny_All"
+                    },
+                    new()
+                    {
+                        Label = "Religar o driver de pendrive (USBSTOR)",
+                        Type = DeployActionTypes.Registry,
+                        RegistryMode = RegistryActionModes.SetValue,
+                        Path = UsbStorKey,
+                        ValueName = "Start",
+                        ValueKind = RegistryValueKinds.DWord,
+                        ValueData = "3"
+                    }
+                ]
+            }
+        },
+        "usb-readonly" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Actions =
+                [
+                    new()
+                    {
+                        Label = "Negar gravação em discos removíveis",
+                        Type = DeployActionTypes.Registry,
+                        RegistryMode = RegistryActionModes.SetValue,
+                        Path = RemovableDiskPolicyKey,
+                        ValueName = "Deny_Write",
+                        ValueKind = RegistryValueKinds.DWord,
+                        ValueData = "1"
+                    }
+                ]
+            },
+            Uninstall = new DeployPhase
+            {
+                Actions =
+                [
+                    new()
+                    {
+                        Label = "Liberar gravação em discos removíveis",
+                        Type = DeployActionTypes.Registry,
+                        RegistryMode = RegistryActionModes.DeleteValue,
+                        Path = RemovableDiskPolicyKey,
+                        ValueName = "Deny_Write"
+                    }
+                ]
             }
         },
         "exe" => new DeployDefinition

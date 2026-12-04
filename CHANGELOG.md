@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.34.0 — 2026-12-05
+
+### Novo: **Termos de uso** na tela de entrada (Windows)
+- Nova página **Termos de uso**, só para administradores, com o título, o texto e uma prévia de como fica na tela de entrada.
+- O termo aparece antes de entrar no Windows, e o colaborador só segue depois de clicar em **OK**.
+- **Aceite registrado:** cada entrada de um usuário depois do termo é guardada, com usuário, computador, data e versão.
+  - O aceite é guardado uma vez por usuário, computador e versão.
+  - Quem já estava com a sessão aberta aceita quando sair e entrar de novo.
+- **Versões:** ao mudar o texto, nasce uma nova versão e todos aceitam de novo.
+- Lista de computadores com a versão aplicada e quantos aceites cada um tem.
+- **Exportar aceites** em CSV, para o RH ou o jurídico.
+- Computadores offline recebem o termo quando voltarem.
+- Se o modo perdido estiver ligado, a mensagem dele continua na tela, e o termo volta ao sair do modo perdido.
+
+### Novos modelos de pacote: **bloquear pendrive**
+- **Bloquear pendrive:** bloqueia pendrive, HD externo, celular como armazenamento e CD/DVD. Teclado, mouse e impressora continuam funcionando.
+- **Pendrive só leitura:** deixa abrir arquivos do pendrive, mas não gravar nele (evita levar arquivos da empresa embora).
+- Usam as mesmas chaves da política de grupo do Windows ("Acesso ao Armazenamento Removível").
+- Para manter aplicado num grupo, coloque o pacote numa **Política**. Desinstalar o pacote libera de novo.
+
+### Ajustes
+- Monitoramento: o botão "Ver no mapa" não quebra mais em duas linhas.
+
 ## v1.33.0 — 2026-12-05
 
 ### Monitoramento: quatro novos tipos de regra

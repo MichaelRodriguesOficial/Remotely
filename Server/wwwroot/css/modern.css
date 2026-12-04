@@ -3696,5 +3696,30 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .dv-layouts .btn { border: 0; color: var(--rm-text-muted); background: transparent; }
     .dv-layouts .btn:hover { color: var(--rm-text-strong); background: var(--rm-surface-2); }
     .dv-layouts .btn.active { color: var(--rm-accent); background: rgba(var(--rm-accent-rgb), 0.12); }
+<<<<<<< Updated upstream
 .mo-center { display: flex; gap: 0.4rem; align-items: center; }
     .mo-center input { flex: 1 1 auto; min-width: 0; }
+=======
+
+/* ===== Termos de uso (tu-) ===== */
+.tu-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+    .tu-layout > * { min-width: 0; }
+    .tu-layout > .panel + .panel { margin-top: 0; }
+.tu-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.tu-text { font-size: 0.9rem; line-height: 1.45; resize: vertical; }
+.tu-counter { text-align: right; font-size: 0.72rem; color: var(--rm-text-subtle); margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
+.tu-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.tu-screen { border-radius: var(--rm-radius); padding: 2rem 1.25rem; min-height: 18rem; display: grid; place-items: center;
+    background: radial-gradient(circle at 30% 20%, #2563eb 0%, #1e3a8a 45%, #0f172a 100%); }
+.tu-dialog { max-width: 26rem; width: 100%; color: #fff; text-align: center; }
+    .tu-dialog strong { display: block; font-size: 1.15rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .tu-dialog p { white-space: pre-wrap; font-size: 0.85rem; line-height: 1.45; max-height: 16rem; overflow: auto; text-align: left; opacity: 0.95; }
+    .tu-ok { display: inline-block; margin-top: 0.75rem; padding: 0.35rem 2.2rem; border: 1px solid rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.12); font-size: 0.85rem; }
+.tu-dev-row { grid-template-columns: minmax(0, 1.4fr) 12rem 10rem 9rem; }
+.tu-acc-row { grid-template-columns: 9.5rem minmax(0, 1.3fr) minmax(0, 1fr) 7rem; }
+.tu-search { max-width: 18rem; }
+@media (max-width: 900px) {
+    .tu-layout { grid-template-columns: minmax(0, 1fr); }
+    .tu-dev-row, .tu-acc-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
+>>>>>>> Stashed changes

@@ -26,6 +26,23 @@ public static class LocationManager
 
     private sealed record SavedNotice(string? Caption, string? Text);
 
+    /// <summary>Modo perdido ligado: o aviso da tela de entrada é dele até sair.</summary>
+    public static bool IsLostModeActive => File.Exists(StateFile);
+
+    /// <summary>
+    /// Com o modo perdido ligado, troca o aviso guardado (o que volta ao sair do modo perdido).
+    /// Devolve falso quando o modo perdido não está ligado.
+    /// </summary>
+    public static bool ReplaceSavedNotice(string? caption, string? text)
+    {
+        if (!File.Exists(StateFile))
+        {
+            return false;
+        }
+        File.WriteAllText(StateFile, JsonSerializer.Serialize(new SavedNotice(caption, text)));
+        return true;
+    }
+
     public static async Task<DeviceLocationReading> GetLocation(bool enableService, CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())

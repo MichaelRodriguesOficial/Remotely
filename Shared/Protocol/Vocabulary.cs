@@ -58,7 +58,10 @@ public static class AgentCapabilities
     /// <summary>Relatório de conformidade e chaves do BitLocker.</summary>
     public const string Compliance = "compliance1";
 
-    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry, Accounts, Mdm, Compliance];
+    /// <summary>Termo de uso na tela de entrada, com aceite registrado.</summary>
+    public const string Terms = "terms1";
+
+    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry, Accounts, Mdm, Compliance, Terms];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>

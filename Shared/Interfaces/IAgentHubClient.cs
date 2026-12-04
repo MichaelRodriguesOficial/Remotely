@@ -182,6 +182,9 @@ public interface IAgentHubClient
     /// <summary>Relatório de conformidade (e, se pedido, as senhas de recuperação do BitLocker).</summary>
     Task<DeviceComplianceReport> GetCompliance(bool includeRecoveryKeys, CancellationToken cancellationToken);
 
+    /// <summary>Aplica (ou tira) o termo de uso da tela de entrada.</summary>
+    Task<DeviceCommandResult> ApplyTerms(TermsNotice notice, CancellationToken cancellationToken);
+
     /// <summary>Contas locais, sessões abertas e perfis.</summary>
     Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken);
 
