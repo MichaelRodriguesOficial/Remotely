@@ -7,6 +7,7 @@ using Remotely.Server.Data;
 using Remotely.Server.Hubs;
 using Remotely.Server.Services;
 using Remotely.Server.Services.Deploy;
+using Remotely.Server.Tests.Mocks;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Interfaces;
 using Remotely.Shared.Models.Deploy;

@@ -20,7 +20,13 @@ public interface IDeployService
     Task<DeployFile> StoreFile(string organizationId, string fileName, Stream content, string? userName, Action<long>? progress, CancellationToken cancellationToken);
     Task<(DeployFile File, string Path)?> GetFileForDownload(string fileId);
 
-    Task<Result<DeployJob>> CreateJob(string organizationId, DeployJob job, string? userName);
+    /// <param name="allowedDeviceIds">Computadores que o usuário pode ver (nulo = todos da organização).</param>
+    Task<Result<DeployJob>> CreateJob(
+        string organizationId,
+        DeployJob job,
+        string? userName,
+        IReadOnlyCollection<string>? allowedDeviceIds = null,
+        IReadOnlyCollection<string>? allowedGroupIds = null);
     Task<List<DeployJobSummary>> GetJobs(string organizationId, int take = 200);
     Task<DeployJobSummary?> GetJob(string organizationId, string jobId);
     Task<List<DeployJobTarget>> GetTargets(string organizationId, string jobId);
@@ -345,7 +351,12 @@ public class DeployService : IDeployService
 
     // ------------------------------------------------------------------ distribuições
 
-    public async Task<Result<DeployJob>> CreateJob(string organizationId, DeployJob job, string? userName)
+    public async Task<Result<DeployJob>> CreateJob(
+        string organizationId,
+        DeployJob job,
+        string? userName,
+        IReadOnlyCollection<string>? allowedDeviceIds = null,
+        IReadOnlyCollection<string>? allowedGroupIds = null)
     {
         using var db = _dbFactory.GetContext();
         var package = await db.DeployPackages.AsNoTracking()
@@ -378,6 +389,12 @@ public class DeployService : IDeployService
         if (targets.DeviceIds.Count > DeployLimits.MaxTargets)
         {
             return Result.Fail<DeployJob>($"No máximo {DeployLimits.MaxTargets} computadores por distribuição.");
+        }
+
+        if ((allowedDeviceIds is not null && targets.DeviceIds.Any(x => !allowedDeviceIds.Contains(x))) ||
+            (allowedGroupIds is not null && targets.GroupIds.Any(x => !allowedGroupIds.Contains(x))))
+        {
+            return Result.Fail<DeployJob>("Você não tem acesso a algum computador ou grupo escolhido.");
         }
 
         // Alvos só da organização.

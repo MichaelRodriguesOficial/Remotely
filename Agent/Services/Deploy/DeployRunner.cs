@@ -753,6 +753,11 @@ public class DeployRunner : IDeployRunner
 
     private static void TryMakeExecutable(string path)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         try
         {
             File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute);

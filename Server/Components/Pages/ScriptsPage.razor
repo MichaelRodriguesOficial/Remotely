@@ -3,7 +3,7 @@
 @inherits AuthComponentBase
 
 <PageHeader Title="Scripts"
-            Subtitle="Crie scripts, execute em vários computadores de uma vez e agende rotinas."
+            Subtitle="Crie scripts, execute em vários computadores de uma vez, agende rotinas e distribua programas."
             Icon="fa-solid fa-terminal">
     <Actions>
         @if (Permissions.Scripts)
@@ -34,6 +34,12 @@ else
     <a class="nav-link @TabClass("script-schedules")" href="/scripts/script-schedules" role="tab">
         <i class="fa-regular fa-calendar me-1"></i> Agendamentos
     </a>
+    <a class="nav-link @TabClass("packages")" href="/scripts/packages" role="tab">
+        <i class="fa-solid fa-box me-1"></i> Pacotes
+    </a>
+    <a class="nav-link @TabClass("deployments")" href="/scripts/deployments" role="tab">
+        <i class="fa-solid fa-paper-plane me-1"></i> Distribuições
+    </a>
 </nav>
 
 <CascadingValue Value="this" IsFixed="false">
@@ -44,6 +50,12 @@ else
             break;
         case "script-schedules":
             <ScriptSchedules />
+            break;
+        case "packages":
+            <DeployPackages />
+            break;
+        case "deployments":
+            <DeployJobs />
             break;
         default:
             <SavedScripts @key="_libraryKey" />

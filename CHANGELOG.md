@@ -1,5 +1,36 @@
 # Changelog
 
+## v1.23.0 — 2026-12-04
+
+### Distribuição de software (Scripts › Pacotes e Distribuições)
+Inspirada no deploy do GLPI Inventory, aproveitando a conexão em tempo real do Remotely.
+
+- **Pacotes** com arquivos, **verificações** e **ações**, separados em **Instalação** e **Desinstalação**.
+  - **Arquivos:** envio ao servidor (até 4 GB, com SHA-256) ou **link** externo. O computador baixa com **retomada** e confere o hash. Fica num cache local, e reaplicar não baixa de novo. A desinstalação só baixa os arquivos que usa.
+  - **Verificações** (antes de baixar): software instalado ou não (com versão mínima), arquivo ou pasta existe, tamanho, hash, espaço livre, chave ou valor do registro (Windows) e script que retorna sucesso. Cada uma decide o que fazer se não for atendida: **pular** (nada a fazer), **parar com erro** ou **avisar e continuar**.
+  - **Ações** em ordem, como SYSTEM/root, na pasta do pacote:
+    - script (Windows PowerShell, PowerShell 7, CMD, Bash);
+    - instalar MSI (silencioso, com log do MSI no erro);
+    - executar instalador;
+    - extrair .zip;
+    - copiar, mover, excluir e criar pasta;
+    - reiniciar.
+  - Cada ação aceita códigos de sucesso (ex.: 0, 3010), texto esperado ou proibido na saída, tempo limite e "se falhar: parar ou continuar".
+  - **Modelos** para começar: MSI, EXE, só script e pacote Linux. Um script da **biblioteca** pode ser usado como ação.
+- **Distribuições:** um pacote (instalar ou desinstalar) para computadores e **grupos**. Grupos incluem quem entrar depois.
+  - Início agendado, data final e **janela de horário** (ex.: 19:00–07:00).
+  - **Tentativas** com intervalo.
+  - **Manter aplicado:** reaplica de tempos em tempos e as verificações pulam quem já está certo.
+  - Computador offline recebe assim que conecta.
+- **Situação por computador**, atualizada sozinha:
+  - situações: aguardando, enviado, baixando, verificando, executando, concluído, não necessário, erro, nova tentativa, cancelado, incompatível e não executado;
+  - **log passo a passo** com a saída dos comandos;
+  - aviso de reinício pendente.
+  - Ações: pausar, retomar, cancelar (interrompe quem está executando), tentar de novo os com erro ou um computador só.
+- Na janela do computador, a aba **Scripts** mostra os **pacotes** distribuídos para ele, com o log.
+- Resultados de execuções que terminaram sem conexão ficam guardados no computador e são enviados quando ele reconectar.
+- Precisa do agente desta versão. Computadores com agente antigo ficam aguardando, com o aviso para atualizar.
+
 ## v1.22.1 — 2026-12-04
 
 ### Controle remoto

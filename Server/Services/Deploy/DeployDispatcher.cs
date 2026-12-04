@@ -14,6 +14,9 @@ public interface IDeployDispatcher
 {
     /// <summary>Roda uma rodada agora (nova distribuição, computador que conectou, nova tentativa).</summary>
     void Kick();
+
+    /// <summary>Pede ao agente para interromper o pacote em execução.</summary>
+    Task CancelOnAgent(string deviceId, string targetId);
 }
 
 /// <summary>
@@ -52,6 +55,21 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
     }
 
     public void Kick() => _kicks.Writer.TryWrite(true);
+
+    public async Task CancelOnAgent(string deviceId, string targetId)
+    {
+        if (_sessionCache.TryGetConnectionId(deviceId, out var connectionId))
+        {
+            try
+            {
+                await _agentHub.Clients.Client(connectionId).CancelDeployment(targetId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not cancel deployment {targetId} on {deviceId}.", targetId, deviceId);
+            }
+        }
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

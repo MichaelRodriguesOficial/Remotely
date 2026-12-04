@@ -118,6 +118,7 @@ else
                     <DeviceFilesView @key="_device.ID" Device="_device" />
                     break;
                 case "script-history":
+                    <DeviceDeploymentsView @key="_device.ID" Device="_device" />
                     <ScriptHistoryView Device="_device" Results="_scriptResults" OnRefresh="LoadScriptHistory" />
                     break;
                 case "remote-logs":

@@ -1,0 +1,106 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Deploy
+@using Remotely.Shared.Models.Deploy
+@inject IDeployService DeployService
+@inject NavigationManager NavManager
+
+@* Pacotes distribuídos para este computador (aba Scripts da janela do computador). *@
+@if (_items is not null && (_items.Count > 0 || Permissions.Scripts))
+{
+    <section class="panel mb-3">
+        <div class="panel-header">
+            <h2 class="panel-title"><i class="fa-solid fa-box"></i> Pacotes</h2>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="Load" title="Atualizar"><i class="fa-solid fa-rotate"></i></button>
+                @if (Permissions.Scripts)
+                {
+                    <a class="btn btn-secondary btn-sm" href="/scripts/deployments"><i class="fa-solid fa-paper-plane"></i> Distribuições</a>
+                }
+            </div>
+        </div>
+        @if (_items.Count == 0)
+        {
+            <p class="text-muted small mb-0">Nenhum pacote foi distribuído para este computador.</p>
+        }
+        else
+        {
+            <div class="dp-targets">
+                @foreach (var (target, job) in _items)
+                {
+                    var open = _open == target.ID;
+                    <div class="dp-target @(open ? "open" : "")" @key="target.ID">
+                        <button type="button" class="dp-target-row" @onclick="() => _open = open ? null : target.ID" aria-expanded="@(open ? "true" : "false")">
+                            <span class="dp-target-name truncate" title="@job.Name">
+                                <i class="fa-solid @(job.Operation == DeployOperations.Uninstall ? "fa-eraser" : "fa-download")"></i>
+                                @job.PackageName @job.PackageVersion
+                            </span>
+                            <span class="dp-chip @ChipClass(target.Status)">@DeployTargetStatuses.Label(target.Status)</span>
+                            <span class="dp-target-msg truncate" title="@target.Message">@target.Message</span>
+                            <span class="dp-target-when">@((target.FinishedAt ?? target.LastAttemptAt ?? target.CreatedAt).ToLocalTime().ToString("dd/MM HH:mm"))</span>
+                            <span class="dp-target-attempts" title="Tentativas">@target.Attempts/@job.MaxAttempts</span>
+                        </button>
+                        @if (open)
+                        {
+                            <div class="dp-target-detail">
+                                @if (Permissions.Scripts)
+                                {
+                                    <button type="button" class="btn btn-ghost btn-sm mb-2" @onclick='() => NavManager.NavigateTo($"/scripts/deployments?id={job.ID}")'>
+                                        <i class="fa-solid fa-up-right-from-square"></i> Abrir distribuição "@job.Name"
+                                    </button>
+                                }
+                                @{
+                                    var log = Remotely.Server.Services.Deploy.DeployService.ReadLog(target.Log);
+                                }
+                                @if (log.Count == 0)
+                                {
+                                    <p class="text-muted small mb-0">Sem registro ainda.</p>
+                                }
+                                else
+                                {
+                                    <ol class="dp-log">
+                                        @foreach (var entry in log)
+                                        {
+                                            <li class="dp-log-@entry.Level"><time>@entry.At.ToLocalTime().ToString("HH:mm:ss")</time><pre>@entry.Text</pre></li>
+                                        }
+                                    </ol>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private List<(DeployJobTarget Target, DeployJob Job)>? _items;
+    private string? _open;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        if (User is null)
+        {
+            return;
+        }
+        _items = await DeployService.GetTargetsForDevice(User.OrganizationID, Device.ID);
+    }
+
+    private static string ChipClass(string status) => status switch
+    {
+        DeployTargetStatuses.Succeeded or DeployTargetStatuses.Skipped => "ok",
+        DeployTargetStatuses.Failed => "fail",
+        DeployTargetStatuses.Retrying or DeployTargetStatuses.Pending => "wait",
+        _ when DeployTargetStatuses.IsInProgress(status) => "run",
+        _ => ""
+    };
+}
