@@ -24,6 +24,10 @@ public partial class DeviceCard : AuthComponentBase
     [Parameter]
     public IReadOnlyList<string>? Sequence { get; set; }
 
+    /// <summary>"grid" (cartão completo), "compact" (cartão pequeno) ou "list" (uma linha).</summary>
+    [Parameter]
+    public string Layout { get; set; } = DeviceCardLayouts.Grid;
+
     [Inject]
     public required ISelectedCardsStore SelectedCards { get; init; }
 

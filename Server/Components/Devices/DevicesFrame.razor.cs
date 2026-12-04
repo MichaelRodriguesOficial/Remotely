@@ -31,6 +31,7 @@ public partial class DevicesFrame : AuthComponentBase
     private readonly List<PropertyInfo> _sortableProperties = new();
     private int _currentPage = 1;
     private int _devicesPerPage = 25;
+    private string _layout = DeviceCardLayouts.Grid;
     private string _lastFilterState = string.Empty;
     private string _selectedSortProperty = "DeviceName";
     private ListSortDirection _sortDirection;
@@ -77,6 +78,18 @@ public partial class DevicesFrame : AuthComponentBase
 
     private int TotalPages => (int)Math.Max(1, Math.Ceiling((decimal)_filteredDevices.Count / _devicesPerPage));
 
+    private async Task SetLayout(string layout)
+    {
+        _layout = DeviceCardLayouts.Normalize(layout);
+        if (User is null)
+        {
+            return;
+        }
+        User.UserOptions ??= new Remotely.Shared.Models.RemotelyUserOptions();
+        User.UserOptions.DeviceCardLayout = _layout == DeviceCardLayouts.Grid ? null : _layout;
+        await DataService.UpdateUserOptions($"{User.UserName}", User.UserOptions);
+    }
+
     public async Task Refresh()
     {
         _lastFilterState = string.Empty;
@@ -89,6 +102,7 @@ public partial class DevicesFrame : AuthComponentBase
         await base.OnInitializedAsync();
 
         EnsureUserSet();
+        _layout = DeviceCardLayouts.Normalize(User.UserOptions?.DeviceCardLayout);
 
         await Register<DeviceStateChangedMessage, string>(
             CircuitConnection.ConnectionId,

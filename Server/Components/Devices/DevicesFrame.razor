@@ -39,6 +39,16 @@
 </div>
 
 <DeviceListToolbar>
+    <div class="dv-layouts" role="radiogroup" aria-label="Visualização">
+        @foreach (var (key, label, icon) in DeviceCardLayouts.All)
+        {
+            <button type="button" class="btn btn-icon @(_layout == key ? "active" : "")" title="@label"
+                    role="radio" aria-checked="@(_layout == key ? "true" : "false")" aria-label="@label"
+                    @onclick="() => SetLayout(key)">
+                <i class="@icon"></i>
+            </button>
+        }
+    </div>
     <div class="toolbar-group" title="Ordenar">
         <select class="form-select inv-list-select" aria-label="Ordenar por" @bind="_selectedSortProperty">
             <option value="">Sem ordenação</option>
@@ -101,10 +111,10 @@
 }
 else
 {
-    <div id="deviceListDiv">
+    <div id="deviceListDiv" class="layout-@_layout">
         @foreach (var device in displayed)
         {
-            <DeviceCard @key="device.ID" Device="device" NameFormat="NameFormat" Sequence="FilteredIds" />
+            <DeviceCard @key="device.ID" Device="device" NameFormat="NameFormat" Sequence="FilteredIds" Layout="@_layout" />
         }
     </div>
 }

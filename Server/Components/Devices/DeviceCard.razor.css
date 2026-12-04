@@ -177,3 +177,86 @@ fieldset {
     .dc-user-login::before {
         content: "· ";
     }
+
+/* ---------- Visualização compacta ---------- */
+.device-card.layout-compact {
+    gap: 0.6rem;
+    padding: 0.75rem;
+}
+
+    .layout-compact .dc-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+    }
+
+    .layout-compact .dc-metric-label {
+        font-size: 0.7rem;
+    }
+
+    .layout-compact .dc-user-login {
+        display: none;
+    }
+
+    .layout-compact .dc-actions {
+        padding-top: 0.6rem;
+    }
+
+/* ---------- Visualização em lista (uma linha por computador) ---------- */
+.device-card.layout-list {
+    display: grid;
+    grid-template-columns: minmax(13rem, 1.3fr) minmax(11rem, 1fr) minmax(15rem, 1.3fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--rm-radius, 12px);
+}
+
+    .layout-list .dc-head {
+        order: 0;
+    }
+
+    .layout-list .dc-head-actions {
+        order: -1;
+    }
+
+    .layout-list .dc-check {
+        margin: 0 0.25rem 0 0;
+    }
+
+    .layout-list .dc-status {
+        flex-wrap: nowrap;
+        min-width: 0;
+    }
+
+    .layout-list .dc-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .layout-list .dc-metric-label {
+        font-size: 0.7rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .layout-list .dc-actions {
+        padding-top: 0;
+        border-top: 0;
+        justify-content: flex-end;
+    }
+
+        .layout-list .dc-actions ::deep .da,
+        .layout-list .dc-actions ::deep .da .btn-primary {
+            flex: 0 0 auto;
+        }
+
+@media (max-width: 1100px) {
+    .device-card.layout-list {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640.98px) {
+    .device-card.layout-list {
+        display: flex;
+    }
+}

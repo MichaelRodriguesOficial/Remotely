@@ -2,7 +2,7 @@
 @inherits AuthComponentBase
 
 @* Cartão de um computador no modo Cartões. Clicar abre a janela do computador. *@
-<div class="device-card @_theme @(IsSelected ? "selected" : "") @(Device.IsOnline ? "online" : "offline")"
+<div class="device-card layout-@Layout @_theme @(IsSelected ? "selected" : "") @(Device.IsOnline ? "online" : "offline")"
      role="button" tabindex="0"
      aria-label="@($"Abrir {Device.DeviceName}")"
      @onclick="Open"

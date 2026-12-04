@@ -6,7 +6,7 @@
 @inject NavigationManager NavManager
 
 @* Atividade: o que está rodando, o que deu erro, o que vem pela frente. *@
-<div class="da-cards" role="group" aria-label="Resumo">
+<div class="dk-cards" role="group" aria-label="Resumo">
     @Card("running", "Em andamento", "fa-solid fa-circle-notch", Count("running"), "run")
     @Card("errors", "Com erro", "fa-solid fa-triangle-exclamation", Count("errors"), "fail")
     @Card("scheduled", "Agendadas", "fa-regular fa-calendar", Count("scheduled"), "wait")
@@ -54,7 +54,7 @@ else
         {
             var job = summary.Job;
             var view = DeployUi.ViewOf(summary, _now);
-            <button type="button" role="listitem" @key="job.ID" class="da-row @(job.ID == _openId ? "active" : "")" @onclick="() => Open(job.ID)">
+            <button type="button" role="listitem" @key="job.ID" class="dk-row @(job.ID == _openId ? "active" : "")" @onclick="() => Open(job.ID)">
                 <span class="da-icon @(job.Kind == DeployJobKinds.Script ? "script" : "package")"><i class="@DeployUi.KindIcon(job)"></i></span>
                 <span class="da-main">
                     <span class="da-name truncate">@job.Name</span>
@@ -154,7 +154,7 @@ else
 
     private RenderFragment Card(string filter, string label, string icon, int count, string css) => __builder =>
     {
-        <button type="button" class="da-card @css @(_filter == filter ? "active" : "") @(count == 0 ? "zero" : "")"
+        <button type="button" class="dk-card @css @(_filter == filter ? "active" : "") @(count == 0 ? "zero" : "")"
                 @onclick="() => _filter = _filter == filter ? string.Empty : filter" aria-pressed="@(_filter == filter ? "true" : "false")">
             <i class="@icon"></i>
             <strong>@count</strong>

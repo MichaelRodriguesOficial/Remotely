@@ -305,20 +305,20 @@ else
             _ => open
         };
 
-        <section class="da-cards mo-cards">
-            <button type="button" class="da-card @(_incidentFilter == "open" ? "active" : "")" @onclick='() => _incidentFilter = "open"'>
+        <section class="dk-cards mo-cards">
+            <button type="button" class="dk-card @(_incidentFilter == "open" ? "active" : "")" @onclick='() => _incidentFilter = "open"'>
                 <i class="fa-solid fa-triangle-exclamation @(open.Count > 0 ? "mo-bad" : "")"></i>
                 <strong>@open.Count</strong><span>Abertos</span>
             </button>
-            <button type="button" class="da-card @(_incidentFilter == "pending" ? "active" : "")" @onclick='() => _incidentFilter = "pending"'>
+            <button type="button" class="dk-card @(_incidentFilter == "pending" ? "active" : "")" @onclick='() => _incidentFilter = "pending"'>
                 <i class="fa-solid fa-hourglass-half"></i>
                 <strong>@pending.Count</strong><span>Observando (antes do tempo mínimo)</span>
             </button>
-            <button type="button" class="da-card @(_incidentFilter == "resolved" ? "active" : "")" @onclick='() => _incidentFilter = "resolved"'>
+            <button type="button" class="dk-card @(_incidentFilter == "resolved" ? "active" : "")" @onclick='() => _incidentFilter = "resolved"'>
                 <i class="fa-solid fa-circle-check mo-ok"></i>
                 <strong>@resolved.Count</strong><span>Resolvidos (14 dias)</span>
             </button>
-            <a class="da-card" href="/monitoring/rules">
+            <a class="dk-card" href="/monitoring/rules">
                 <i class="fa-solid fa-sliders"></i>
                 <strong>@_rules.Count(x => x.Enabled)</strong><span>Regras ligadas</span>
             </a>

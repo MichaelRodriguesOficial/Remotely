@@ -30,4 +30,7 @@ public class RemotelyUserOptions
 
     /// <summary>Colunas visíveis da lista do menu Diagnóstico, na ordem escolhida (null = padrão).</summary>
     public List<string>? DiagnosticColumns { get; set; }
+
+    /// <summary>Visualização do modo Cartões em Dispositivos: "grid" (padrão), "compact" ou "list".</summary>
+    public string? DeviceCardLayout { get; set; }
 }

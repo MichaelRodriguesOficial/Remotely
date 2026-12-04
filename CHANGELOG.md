@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.32.1 — 2026-12-05
+
+### Correções de layout em Dispositivos
+- **Cartões:** os botões Conectar, Chat, Somente visualizar e "..." voltaram para uma linha só, sem a caixa em volta.
+- **Inventário e Diagnóstico:** a coluna de ações voltou ao tamanho certo, sem cortar as colunas ao lado (Disco, Teste de...).
+- Causa: os estilos da tela Deploy → Atividade e dos cartões do Monitoramento usavam os mesmos nomes dos botões de ação do computador. Eles ganharam nomes próprios.
+
+### Novo: escolha de visualização no modo Cartões
+- **Cartões** (como antes), **Compacto** (cartões menores, com CPU, memória e disco lado a lado) e **Lista** (uma linha por computador).
+- A escolha fica guardada para cada usuário.
+
 ## v1.32.0 — 2026-12-05
 
 ### Nova aba **Conformidade**
