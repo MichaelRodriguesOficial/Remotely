@@ -189,7 +189,7 @@ else
     [Inject]
     private IJsInterop JsInterop { get; init; } = null!;
 
-    private Task<bool> ConfirmLeave() => JsInterop.Confirm(new ConfirmOptions(
+    private ValueTask<bool> ConfirmLeave() => JsInterop.Confirm(new ConfirmOptions(
         "Sair sem salvar?", "As alterações deste script serão perdidas.", "Sair sem salvar", Danger: true, Icon: "fa-solid fa-triangle-exclamation"));
 
     private async Task Save()
