@@ -276,25 +276,25 @@ public class DeployRunner : IDeployRunner
                 }
                 catch (Exception ex)
                 {
-                    log.Warn($"Verificação \"{name}\" deu erro: {ex.Message}");
+                    log.Warn($"Condição \"{name}\" deu erro: {ex.Message}");
                     passed = false;
                 }
 
                 if (passed)
                 {
-                    log.Info($"Verificação {i + 1}: {name} — atendida.");
+                    log.Info($"Condição {i + 1}: {name} — atendida.");
                     continue;
                 }
 
                 switch (check.OnFail)
                 {
                     case DeployCheckFailBehaviors.Skip:
-                        return Finish(DeployTargetStatuses.Skipped, $"Nada a fazer (verificação \"{name}\" não atendida).");
+                        return Finish(DeployTargetStatuses.Skipped, $"Nada a fazer (condição \"{name}\" não atendida).");
                     case DeployCheckFailBehaviors.Warn:
-                        log.Warn($"Verificação {i + 1}: {name} — não atendida (seguindo).");
+                        log.Warn($"Condição {i + 1}: {name} — não atendida (seguindo).");
                         break;
                     default:
-                        return Finish(DeployTargetStatuses.Failed, $"Parado: a verificação \"{name}\" não foi atendida.");
+                        return Finish(DeployTargetStatuses.Failed, $"Parado: a condição \"{name}\" não foi atendida.");
                 }
             }
 
@@ -326,7 +326,7 @@ public class DeployRunner : IDeployRunner
                 if (action.Type == DeployActionTypes.Reboot)
                 {
                     rebootRequired = true;
-                    log.Info($"Ação {i + 1}: o computador vai reiniciar em {action.RebootDelaySeconds} segundos.");
+                    log.Info($"Passo {i + 1}: o computador vai reiniciar em {action.RebootDelaySeconds} segundos.");
                     continue;
                 }
 
@@ -334,13 +334,13 @@ public class DeployRunner : IDeployRunner
                 rebootRequired |= needsReboot;
                 if (ok)
                 {
-                    log.Info($"Ação {i + 1}: {name} — ok{(string.IsNullOrWhiteSpace(detail) ? "" : $" ({detail})")}.");
+                    log.Info($"Passo {i + 1}: {name} — ok{(string.IsNullOrWhiteSpace(detail) ? "" : $" ({detail})")}.");
                     continue;
                 }
 
                 if (action.OnError == DeployActionErrorBehaviors.Continue)
                 {
-                    log.Warn($"Ação {i + 1}: {name} — falhou ({detail}); seguindo.");
+                    log.Warn($"Passo {i + 1}: {name} — falhou ({detail}); seguindo.");
                     continue;
                 }
 

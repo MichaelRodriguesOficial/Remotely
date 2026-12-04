@@ -32,6 +32,7 @@
   - Os **agendamentos de script antigos são convertidos sozinhos** em implantações repetidas, com o mesmo script, computadores, grupos e frequência.
   - Terminal, scripts rápidos e API continuam como antes.
   - Alerta e e-mail "se der erro" do script valem também nas implantações.
+- Os textos e o registro de cada computador usam os mesmos termos da tela: **condições** e **passos**.
 - No menu, **Scripts** virou **Deploy** e **Implantar** virou **Instalar agente**. Na janela do computador, a aba **Deploy** mostra as implantações dele.
 
 ## v1.23.0 — 2026-12-04
