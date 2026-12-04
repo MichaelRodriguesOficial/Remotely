@@ -21,6 +21,8 @@ public class AgentHub : Hub<IAgentHubClient>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> _lastInventoryReport = new();
     private readonly IDataService _dataService;
     private readonly IPciIdsDatabase? _pciIds;
+    private readonly Remotely.Server.Services.Deploy.IDeployService? _deployService;
+    private readonly Remotely.Server.Services.Deploy.IDeployDispatcher? _deployDispatcher;
     private readonly ICircuitManager _circuitManager;
     private readonly IExpiringTokenService _expiringTokenService;
     private readonly ILogger<AgentHub> _logger;
@@ -40,9 +42,13 @@ public class AgentHub : Hub<IAgentHubClient>
         IMessenger messenger,
         IAgentUpdater agentUpdater,
         ILogger<AgentHub> logger,
-        IPciIdsDatabase? pciIds = null)
+        IPciIdsDatabase? pciIds = null,
+        Remotely.Server.Services.Deploy.IDeployService? deployService = null,
+        Remotely.Server.Services.Deploy.IDeployDispatcher? deployDispatcher = null)
     {
         _pciIds = pciIds;
+        _deployService = deployService;
+        _deployDispatcher = deployDispatcher;
         _dataService = dataService;
         _serviceSessionCache = serviceSessionCache;
         _viewerHubContext = viewerHubContext;
@@ -208,6 +214,34 @@ public class AgentHub : Hub<IAgentHubClient>
         }
     }
 
+    /// <summary>Andamento de um pacote (baixando, verificando, executando).</summary>
+    public async Task DeployProgress(Remotely.Shared.Models.Deploy.DeployProgress progress)
+    {
+        if (Device is null || _deployService is null || progress is null)
+        {
+            return;
+        }
+        await _deployService.ApplyProgress(Device.ID, progress);
+    }
+
+    /// <summary>Resultado final de um pacote. Verdadeiro = o agente pode apagar a cópia local.</summary>
+    public async Task<bool> DeployReport(Remotely.Shared.Models.Deploy.DeployReport report)
+    {
+        if (Device is null || _deployService is null || report is null)
+        {
+            return false;
+        }
+
+        // O alvo precisa ser deste computador (conferido no serviço).
+        var saved = await _deployService.ApplyReport(Device.ID, report);
+        if (saved && report.Status == Remotely.Shared.Models.Deploy.DeployTargetStatuses.Failed)
+        {
+            // Pode haver nova tentativa já vencida (ex.: tentativas a cada 1 minuto).
+            _deployDispatcher?.Kick();
+        }
+        return saved;
+    }
+
     public async Task<bool> DeviceCameOnline(DeviceClientDto device)
     {
         try
@@ -251,6 +285,9 @@ public class AgentHub : Hub<IAgentHubClient>
             _agentUpdater.AgentCameOnline(Device.ID);
 
             await NotifyPanels(Device, new DeviceStateChangedMessage(Device));
+
+            // Pacotes esperando este computador saem já, sem esperar a próxima rodada.
+            _deployDispatcher?.Kick();
 
             return true;
         }

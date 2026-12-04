@@ -149,4 +149,12 @@ public interface IAgentHubClient
     /// Envia o arquivo ao servidor (pasta vai compactada em .zip) com o token, para o técnico baixar.
     /// </summary>
     Task<DeviceFileDownload> UploadPathToServer(string path, string expiringToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Executa um pacote em segundo plano. O agente responde depois com DeployProgress e DeployReport.
+    /// </summary>
+    Task RunDeployment(Remotely.Shared.Models.Deploy.DeployInstruction instruction);
+
+    /// <summary>Interrompe a execução do pacote, se estiver rodando.</summary>
+    Task CancelDeployment(string targetId);
 }

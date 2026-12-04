@@ -43,7 +43,10 @@ public static class AgentCapabilities
     /// <summary>Aba Arquivos.</summary>
     public const string Files = "files1";
 
-    public static readonly string[] All = [Chat2, SystemTools, Files];
+    /// <summary>Distribuição de software (pacotes).</summary>
+    public const string Deploy = "deploy1";
+
+    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>

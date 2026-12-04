@@ -1116,6 +1116,8 @@ public class InventoryCollectorWin : InventoryCollectorBase
     // Softwares
     // ---------------------------------------------------------------------
 
+    protected override void CollectSoftwareOnly(DeviceInventory inventory) => CollectSoftware(inventory);
+
     private void CollectSoftware(DeviceInventory inventory)
     {
         const string uninstallPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";

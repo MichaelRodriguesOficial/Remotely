@@ -10,4 +10,7 @@ namespace Remotely.Agent.Interfaces;
 public interface IInventoryCollector
 {
     Task<DeviceInventory> Collect(CancellationToken cancellationToken);
+
+    /// <summary>Só os programas instalados (verificações dos pacotes).</summary>
+    System.Collections.Generic.List<InventorySoftware> ListSoftware();
 }

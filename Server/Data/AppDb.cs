@@ -43,6 +43,10 @@ public class AppDb : IdentityDbContext
     public DbSet<ScriptRun> ScriptRuns { get; set; }
     public DbSet<ScriptSchedule> ScriptSchedules { get; set; }
     public DbSet<SharedFile> SharedFiles { get; set; }
+    public DbSet<DeployPackage> DeployPackages { get; set; }
+    public DbSet<DeployFile> DeployFiles { get; set; }
+    public DbSet<DeployJob> DeployJobs { get; set; }
+    public DbSet<DeployJobTarget> DeployJobTargets { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -183,6 +187,19 @@ public class AppDb : IdentityDbContext
 
         builder.Entity<RemoteControlSessionLog>()
             .HasIndex(x => new { x.OrganizationID, x.StartedAt });
+
+        // Distribuição de software: sem chaves estrangeiras (histórico fica mesmo se o pacote ou o computador sumir).
+        builder.Entity<DeployPackage>()
+            .HasIndex(x => x.OrganizationID);
+        builder.Entity<DeployFile>()
+            .HasIndex(x => x.OrganizationID);
+        builder.Entity<DeployJob>()
+            .HasIndex(x => new { x.OrganizationID, x.Status });
+        builder.Entity<DeployJobTarget>()
+            .HasIndex(x => new { x.JobID, x.DeviceID })
+            .IsUnique();
+        builder.Entity<DeployJobTarget>()
+            .HasIndex(x => x.DeviceID);
 
         builder.Entity<DeviceInventoryRecord>()
             .HasOne<Device>()

@@ -50,6 +50,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
     private Timer? _inventoryTimer;
     private DateTimeOffset _lastInventorySent = DateTimeOffset.MinValue;
     private readonly IFileLogsManager _fileLogsManager;
+    private readonly Remotely.Agent.Services.Deploy.IDeployRunner _deployRunner;
     private readonly IHttpClientFactory _httpFactory;
     private readonly ILogger<AgentHubConnection> _logger;
     private readonly IScriptExecutor _scriptExecutor;
@@ -77,8 +78,10 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         IScriptingShellFactory scriptingShellFactory,
         IInventoryCollector inventoryCollector,
         Remotely.Agent.Services.Diagnostics.IDiagnosticsRunner diagnosticsRunner,
+        Remotely.Agent.Services.Deploy.IDeployRunner deployRunner,
         ILogger<AgentHubConnection> logger)
     {
+        _deployRunner = deployRunner;
         _inventoryCollector = inventoryCollector;
         _diagnosticsRunner = diagnosticsRunner;
         _configService = configService;
@@ -186,6 +189,9 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
                 {
                     continue;
                 }
+
+                // Resultados de pacotes que terminaram sem conexão.
+                _ = _deployRunner.ResendPendingReports(SendDeployReport);
 
                 // TODO: Move to background service.
                 _heartbeatTimer?.Dispose();
@@ -540,6 +546,46 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         {
             Remotely.Agent.Services.SystemTools.FileManager.TryDelete(prepared?.TempFile);
         }
+    }
+
+    public Task RunDeployment(Remotely.Shared.Models.Deploy.DeployInstruction instruction)
+    {
+        if (!_isServerVerified)
+        {
+            _logger.LogWarning("Deployment ignored: server not verified.");
+            return Task.CompletedTask;
+        }
+
+        _logger.LogInformation("Deployment {targetId} ({package}) received.", instruction.TargetId, instruction.PackageName);
+        _deployRunner.Enqueue(instruction, SendDeployProgress, SendDeployReport);
+        return Task.CompletedTask;
+    }
+
+    public Task CancelDeployment(string targetId)
+    {
+        if (_isServerVerified)
+        {
+            _deployRunner.Cancel(targetId);
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task SendDeployProgress(Remotely.Shared.Models.Deploy.DeployProgress progress)
+    {
+        if (_hubConnection?.State != HubConnectionState.Connected)
+        {
+            return Task.CompletedTask;
+        }
+        return _hubConnection.SendAsync("DeployProgress", progress);
+    }
+
+    private async Task<bool> SendDeployReport(Remotely.Shared.Models.Deploy.DeployReport report)
+    {
+        if (_hubConnection?.State != HubConnectionState.Connected)
+        {
+            return false;
+        }
+        return await _hubConnection.InvokeAsync<bool>("DeployReport", report);
     }
 
     public Task PowerAction(string action, int delaySeconds)
@@ -1109,6 +1155,8 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             await Connect();
             return;
         }
+
+        _ = _deployRunner.ResendPendingReports(SendDeployReport);
     }
 
     private void RegisterMessageHandlers()
@@ -1177,6 +1225,10 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, string, DeviceCommandResult>(nameof(SetServiceStartup), (name, startup) => SetServiceStartup(name, startup, CancellationToken.None));
 
         _hubConnection.On<string, DeviceDirectoryListing>(nameof(ListDirectory), path => ListDirectory(path, CancellationToken.None));
+
+        _hubConnection.On<Remotely.Shared.Models.Deploy.DeployInstruction>(nameof(RunDeployment), RunDeployment);
+
+        _hubConnection.On<string>(nameof(CancelDeployment), CancelDeployment);
 
         _hubConnection.On<string, string, DeviceCommandResult>(nameof(CreateFolder), (parent, name) => CreateFolder(parent, name, CancellationToken.None));
 

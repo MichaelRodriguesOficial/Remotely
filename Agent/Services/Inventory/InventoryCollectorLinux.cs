@@ -526,6 +526,8 @@ public class InventoryCollectorLinux : InventoryCollectorBase
         }
     }
 
+    protected override void CollectSoftwareOnly(DeviceInventory inventory) => CollectSoftware(inventory);
+
     private void CollectSoftware(DeviceInventory inventory)
     {
         var dpkg = RunProcess("dpkg-query", "-W -f=${Package}\\t${Version}\\t${Maintainer}\\t${Installed-Size}\\t${Architecture}\\t${db:Status-Abbrev}\\n", 60);

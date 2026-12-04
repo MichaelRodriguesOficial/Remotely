@@ -72,6 +72,18 @@ public abstract class InventoryCollectorBase : IInventoryCollector
 
     protected abstract void CollectCore(DeviceInventory inventory, CancellationToken cancellationToken);
 
+    public List<InventorySoftware> ListSoftware()
+    {
+        var inventory = new DeviceInventory();
+        Run(inventory, "Softwares", () => CollectSoftwareOnly(inventory));
+        return inventory.Software.Where(x => !string.IsNullOrWhiteSpace(x.Name)).ToList();
+    }
+
+    /// <summary>Lista de programas, sem o resto do inventário.</summary>
+    protected virtual void CollectSoftwareOnly(DeviceInventory inventory)
+    {
+    }
+
     /// <summary>
     /// Executa uma parte da coleta. Se ela falhar, registra o aviso e segue com o resto.
     /// </summary>
