@@ -442,7 +442,15 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return new DeviceRegistryListing { Error = "O registro só existe no Windows." };
         }
 
-        return await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.List(path), cancellationToken);
+        // A verificação de Windows fica dentro do lambda para o analisador (CA1416) enxergar.
+        return await Task.Run(() =>
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return Remotely.Agent.Services.SystemTools.RegistryManager.List(path);
+            }
+            return new DeviceRegistryListing { Error = "O registro só existe no Windows." };
+        }, cancellationToken);
     }
 
     public async Task<DeviceRegistrySearchResult> SearchRegistry(string path, string text, bool searchData, CancellationToken cancellationToken)
@@ -458,7 +466,14 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(Remotely.Shared.Models.RegistryRules.SearchSeconds + 5));
-        return await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.Search(path, text, searchData, timeout.Token), cancellationToken);
+        return await Task.Run(() =>
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return Remotely.Agent.Services.SystemTools.RegistryManager.Search(path, text, searchData, timeout.Token);
+            }
+            return new DeviceRegistrySearchResult { Error = "O registro só existe no Windows." };
+        }, cancellationToken);
     }
 
     public async Task<DeviceCommandResult> EditRegistry(DeviceRegistryEdit edit, CancellationToken cancellationToken)
@@ -472,7 +487,14 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("O registro só existe no Windows.");
         }
 
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.Edit(edit), cancellationToken);
+        var result = await Task.Run(() =>
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return Remotely.Agent.Services.SystemTools.RegistryManager.Edit(edit);
+            }
+            return DeviceCommandResult.Fail("O registro só existe no Windows.");
+        }, cancellationToken);
         _logger.LogInformation("Registry {operation} on {key} ({name}) requested by the server. {message}",
             edit.Operation, edit.KeyPath, edit.Name, result.Message);
         return result;
@@ -489,7 +511,14 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return new DeviceRegistryExport { Error = "O registro só existe no Windows." };
         }
 
-        return await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.Export(path), cancellationToken);
+        return await Task.Run(() =>
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return Remotely.Agent.Services.SystemTools.RegistryManager.Export(path);
+            }
+            return new DeviceRegistryExport { Error = "O registro só existe no Windows." };
+        }, cancellationToken);
     }
 
     public async Task<DeviceDirectoryListing> ListDirectory(string path, CancellationToken cancellationToken)
