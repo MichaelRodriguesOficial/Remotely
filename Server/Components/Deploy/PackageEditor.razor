@@ -339,7 +339,31 @@ else
         _ => new DeployDefinition()
     };
 
-    private void Touch() => _dirty = true;
+    private void Touch()
+    {
+        _dirty = true;
+        SyncWingetId();
+    }
+
+    /// <summary>
+    /// Modelo winget: o ID digitado em Instalar vai também para Desinstalar (e vira o nome, se estiver vazio).
+    /// </summary>
+    private void SyncWingetId()
+    {
+        var install = _definition.Install.Actions.FirstOrDefault(x => x.Type == DeployActionTypes.Winget && !string.IsNullOrWhiteSpace(x.PackageId));
+        if (install is null)
+        {
+            return;
+        }
+        foreach (var uninstall in _definition.Uninstall.Actions.Where(x => x.Type == DeployActionTypes.Winget && string.IsNullOrWhiteSpace(x.PackageId)))
+        {
+            uninstall.PackageId = install.PackageId;
+        }
+        if (_package is not null && string.IsNullOrWhiteSpace(_package.Name))
+        {
+            _package.Name = install.PackageId!;
+        }
+    }
 
     private async Task Back()
     {

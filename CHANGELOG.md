@@ -17,6 +17,7 @@
   - Gravar um valor que já está igual não muda nada: bom para "manter aplicado".
   - Chaves essenciais do Windows não podem ser apagadas.
 - **Biblioteca → Adicionar:** novos modelos "Do catálogo winget", "Windows Update" e "Configuração no registro".
+  - No modelo winget, o ID digitado em Instalar vai também para Desinstalar e vira o nome do pacote, se o nome estiver vazio.
 
 ### Segurança
 - O ID e a versão do winget só aceitam letras, números, ponto, hífen, sublinhado e "+". Isso é conferido no servidor e de novo no agente: nada vira outro argumento.
