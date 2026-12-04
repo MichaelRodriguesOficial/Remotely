@@ -15,6 +15,7 @@
         <a href="server-config#seguranca"><i class="fa-solid fa-shield-halved"></i> Segurança</a>
         <a href="server-config#acesso-remoto"><i class="fa-solid fa-desktop"></i> Acesso remoto</a>
         <a href="server-config#glpi"><i class="fa-solid fa-ticket"></i> GLPI</a>
+        <a href="server-config#localizacao"><i class="fa-solid fa-location-dot"></i> Localização</a>
         <a href="server-config#diagnostico"><i class="fa-solid fa-stethoscope"></i> Diagnóstico agendado</a>
         <a href="server-config#email"><i class="fa-solid fa-envelope"></i> E-mail (SMTP)</a>
         <a href="server-config#rede"><i class="fa-solid fa-network-wired"></i> Rede e registros</a>
@@ -355,6 +356,30 @@
             </div>
             <div class="setting-control flex-column align-items-stretch">
                 <InputText id="cfg-GlpiUserToken" type="password" class="form-control" @bind-Value="Input.GlpiUserToken" autocomplete="new-password" />
+            </div>
+        </div>
+    </section>
+
+    <section id="localizacao" class="panel settings-section">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title"><i class="fa-solid fa-location-dot"></i> Localização</h2>
+                <p class="panel-description">Aba Localização dos computadores e modo perdido.</p>
+            </div>
+        </div>
+        <div class="setting-row">
+            <div>
+                <label class="setting-label" for="cfg-LocationExternalLookups">Endereço e posição pelo IP</label>
+                <p class="setting-desc">
+                    Completa a posição com o endereço (OpenStreetMap/Nominatim) e, quando o computador não tem localização
+                    (Linux ou Windows com a localização desligada), estima a cidade pelo IP público (ipwho.is).
+                    Desligado, nada sai do servidor para esses serviços.
+                </p>
+            </div>
+            <div class="setting-control">
+                <div class="form-check form-switch">
+                    <InputCheckbox id="cfg-LocationExternalLookups" class="form-check-input" role="switch" @bind-Value="Input.LocationExternalLookups" />
+                </div>
             </div>
         </div>
     </section>

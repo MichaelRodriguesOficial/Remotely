@@ -40,6 +40,12 @@ public class SettingsModel
     public bool RedirectToHttps { get; set; } = true;
     public bool RemoteControlNotifyUser { get; set; } = true;
 
+    /// <summary>
+    /// Localização: completa com o endereço (OpenStreetMap/Nominatim) e usa o IP público (ipwho.is)
+    /// quando o computador não tem serviço de localização.
+    /// </summary>
+    public bool LocationExternalLookups { get; set; } = true;
+
     /// <summary>Aceite do usuário: um de <see cref="ConsentModes"/>.</summary>
     public string RemoteControlConsent { get; set; } = ConsentModes.AutoAccept;
 

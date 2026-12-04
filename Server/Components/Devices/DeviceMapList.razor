@@ -1,0 +1,136 @@
+@inherits AuthComponentBase
+@implements IAsyncDisposable
+@using Remotely.Server.Services.Location
+@inject IDataService DataService
+@inject ILocationService Locations
+@inject IJSRuntime JsRuntime
+
+@* Modo Mapa da tela Dispositivos: última posição de cada computador. *@
+<div class="dm-maplayout">
+    <div class="lo-map-wrap">
+        <div id="@_mapId" class="lo-map dm-bigmap" role="region" aria-label="Mapa dos computadores"></div>
+    </div>
+    <aside class="panel dm-mapside">
+        <div class="dm-legend">
+            <span><span class="ch-dot ok"></span> Online</span>
+            <span><span class="ch-dot c0"></span> Offline</span>
+            <span><span class="ch-dot fail"></span> Modo perdido</span>
+        </div>
+        <input class="form-control form-control-sm" placeholder="Filtrar computador" aria-label="Filtrar computador" @bind="_filter" @bind:event="oninput" @bind:after="Redraw" />
+        <ul class="dm-maplist">
+            @foreach (var item in Visible)
+            {
+                <li>
+                    <button type="button" @onclick="() => Focus(item.Location)">
+                        <span class="ch-dot @Css(item)"></span>
+                        <span class="dm-mapname">
+                            <strong>@item.Device.DeviceName</strong>
+                            <small class="truncate" title="@item.Location.Address">@item.Location.CapturedAt.ToLocalTime().ToString("dd/MM HH:mm") · @(item.Location.Address ?? LocationSources.Label(item.Location.Source))</small>
+                        </span>
+                    </button>
+                </li>
+            }
+        </ul>
+        @if (_withoutLocation > 0)
+        {
+            <p class="st-muted dm-mapnote">@_withoutLocation computador(es) ainda sem posição. Abra o computador → Localização → "Localizar agora".</p>
+        }
+    </aside>
+</div>
+
+@code {
+    private sealed record Item(Device Device, DeviceLocation Location, bool Lost);
+
+    private readonly string _mapId = "dm-map-" + Guid.NewGuid().ToString("N")[..8];
+    private List<Item> _items = [];
+    private int _withoutLocation;
+    private string? _filter;
+    private bool _dirty;
+
+    private IEnumerable<Item> Visible => string.IsNullOrWhiteSpace(_filter)
+        ? _items
+        : _items.Where(x => (x.Device.DeviceName ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase) ||
+                            (x.Device.Alias ?? "").Contains(_filter, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User is null || !RendererInfo.IsInteractive)
+        {
+            return;
+        }
+        var devices = DataService.GetDevicesForUser(User.UserName!).ToList();
+        var latest = await Locations.GetLatest(User.OrganizationID);
+        var lost = await Locations.GetLostModes(User.OrganizationID);
+        _items = devices
+            .Where(x => latest.ContainsKey(x.ID))
+            .Select(x => new Item(x, latest[x.ID], lost.ContainsKey(x.ID)))
+            .OrderByDescending(x => x.Lost)
+            .ThenBy(x => x.Device.DeviceName)
+            .ToList();
+        _withoutLocation = devices.Count - _items.Count;
+        _dirty = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_dirty)
+        {
+            _dirty = false;
+            await Draw();
+        }
+    }
+
+    private Task Redraw()
+    {
+        _dirty = true;
+        return Task.CompletedTask;
+    }
+
+    private static string Css(Item item) => item.Lost ? "fail" : item.Device.IsOnline ? "ok" : "c0";
+
+    private async Task Draw()
+    {
+        var points = Visible.Select(x => new
+        {
+            lat = x.Location.Latitude,
+            lng = x.Location.Longitude,
+            accuracy = (double?)null,
+            title = x.Device.DeviceName,
+            text = $"{(x.Lost ? "MODO PERDIDO · " : "")}{x.Location.CapturedAt.ToLocalTime():dd/MM HH:mm} · {x.Location.Address ?? LocationSources.Label(x.Location.Source)}",
+            href = $"/device-details/{x.Device.ID}/location",
+            current = false,
+            color = x.Lost ? "#ef4444" : x.Device.IsOnline ? "#22c55e" : "#94a3b8"
+        }).ToArray();
+        try
+        {
+            await JsRuntime.InvokeAsync<bool>("rmMap.show", _mapId, points, true);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task Focus(DeviceLocation location)
+    {
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("rmMap.focus", _mapId, location.Latitude, location.Longitude, 15);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("rmMap.destroy", _mapId);
+        }
+        catch
+        {
+        }
+    }
+}

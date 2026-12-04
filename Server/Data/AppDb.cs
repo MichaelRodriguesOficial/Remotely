@@ -51,6 +51,8 @@ public class AppDb : IdentityDbContext
     public DbSet<MonitorIncident> MonitorIncidents { get; set; }
     public DbSet<MaintenanceWindow> MaintenanceWindows { get; set; }
     public DbSet<GroupPolicy> GroupPolicies { get; set; }
+    public DbSet<DeviceLocation> DeviceLocations { get; set; }
+    public DbSet<DeviceLostMode> DeviceLostModes { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -215,6 +217,10 @@ public class AppDb : IdentityDbContext
         builder.Entity<MaintenanceWindow>()
             .HasIndex(x => x.OrganizationID);
         builder.Entity<GroupPolicy>()
+            .HasIndex(x => x.OrganizationID);
+        builder.Entity<DeviceLocation>()
+            .HasIndex(x => x.DeviceID);
+        builder.Entity<DeviceLostMode>()
             .HasIndex(x => x.OrganizationID);
         builder.Entity<DeployJob>()
             .HasIndex(x => x.PolicyID);

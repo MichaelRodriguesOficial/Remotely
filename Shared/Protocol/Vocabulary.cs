@@ -52,7 +52,10 @@ public static class AgentCapabilities
     /// <summary>Aba Contas (usuários locais, sessões e perfis).</summary>
     public const string Accounts = "accounts1";
 
-    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry, Accounts];
+    /// <summary>Localização, bloqueio e modo perdido.</summary>
+    public const string Mdm = "mdm1";
+
+    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry, Accounts, Mdm];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>

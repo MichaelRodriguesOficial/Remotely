@@ -79,6 +79,9 @@ public interface ICircuitConnection
     Task<Result<DeviceCommandResult>> SetServiceStartup(string deviceId, string serviceName, string startupType);
 
     /// <summary>Aba Arquivos: conteúdo de uma pasta (vazio = só os locais).</summary>
+    Task<Result<Remotely.Server.Services.Location.LocationOutcome>> LocateDevice(string deviceId, bool enableService);
+    Task<Result<DeviceCommandResult>> LockDevice(string deviceId);
+    Task<Result<DeviceCommandResult>> SetLostMode(string deviceId, LostModeRequest request);
     Task<Result<DeviceAccountsInfo>> GetAccounts(string deviceId);
     Task<Result<DeviceCommandResult>> EditAccount(string deviceId, DeviceAccountEdit edit);
     Task<Result<DeviceRegistryListing>> GetRegistryKey(string deviceId, string path);
@@ -129,6 +132,8 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private readonly IAgentScriptRunner _scriptRunner;
     private RemotelyUser? _user;
 
+    private readonly Remotely.Server.Services.Location.ILocationService? _locationService;
+
     public CircuitConnection(
         IAuthService authService,
         IDataService dataService,
@@ -143,8 +148,10 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         IRemoteControlLauncher launcher,
         IAgentUpdater agentUpdater,
         IAgentScriptRunner scriptRunner,
-        ILogger<CircuitConnection> logger)
+        ILogger<CircuitConnection> logger,
+        Remotely.Server.Services.Location.ILocationService? locationService = null)
     {
+        _locationService = locationService;
         _scriptRunner = scriptRunner;
         _launcher = launcher;
         _agentUpdater = agentUpdater;
@@ -831,6 +838,73 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     /// Aba Arquivos: mesma permissão do "Enviar arquivo" (gerenciar dispositivos), acesso ao computador
     /// e agente com a capacidade <see cref="AgentCapabilities.Files"/>.
     /// </summary>
+    public async Task<Result<Remotely.Server.Services.Location.LocationOutcome>> LocateDevice(string deviceId, bool enableService)
+    {
+        if (!HasPermission(AccessPermission.ManageDevices))
+        {
+            return Result.Fail<Remotely.Server.Services.Location.LocationOutcome>("Seu perfil não permite localizar computadores (precisa de \"gerenciar dispositivos\").");
+        }
+        var (canAccess, _) = CanAccessDevice(deviceId);
+        if (!canAccess || !_agentSessionCache.TryGetByDeviceId(deviceId, out var device))
+        {
+            return Result.Fail<Remotely.Server.Services.Location.LocationOutcome>("O computador está offline. A última posição conhecida continua no mapa.");
+        }
+
+        DeviceLocationReading? reading = null;
+        if (_agentSessionCache.HasCapability(deviceId, AgentCapabilities.Mdm))
+        {
+            var result = await CallAgentTool(deviceId, TimeSpan.FromSeconds(90), AgentCapabilities.Mdm, (agent, ct) => agent.GetLocation(enableService, ct));
+            reading = result.IsSuccess ? result.Value : new DeviceLocationReading { Error = result.Reason };
+        }
+
+        if (_locationService is null)
+        {
+            return Result.Fail<Remotely.Server.Services.Location.LocationOutcome>("Localização indisponível neste servidor.");
+        }
+        var outcome = await _locationService.Record(device, reading, User.UserName);
+        _logger.LogInformation("User {userName} located device {deviceName} ({deviceId}). Success: {success}. {message}",
+            User.UserName, device.DeviceName, deviceId, outcome.IsSuccess, outcome.IsSuccess ? outcome.Value.Location.Source : outcome.Reason);
+        return outcome;
+    }
+
+    public async Task<Result<DeviceCommandResult>> LockDevice(string deviceId)
+    {
+        if (!HasPermission(AccessPermission.ManageDevices))
+        {
+            return Result.Fail<DeviceCommandResult>("Seu perfil não permite bloquear computadores (precisa de \"gerenciar dispositivos\").");
+        }
+        var result = await CallAgentTool(deviceId, TimeSpan.FromSeconds(30), AgentCapabilities.Mdm, (agent, ct) => agent.LockDevice(ct));
+        LogSystemToolAction(deviceId, "lock", result);
+        return result;
+    }
+
+    public async Task<Result<DeviceCommandResult>> SetLostMode(string deviceId, LostModeRequest request)
+    {
+        if (!HasPermission(AccessPermission.ManageDevices))
+        {
+            return Result.Fail<DeviceCommandResult>("Seu perfil não permite o modo perdido (precisa de \"gerenciar dispositivos\").");
+        }
+        if ((request.Message?.Length ?? 0) > LocationRules.MaxMessageLength)
+        {
+            return Result.Fail<DeviceCommandResult>($"Mensagem grande demais (máximo {LocationRules.MaxMessageLength} caracteres).");
+        }
+        if (!_agentSessionCache.TryGetByDeviceId(deviceId, out var device))
+        {
+            return Result.Fail<DeviceCommandResult>("O computador está offline. O modo perdido é aplicado na hora, então ele precisa estar online.");
+        }
+
+        var result = await CallAgentTool(deviceId, TimeSpan.FromSeconds(60), AgentCapabilities.Mdm, (agent, ct) => agent.SetLostMode(request, ct));
+        if (result.IsSuccess && result.Value.Success)
+        {
+            if (_locationService is not null)
+            {
+                await _locationService.SaveLostMode(device, request, User.UserName);
+            }
+        }
+        LogSystemToolAction(deviceId, request.Enabled ? "lost-mode on" : "lost-mode off", result);
+        return result;
+    }
+
     public Task<Result<DeviceAccountsInfo>> GetAccounts(string deviceId)
     {
         if (!HasPermission(AccessPermission.ManageDevices))

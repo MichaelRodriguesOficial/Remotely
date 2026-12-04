@@ -49,6 +49,12 @@ else
                     {
                         <span class="pill" title="Última conexão">Offline · @LastSeen</span>
                     }
+                    @if (_lostMode is not null)
+                    {
+                        <a class="pill danger no-dot" href="@($"/device-details/{_device.ID}/location")" title="Mensagem na tela de entrada e localização a cada 15 minutos">
+                            <i class="fa-solid fa-triangle-exclamation me-1"></i> Modo perdido
+                        </a>
+                    }
                     @if (_maintenance is not null)
                     {
                         <a class="pill warning no-dot" href="/monitoring/maintenance" title="@(_maintenance.Note ?? "O monitoramento não avisa sobre este computador")">
@@ -129,6 +135,9 @@ else
                     break;
                 case "accounts":
                     <DeviceAccountsView @key="_device.ID" Device="_device" />
+                    break;
+                case "location":
+                    <DeviceLocationView @key="_device.ID" Device="_device" />
                     break;
                 case "script-history":
                     <DeviceDeploymentsView @key="_device.ID" Device="_device" />

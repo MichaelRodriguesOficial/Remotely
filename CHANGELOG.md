@@ -1,5 +1,33 @@
 # Changelog
 
+## v1.31.0 — 2026-12-04
+
+### Nova aba **Localização** (estilo MDM)
+- **Localizar agora:** usa o serviço de localização do Windows (GPS, Wi-Fi ou rede celular), com a precisão em metros.
+  - Opção **"Ligar a localização do Windows"**, para quando estiver desligada no computador.
+  - Sem localização (Linux, ou Windows com ela desligada), mostra a **cidade aproximada pelo IP público**, deixando claro que é aproximada.
+- **Mapa OpenStreetMap** com o círculo de precisão, o endereço, as coordenadas e o IP.
+- Botões **Abrir no Google Maps** e OpenStreetMap.
+- **Histórico** das últimas posições, com um clique para ver cada uma no mapa. São guardadas até 200 por computador.
+
+### Novo: **Bloquear** e **Modo perdido**
+- **Bloquear agora:** o computador volta para a tela de entrada (os programas continuam abertos, e é preciso a senha para voltar). No Linux, bloqueia as sessões.
+- **Modo perdido** (Windows):
+  - mensagem e contato na tela de entrada (por exemplo, "Se você encontrou, ligue para...");
+  - opcionalmente encerra as sessões abertas;
+  - a **posição é atualizada sozinha a cada 15 minutos** enquanto estiver online.
+- **Sair do modo perdido** devolve a tela de entrada ao que era antes, inclusive um aviso legal que a empresa já usava.
+- A janela do computador mostra **"Modo perdido"** em vermelho.
+
+### Novo modo **Mapa** em Dispositivos
+- A última posição de cada computador num mapa só: verde (online), cinza (offline) e vermelho (modo perdido).
+- Lista com filtro, e cada ponto abre a aba Localização do computador.
+
+### Configuração e privacidade
+- Nova seção **Localização** em Configuração, para desligar o endereço (Nominatim/OpenStreetMap) e a posição pelo IP (ipwho.is). Desligado, nada sai do servidor para esses serviços.
+- Cada consulta fica registrada com quem pediu. A tela lembra de usar só em equipamentos da empresa e de avisar os colaboradores (LGPD).
+- Localizar, bloquear e o modo perdido precisam do perfil "gerenciar dispositivos".
+
 ## v1.30.0 — 2026-12-04
 
 ### Nova aba **Contas** (Windows e Linux)

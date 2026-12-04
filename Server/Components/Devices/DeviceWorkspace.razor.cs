@@ -25,6 +25,7 @@ public partial class DeviceWorkspace : AuthComponentBase
         new("files", "Arquivos", "fa-solid fa-folder-open", x => x.Permissions.ManageDevices),
         new("registry", "Registro", "fa-solid fa-sitemap", x => x.Permissions.ManageDevices && x.IsWindowsDevice),
         new("accounts", "Contas", "fa-solid fa-users", x => x.Permissions.ManageDevices),
+        new("location", "Localização", "fa-solid fa-location-dot", x => x.Permissions.ManageDevices),
         new("script-history", "Deploy", "fa-solid fa-paper-plane", _ => true),
         new("remote-logs", "Logs do agente", "fa-solid fa-file-lines", _ => true)
     ];
@@ -75,6 +76,12 @@ public partial class DeviceWorkspace : AuthComponentBase
 
     /// <summary>Modo manutenção ativo para este computador (ou o grupo dele).</summary>
     private MaintenanceWindow? _maintenance;
+
+    [Inject]
+    private Remotely.Server.Services.Location.ILocationService Locations { get; set; } = null!;
+
+    /// <summary>Modo perdido ligado para este computador.</summary>
+    private DeviceLostMode? _lostMode;
 
     [Inject]
     private IJsInterop JsInterop { get; set; } = null!;
@@ -145,6 +152,7 @@ public partial class DeviceWorkspace : AuthComponentBase
         _scriptResults.Clear();
         _alertMessage = null;
         _maintenance = null;
+        _lostMode = null;
 
         if (string.IsNullOrWhiteSpace(DeviceId))
         {
@@ -164,6 +172,7 @@ public partial class DeviceWorkspace : AuthComponentBase
             {
                 _maintenance = Remotely.Shared.Models.Monitoring.MonitorLogic.ActiveMaintenance(
                     await Monitoring.GetMaintenance(_device.OrganizationID), _device.ID, _device.DeviceGroupID, DateTimeOffset.Now);
+                _lostMode = (await Locations.GetLostModes(_device.OrganizationID)).GetValueOrDefault(_device.ID);
                 await LoadInventory();
                 if (_device.IsOnline)
                 {

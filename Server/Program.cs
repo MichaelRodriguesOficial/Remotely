@@ -321,6 +321,8 @@ services.AddSingleton<Remotely.Server.Services.Deploy.IPolicyService, Remotely.S
 services.AddScoped<Remotely.Server.Services.Dashboard.IDashboardService, Remotely.Server.Services.Dashboard.DashboardService>();
 services.AddSingleton<Remotely.Server.Services.Monitoring.IMonitoringService, Remotely.Server.Services.Monitoring.MonitoringService>();
 services.AddHostedService<Remotely.Server.Services.Monitoring.MonitorWorker>();
+services.AddSingleton<Remotely.Server.Services.Location.ILocationService, Remotely.Server.Services.Location.LocationService>();
+services.AddHostedService<Remotely.Server.Services.Location.LostModeWorker>();
 services.AddSingleton<Remotely.Server.Services.Deploy.DeployDispatcher>();
 services.AddSingleton<Remotely.Server.Services.Deploy.IDeployDispatcher>(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());
 services.AddHostedService(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());

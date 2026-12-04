@@ -45,6 +45,9 @@
     case DevicesView.Diagnostics:
         <DeviceDiagnosticsList />
         break;
+    case DevicesView.Map:
+        <DeviceMapList />
+        break;
     default:
         <DevicesFrame />
         break;
@@ -62,7 +65,8 @@
     [
         new(DevicesView.Cards, "Cartões", "Status, uso e acesso rápido", "fa-solid fa-grip", "/devices"),
         new(DevicesView.Inventory, "Inventário", "Hardware, software e patrimônio", "fa-solid fa-boxes-stacked", "/inventory"),
-        new(DevicesView.Diagnostics, "Diagnóstico", "Saúde, testes e reparos", "fa-solid fa-stethoscope", "/diagnostics")
+        new(DevicesView.Diagnostics, "Diagnóstico", "Saúde, testes e reparos", "fa-solid fa-stethoscope", "/diagnostics"),
+        new(DevicesView.Map, "Mapa", "Última posição conhecida", "fa-solid fa-map-location-dot", "/devices/map")
     ];
 
     [Parameter]
@@ -109,6 +113,7 @@
     {
         DevicesView.Inventory => "Inventário de todos os computadores. Clique em um para abrir.",
         DevicesView.Diagnostics => "Situação de cada computador pelos testes mais recentes. Clique em um para abrir e corrigir.",
+        DevicesView.Map => "Última posição conhecida de cada computador (aba Localização de cada um).",
         _ => "Computadores com o agente instalado na sua organização. Clique em um para abrir."
     };
 }

@@ -170,6 +170,15 @@ public interface IAgentHubClient
     /// <summary>Exporta a chave (com as subchaves) em formato .reg.</summary>
     Task<DeviceRegistryExport> ExportRegistry(string path, CancellationToken cancellationToken);
 
+    /// <summary>Posição pelo serviço de localização do Windows (opcionalmente ligando o serviço antes).</summary>
+    Task<DeviceLocationReading> GetLocation(bool enableService, CancellationToken cancellationToken);
+
+    /// <summary>Bloqueia as sessões abertas (volta para a tela de entrada).</summary>
+    Task<DeviceCommandResult> LockDevice(CancellationToken cancellationToken);
+
+    /// <summary>Liga ou desliga o modo perdido (mensagem na tela de entrada e sessões encerradas).</summary>
+    Task<DeviceCommandResult> SetLostMode(LostModeRequest request, CancellationToken cancellationToken);
+
     /// <summary>Contas locais, sessões abertas e perfis.</summary>
     Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken);
 

@@ -1,0 +1,376 @@
+@inherits AuthComponentBase
+@implements IAsyncDisposable
+@using Remotely.Server.Services.Location
+@inject ICircuitConnection CircuitConnection
+@inject ILocationService Locations
+@inject IJSRuntime JsRuntime
+@inject IJsInterop JsInterop
+
+@* Aba Localização: mapa (OpenStreetMap), histórico, bloquear e modo perdido. *@
+<section class="panel st-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-location-dot"></i> Localização</h2>
+            <p class="panel-description mb-0">
+                Posição pelo serviço de localização do Windows (GPS ou Wi-Fi). Sem ele, a cidade aproximada pelo IP público.
+            </p>
+        </div>
+        <div class="diag-launcher-actions">
+            @if (Permissions.ManageDevices)
+            {
+                <label class="form-check form-switch mb-0 lo-enable" title="Liga o serviço de localização do Windows e a permissão para aplicativos, se estiverem desligados">
+                    <input class="form-check-input" type="checkbox" role="switch" @bind="_enableService" disabled="@(!IsWindows)" />
+                    <span class="form-check-label">Ligar a localização do Windows</span>
+                </label>
+                <button type="button" class="btn btn-primary" disabled="@(!Device.IsOnline || _locating)" @onclick="Locate">
+                    <i class="fa-solid @(_locating ? "fa-circle-notch fa-spin" : "fa-location-crosshairs")"></i> Localizar agora
+                </button>
+            }
+        </div>
+    </div>
+</section>
+
+@if (_lost is not null)
+{
+    <div class="lo-lost mt-3">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div>
+            <strong>Modo perdido ligado</strong> desde @_lost.EnabledAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") por @_lost.EnabledBy.
+            A posição é atualizada sozinha a cada 15 minutos enquanto estiver online.
+            @if (!string.IsNullOrEmpty(_lost.Message))
+            {
+                <div class="lo-lost-msg">"@_lost.Message"@(string.IsNullOrEmpty(_lost.Phone) ? "" : $" · {_lost.Phone}")</div>
+            }
+        </div>
+    </div>
+}
+
+@if (_notice is not null)
+{
+    <div class="diag-notice @(_noticeFailed ? "diag-notice-warning" : "diag-notice-success") mt-3">
+        <i class="fa-solid @(_noticeFailed ? "fa-triangle-exclamation" : "fa-circle-info")"></i>
+        <span>@_notice</span>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar aviso" @onclick="() => _notice = null"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+}
+
+<div class="lo-layout mt-3">
+    <div class="lo-map-wrap">
+        <div id="@_mapId" class="lo-map" role="region" aria-label="Mapa"></div>
+        @if (Current is null)
+        {
+            <div class="lo-map-empty">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>@(_loaded ? "Nenhuma posição ainda. Clique em \"Localizar agora\"." : "Carregando...")</span>
+            </div>
+        }
+    </div>
+
+    <aside class="lo-side">
+        @if (Current is { } current)
+        {
+            <section class="panel lo-current">
+                <span class="lo-source @(current.Source == LocationSources.Ip ? "ip" : "")">
+                    <i class="fa-solid @(current.Source == LocationSources.Ip ? "fa-globe" : "fa-satellite-dish")"></i>
+                    @LocationSources.Label(current.Source)
+                </span>
+                <p class="lo-address">@(current.Address ?? LocationRules.Coordinates(current.Latitude, current.Longitude))</p>
+                <ul class="lo-facts">
+                    <li><i class="fa-regular fa-clock"></i> @current.CapturedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") (@Ago(current.CapturedAt))</li>
+                    <li><i class="fa-solid fa-crosshairs"></i> @LocationRules.Coordinates(current.Latitude, current.Longitude)</li>
+                    @if (current.AccuracyMeters is { } accuracy)
+                    {
+                        <li><i class="fa-solid fa-bullseye"></i> Precisão de @(accuracy >= 1000 ? $"{accuracy / 1000:0.#} km" : $"{accuracy:0} m")</li>
+                    }
+                    @if (!string.IsNullOrEmpty(current.Ip))
+                    {
+                        <li><i class="fa-solid fa-network-wired"></i> IP @current.Ip</li>
+                    }
+                </ul>
+                <div class="lo-links">
+                    <a class="btn btn-ghost btn-sm" href="@LocationRules.GoogleMapsUrl(current.Latitude, current.Longitude)" target="_blank" rel="noopener">
+                        <i class="fa-brands fa-google"></i> Abrir no Google Maps
+                    </a>
+                    <a class="btn btn-ghost btn-sm" href="@LocationRules.OpenStreetMapUrl(current.Latitude, current.Longitude)" target="_blank" rel="noopener">
+                        <i class="fa-solid fa-map"></i> OpenStreetMap
+                    </a>
+                </div>
+            </section>
+        }
+
+        @if (Permissions.ManageDevices)
+        {
+            <section class="panel lo-actions">
+                <h3>Segurança</h3>
+                <button type="button" class="btn btn-secondary w-100" disabled="@(!Device.IsOnline || _busy)" @onclick="Lock">
+                    <i class="fa-solid fa-lock"></i> Bloquear agora
+                </button>
+                <small class="st-muted">Volta para a tela de entrada. Os programas continuam abertos; é preciso a senha para voltar.</small>
+
+                @if (_lost is null)
+                {
+                    @if (!_showLost)
+                    {
+                        <button type="button" class="btn btn-outline-danger w-100 mt-2" disabled="@(!Device.IsOnline || _busy)" @onclick="() => _showLost = true">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Modo perdido...
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="lo-lost-form mt-2">
+                            <label class="form-label" for="lo-msg">Mensagem na tela de entrada</label>
+                            <textarea id="lo-msg" class="form-control form-control-sm" rows="3" maxlength="@LocationRules.MaxMessageLength"
+                                      placeholder="Este computador pertence à empresa. Se você o encontrou, por favor entre em contato." @bind="_lostMessage"></textarea>
+                            <label class="form-label mt-2" for="lo-phone">Telefone ou e-mail de contato</label>
+                            <input id="lo-phone" class="form-control form-control-sm" maxlength="60" placeholder="(11) 0000-0000" @bind="_lostPhone" />
+                            @if (IsWindows)
+                            {
+                                <label class="form-check mt-2">
+                                    <input class="form-check-input" type="checkbox" @bind="_lostLogoff" />
+                                    <span class="form-check-label">Encerrar as sessões abertas (a mensagem aparece antes do login; o que não foi salvo é perdido)</span>
+                                </label>
+                            }
+                            <div class="d-flex gap-2 mt-2">
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _showLost = false">Cancelar</button>
+                                <button type="button" class="btn btn-danger btn-sm ms-auto" disabled="@_busy" @onclick="EnableLost">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> Ligar modo perdido
+                                </button>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-secondary w-100 mt-2" disabled="@(!Device.IsOnline || _busy)" @onclick="DisableLost">
+                        <i class="fa-solid fa-circle-check"></i> Sair do modo perdido
+                    </button>
+                }
+            </section>
+        }
+
+        @if (_history.Count > 1)
+        {
+            <section class="panel lo-history">
+                <h3>Histórico</h3>
+                <ul>
+                    @foreach (var item in _history.Take(30))
+                    {
+                        <li>
+                            <button type="button" class="lo-history-item @(item.ID == _selected?.ID ? "active" : "")" @onclick="() => Select(item)">
+                                <i class="fa-solid @(item.Source == LocationSources.Ip ? "fa-globe" : "fa-location-dot")"></i>
+                                <span>
+                                    <strong>@item.CapturedAt.ToLocalTime().ToString("dd/MM HH:mm")</strong>
+                                    <small class="truncate" title="@item.Address">@(item.Address ?? LocationRules.Coordinates(item.Latitude, item.Longitude))</small>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        <p class="st-muted lo-privacy">
+            <i class="fa-solid fa-user-shield"></i>
+            Use só em equipamentos da empresa e avise os colaboradores (LGPD). Cada consulta fica registrada com quem pediu.
+        </p>
+    </aside>
+</div>
+
+@code {
+    private readonly string _mapId = "lo-map-" + Guid.NewGuid().ToString("N")[..8];
+    private List<DeviceLocation> _history = [];
+    private DeviceLocation? _selected;
+    private DeviceLostMode? _lost;
+    private bool _loaded;
+    private bool _locating;
+    private bool _busy;
+    private bool _enableService;
+    private bool _showLost;
+    private bool _lostLogoff = true;
+    private string? _lostMessage;
+    private string? _lostPhone;
+    private string? _notice;
+    private bool _noticeFailed;
+    private bool _mapDirty;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    private bool IsWindows => Device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
+    private DeviceLocation? Current => _selected ?? _history.FirstOrDefault();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (!_loaded && RendererInfo.IsInteractive && Permissions.ManageDevices)
+        {
+            await Load();
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_mapDirty)
+        {
+            _mapDirty = false;
+            await DrawMap();
+        }
+    }
+
+    private async Task Load()
+    {
+        _history = await Locations.GetHistory(Device.OrganizationID, Device.ID);
+        _lost = (await Locations.GetLostModes(Device.OrganizationID)).GetValueOrDefault(Device.ID);
+        _selected = null;
+        _loaded = true;
+        _mapDirty = true;
+    }
+
+    private async Task DrawMap()
+    {
+        var current = Current;
+        var points = _history.Take(30).Reverse()
+            .Select(x => new
+            {
+                lat = x.Latitude,
+                lng = x.Longitude,
+                accuracy = x.AccuracyMeters,
+                title = x.CapturedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"),
+                text = x.Address ?? LocationSources.Label(x.Source),
+                current = x.ID == current?.ID,
+                color = x.ID == current?.ID ? (_lost is null ? "#6366f1" : "#ef4444") : null as string
+            })
+            .OrderBy(x => x.current)
+            .ToArray();
+        try
+        {
+            await JsRuntime.InvokeAsync<bool>("rmMap.show", _mapId, points, true);
+            if (current is not null)
+            {
+                await JsRuntime.InvokeVoidAsync("rmMap.focus", _mapId, current.Latitude, current.Longitude, current.AccuracyMeters > 2000 ? 11 : 16);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private void Select(DeviceLocation item)
+    {
+        _selected = item;
+        _mapDirty = true;
+    }
+
+    private async Task Locate()
+    {
+        _locating = true;
+        _notice = null;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.LocateDevice(Device.ID, _enableService);
+            if (result.IsSuccess)
+            {
+                ShowNotice(result.Value.Note ?? "Posição atualizada.", result.Value.Note is not null);
+            }
+            else
+            {
+                ShowNotice(result.Reason, true);
+            }
+            await Load();
+        }
+        finally
+        {
+            _locating = false;
+        }
+    }
+
+    private async Task Lock()
+    {
+        if (!await JsInterop.Confirm(new ConfirmOptions("Bloquear agora",
+                $"Bloquear \"{Device.DeviceName}\"? Quem estiver usando volta para a tela de entrada e precisa da senha.",
+                "Bloquear", Icon: "fa-solid fa-lock")))
+        {
+            return;
+        }
+        await Run(() => CircuitConnection.LockDevice(Device.ID));
+    }
+
+    private async Task EnableLost()
+    {
+        if (!await JsInterop.Confirm(new ConfirmOptions("Ligar modo perdido",
+                (_lostLogoff && IsWindows
+                    ? "As sessões abertas serão encerradas (o que não foi salvo é perdido) e "
+                    : "O computador será bloqueado e ") +
+                "a mensagem aparece na tela de entrada. A posição passa a ser atualizada a cada 15 minutos.",
+                "Ligar modo perdido", Danger: true, Icon: "fa-solid fa-triangle-exclamation")))
+        {
+            return;
+        }
+        var ok = await Run(() => CircuitConnection.SetLostMode(Device.ID, new LostModeRequest
+        {
+            Enabled = true,
+            Message = _lostMessage,
+            Phone = _lostPhone,
+            LogoffSessions = _lostLogoff
+        }));
+        if (ok)
+        {
+            _showLost = false;
+            await Locate();
+        }
+    }
+
+    private Task DisableLost() =>
+        Run(() => CircuitConnection.SetLostMode(Device.ID, new LostModeRequest { Enabled = false }));
+
+    private async Task<bool> Run(Func<Task<Result<DeviceCommandResult>>> action)
+    {
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            var result = await action();
+            var ok = result.IsSuccess && result.Value.Success;
+            ShowNotice(result.IsSuccess ? result.Value.Message : result.Reason, !ok);
+            await Load();
+            return ok;
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowNotice(string message, bool failed)
+    {
+        _notice = message;
+        _noticeFailed = failed;
+    }
+
+    private static string Ago(DateTimeOffset when)
+    {
+        var minutes = (DateTimeOffset.Now - when).TotalMinutes;
+        return minutes switch
+        {
+            < 1 => "agora",
+            < 60 => $"há {(int)minutes} min",
+            < 1440 => $"há {(int)(minutes / 60)} h",
+            _ => $"há {(int)(minutes / 1440)} dia(s)"
+        };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // Libera as inscrições da base (o Blazor chama só o DisposeAsync quando ele existe).
+        Dispose();
+        try
+        {
+            await JsRuntime.InvokeVoidAsync("rmMap.destroy", _mapId);
+        }
+        catch
+        {
+            // Circuito já fechado.
+        }
+    }
+}

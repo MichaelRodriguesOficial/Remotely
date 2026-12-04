@@ -431,6 +431,36 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         return result;
     }
 
+    public async Task<DeviceLocationReading> GetLocation(bool enableService, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceLocationReading { Error = "Servidor não verificado." };
+        }
+        _logger.LogInformation("Location requested by the server (enable service: {enable}).", enableService);
+        return await Remotely.Agent.Services.SystemTools.LocationManager.GetLocation(enableService, cancellationToken);
+    }
+
+    public async Task<DeviceCommandResult> LockDevice(CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+        _logger.LogInformation("Lock requested by the server.");
+        return await Task.Run(Remotely.Agent.Services.SystemTools.LocationManager.Lock, cancellationToken);
+    }
+
+    public async Task<DeviceCommandResult> SetLostMode(LostModeRequest request, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+        _logger.LogInformation("Lost mode {state} requested by the server.", request.Enabled ? "on" : "off");
+        return await Task.Run(() => Remotely.Agent.Services.SystemTools.LocationManager.SetLostMode(request), cancellationToken);
+    }
+
     public async Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken)
     {
         if (!_isServerVerified)
@@ -1340,6 +1370,12 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, DeviceRegistryListing>(nameof(GetRegistryKey), path => GetRegistryKey(path, CancellationToken.None));
 
         _hubConnection.On<DeviceAccountsInfo>(nameof(GetAccounts), () => GetAccounts(CancellationToken.None));
+
+        _hubConnection.On<bool, DeviceLocationReading>(nameof(GetLocation), enable => GetLocation(enable, CancellationToken.None));
+
+        _hubConnection.On<DeviceCommandResult>(nameof(LockDevice), () => LockDevice(CancellationToken.None));
+
+        _hubConnection.On<LostModeRequest, DeviceCommandResult>(nameof(SetLostMode), request => SetLostMode(request, CancellationToken.None));
 
         _hubConnection.On<DeviceAccountEdit, DeviceCommandResult>(nameof(EditAccount), edit => EditAccount(edit, CancellationToken.None));
 
