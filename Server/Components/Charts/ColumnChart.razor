@@ -1,0 +1,74 @@
+@using Remotely.Server.Services.Dashboard
+@using System.Globalization
+
+@* Colunas por dia (empilhadas quando há mais de uma série), em SVG. *@
+<div class="ch-columns">
+    <svg viewBox="0 0 @W @H" preserveAspectRatio="none" role="img" aria-label="@AriaLabel">
+        @for (var i = 0; i <= 2; i++)
+        {
+            var y = Top + (H - Top - Bottom) * i / 2.0;
+            <line x1="@Left" x2="@W" y1="@F(y)" y2="@F(y)" class="ch-grid" />
+        }
+        @{
+            var slot = (W - Left) / Math.Max(1, Days.Count);
+            var bar = Math.Max(2, slot * 0.62);
+            for (var d = 0; d < Days.Count; d++)
+            {
+                var day = Days[d];
+                var x = Left + slot * d + (slot - bar) / 2;
+                var baseY = H - Bottom;
+                for (var s = 0; s < day.Values.Length; s++)
+                {
+                    var height = (H - Top - Bottom) * day.Values[s] / (double)Max;
+                    if (height <= 0)
+                    {
+                        continue;
+                    }
+                    baseY -= height;
+                    <rect x="@F(x)" y="@F(baseY)" width="@F(bar)" height="@F(height)" rx="1.5" class="ch-col @SeriesCss.ElementAtOrDefault(s)">
+                        <title>@day.Day.ToString("dd/MM") · @SeriesNames.ElementAtOrDefault(s): @day.Values[s]</title>
+                    </rect>
+                }
+            }
+        }
+    </svg>
+    <div class="ch-axis">
+        <span>@Days.FirstOrDefault()?.Day.ToString("dd/MM")</span>
+        <span>@Days.ElementAtOrDefault(Days.Count / 2)?.Day.ToString("dd/MM")</span>
+        <span>hoje</span>
+    </div>
+    <div class="ch-axis-max">máx. @Max</div>
+    @if (SeriesNames.Length > 1)
+    {
+        <ul class="ch-legend ch-legend-inline">
+            @for (var s = 0; s < SeriesNames.Length; s++)
+            {
+                <li><span class="ch-dot @SeriesCss.ElementAtOrDefault(s)"></span> @SeriesNames[s] <strong>@Days.Sum(x => x.Values.ElementAtOrDefault(s))</strong></li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private const double W = 300;
+    private const double H = 110;
+    private const double Top = 6;
+    private const double Bottom = 4;
+    private const double Left = 0;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DashboardDay> Days { get; set; } = [];
+
+    [Parameter]
+    public string[] SeriesNames { get; set; } = [];
+
+    [Parameter]
+    public string[] SeriesCss { get; set; } = ["run"];
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
+    private int Max => Math.Max(1, Days.Count == 0 ? 1 : Days.Max(x => x.Values.Sum()));
+
+    private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

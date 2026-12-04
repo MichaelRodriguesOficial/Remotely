@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.25.0 — 2026-12-04
+
+### Novo: **Painel** (a primeira tela depois do login)
+- **Números do parque em cartões clicáveis:**
+  - computadores e % online;
+  - offline há mais de 7 dias;
+  - disco quase cheio (menos de 10% livre);
+  - agente desatualizado;
+  - implantações com erro (e quantas estão em andamento);
+  - acessos remotos hoje.
+- **Gráficos** (feitos em SVG, sem biblioteca externa):
+  - **Situação agora:** rosca com online, offline há menos de 1 dia, de 1 a 7 dias e há mais de 7 dias.
+  - **Sistemas operacionais** e **tipo de equipamento** em barras (ex.: "Windows 11", "Windows Server 2022", "Ubuntu 24.04").
+  - **Acessos remotos por dia** e **implantações por dia** (concluídas × com erro) nos últimos 14 dias.
+  - **Maior uso de CPU**, **maior uso de memória** e **discos mais cheios**, com cor por nível (verde, amarelo, vermelho).
+- **Precisa de atenção:** lista de computadores com disco crítico, offline há mais de 30 dias ou agente desatualizado, com link direto para cada um.
+- **Alertas recentes** dos computadores.
+- **Filtro por grupo** (ou "Sem grupo"). A tela se atualiza sozinha a cada minuto.
+
+### Navegação
+- O menu ganhou **Painel** no topo. **Dispositivos** agora fica em `/devices`, com os mesmos modos Cartões, Inventário e Diagnóstico.
+
 ## v1.24.0 — 2026-12-04
 
 ### "Scripts" agora é **Deploy**, mais simples de usar

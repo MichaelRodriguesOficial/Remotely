@@ -33,9 +33,19 @@
 
         <li class="nav-item">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <i class="fa-solid fa-house" aria-hidden="true"></i> <span>Dispositivos</span>
+                <i class="fa-solid fa-chart-line" aria-hidden="true"></i> <span>Painel</span>
             </NavLink>
         </li>
+
+        <AuthorizeView>
+            <Authorized>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="devices">
+                        <i class="fa-solid fa-display" aria-hidden="true"></i> <span>Dispositivos</span>
+                    </NavLink>
+                </li>
+            </Authorized>
+        </AuthorizeView>
 
         <AuthorizeView>
             <Authorized>

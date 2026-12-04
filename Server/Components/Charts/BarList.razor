@@ -1,0 +1,29 @@
+@using Remotely.Server.Services.Dashboard
+@using System.Globalization
+
+@* Barras horizontais com rótulo e valor. *@
+<ul class="ch-bars">
+    @foreach (var item in Items)
+    {
+        <li>
+            <span class="ch-bars-label" title="@item.Label">@item.Label</span>
+            <span class="ch-bars-track"><span class="ch-bars-fill @item.Css" style="width: @Width(item.Value)%"></span></span>
+            <strong>@item.Value</strong>
+        </li>
+    }
+    @if (Items.Count == 0)
+    {
+        <li class="ch-empty">Sem dados.</li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DashboardSlice> Items { get; set; } = [];
+
+    private string Width(int value)
+    {
+        var max = Math.Max(1, Items.Count == 0 ? 1 : Items.Max(x => x.Value));
+        return (100.0 * value / max).ToString("0.##", CultureInfo.InvariantCulture);
+    }
+}

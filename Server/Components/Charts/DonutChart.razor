@@ -1,0 +1,63 @@
+@using Remotely.Server.Services.Dashboard
+@using System.Globalization
+
+@* Rosca em SVG (sem biblioteca), com legenda. *@
+<div class="ch-donut">
+    <svg viewBox="0 0 120 120" role="img" aria-label="@AriaLabel">
+        <circle cx="60" cy="60" r="@R" class="ch-donut-track" />
+        @{
+            var offset = 0.0;
+            foreach (var slice in Slices.Where(x => x.Value > 0))
+            {
+                var length = Total == 0 ? 0 : Circumference * slice.Value / Total;
+                <circle cx="60" cy="60" r="@R" class="ch-donut-seg @slice.Css" transform="rotate(-90 60 60)"
+                        stroke-dasharray="@F(length) @F(Circumference - length)"
+                        stroke-dashoffset="@F(-offset)">
+                    <title>@slice.Label: @slice.Value</title>
+                </circle>
+                offset += length;
+            }
+        }
+        <text x="60" y="58" class="ch-donut-value">@CenterValue</text>
+        <text x="60" y="74" class="ch-donut-label">@CenterLabel</text>
+    </svg>
+    <ul class="ch-legend">
+        @foreach (var slice in Slices)
+        {
+            <li class="@(slice.Value == 0 ? "zero" : "")">
+                <span class="ch-dot @slice.Css"></span>
+                @if (slice.Href is not null)
+                {
+                    <a href="@slice.Href">@slice.Label</a>
+                }
+                else
+                {
+                    <span class="ch-legend-label">@slice.Label</span>
+                }
+                <strong>@slice.Value</strong>
+                <small>@(Total == 0 ? "0" : (100.0 * slice.Value / Total).ToString("0", CultureInfo.InvariantCulture))%</small>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    private const double R = 48;
+    private static readonly double Circumference = 2 * Math.PI * R;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DashboardSlice> Slices { get; set; } = [];
+
+    [Parameter]
+    public string? CenterValue { get; set; }
+
+    [Parameter]
+    public string? CenterLabel { get; set; }
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
+    private int Total => Slices.Sum(x => x.Value);
+
+    private static string F(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}

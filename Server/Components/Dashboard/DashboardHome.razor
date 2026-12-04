@@ -1,0 +1,224 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Dashboard
+@using System.Globalization
+@inject IDashboardService DashboardService
+@inject IDataService DataService
+@inject NavigationManager NavManager
+
+@* Painel: a primeira tela depois do login. Números, gráficos e o que precisa de atenção. *@
+<PageHeader Title="Painel" Subtitle="@Subtitle" Icon="fa-solid fa-chart-line">
+    <Actions>
+        <select class="form-select db-group" aria-label="Grupo" value="@_groupId" @onchange="OnGroupChanged">
+            <option value="">Todos os grupos</option>
+            @foreach (var group in _groups)
+            {
+                <option value="@group.ID">@group.Name</option>
+            }
+            <option value="@Remotely.Server.Services.Dashboard.DashboardService.NoGroup">Sem grupo</option>
+        </select>
+        <button class="btn btn-primary" @onclick="Refresh" disabled="@_loading">
+            <i class="fa-solid fa-rotate @(_loading ? "fa-spin" : "")"></i> Atualizar
+        </button>
+    </Actions>
+</PageHeader>
+
+@if (_data is null)
+{
+    <div class="db-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Carregando o painel...</div>
+}
+else
+{
+    var d = _data;
+
+    <section class="db-kpis" aria-label="Resumo">
+        <a class="db-kpi" href="/devices">
+            <i class="fa-solid fa-display"></i>
+            <strong>@d.Total</strong>
+            <span>Computadores</span>
+            <small class="ok">@d.Online online · @Percent(d.Online, d.Total)</small>
+        </a>
+        <a class="db-kpi @(d.OfflineOver7Days > 0 ? "warn" : "")" href="/devices">
+            <i class="fa-solid fa-plug-circle-xmark"></i>
+            <strong>@d.OfflineOver7Days</strong>
+            <span>Offline há mais de 7 dias</span>
+            <small>@(d.Total - d.Online) offline agora</small>
+        </a>
+        <a class="db-kpi @(d.LowDisk > 0 ? "bad" : "")" href="/diagnostics">
+            <i class="fa-solid fa-hard-drive"></i>
+            <strong>@d.LowDisk</strong>
+            <span>Disco quase cheio</span>
+            <small>menos de @Remotely.Server.Services.Dashboard.DashboardService.LowDiskPercent.ToString(CultureInfo.InvariantCulture)% livre</small>
+        </a>
+        <a class="db-kpi @(d.OutdatedAgents > 0 ? "warn" : "")" href="/diagnostics">
+            <i class="fa-solid fa-rotate"></i>
+            <strong>@d.OutdatedAgents</strong>
+            <span>Agente desatualizado</span>
+            <small>atualiza sozinho ao conectar</small>
+        </a>
+        <a class="db-kpi @(d.DeployJobsWithErrors > 0 ? "bad" : "")" href="/scripts/activity">
+            <i class="fa-solid fa-paper-plane"></i>
+            <strong>@d.DeployJobsWithErrors</strong>
+            <span>Implantações com erro</span>
+            <small>@d.DeploysRunning em andamento</small>
+        </a>
+        <a class="db-kpi" href="/remote-sessions">
+            <i class="fa-solid fa-desktop"></i>
+            <strong>@d.SessionsToday</strong>
+            <span>Acessos remotos hoje</span>
+            <small>@d.SessionsByDay.Sum(x => x.Values.Sum()) nos últimos @Remotely.Server.Services.Dashboard.DashboardService.Days dias</small>
+        </a>
+    </section>
+
+    <section class="db-grid">
+        <article class="db-panel">
+            <header><h2>Situação agora</h2></header>
+            <DonutChart Slices="d.Connection" CenterValue="@Percent(d.Online, d.Total)" CenterLabel="online" AriaLabel="Computadores online e offline" />
+        </article>
+
+        <article class="db-panel">
+            <header><h2>Sistemas operacionais</h2></header>
+            <BarList Items="d.OperatingSystems" />
+        </article>
+
+        <article class="db-panel">
+            <header><h2>Tipo de equipamento</h2></header>
+            <BarList Items="d.DeviceTypes" />
+        </article>
+
+        <article class="db-panel db-wide">
+            <header>
+                <h2>Acessos remotos por dia</h2>
+                <a href="/remote-sessions">Ver sessões</a>
+            </header>
+            <ColumnChart Days="d.SessionsByDay" SeriesNames="@(["Acessos"])" SeriesCss="@(["run"])" AriaLabel="Acessos remotos por dia" />
+        </article>
+
+        <article class="db-panel db-wide">
+            <header>
+                <h2>Implantações por dia</h2>
+                <a href="/scripts/activity">Ver atividade</a>
+            </header>
+            <ColumnChart Days="d.DeploysByDay" SeriesNames="@(["Concluídas", "Com erro"])" SeriesCss="@(["ok", "fail"])" AriaLabel="Implantações concluídas e com erro por dia" />
+        </article>
+
+        <article class="db-panel">
+            <header><h2>Maior uso de CPU</h2></header>
+            <UsageList Items="d.TopCpu" Empty="Nenhum computador online." />
+        </article>
+
+        <article class="db-panel">
+            <header><h2>Maior uso de memória</h2></header>
+            <UsageList Items="d.TopMemory" Empty="Nenhum computador online." />
+        </article>
+
+        <article class="db-panel">
+            <header><h2>Discos mais cheios</h2></header>
+            <UsageList Items="d.FullestDisks" />
+        </article>
+
+        <article class="db-panel db-wide">
+            <header>
+                <h2>Precisa de atenção</h2>
+                @if (d.Issues.Count > 0)
+                {
+                    <span class="db-count">@d.Issues.Count</span>
+                }
+            </header>
+            @if (d.Issues.Count == 0)
+            {
+                <p class="db-allgood"><i class="fa-solid fa-circle-check"></i> Tudo certo por aqui.</p>
+            }
+            else
+            {
+                <ul class="db-issues">
+                    @foreach (var issue in d.Issues)
+                    {
+                        <li class="@issue.Css">
+                            <i class="@issue.Icon"></i>
+                            <a class="truncate" href="@($"/device-details/{issue.DeviceId}")">@issue.DeviceName</a>
+                            <span>@issue.Text</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </article>
+
+        <article class="db-panel db-wide">
+            <header>
+                <h2>Alertas recentes</h2>
+                <a href="/devices">Ver dispositivos</a>
+            </header>
+            @if (d.RecentAlerts.Count == 0)
+            {
+                <p class="db-allgood"><i class="fa-solid fa-bell-slash"></i> Nenhum alerta.</p>
+            }
+            else
+            {
+                <ul class="db-alerts">
+                    @foreach (var alert in d.RecentAlerts)
+                    {
+                        <li>
+                            <time>@alert.CreatedOn.ToLocalTime().ToString("dd/MM HH:mm")</time>
+                            <a class="truncate" href="@($"/device-details/{alert.DeviceID}")">@(alert.Device?.DeviceName ?? alert.DeviceID)</a>
+                            <span class="truncate" title="@alert.Message">@alert.Message</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </article>
+    </section>
+}
+
+@code {
+    private static readonly TimeSpan RefreshEvery = TimeSpan.FromSeconds(60);
+
+    private DashboardData? _data;
+    private DeviceGroup[] _groups = [];
+    private string _groupId = string.Empty;
+    private bool _loading;
+
+    private string Subtitle => _data is null
+        ? "Visão geral do parque"
+        : $"Atualizado às {_data.GeneratedAt.ToLocalTime():HH:mm} · atualiza sozinho a cada minuto";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User is null)
+        {
+            return;
+        }
+        _groups = DataService.GetDeviceGroups(User.UserName!).OrderBy(x => x.Name).ToArray();
+        await Refresh();
+        // O timer é liberado junto com as inscrições, no Dispose da base.
+        _registrations.Enqueue(new Timer(_ => InvokeAsync(Refresh), null, RefreshEvery, RefreshEvery));
+    }
+
+    private async Task OnGroupChanged(ChangeEventArgs args)
+    {
+        _groupId = args.Value?.ToString() ?? string.Empty;
+        await Refresh();
+    }
+
+    private async Task Refresh()
+    {
+        if (User is null || _loading)
+        {
+            return;
+        }
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            _data = await DashboardService.Build(User, string.IsNullOrEmpty(_groupId) ? null : _groupId);
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private static string Percent(int part, int total) =>
+        total == 0 ? "0%" : (100.0 * part / total).ToString("0", CultureInfo.InvariantCulture) + "%";
+}

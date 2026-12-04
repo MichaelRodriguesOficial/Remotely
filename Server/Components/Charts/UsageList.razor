@@ -1,0 +1,34 @@
+@using Remotely.Server.Services.Dashboard
+@using System.Globalization
+
+@* Computadores com uso (CPU, memória, disco) em barra colorida por nível. *@
+<ul class="ch-usage">
+    @foreach (var item in Items)
+    {
+        <li>
+            <a class="ch-usage-name truncate" href="@($"/device-details/{item.DeviceId}")" title="@item.DeviceName">@item.DeviceName</a>
+            <span class="ch-usage-track"><span class="ch-usage-fill @Level(item.Percent)" style="width: @item.Percent.ToString("0.#", CultureInfo.InvariantCulture)%"></span></span>
+            <strong>@item.Percent.ToString("0", CultureInfo.InvariantCulture)%</strong>
+            <small>@item.Detail</small>
+        </li>
+    }
+    @if (Items.Count == 0)
+    {
+        <li class="ch-empty">@Empty</li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DashboardUsage> Items { get; set; } = [];
+
+    [Parameter]
+    public string Empty { get; set; } = "Sem dados.";
+
+    private static string Level(double percent) => percent switch
+    {
+        >= 90 => "fail",
+        >= 75 => "wait",
+        _ => "ok"
+    };
+}
