@@ -81,7 +81,8 @@
             @MenuItem("fa-solid fa-bolt", "Scripts rápidos", null, () => OpenShell("scripts"), !Device.IsOnline)
         }
 
-        @if (_permissions.ManageDevices || _permissions.Repairs)
+        @* No cabeçalho da janela do computador essas telas já estão nas abas logo abaixo. *@
+        @if ((_permissions.ManageDevices || _permissions.Repairs) && !ShowsTabs)
         {
             <div class="da-menu-sep"></div>
             @MenuItem("fa-solid fa-stethoscope", "Diagnóstico", null, () => Open("diagnostics"))
@@ -93,7 +94,10 @@
         @if (_permissions.ManageDevices)
         {
             <div class="da-menu-sep"></div>
-            @MenuItem("fa-solid fa-folder-open", "Arquivos", null, () => Open("files"), !Device.IsOnline)
+            @if (!ShowsTabs)
+            {
+                @MenuItem("fa-solid fa-folder-open", "Arquivos", null, () => Open("files"), !Device.IsOnline)
+            }
             @MenuItem("fa-solid fa-upload", "Enviar arquivo...", null, OpenSendFile, !Device.IsOnline)
             @if (Device.IsOnline)
             {
@@ -136,6 +140,9 @@
 
     [Parameter]
     public DeviceActionsVariant Variant { get; set; } = DeviceActionsVariant.Card;
+
+    /// <summary>O cabeçalho fica acima das abas do computador: o menu não repete as abas.</summary>
+    private bool ShowsTabs => Variant == DeviceActionsVariant.Header;
 
     /// <summary>Dentro da janela do computador: "Processos" etc. trocam a aba em vez de abrir a janela.</summary>
     [Parameter]

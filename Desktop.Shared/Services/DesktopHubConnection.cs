@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Remotely.Shared.Primitives;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Remotely.Desktop.Native.Windows;
 
@@ -251,8 +252,18 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         return Connection.SendAsync("NotifyViewersRelaunchedScreenCasterReady", viewerIDs);
     }
 
-    public async Task<PromptForAccessResult> PromptForAccess(RemoteControlAccessRequest accessRequest)
+    // Pedidos de aceite abertos, por viewer: fecham sozinhos se o técnico desistir.
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _pendingPrompts = new();
+
+    public async Task<PromptForAccessResult> PromptForAccess(RemoteControlAccessRequest accessRequest, CancellationToken cancellationToken)
     {
+        if (_appState.IsViewerGone(accessRequest.ViewerConnectionId))
+        {
+            return PromptForAccessResult.Canceled;
+        }
+
+        using var promptCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _pendingPrompts[accessRequest.ViewerConnectionId] = promptCts;
         try
         {
             // TODO: Add this to Win32Interop service/interface when it's
@@ -269,15 +280,24 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
                 "SendConsentRequestToViewer",
                 accessRequest.ViewerConnectionId,
                 accessRequest.AutoAcceptSeconds);
-            return await _remoteControlAccessService.PromptForAccess(
+            var result = await _remoteControlAccessService.PromptForAccess(
                 accessRequest.RequesterDisplayName,
                 accessRequest.OrganizationName,
-                accessRequest.AutoAcceptSeconds);
+                accessRequest.AutoAcceptSeconds,
+                promptCts.Token);
+
+            return promptCts.IsCancellationRequested || _appState.IsViewerGone(accessRequest.ViewerConnectionId)
+                ? PromptForAccessResult.Canceled
+                : result;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while applying connection handlers.");
             return PromptForAccessResult.Error;
+        }
+        finally
+        {
+            _pendingPrompts.TryRemove(accessRequest.ViewerConnectionId, out _);
         }
     }
 
@@ -353,6 +373,21 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
 
     public async Task ViewerDisconnected(string viewerId)
     {
+        // Pode chegar antes de a sessão começar (técnico fechou a janela enquanto o usuário
+        // decidia): marca o viewer e fecha o pedido de aceite que estiver aberto.
+        _appState.MarkViewerGone(viewerId);
+        if (_pendingPrompts.TryRemove(viewerId, out var pendingPrompt))
+        {
+            try
+            {
+                pendingPrompt.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Já respondido.
+            }
+        }
+
         if (Connection is null)
         {
             return;
@@ -381,7 +416,7 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         connection.On<string, string, bool, Guid>(nameof(RequestScreenCast), RequestScreenCast);
         connection.On<byte[], string>(nameof(SendDtoToClient), SendDtoToClient);
         connection.On<string>(nameof(ViewerDisconnected), ViewerDisconnected);
-        connection.On<RemoteControlAccessRequest, PromptForAccessResult>(nameof(PromptForAccess), PromptForAccess);
+        connection.On<RemoteControlAccessRequest, PromptForAccessResult>(nameof(PromptForAccess), request => PromptForAccess(request, CancellationToken.None));
     }
 
     private Result<HubConnection> BuildConnection()

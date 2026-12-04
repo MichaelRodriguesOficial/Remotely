@@ -42,6 +42,12 @@ public interface IAppState
     void InvokeScreenCastRequested(ScreenCastRequest viewerIdAndRequesterName);
     void InvokeViewerAdded(IViewer viewer);
     void InvokeViewerRemoved(string viewerID);
+
+    /// <summary>O técnico desse viewer fechou a conexão (pode ter sido antes de a sessão começar).</summary>
+    void MarkViewerGone(string viewerId);
+
+    /// <summary>Verdadeiro se o técnico já saiu: a transmissão não deve começar.</summary>
+    bool IsViewerGone(string viewerId);
 }
 
 public class AppState : IAppState
@@ -139,6 +145,28 @@ public class AppState : IAppState
     {
         ViewerRemoved?.Invoke(null, viewerID);
     }
+
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _goneViewers = new();
+
+    public void MarkViewerGone(string viewerId)
+    {
+        if (string.IsNullOrWhiteSpace(viewerId))
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.Now;
+        _goneViewers[viewerId] = now;
+
+        // IDs de conexão não se repetem; guarda só os recentes para a lista não crescer.
+        foreach (var old in _goneViewers.Where(x => now - x.Value > TimeSpan.FromHours(1)).Select(x => x.Key).ToList())
+        {
+            _goneViewers.TryRemove(old, out _);
+        }
+    }
+
+    public bool IsViewerGone(string viewerId) =>
+        !string.IsNullOrWhiteSpace(viewerId) && _goneViewers.ContainsKey(viewerId);
 
     private void ProcessArgs()
     {

@@ -313,7 +313,14 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
             "Pedido de conexão",
             MessageBoxType.YesNo);
 
-        if (result == MessageBoxResult.Yes)
+        if (result == MessageBoxResult.Yes && _appState.IsViewerGone(screenCastRequest.ViewerId))
+        {
+            await _dialogProvider.Show(
+                $"{screenCastRequest.RequesterName} já fechou o pedido de conexão.",
+                "Pedido de conexão",
+                MessageBoxType.OK);
+        }
+        else if (result == MessageBoxResult.Yes)
         {
             using var screenCaster = _serviceProvider.GetRequiredService<IScreenCaster>();
             await screenCaster.BeginScreenCasting(screenCastRequest);

@@ -23,8 +23,17 @@ public class RemoteControlAccessService : IRemoteControlAccessService
 
     public bool IsPromptOpen => _promptCount > 0;
 
-    public async Task<PromptForAccessResult> PromptForAccess(string requesterName, string organizationName, int autoAcceptSeconds = 0)
+    public async Task<PromptForAccessResult> PromptForAccess(
+        string requesterName,
+        string organizationName,
+        int autoAcceptSeconds = 0,
+        CancellationToken cancellationToken = default)
     {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return PromptForAccessResult.Canceled;
+        }
+
         return await _dispatcher.InvokeAsync(async () =>
         {
             try
@@ -37,7 +46,17 @@ public class RemoteControlAccessService : IRemoteControlAccessService
                 };
 
                 var timeout = autoAcceptSeconds > 0 ? TimeSpan.FromSeconds(autoAcceptSeconds) : TimeSpan.FromMinutes(1);
+
+                // O técnico fechou a janela de conexão: o pedido some da tela do usuário.
+                using var cancelRegistration = cancellationToken.Register(() =>
+                    _dispatcher.Post(() => promptWindow.Close()));
+
                 var result = await _dispatcher.Show(promptWindow, timeout);
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return PromptForAccessResult.Canceled;
+                }
 
                 if (!result)
                 {

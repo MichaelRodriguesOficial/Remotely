@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.22.1 — 2026-12-04
+
+### Controle remoto
+- **Corrigido:** se o técnico clicava em conectar e fechava a janela antes de o usuário aceitar, a sessão abria do lado do usuário (aparecendo como conectada) sem ninguém do outro lado. Agora:
+  - o pedido de aceite some da tela do usuário assim que o técnico fecha a janela;
+  - se o usuário aceitar no mesmo instante, a sessão não começa;
+  - no modo assistido (ID de 9 dígitos), quem aceitar depois que o técnico saiu vê o aviso "já fechou o pedido de conexão".
+- Precisa do agente desta versão para fechar o pedido na tela do usuário; o servidor já bloqueia a sessão fantasma mesmo com agentes antigos.
+
+### Tela de Dispositivos
+- A janela do computador fica centralizada na área de conteúdo (ao lado do menu lateral), em qualquer largura de tela.
+- O menu **Mais** da janela do computador não repete mais Diagnóstico, Processos, Serviços, Eventos e Arquivos, que já estão nas abas. Nos cartões e nas linhas da lista os atalhos continuam.
+
 ## v1.22.0 — 2026-12-03
 
 ### Arquivos

@@ -13,7 +13,10 @@ public interface IDesktopHubClient
         bool notifyUser,
         Guid streamId);
 
-    Task<PromptForAccessResult> PromptForAccess(RemoteControlAccessRequest accessRequest);
+    /// <summary>
+    /// Pede o aceite ao usuário. O token (não vai pela rede) para de esperar quando o técnico fecha a janela.
+    /// </summary>
+    Task<PromptForAccessResult> PromptForAccess(RemoteControlAccessRequest accessRequest, CancellationToken cancellationToken);
 
     Task RequestScreenCast(
         string viewerId,

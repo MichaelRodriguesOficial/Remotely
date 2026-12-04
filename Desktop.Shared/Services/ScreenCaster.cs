@@ -67,6 +67,15 @@ internal class ScreenCaster : IScreenCaster
 
     public async Task BeginScreenCasting(ScreenCastRequest screenCastRequest)
     {
+        // O técnico fechou a janela antes de o usuário aceitar: não abre uma sessão "fantasma".
+        if (_appState.IsViewerGone(screenCastRequest.ViewerId))
+        {
+            _logger.LogInformation(
+                "Screen cast for viewer {viewerId} skipped: the viewer already disconnected.",
+                screenCastRequest.ViewerId);
+            return;
+        }
+
         await BeginScreenCastingImpl(screenCastRequest).ConfigureAwait(false);
     }
 

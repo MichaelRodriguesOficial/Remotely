@@ -7,4 +7,7 @@ public enum PromptForAccessResult
     Denied,
     Error,
     TimedOut,
+
+    /// <summary>O técnico fechou a conexão antes da resposta.</summary>
+    Canceled,
 }

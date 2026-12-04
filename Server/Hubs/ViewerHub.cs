@@ -672,9 +672,32 @@ public class ViewerHub : Hub<IViewerHubClient>
                     SessionInfo.OrganizationName,
                     SessionInfo.ConsentAutoAcceptSeconds);
 
-                var result = await _desktopHub.Clients
-                    .Client(SessionInfo.DesktopConnectionId)
-                    .PromptForAccess(request);
+                Shared.Enums.PromptForAccessResult result;
+                try
+                {
+                    result = await _desktopHub.Clients
+                        .Client(SessionInfo.DesktopConnectionId)
+                        .PromptForAccess(request, Context.ConnectionAborted);
+                }
+                catch (OperationCanceledException) when (Context.ConnectionAborted.IsCancellationRequested)
+                {
+                    result = Shared.Enums.PromptForAccessResult.Canceled;
+                }
+
+                // O técnico fechou a janela enquanto o usuário decidia: não abre a sessão para ninguém.
+                if (Context.ConnectionAborted.IsCancellationRequested)
+                {
+                    SessionInfo.ViewerList.Remove(Context.ConnectionId);
+                    _logger.LogInformation(
+                        "Viewer {connectionId} left before the user answered the access prompt on {machineName}. Result: {result}.",
+                        Context.ConnectionId,
+                        SessionInfo.MachineName,
+                        result);
+                    await _desktopHub.Clients
+                        .Client(SessionInfo.DesktopConnectionId)
+                        .ViewerDisconnected(Context.ConnectionId);
+                    return Result.Fail("A janela de conexão foi fechada.");
+                }
 
                 if (result != Shared.Enums.PromptForAccessResult.Accepted)
                 {
