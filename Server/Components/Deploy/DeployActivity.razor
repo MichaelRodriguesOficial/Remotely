@@ -62,14 +62,14 @@ else
                 </span>
                 <span class="da-status">
                     <span class="da-status-line">
-                        <span class="dp-chip @DeployUi.ChipClass(view)">
+                        <span class="dp-chip @DeployUi.ChipClass(summary, view)">
                             @if (view == DeployJobView.Running)
                             {
                                 <i class="fa-solid fa-circle-notch fa-spin"></i>
                             }
-                            @DeployUi.Label(view)
+                            @DeployUi.Label(summary, view)
                         </span>
-                        @if (DeployUi.HasErrors(summary))
+                        @if (DeployUi.HasErrors(summary) && view != DeployJobView.Done)
                         {
                             <span class="dp-chip fail"><i class="fa-solid fa-triangle-exclamation"></i> @summary.Failed</span>
                         }
@@ -95,7 +95,7 @@ else
 @if (_openId is not null)
 {
     <div class="dd-backdrop" @onclick="Close"></div>
-    <aside class="dd-drawer" role="dialog" aria-modal="true" aria-label="Detalhe da implantação" tabindex="-1" @onkeydown="OnKeyDown">
+    <aside class="dd-drawer" role="dialog" aria-modal="true" aria-label="Detalhe da implantação" tabindex="-1" @ref="_drawer" @onkeydown="OnKeyDown">
         <DeployJobPanel JobId="@_openId" OnClose="Close" OnChanged="Reload" />
     </aside>
 }
@@ -105,6 +105,8 @@ else
     private string _filter = string.Empty;
     private string? _search;
     private string? _openId;
+    private string? _focusedId;
+    private ElementReference _drawer;
     private DateTimeOffset _now = DateTimeOffset.Now;
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _timerCts;
@@ -214,6 +216,28 @@ else
                 // Acabou de ser criada.
                 await Reload();
             }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        // Foco no painel ao abrir: Esc fecha e o leitor de tela anuncia.
+        if (_openId is not null && _focusedId != _openId)
+        {
+            _focusedId = _openId;
+            try
+            {
+                await _drawer.FocusAsync();
+            }
+            catch
+            {
+                // Saiu antes.
+            }
+        }
+        else if (_openId is null)
+        {
+            _focusedId = null;
         }
     }
 

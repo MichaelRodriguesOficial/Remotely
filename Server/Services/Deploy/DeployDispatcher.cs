@@ -354,6 +354,7 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
                 PackageName = job.PackageName,
                 PackageVersion = job.PackageVersion,
                 Operation = job.Operation,
+                Kind = job.Kind,
                 Phase = phase,
                 Files = DeployRules.FilesForPhase(definition, phase),
                 // Dá para baixar durante toda a execução (mais retomadas).

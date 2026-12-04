@@ -2161,7 +2161,8 @@ public class DataService : IDataService
                 IsPublic = x.IsPublic,
                 IsQuickScript = x.IsQuickScript,
                 Name = x.Name,
-                OrganizationID = x.OrganizationID
+                OrganizationID = x.OrganizationID,
+                Shell = x.Shell
             })
             .ToListAsync();
     }

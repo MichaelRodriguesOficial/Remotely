@@ -39,6 +39,13 @@ public static class DeployUi
     public static bool HasErrors(DeployJobSummary summary) =>
         summary.Failed > 0 && summary.Job.Status != DeployJobStatuses.Canceled;
 
+    /// <summary>Texto do selo, considerando erros: "Terminou com erro" em vez de "Concluída".</summary>
+    public static string Label(DeployJobSummary summary, DeployJobView view) =>
+        view == DeployJobView.Done && HasErrors(summary) ? "Terminou com erro" : Label(view);
+
+    public static string ChipClass(DeployJobSummary summary, DeployJobView view) =>
+        view == DeployJobView.Done && HasErrors(summary) ? "fail" : ChipClass(view);
+
     public static string Label(DeployJobView view) => view switch
     {
         DeployJobView.Running => "Em andamento",

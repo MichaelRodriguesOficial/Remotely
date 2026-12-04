@@ -241,7 +241,9 @@ public class DeployRunner : IDeployRunner
         }
 
         var operation = DeployOperations.Label(instruction.Operation).ToLowerInvariant();
-        log.Info($"Início: {operation} \"{instruction.PackageName}\"{(string.IsNullOrWhiteSpace(instruction.PackageVersion) ? "" : $" {instruction.PackageVersion}")} ({instruction.JobName}).");
+        log.Info(instruction.Kind == DeployJobKinds.Script
+            ? $"Início: script \"{instruction.PackageName}\"."
+            : $"Início: {operation} \"{instruction.PackageName}\"{(string.IsNullOrWhiteSpace(instruction.PackageVersion) ? "" : $" {instruction.PackageVersion}")} ({instruction.JobName}).");
 
         try
         {

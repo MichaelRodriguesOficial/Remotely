@@ -417,6 +417,9 @@ public class DeployInstruction
     public string PackageName { get; set; } = string.Empty;
     public string? PackageVersion { get; set; }
     public string Operation { get; set; } = DeployOperations.Install;
+
+    /// <summary>"package" ou "script" (só muda o texto do registro).</summary>
+    public string Kind { get; set; } = DeployJobKinds.Package;
     public DeployPhase Phase { get; set; } = new();
     public List<DeployPackageFile> Files { get; set; } = [];
 

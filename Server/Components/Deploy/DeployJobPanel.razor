@@ -22,8 +22,8 @@ else
         <div class="min-w-0 flex-grow-1">
             <h2 class="dj-title">@job.Name</h2>
             <p class="dj-sub">
-                <span class="dp-chip @DeployUi.ChipClass(view)">@DeployUi.Label(view)</span>
-                @if (DeployUi.HasErrors(_summary))
+                <span class="dp-chip @DeployUi.ChipClass(_summary, view)">@DeployUi.Label(_summary, view)</span>
+                @if (DeployUi.HasErrors(_summary) && view != DeployJobView.Done)
                 {
                     <span class="dp-chip fail"><i class="fa-solid fa-triangle-exclamation"></i> @_summary.Failed com erro</span>
                 }
