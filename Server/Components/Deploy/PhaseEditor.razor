@@ -201,9 +201,8 @@
                     </p>
                     break;
                 case DeployActionTypes.Registry:
-                    var regMode = action.RegistryMode ?? RegistryActionModes.SetValue;
                     <div class="pe-fields">
-                        <select class="form-select form-select-sm pe-shell" aria-label="O que fazer no registro" value="@regMode"
+                        <select class="form-select form-select-sm pe-shell" aria-label="O que fazer no registro" value="@RegMode(action)"
                                 @onchange="args => { action.RegistryMode = args.Value?.ToString(); Changed(); }">
                             @foreach (var mode in RegistryActionModes.All)
                             {
@@ -213,12 +212,12 @@
                         <input class="form-control form-control-sm" placeholder="Chave (ex.: HKLM\SOFTWARE\Empresa)" aria-label="Chave do registro" value="@action.Path"
                                @onchange="args => { action.Path = args.Value?.ToString()?.Trim(); Changed(); }" />
                     </div>
-                    @if (regMode != RegistryActionModes.DeleteKey)
+                    @if (RegMode(action) != RegistryActionModes.DeleteKey)
                     {
                         <div class="pe-fields">
                             <input class="form-control form-control-sm" placeholder="Nome do valor (vazio = Padrão)" aria-label="Nome do valor" value="@action.ValueName"
                                    @onchange="args => { action.ValueName = args.Value?.ToString(); Changed(); }" />
-                            @if (regMode == RegistryActionModes.SetValue)
+                            @if (RegMode(action) == RegistryActionModes.SetValue)
                             {
                                 <select class="form-select form-select-sm pe-shell" aria-label="Tipo do valor" value="@(action.ValueKind ?? RegistryValueKinds.String)"
                                         @onchange="args => { action.ValueKind = args.Value?.ToString(); Changed(); }">
@@ -228,8 +227,8 @@
                                     }
                                 </select>
                                 <input class="form-control form-control-sm" aria-label="Dados" value="@action.ValueData"
-                                       placeholder="@(action.ValueKind is RegistryValueKinds.DWord or RegistryValueKinds.QWord ? "Número (ex.: 1 ou 0x1)" : action.ValueKind == RegistryValueKinds.MultiString ? "Linhas separadas por \\n" : "Dados")"
-                                       @onchange="args => { action.ValueData = args.Value?.ToString()?.Replace("\\n", "\n"); Changed(); }" />
+                                       placeholder="@DataPlaceholder(action)"
+                                       @onchange="args => SetRegistryData(action, args.Value?.ToString())" />
                             }
                         </div>
                     }
@@ -325,6 +324,23 @@
     };
 
     private void Changed() => OnChanged.InvokeAsync();
+
+    private static string RegMode(DeployAction action) => action.RegistryMode ?? RegistryActionModes.SetValue;
+
+    private static string DataPlaceholder(DeployAction action) => action.ValueKind switch
+    {
+        RegistryValueKinds.DWord or RegistryValueKinds.QWord => "Número (ex.: 1 ou 0x1)",
+        RegistryValueKinds.MultiString => "Linhas separadas por \\n",
+        RegistryValueKinds.Binary => "Hexadecimal (ex.: 01 0A FF)",
+        _ => "Dados"
+    };
+
+    /// <summary>Várias linhas: "\n" digitado vira quebra de linha.</summary>
+    private void SetRegistryData(DeployAction action, string? value)
+    {
+        action.ValueData = action.ValueKind == RegistryValueKinds.MultiString ? value?.Replace("\\n", "\n") : value;
+        Changed();
+    }
 
     private static string PathPlaceholder(string type) => type switch
     {
