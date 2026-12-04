@@ -329,6 +329,8 @@ services.AddSingleton<Remotely.Server.Services.Terms.ITermsService, Remotely.Ser
 services.AddHostedService<Remotely.Server.Services.Terms.TermsWorker>();
 services.AddSingleton<Remotely.Server.Services.Wipe.IRemoteWipeService, Remotely.Server.Services.Wipe.RemoteWipeService>();
 services.AddHostedService<Remotely.Server.Services.Wipe.RemoteWipeWorker>();
+services.AddSingleton<Remotely.Server.Services.Reports.IReportScheduleService, Remotely.Server.Services.Reports.ReportScheduleService>();
+services.AddHostedService<Remotely.Server.Services.Reports.ReportScheduleWorker>();
 services.AddSingleton<Remotely.Server.Services.Deploy.DeployDispatcher>();
 services.AddSingleton<Remotely.Server.Services.Deploy.IDeployDispatcher>(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());
 services.AddHostedService(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());

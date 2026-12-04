@@ -59,6 +59,7 @@ public class AppDb : IdentityDbContext
     public DbSet<DeviceTermsState> DeviceTermsStates { get; set; }
     public DbSet<TermsAcceptance> TermsAcceptances { get; set; }
     public DbSet<RemoteWipeJob> RemoteWipeJobs { get; set; }
+    public DbSet<ReportSchedule> ReportSchedules { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -242,6 +243,8 @@ public class AppDb : IdentityDbContext
             .HasIndex(x => x.OrganizationID);
         builder.Entity<RemoteWipeJob>()
             .HasIndex(x => x.DeviceID);
+        builder.Entity<ReportSchedule>()
+            .HasIndex(x => x.OrganizationID);
         builder.Entity<DeployJob>()
             .HasIndex(x => x.PolicyID);
 

@@ -1,0 +1,396 @@
+@page "/reports"
+@attribute [Authorize]
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Reports
+@inject IReportScheduleService Reports
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+<PageHeader Title="Relatórios agendados"
+            Subtitle="Inventário, conformidade, acessos remotos, incidentes e aceites do termo, enviados sozinhos por e-mail (com CSV) ou por webhook."
+            Icon="fa-solid fa-calendar-check">
+    <Actions>
+        @if (CanEdit && _editing is null)
+        {
+            <button type="button" class="btn btn-primary" @onclick="() => Open(null)">
+                <i class="fa-solid fa-plus"></i> Novo relatório
+            </button>
+        }
+    </Actions>
+</PageHeader>
+
+@if (!CanEdit)
+{
+    <div class="empty-state mt-4">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Só administradores</h3>
+        <p>Os relatórios agendados são criados pelos administradores da organização.</p>
+    </div>
+}
+else if (!_loaded)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Carregando...</div>
+}
+else if (_editing is not null)
+{
+    <section class="panel mt-3 rs-editor">
+        <h2 class="panel-title">@(string.IsNullOrEmpty(_editing.ID) ? "Novo relatório" : "Editar relatório")</h2>
+
+        <div class="rs-kinds" role="radiogroup" aria-label="Relatório">
+            @foreach (var kind in ReportKinds.All)
+            {
+                <button type="button" role="radio" aria-checked="@(_editing.Kind == kind ? "true" : "false")"
+                        class="rs-kind @(_editing.Kind == kind ? "active" : "")" @onclick="() => SetKind(kind)">
+                    <i class="@ReportKinds.Icon(kind)"></i>
+                    <strong>@ReportKinds.Label(kind)</strong>
+                    <small>@ReportKinds.Hint(kind)</small>
+                </button>
+            }
+        </div>
+
+        <div class="rs-grid">
+            <label class="form-label" for="rs-name">Nome</label>
+            <input id="rs-name" class="form-control form-control-sm" maxlength="120" @bind="_editing.Name" @bind:event="oninput" />
+
+            <label class="form-label" for="rs-freq">Quando</label>
+            <div class="rs-when">
+                <select id="rs-freq" class="form-select form-select-sm" @bind="_editing.Frequency" @bind:after="FixDay">
+                    @foreach (var frequency in ReportFrequencies.All)
+                    {
+                        <option value="@frequency">@ReportFrequencies.Label(frequency)</option>
+                    }
+                </select>
+                @if (_editing.Frequency == ReportFrequencies.Weekly)
+                {
+                    <select class="form-select form-select-sm" aria-label="Dia da semana" @bind="_editing.Day">
+                        @for (var day = 1; day <= 7; day++)
+                        {
+                            var value = day % 7;
+                            <option value="@value">@ReportScheduleRules.DayName(value)</option>
+                        }
+                    </select>
+                }
+                else if (_editing.Frequency == ReportFrequencies.Monthly)
+                {
+                    <select class="form-select form-select-sm" aria-label="Dia do mês" @bind="_editing.Day">
+                        @for (var day = 1; day <= 28; day++)
+                        {
+                            var value = day;
+                            <option value="@value">dia @value</option>
+                        }
+                    </select>
+                }
+                <select class="form-select form-select-sm" aria-label="Hora" @bind="_editing.Hour">
+                    @for (var hour = 0; hour < 24; hour++)
+                    {
+                        var value = hour;
+                        <option value="@value">às @value.ToString("00")h</option>
+                    }
+                </select>
+            </div>
+
+            <label class="form-label" for="rs-group">Computadores</label>
+            <select id="rs-group" class="form-select form-select-sm" @bind="_editing.DeviceGroupID">
+                <option value="">Todos</option>
+                @foreach (var group in _groups)
+                {
+                    <option value="@group.ID">Grupo: @group.Name</option>
+                }
+            </select>
+
+            <label class="form-label" for="rs-email">E-mail</label>
+            <div>
+                <input id="rs-email" class="form-control form-control-sm" placeholder="ti@empresa.com.br, rh@empresa.com.br" @bind="_editing.EmailTo" @bind:event="oninput" />
+                <small class="d-block st-muted">Tabela no corpo do e-mail e a lista completa em CSV anexo. Usa o SMTP da organização.</small>
+            </div>
+
+            <label class="form-label" for="rs-webhook">Webhook</label>
+            <div>
+                <input id="rs-webhook" class="form-control form-control-sm" placeholder="https://automacao.empresa.com.br/webhook/relatorios" @bind="_editing.WebhookUrl" @bind:event="oninput" />
+                <small class="d-block st-muted">Recebe um POST em JSON com as colunas e as linhas.</small>
+            </div>
+
+            <label class="form-label" for="rs-secret">Segredo</label>
+            <div>
+                <input id="rs-secret" class="form-control form-control-sm" placeholder="Opcional" @bind="_editing.WebhookSecret" />
+                <small class="d-block st-muted">Se preencher, o POST leva X-Remotely-Signature (HMAC do corpo), como no Monitoramento.</small>
+            </div>
+        </div>
+
+        <p class="rs-summary">
+            <i class="fa-solid fa-circle-info"></i>
+            <strong>@ReportScheduleRules.Describe(_editing)</strong>
+            @(ReportKinds.UsesPeriod(_editing.Kind) ? " · cobre o período desde o envio anterior" : " · foto do momento do envio")
+            @if (Error is { } error)
+            {
+                <br /><span class="text-danger">@error</span>
+            }
+        </p>
+
+        <div class="rs-actions">
+            <label class="form-check form-switch me-auto mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" @bind="_editing.Enabled" />
+                <span class="form-check-label">Ligado</span>
+            </label>
+            <button type="button" class="btn btn-ghost" @onclick="Preview" disabled="@_busy">
+                <i class="fa-solid fa-eye"></i> Prévia
+            </button>
+            <button type="button" class="btn btn-ghost" @onclick="() => _editing = null">Cancelar</button>
+            <button type="button" class="btn btn-primary" disabled="@(Error is not null || _busy)" @onclick="Save">
+                <i class="fa-solid fa-floppy-disk"></i> Salvar
+            </button>
+        </div>
+
+        @if (_preview is not null)
+        {
+            <div class="rs-preview mt-3">
+                <strong>@_preview.Title</strong> <small class="st-muted">@_preview.Subtitle</small>
+                <div class="rs-table-wrap">
+                    <table class="table table-sm">
+                        <thead><tr>@foreach (var column in _preview.Columns) { <th>@column</th> }</tr></thead>
+                        <tbody>
+                            @foreach (var row in _preview.Rows.Take(10))
+                            {
+                                <tr>@foreach (var cell in row) { <td>@cell</td> }</tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (_preview.Rows.Count > 10)
+                {
+                    <small class="st-muted">Mostrando 10 de @_preview.Rows.Count linhas.</small>
+                }
+            </div>
+        }
+    </section>
+}
+else if (_schedules.Count == 0)
+{
+    <div class="po-empty mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <h3>Nenhum relatório agendado</h3>
+        <p>Exemplos: inventário toda segunda às 8h para o financeiro; acessos remotos do mês para a auditoria; aceites do termo para o RH.</p>
+        <button type="button" class="btn btn-primary" @onclick="() => Open(null)"><i class="fa-solid fa-plus"></i> Novo relatório</button>
+    </div>
+}
+else
+{
+    <div class="rs-list mt-3">
+        @foreach (var schedule in _schedules)
+        {
+            <article class="rs-item @(schedule.Enabled ? "" : "off")">
+                <span class="rs-icon"><i class="@ReportKinds.Icon(schedule.Kind)"></i></span>
+                <div class="rs-main">
+                    <strong>@schedule.Name</strong>
+                    <small>@ReportKinds.Label(schedule.Kind) · @ReportScheduleRules.Describe(schedule) · @GroupName(schedule.DeviceGroupID) · @Channels(schedule)</small>
+                    <small class="rs-status">
+                        @if (!schedule.Enabled)
+                        {
+                            <span>Desligado</span>
+                        }
+                        else if (schedule.NextRunAt is { } next)
+                        {
+                            <span>Próximo envio: @next.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                        }
+                        @if (schedule.LastRunAt is { } last)
+                        {
+                            <span class="@(schedule.LastSuccess ? "text-success" : "text-danger")">
+                                · Último: @last.ToLocalTime().ToString("dd/MM HH:mm") — @schedule.LastResult
+                            </span>
+                        }
+                    </small>
+                </div>
+                <div class="rs-buttons">
+                    <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="() => SendNow(schedule)" title="Enviar agora">
+                        <i class="fa-solid fa-paper-plane"></i> Enviar agora
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Editar" @onclick="() => Open(schedule)"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Excluir" @onclick="() => Delete(schedule)"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private List<ReportSchedule> _schedules = [];
+    private DeviceGroup[] _groups = [];
+    private ReportSchedule? _editing;
+    private ReportTable? _preview;
+    private bool _loaded;
+    private bool _busy;
+
+    private bool CanEdit => User?.IsAdministrator == true;
+
+    private string? Error => _editing is null ? null : ReportScheduleRules.Validate(_editing);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User is null || !RendererInfo.IsInteractive || !CanEdit)
+        {
+            return;
+        }
+        _groups = DataService.GetDeviceGroups(User.UserName!).OrderBy(x => x.Name).ToArray();
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _schedules = await Reports.GetSchedules(User!.OrganizationID);
+        _loaded = true;
+    }
+
+    private void Open(ReportSchedule? schedule)
+    {
+        _preview = null;
+        _editing = schedule is null
+            ? new ReportSchedule
+            {
+                ID = string.Empty,
+                Kind = ReportKinds.Inventory,
+                Name = ReportKinds.Label(ReportKinds.Inventory),
+                Frequency = ReportFrequencies.Weekly,
+                Day = 1,
+                Hour = 8,
+                Enabled = true,
+                EmailTo = User?.Email
+            }
+            : new ReportSchedule
+            {
+                ID = schedule.ID,
+                OrganizationID = schedule.OrganizationID,
+                Name = schedule.Name,
+                Enabled = schedule.Enabled,
+                Kind = schedule.Kind,
+                Frequency = schedule.Frequency,
+                Day = schedule.Day,
+                Hour = schedule.Hour,
+                DeviceGroupID = schedule.DeviceGroupID,
+                EmailTo = schedule.EmailTo,
+                WebhookUrl = schedule.WebhookUrl,
+                WebhookSecret = schedule.WebhookSecret,
+                LastRunAt = schedule.LastRunAt
+            };
+    }
+
+    private void SetKind(string kind)
+    {
+        if (_editing is null)
+        {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_editing.Name) || ReportKinds.All.Any(x => ReportKinds.Label(x) == _editing.Name))
+        {
+            _editing.Name = ReportKinds.Label(kind);
+        }
+        _editing.Kind = kind;
+        _preview = null;
+    }
+
+    private void FixDay()
+    {
+        if (_editing is null)
+        {
+            return;
+        }
+        _editing.Day = _editing.Frequency switch
+        {
+            ReportFrequencies.Weekly when _editing.Day is < 0 or > 6 => 1,
+            ReportFrequencies.Monthly when _editing.Day is < 1 or > 28 => 1,
+            _ => _editing.Day
+        };
+    }
+
+    private async Task Preview()
+    {
+        if (_editing is null || User is null)
+        {
+            return;
+        }
+        _busy = true;
+        try
+        {
+            _editing.OrganizationID = User.OrganizationID;
+            _editing.DeviceGroupID = string.IsNullOrEmpty(_editing.DeviceGroupID) ? null : _editing.DeviceGroupID;
+            _preview = await Reports.Build(_editing, DateTimeOffset.Now);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (_editing is null || User is null)
+        {
+            return;
+        }
+        _busy = true;
+        try
+        {
+            var result = await Reports.Save(User.OrganizationID, _editing, User.UserName!);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Warning);
+                return;
+            }
+            ToastService.ShowToast2(result.Value.NextRunAt is { } next
+                    ? $"Relatório salvo. Próximo envio: {next.ToLocalTime():dd/MM HH:mm}."
+                    : "Relatório salvo (desligado).",
+                Remotely.Server.Enums.ToastType.Success);
+            _editing = null;
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SendNow(ReportSchedule schedule)
+    {
+        _busy = true;
+        try
+        {
+            var result = await Reports.SendNow(User!.OrganizationID, schedule.ID);
+            ToastService.ShowToast2(result.IsSuccess ? $"Enviado: {result.Value}" : result.Reason,
+                result.IsSuccess ? Remotely.Server.Enums.ToastType.Success : Remotely.Server.Enums.ToastType.Warning);
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Delete(ReportSchedule schedule)
+    {
+        if (!await JsInterop.Confirm(new ConfirmOptions("Excluir relatório", $"Excluir \"{schedule.Name}\"? Os envios param.", "Excluir", Danger: true, Icon: "fa-solid fa-trash")))
+        {
+            return;
+        }
+        await Reports.Delete(User!.OrganizationID, schedule.ID);
+        await Load();
+    }
+
+    private string GroupName(string? groupId) =>
+        groupId is null ? "todos os computadores" : $"grupo {_groups.FirstOrDefault(x => x.ID == groupId)?.Name ?? "?"}";
+
+    private static string Channels(ReportSchedule schedule)
+    {
+        var parts = new List<string>();
+        var emails = Remotely.Shared.Models.Monitoring.MonitorLogic.SplitEmails(schedule.EmailTo);
+        if (emails.Count > 0)
+        {
+            parts.Add(emails.Count == 1 ? emails[0] : $"{emails.Count} e-mails");
+        }
+        if (!string.IsNullOrWhiteSpace(schedule.WebhookUrl))
+        {
+            parts.Add("webhook" + (Uri.TryCreate(schedule.WebhookUrl, UriKind.Absolute, out var uri) ? $" ({uri.Host})" : ""));
+        }
+        return string.Join(", ", parts);
+    }
+}

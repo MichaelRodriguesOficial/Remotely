@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.36.0 — 2026-12-05
+
+### Novo: **Relatórios agendados**
+- Nova página **Relatórios**, só para administradores.
+- **Cinco relatórios:**
+  - **Inventário de computadores:** usuário, série, modelo, sistema, memória, disco, patrimônio e mais.
+  - **Conformidade de segurança:** nota de cada computador e o que está fora do padrão.
+  - **Auditoria de acessos remotos:** quem acessou qual computador, quando e por quanto tempo.
+  - **Incidentes do monitoramento** no período.
+  - **Aceites do termo de uso** no período.
+- **Quando:** todo dia, toda semana (escolhendo o dia) ou todo mês (dia 1 a 28), na hora escolhida.
+- **Por e-mail:** a tabela vai no corpo do e-mail e a lista completa em **CSV anexo**.
+- **Por webhook:** um POST em JSON com as colunas e as linhas. Pode ser assinado com o segredo, como no Monitoramento.
+- Filtro por **grupo de computadores**.
+- Os relatórios de período cobrem o tempo desde o envio anterior.
+- Botões **Prévia** (as primeiras linhas na tela) e **Enviar agora**.
+- Cada relatório mostra o próximo envio e o resultado do último.
+
+### Correções
+- **Aba Localização:** a coluna da direita (endereço, segurança e histórico) passava da largura da tela e criava rolagem horizontal.
+
 ## v1.35.0 — 2026-12-05
 
 ### Novo: **Apagar dados** à distância
