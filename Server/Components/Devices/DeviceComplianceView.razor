@@ -1,0 +1,256 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Compliance
+@using System.Globalization
+@inject IComplianceService Compliance
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+@* Aba Conformidade: BitLocker, antivírus, firewall, atualizações... e as chaves de recuperação. *@
+<section class="panel st-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-clipboard-check"></i> Conformidade</h2>
+            <p class="panel-description mb-0">
+                O computador está no padrão de segurança? Conferido sozinho a cada 6 horas.
+                @if (_report is not null)
+                {
+                    <span>Última verificação: @_report.CollectedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm").</span>
+                }
+            </p>
+        </div>
+        <div class="diag-launcher-actions">
+            <button type="button" class="btn btn-primary" disabled="@(!Device.IsOnline || _busy || !Permissions.ManageDevices)" @onclick="Collect">
+                <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-rotate")"></i> Verificar agora
+            </button>
+        </div>
+    </div>
+</section>
+
+@if (_notice is not null)
+{
+    <div class="diag-notice mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_notice</span></div>
+}
+
+@if (!_loaded)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Carregando...</div>
+}
+else if (_report is null)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+        <h3>Sem relatório ainda</h3>
+        <p>@(Device.IsOnline ? "Clique em \"Verificar agora\"." : "O relatório é feito quando o computador estiver online.")</p>
+    </div>
+}
+else
+{
+    <div class="co-layout mt-3">
+        <section class="panel co-score co-@_report.Overall">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="50" class="co-track" />
+                <circle cx="60" cy="60" r="50" class="co-fill" transform="rotate(-90 60 60)"
+                        stroke-dasharray="@Dash(_report.Score)" />
+                <text x="60" y="66" class="co-value">@_report.Score</text>
+            </svg>
+            <strong>@ComplianceStatuses.Label(_report.Overall)</strong>
+            <small>@_report.Checks.Count(x => x.Status == ComplianceStatuses.Ok) de @_report.Checks.Count(x => x.Status != ComplianceStatuses.Unknown) itens em dia</small>
+        </section>
+
+        <section class="panel co-checks">
+            <ul>
+                @foreach (var check in _report.Checks.OrderBy(Order))
+                {
+                    <li class="co-@check.Status">
+                        <i class="@ComplianceKeys.Icon(check.Key) co-icon"></i>
+                        <span class="co-name">
+                            <strong>@check.Label</strong>
+                            <small>@check.Detail</small>
+                        </span>
+                        <span class="co-pill">@ComplianceStatuses.Label(check.Status)</span>
+                    </li>
+                }
+            </ul>
+            @if (_report.Error is not null)
+            {
+                <p class="text-danger small mb-0">@_report.Error</p>
+            }
+        </section>
+    </div>
+
+    @if (_report.Volumes.Count > 0)
+    {
+        <section class="panel mt-3 co-bitlocker">
+            <h3><i class="fa-solid fa-lock me-1"></i> BitLocker</h3>
+            <div class="st-table" role="table" aria-label="Volumes do BitLocker">
+                <div class="st-row st-head co-vol-row" role="row">
+                    <span role="columnheader">Disco</span>
+                    <span role="columnheader">Situação</span>
+                    <span role="columnheader">Chaves de recuperação</span>
+                </div>
+                @foreach (var volume in _report.Volumes)
+                {
+                    <div class="st-row co-vol-row" role="row">
+                        <span role="cell" class="st-name"><strong>@volume.Drive</strong><small>@(volume.IsSystem ? "disco do sistema" : "")</small></span>
+                        <span role="cell">
+                            <span class="pill @(volume.ProtectionOn ? "success" : "danger") no-dot">@(volume.ProtectionOn ? "Protegido" : "Sem proteção")</span>
+                            <small class="st-muted ms-1">@ConversionText(volume)</small>
+                        </span>
+                        <span role="cell" class="co-keys">
+                            @if (volume.RecoveryKeys.Count == 0)
+                            {
+                                <small class="st-muted">Nenhuma senha de recuperação neste disco.</small>
+                            }
+                            @foreach (var key in volume.RecoveryKeys)
+                            {
+                                var saved = _keys.FirstOrDefault(x => x.KeyId == key.KeyId && x.Drive == volume.Drive);
+                                <span class="co-key">
+                                    <code title="ID mostrado na tela de recuperação do BitLocker">@ShortId(key.KeyId)</code>
+                                    @if (_revealed.TryGetValue(key.KeyId, out var password))
+                                    {
+                                        <code class="co-password">@password</code>
+                                        <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Copiar" @onclick="() => Copy(password)"><i class="fa-regular fa-copy"></i></button>
+                                    }
+                                    else if (saved is not null && User?.IsAdministrator == true)
+                                    {
+                                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Reveal(saved)"><i class="fa-solid fa-eye"></i> Mostrar chave</button>
+                                    }
+                                    else if (saved is null)
+                                    {
+                                        <small class="st-muted">não guardada</small>
+                                    }
+                                    else
+                                    {
+                                        <small class="st-muted">guardada (só administradores veem)</small>
+                                    }
+                                </span>
+                            }
+                        </span>
+                    </div>
+                }
+            </div>
+            @if (_keys.Any(x => !_report.Volumes.SelectMany(v => v.RecoveryKeys).Any(k => k.KeyId == x.KeyId)))
+            {
+                <details class="mt-2">
+                    <summary class="small">Chaves antigas guardadas (protetores que não existem mais)</summary>
+                    <ul class="co-old">
+                        @foreach (var key in _keys.Where(x => !_report.Volumes.SelectMany(v => v.RecoveryKeys).Any(k => k.KeyId == x.KeyId)))
+                        {
+                            <li>
+                                <code>@key.Drive @ShortId(key.KeyId)</code>
+                                <small class="st-muted">vista pela última vez em @key.LastSeenAt.ToLocalTime().ToString("dd/MM/yyyy")</small>
+                                @if (_revealed.TryGetValue(key.KeyId, out var old))
+                                {
+                                    <code class="co-password">@old</code>
+                                }
+                                else if (User?.IsAdministrator == true)
+                                {
+                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Reveal(key)"><i class="fa-solid fa-eye"></i> Mostrar</button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </details>
+            }
+        </section>
+    }
+}
+
+@code {
+    private DeviceComplianceReport? _report;
+    private List<BitLockerKey> _keys = [];
+    private readonly Dictionary<string, string> _revealed = [];
+    private bool _loaded;
+    private bool _busy;
+    private string? _notice;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (!_loaded && RendererInfo.IsInteractive)
+        {
+            await Load();
+        }
+    }
+
+    private async Task Load()
+    {
+        _report = await Compliance.GetReport(Device.OrganizationID, Device.ID);
+        _keys = await Compliance.GetKeys(Device.OrganizationID, Device.ID);
+        _loaded = true;
+    }
+
+    private async Task Collect()
+    {
+        _busy = true;
+        _notice = null;
+        StateHasChanged();
+        try
+        {
+            var result = await Compliance.Collect(Device.OrganizationID, Device.ID);
+            if (!result.IsSuccess)
+            {
+                _notice = result.Reason;
+            }
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Reveal(BitLockerKey key)
+    {
+        if (User?.IsAdministrator != true)
+        {
+            return;
+        }
+        if (!await JsInterop.Confirm(new ConfirmOptions("Mostrar chave de recuperação",
+                $"Mostrar a chave do BitLocker de {key.Drive} em \"{Device.DeviceName}\"? A consulta fica registrada com o seu nome.",
+                "Mostrar", Icon: "fa-solid fa-key")))
+        {
+            return;
+        }
+        var result = await Compliance.RevealKey(Device.OrganizationID, key.ID, UserName ?? "");
+        if (result.IsSuccess)
+        {
+            _revealed[key.KeyId] = result.Value;
+        }
+        else
+        {
+            ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Warning);
+        }
+    }
+
+    private async Task Copy(string text)
+    {
+        if (await JsInterop.SetClipboardText(text))
+        {
+            ToastService.ShowToast2("Chave copiada.", Remotely.Server.Enums.ToastType.Success);
+        }
+    }
+
+    private static int Order(ComplianceCheck check) => check.Status switch
+    {
+        ComplianceStatuses.Fail => 0,
+        ComplianceStatuses.Warning => 1,
+        ComplianceStatuses.Ok => 2,
+        _ => 3
+    };
+
+    private static string Dash(int score)
+    {
+        var circumference = 2 * Math.PI * 50;
+        var length = circumference * Math.Clamp(score, 0, 100) / 100.0;
+        return string.Create(CultureInfo.InvariantCulture, $"{length:0.##} {circumference - length:0.##}");
+    }
+
+    private static string ConversionText(BitLockerVolume volume) =>
+        volume.EncryptionPercent is > 0 and < 100 ? $"{volume.Conversion} ({volume.EncryptionPercent}%)" : volume.Conversion;
+
+    private static string ShortId(string id) => id.Trim('{', '}').Split('-').FirstOrDefault() ?? id;
+}

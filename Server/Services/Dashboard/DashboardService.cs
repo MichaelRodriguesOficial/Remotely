@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Remotely.Server.Data;
 using Remotely.Server.Services.Deploy;
 using Remotely.Shared.Entities;
+using Remotely.Shared.Models;
 using Remotely.Shared.Models.Deploy;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -30,6 +31,10 @@ public sealed record DashboardData
     public int SessionsToday { get; init; }
 
     public List<DashboardSlice> Connection { get; init; } = [];
+
+    /// <summary>Conformidade (BitLocker, antivírus, firewall...): em dia, atenção, fora do padrão e sem relatório.</summary>
+    public List<DashboardSlice> Compliance { get; init; } = [];
+    public int ComplianceAverage { get; init; }
     public List<DashboardSlice> OperatingSystems { get; init; } = [];
     public List<DashboardSlice> DeviceTypes { get; init; } = [];
     public List<DashboardDay> SessionsByDay { get; init; } = [];
@@ -95,13 +100,20 @@ public class DashboardService : IDashboardService
             .ToList();
 
         var jobs = await _deployService.GetJobs(user.OrganizationID);
+        var compliance = (await db.DeviceCompliance.AsNoTracking()
+                .Where(x => x.OrganizationID == user.OrganizationID)
+                .Select(x => new { x.DeviceID, x.Overall, x.Score })
+                .ToListAsync())
+            .Where(x => ids.Contains(x.DeviceID))
+            .ToDictionary(x => x.DeviceID, x => (x.Overall, x.Score));
+
         var alerts = _dataService.GetAlerts(user.Id)
             .Where(x => ids.Contains(x.DeviceID))
             .OrderByDescending(x => x.CreatedOn)
             .Take(6)
             .ToList();
 
-        return Compose(devices, sessions, deploys, now, _agentUpdater.IsOutdated) with
+        return Compose(devices, sessions, deploys, now, _agentUpdater.IsOutdated, compliance) with
         {
             DeployJobsWithErrors = jobs.Count(x => x.Failed > 0 && x.Job.Status != DeployJobStatuses.Canceled),
             DeploysRunning = jobs.Count(x => x.Job.Status == DeployJobStatuses.Active && x.InProgress > 0),
@@ -115,8 +127,10 @@ public class DashboardService : IDashboardService
         IReadOnlyList<DateTimeOffset> sessions,
         IReadOnlyList<(DateTimeOffset FinishedAt, string Status)> deploys,
         DateTimeOffset now,
-        Func<string?, bool> isOutdated)
+        Func<string?, bool> isOutdated,
+        IReadOnlyDictionary<string, (string Overall, int Score)>? compliance = null)
     {
+        compliance ??= new Dictionary<string, (string Overall, int Score)>();
         var online = devices.Where(x => x.IsOnline).ToList();
         var offline = devices.Where(x => !x.IsOnline).ToList();
 
@@ -144,6 +158,13 @@ public class DashboardService : IDashboardService
         issues.AddRange(outdated.Take(10).Select(x => new DashboardIssue(x.ID, Name(x), "fa-solid fa-rotate", "",
             $"Agente desatualizado ({x.AgentVersion})")));
 
+        var withReport = devices.Where(x => compliance.ContainsKey(x.ID)).ToList();
+        int ComplianceCount(string status) => withReport.Count(x => compliance[x.ID].Overall == status);
+        issues.AddRange(withReport.Where(x => compliance[x.ID].Overall == ComplianceStatuses.Fail)
+            .OrderBy(x => compliance[x.ID].Score).Take(10)
+            .Select(x => new DashboardIssue(x.ID, Name(x), "fa-solid fa-clipboard-check", "fail",
+                $"Fora do padrão de segurança (nota {compliance[x.ID].Score})")));
+
         return new DashboardData
         {
             GeneratedAt = now,
@@ -160,6 +181,15 @@ public class DashboardService : IDashboardService
                 new("Offline de 1 a 7 dias", OfflineFor(1, 7), "wait"),
                 new("Offline há mais de 7 dias", OfflineFor(7, double.MaxValue), "fail"),
             ],
+            Compliance =
+            [
+                new(ComplianceStatuses.Label(ComplianceStatuses.Ok), ComplianceCount(ComplianceStatuses.Ok), "ok"),
+                new(ComplianceStatuses.Label(ComplianceStatuses.Warning), ComplianceCount(ComplianceStatuses.Warning), "wait"),
+                new(ComplianceStatuses.Label(ComplianceStatuses.Fail), ComplianceCount(ComplianceStatuses.Fail), "fail"),
+                new("Sem relatório", devices.Count - withReport.Count(x => compliance[x.ID].Overall != ComplianceStatuses.Unknown), "c0"),
+            ],
+            ComplianceAverage = withReport.Count(x => compliance[x.ID].Overall != ComplianceStatuses.Unknown) == 0 ? 0 :
+                (int)Math.Round(withReport.Where(x => compliance[x.ID].Overall != ComplianceStatuses.Unknown).Average(x => compliance[x.ID].Score)),
             OperatingSystems = TopSlices(devices.Select(x => OsFamily(x.OSDescription, x.Platform)), 6),
             DeviceTypes = TopSlices(devices.Select(x => string.IsNullOrWhiteSpace(x.DeviceType) ? "Não informado" : x.DeviceType!), 6),
             SessionsByDay = days

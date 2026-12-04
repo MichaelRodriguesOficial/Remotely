@@ -53,6 +53,8 @@ public class AppDb : IdentityDbContext
     public DbSet<GroupPolicy> GroupPolicies { get; set; }
     public DbSet<DeviceLocation> DeviceLocations { get; set; }
     public DbSet<DeviceLostMode> DeviceLostModes { get; set; }
+    public DbSet<DeviceComplianceRecord> DeviceCompliance { get; set; }
+    public DbSet<BitLockerKey> BitLockerKeys { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -222,6 +224,10 @@ public class AppDb : IdentityDbContext
             .HasIndex(x => x.DeviceID);
         builder.Entity<DeviceLostMode>()
             .HasIndex(x => x.OrganizationID);
+        builder.Entity<DeviceComplianceRecord>()
+            .HasIndex(x => x.OrganizationID);
+        builder.Entity<BitLockerKey>()
+            .HasIndex(x => x.DeviceID);
         builder.Entity<DeployJob>()
             .HasIndex(x => x.PolicyID);
 

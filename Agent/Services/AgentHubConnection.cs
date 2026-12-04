@@ -461,6 +461,15 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         return await Task.Run(() => Remotely.Agent.Services.SystemTools.LocationManager.SetLostMode(request), cancellationToken);
     }
 
+    public async Task<DeviceComplianceReport> GetCompliance(bool includeRecoveryKeys, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceComplianceReport { Error = "Servidor não verificado." };
+        }
+        return await Task.Run(() => Remotely.Agent.Services.SystemTools.ComplianceManager.Collect(includeRecoveryKeys), cancellationToken);
+    }
+
     public async Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken)
     {
         if (!_isServerVerified)
@@ -1370,6 +1379,8 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, DeviceRegistryListing>(nameof(GetRegistryKey), path => GetRegistryKey(path, CancellationToken.None));
 
         _hubConnection.On<DeviceAccountsInfo>(nameof(GetAccounts), () => GetAccounts(CancellationToken.None));
+
+        _hubConnection.On<bool, DeviceComplianceReport>(nameof(GetCompliance), keys => GetCompliance(keys, CancellationToken.None));
 
         _hubConnection.On<bool, DeviceLocationReading>(nameof(GetLocation), enable => GetLocation(enable, CancellationToken.None));
 

@@ -3372,16 +3372,20 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .db-alerts li { grid-template-columns: 6.5rem minmax(8rem, 18rem) minmax(0, 1fr); }
         .db-alerts time { color: var(--rm-text-muted); font-variant-numeric: tabular-nums; }
 
+.db-grid.db-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.75rem; }
+
 @media (min-width: 1200px) {
     .db-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
         .db-grid > .db-panel { grid-column: span 2; }
         .db-grid > .db-panel.db-wide { grid-column: span 3; }
+    .db-grid.db-row4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .db-grid.db-row4 > .db-panel { grid-column: auto; }
 }
 @media (max-width: 1199.98px) {
     .db-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-    .db-grid { grid-template-columns: minmax(0, 1fr); }
+    .db-grid, .db-grid.db-row4 { grid-template-columns: minmax(0, 1fr); }
         .db-panel.db-wide { grid-column: auto; }
     .db-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .db-issues li, .db-alerts li { grid-template-columns: 1.25rem minmax(0, 1fr); }
@@ -3651,3 +3655,37 @@ i.fm-icon-folder { color: #e8a317 !important; }
 @media (max-width: 1100px) { .dm-maplayout { grid-template-columns: minmax(0, 1fr); } }
 .lo-layout > *, .dm-maplayout > * { min-width: 0; }
 .lo-history-item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+/* ===== Aba Conformidade (co-) ===== */
+.co-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+.co-layout > * { min-width: 0; }
+.co-score { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; --co: var(--rm-text-subtle); }
+    .co-score.co-ok { --co: var(--rm-success); }
+    .co-score.co-warn { --co: var(--rm-warning); }
+    .co-score.co-fail { --co: var(--rm-danger); }
+    .co-score svg { width: 9rem; height: 9rem; }
+    .co-score .co-track { fill: none; stroke: var(--rm-border); stroke-width: 10; }
+    .co-score .co-fill { fill: none; stroke: var(--co); stroke-width: 10; stroke-linecap: round; transition: stroke-dasharray 0.4s ease; }
+    .co-score .co-value { font-size: 1.9rem; font-weight: 700; text-anchor: middle; fill: var(--rm-text-strong); }
+    .co-score strong { color: var(--co); font-size: 1rem; }
+    .co-score small { color: var(--rm-text-muted); }
+.co-checks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.co-checks li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.55rem 0.65rem; border: 1px solid var(--rm-border); border-radius: var(--rm-radius-sm, 8px); --co: var(--rm-text-subtle); }
+    .co-checks li.co-ok { --co: var(--rm-success); }
+    .co-checks li.co-warn { --co: var(--rm-warning); }
+    .co-checks li.co-fail { --co: var(--rm-danger); border-color: rgba(var(--rm-danger-rgb), 0.35); }
+    .co-checks .co-icon { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; color: var(--co); background: color-mix(in srgb, var(--co) 14%, transparent); }
+    .co-checks .co-name { display: flex; flex-direction: column; min-width: 0; }
+        .co-checks .co-name small { color: var(--rm-text-muted); overflow-wrap: anywhere; }
+    .co-checks .co-pill { font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; color: var(--co); background: color-mix(in srgb, var(--co) 14%, transparent); white-space: nowrap; }
+.co-bitlocker h3 { font-size: 0.95rem; font-weight: 600; margin: 0 0 0.6rem; }
+.co-vol-row { grid-template-columns: 9rem 14rem minmax(0, 1fr); }
+.co-keys { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
+.co-key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.co-password { font-size: 0.85rem; letter-spacing: 0.02em; user-select: all; background: rgba(var(--rm-warning-rgb), 0.12); padding: 0.1rem 0.4rem; border-radius: 4px; }
+.co-old { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.3rem; }
+    .co-old li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+@media (max-width: 900px) {
+    .co-layout { grid-template-columns: minmax(0, 1fr); }
+    .co-vol-row { grid-template-columns: minmax(0, 1fr); }
+}

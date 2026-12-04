@@ -26,6 +26,7 @@ public partial class DeviceWorkspace : AuthComponentBase
         new("registry", "Registro", "fa-solid fa-sitemap", x => x.Permissions.ManageDevices && x.IsWindowsDevice),
         new("accounts", "Contas", "fa-solid fa-users", x => x.Permissions.ManageDevices),
         new("location", "Localização", "fa-solid fa-location-dot", x => x.Permissions.ManageDevices),
+        new("compliance", "Conformidade", "fa-solid fa-clipboard-check", x => x.CanManageOrRepair),
         new("script-history", "Deploy", "fa-solid fa-paper-plane", _ => true),
         new("remote-logs", "Logs do agente", "fa-solid fa-file-lines", _ => true)
     ];

@@ -38,7 +38,7 @@ public interface IMonitoringService
 
 /// <summary>
 /// Monitoramento: avalia as regras a cada minuto, abre e resolve incidentes, respeita o modo manutenção
-/// e avisa por alerta no painel, e-mail e webhook (n8n).
+/// e avisa por alerta no painel, e-mail e webhook.
 /// </summary>
 public class MonitoringService : IMonitoringService
 {

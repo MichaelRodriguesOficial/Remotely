@@ -15,6 +15,7 @@
         <a href="server-config#seguranca"><i class="fa-solid fa-shield-halved"></i> Segurança</a>
         <a href="server-config#acesso-remoto"><i class="fa-solid fa-desktop"></i> Acesso remoto</a>
         <a href="server-config#glpi"><i class="fa-solid fa-ticket"></i> GLPI</a>
+        <a href="server-config#conformidade"><i class="fa-solid fa-clipboard-check"></i> Conformidade</a>
         <a href="server-config#localizacao"><i class="fa-solid fa-location-dot"></i> Localização</a>
         <a href="server-config#diagnostico"><i class="fa-solid fa-stethoscope"></i> Diagnóstico agendado</a>
         <a href="server-config#email"><i class="fa-solid fa-envelope"></i> E-mail (SMTP)</a>
@@ -294,10 +295,10 @@
         <div class="setting-row">
             <div>
                 <label class="setting-label" for="cfg-RemoteControlNotifyWebhook">Avisar início de sessão por webhook</label>
-                <p class="setting-desc">URL que recebe um POST em JSON (ex.: webhook do n8n) nos mesmos casos.</p>
+                <p class="setting-desc">URL que recebe um POST em JSON (webhook) nos mesmos casos.</p>
             </div>
             <div class="setting-control flex-column align-items-stretch">
-                <InputText id="cfg-RemoteControlNotifyWebhook" class="form-control" @bind-Value="Input.RemoteControlNotifyWebhook" placeholder="https://n8n.empresa.com.br/webhook/..." autocomplete="off" />
+                <InputText id="cfg-RemoteControlNotifyWebhook" class="form-control" @bind-Value="Input.RemoteControlNotifyWebhook" placeholder="https://automacao.empresa.com.br/webhook/..." autocomplete="off" />
             </div>
         </div>
         <div class="setting-row">
@@ -356,6 +357,29 @@
             </div>
             <div class="setting-control flex-column align-items-stretch">
                 <InputText id="cfg-GlpiUserToken" type="password" class="form-control" @bind-Value="Input.GlpiUserToken" autocomplete="new-password" />
+            </div>
+        </div>
+    </section>
+
+    <section id="conformidade" class="panel settings-section">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title"><i class="fa-solid fa-clipboard-check"></i> Conformidade</h2>
+                <p class="panel-description">Relatório de BitLocker, antivírus, firewall, atualizações, Secure Boot, TPM e UAC de cada computador, atualizado a cada 6 horas.</p>
+            </div>
+        </div>
+        <div class="setting-row">
+            <div>
+                <label class="setting-label" for="cfg-EscrowBitLockerKeys">Guardar as chaves de recuperação do BitLocker</label>
+                <p class="setting-desc">
+                    Guarda no servidor, criptografadas, as chaves de 48 dígitos de cada disco. Só administradores veem, e cada consulta fica no log.
+                    Desligado, nenhuma chave sai dos computadores.
+                </p>
+            </div>
+            <div class="setting-control">
+                <div class="form-check form-switch">
+                    <InputCheckbox id="cfg-EscrowBitLockerKeys" class="form-check-input" role="switch" @bind-Value="Input.EscrowBitLockerKeys" />
+                </div>
             </div>
         </div>
     </section>

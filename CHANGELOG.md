@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.32.0 — 2026-12-05
+
+### Nova aba **Conformidade**
+- Mostra se o computador está no padrão de segurança, com uma **nota de 0 a 100** e a situação geral: em dia, atenção ou fora do padrão.
+- Itens conferidos no Windows:
+  - BitLocker no disco do sistema;
+  - antivírus ligado e com as definições em dia (Central de Segurança, ou o Defender quando não houver outro);
+  - firewall ligado em todos os perfis;
+  - Windows Update (última atualização instalada há até 35 dias está em dia; até 60, atenção);
+  - Secure Boot, TPM, controle de conta de usuário (UAC) e reinício pendente.
+- No Linux: firewall (ufw ou firewalld), disco criptografado, atualizações pendentes e reinício pendente.
+- O relatório é atualizado **sozinho a cada 6 horas** nos computadores online, e o botão **Verificar agora** faz na hora.
+
+### Chaves de recuperação do **BitLocker** guardadas no servidor
+- As senhas de recuperação de 48 dígitos são guardadas **criptografadas** no servidor, junto com o ID que o Windows mostra na tela de recuperação.
+- O botão **Mostrar chave** aparece só para administradores. Ele pede confirmação, e cada consulta fica registrada com quem pediu.
+- Chaves antigas (de protetores que não existem mais) continuam guardadas, para recuperar um disco que voltou de backup.
+- Dá para desligar em **Configuração → Conformidade**. Desligado, o agente nem envia as senhas.
+
+### Painel
+- Novo gráfico **Conformidade**, com a nota média e quantos computadores estão em dia, com atenção, fora do padrão ou sem relatório.
+- Os computadores fora do padrão aparecem em **Precisa de atenção**.
+
+### Ajustes
+- **Monitoramento:** o envio de alertas passou a se chamar só **Webhook**, já que funciona com qualquer sistema de automação.
+
 ## v1.31.0 — 2026-12-04
 
 ### Nova aba **Localização** (estilo MDM)

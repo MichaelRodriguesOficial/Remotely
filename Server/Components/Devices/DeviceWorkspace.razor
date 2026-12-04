@@ -139,6 +139,9 @@ else
                 case "location":
                     <DeviceLocationView @key="_device.ID" Device="_device" />
                     break;
+                case "compliance":
+                    <DeviceComplianceView @key="_device.ID" Device="_device" />
+                    break;
                 case "script-history":
                     <DeviceDeploymentsView @key="_device.ID" Device="_device" />
                     <ScriptHistoryView Device="_device" Results="_scriptResults" OnRefresh="LoadScriptHistory" />

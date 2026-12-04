@@ -46,6 +46,9 @@ public class SettingsModel
     /// </summary>
     public bool LocationExternalLookups { get; set; } = true;
 
+    /// <summary>Guarda no servidor (criptografadas) as chaves de recuperação do BitLocker lidas na conformidade.</summary>
+    public bool EscrowBitLockerKeys { get; set; } = true;
+
     /// <summary>Aceite do usuário: um de <see cref="ConsentModes"/>.</summary>
     public string RemoteControlConsent { get; set; } = ConsentModes.AutoAccept;
 

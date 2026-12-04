@@ -179,6 +179,9 @@ public interface IAgentHubClient
     /// <summary>Liga ou desliga o modo perdido (mensagem na tela de entrada e sessões encerradas).</summary>
     Task<DeviceCommandResult> SetLostMode(LostModeRequest request, CancellationToken cancellationToken);
 
+    /// <summary>Relatório de conformidade (e, se pedido, as senhas de recuperação do BitLocker).</summary>
+    Task<DeviceComplianceReport> GetCompliance(bool includeRecoveryKeys, CancellationToken cancellationToken);
+
     /// <summary>Contas locais, sessões abertas e perfis.</summary>
     Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken);
 

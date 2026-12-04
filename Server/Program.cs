@@ -323,6 +323,8 @@ services.AddSingleton<Remotely.Server.Services.Monitoring.IMonitoringService, Re
 services.AddHostedService<Remotely.Server.Services.Monitoring.MonitorWorker>();
 services.AddSingleton<Remotely.Server.Services.Location.ILocationService, Remotely.Server.Services.Location.LocationService>();
 services.AddHostedService<Remotely.Server.Services.Location.LostModeWorker>();
+services.AddSingleton<Remotely.Server.Services.Compliance.IComplianceService, Remotely.Server.Services.Compliance.ComplianceService>();
+services.AddHostedService<Remotely.Server.Services.Compliance.ComplianceWorker>();
 services.AddSingleton<Remotely.Server.Services.Deploy.DeployDispatcher>();
 services.AddSingleton<Remotely.Server.Services.Deploy.IDeployDispatcher>(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());
 services.AddHostedService(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());

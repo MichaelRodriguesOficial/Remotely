@@ -10,7 +10,7 @@
 @inject NavigationManager NavManager
 
 <PageHeader Title="Monitoramento"
-            Subtitle="Avisos quando um computador cai, enche o disco, sobrecarrega ou para um serviço — no painel, por e-mail ou no n8n."
+            Subtitle="Avisos quando um computador cai, enche o disco, sobrecarrega ou para um serviço — no painel, por e-mail ou por webhook."
             Icon="fa-solid fa-heart-pulse">
     <Actions>
         @if (CurrentTab == "rules" && CanEditRules)
@@ -156,15 +156,15 @@ else
                     <input id="mo-email" class="form-control form-control-sm" @bind="_editing.EmailTo" placeholder="ti@empresa.com.br, plantao@empresa.com.br" />
                     <small class="st-muted">Usa o SMTP da organização (Configuração).</small>
                 </div>
-                <label class="form-label" for="mo-webhook">Webhook (n8n)</label>
+                <label class="form-label" for="mo-webhook">Webhook</label>
                 <div>
-                    <input id="mo-webhook" class="form-control form-control-sm" @bind="_editing.WebhookUrl" placeholder="https://n8n.empresa.com.br/webhook/remotely" />
+                    <input id="mo-webhook" class="form-control form-control-sm" @bind="_editing.WebhookUrl" placeholder="https://automacao.empresa.com.br/webhook/remotely" />
                     <small class="st-muted">Recebe um POST em JSON com evento, regra, computador e incidente.</small>
                 </div>
                 <label class="form-label" for="mo-secret">Segredo</label>
                 <div>
                     <input id="mo-secret" class="form-control form-control-sm" @bind="_editing.WebhookSecret" placeholder="Opcional" autocomplete="off" />
-                    <small class="st-muted">Se preencher, o POST leva <code>@MonitorLogic.SignatureHeader: sha256=...</code> (HMAC do corpo) para o n8n conferir.</small>
+                    <small class="st-muted">Se preencher, o POST leva <code>@MonitorLogic.SignatureHeader: sha256=...</code> (HMAC do corpo) para quem recebe conferir.</small>
                 </div>
                 <label class="form-label" for="mo-remind">Lembrar a cada</label>
                 <div class="input-group input-group-sm mo-short">
@@ -483,10 +483,10 @@ else
                 }
             </div>
             <details class="mo-payload mt-3">
-                <summary><i class="fa-solid fa-code me-1"></i> Como o n8n recebe (exemplo do JSON)</summary>
+                <summary><i class="fa-solid fa-code me-1"></i> Como o webhook recebe (exemplo do JSON)</summary>
                 <pre>@PayloadExample</pre>
                 <p class="st-muted mb-0">
-                    No n8n: nó <strong>Webhook</strong> (POST) → use <code>{{ $json.body.event }}</code> para separar
+                    Quem recebe pode usar o campo <code>event</code> para separar
                     <code>@MonitorEvents.Opened</code>, <code>@MonitorEvents.Reminder</code> e <code>@MonitorEvents.Resolved</code>.
                     O cabeçalho <code>@MonitorLogic.EventHeader</code> traz o mesmo evento.
                 </p>
