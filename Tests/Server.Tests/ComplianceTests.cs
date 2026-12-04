@@ -12,6 +12,7 @@ using Remotely.Server.Tests.Mocks;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Interfaces;
 using Remotely.Shared.Models;
+using Remotely.Shared.Protocol;
 using System;
 using System.Collections.Generic;
 using System.Linq;
