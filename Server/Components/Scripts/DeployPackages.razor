@@ -469,7 +469,7 @@
             UpdatedAt = package.UpdatedAt,
             UpdatedBy = package.UpdatedBy
         };
-        _definition = DeployService.ReadDefinition(package.Definition);
+        _definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(package.Definition);
         _phase = DeployOperations.Install;
         _dirty = false;
         _showErrors = false;

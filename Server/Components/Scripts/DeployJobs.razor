@@ -299,8 +299,8 @@
         public string PackageID { get; set; } = string.Empty;
         public string Operation { get; set; } = DeployOperations.Install;
         public string? Name { get; set; }
-        public string? WindowStart { get; set; }
-        public string? WindowEnd { get; set; }
+        public TimeOnly? WindowStart { get; set; }
+        public TimeOnly? WindowEnd { get; set; }
         public int MaxAttempts { get; set; } = 3;
         public int RetryMinutes { get; set; } = 30;
         public int ReapplyHours { get; set; }
@@ -491,8 +491,8 @@
                 Name = _new.Name ?? string.Empty,
                 StartAt = _startLocal is null ? DateTimeOffset.Now : new DateTimeOffset(_startLocal.Value),
                 EndAt = _endLocal is null ? null : new DateTimeOffset(_endLocal.Value),
-                WindowStart = _new.WindowStart,
-                WindowEnd = _new.WindowEnd,
+                WindowStart = _new.WindowStart?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+                WindowEnd = _new.WindowEnd?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
                 MaxAttempts = _new.MaxAttempts,
                 RetryMinutes = _new.RetryMinutes,
                 ReapplyHours = _new.ReapplyHours,
