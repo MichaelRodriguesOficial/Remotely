@@ -195,10 +195,19 @@ public class DashboardService : IDashboardService
         string.IsNullOrWhiteSpace(device.Alias) ? device.DeviceName ?? device.ID : $"{device.Alias} ({device.DeviceName})";
 
     /// <summary>Menor espaço livre (%) entre as unidades fixas; sem unidades, usa o total do computador.</summary>
+    private const double MinDriveSizeGb = 1;
+
+    private static readonly HashSet<string> _readOnlyFormats =
+        new(["squashfs", "iso9660", "udf", "erofs", "cramfs"], StringComparer.OrdinalIgnoreCase);
+
     public static double? FreePercent(Device device)
     {
+        // Ignora volumes só de leitura (snap/squashfs, ISO) e pequenos (< 1 GB), que no Linux
+        // aparecem sempre "cheios" e não dizem nada sobre o espaço do computador.
         var drives = device.Drives?
-            .Where(x => x.TotalSize > 0 && x.DriveType == System.IO.DriveType.Fixed)
+            .Where(x => x.DriveType == System.IO.DriveType.Fixed &&
+                x.TotalSize >= MinDriveSizeGb &&
+                !_readOnlyFormats.Contains(x.DriveFormat ?? string.Empty))
             .ToList();
         if (drives is { Count: > 0 })
         {

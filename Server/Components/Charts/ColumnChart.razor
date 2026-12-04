@@ -3,6 +3,11 @@
 
 @* Colunas por dia (empilhadas quando há mais de uma série), em SVG. *@
 <div class="ch-columns">
+    <div class="ch-axis-max">@(IsEmpty ? "" : $"máx. {Max} por dia")</div>
+    @if (IsEmpty)
+    {
+        <div class="ch-columns-empty">@Empty</div>
+    }
     <svg viewBox="0 0 @W @H" preserveAspectRatio="none" role="img" aria-label="@AriaLabel">
         @for (var i = 0; i <= 2; i++)
         {
@@ -37,7 +42,6 @@
         <span>@Days.ElementAtOrDefault(Days.Count / 2)?.Day.ToString("dd/MM")</span>
         <span>hoje</span>
     </div>
-    <div class="ch-axis-max">máx. @Max</div>
     @if (SeriesNames.Length > 1)
     {
         <ul class="ch-legend ch-legend-inline">
@@ -67,6 +71,11 @@
 
     [Parameter]
     public string? AriaLabel { get; set; }
+
+    [Parameter]
+    public string Empty { get; set; } = "Nada nos últimos dias.";
+
+    private bool IsEmpty => Days.All(x => x.Values.Sum() == 0);
 
     private int Max => Math.Max(1, Days.Count == 0 ? 1 : Days.Max(x => x.Values.Sum()));
 

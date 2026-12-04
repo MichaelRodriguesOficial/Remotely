@@ -90,7 +90,7 @@ else
                 <h2>Acessos remotos por dia</h2>
                 <a href="/remote-sessions">Ver sessões</a>
             </header>
-            <ColumnChart Days="d.SessionsByDay" SeriesNames="@(["Acessos"])" SeriesCss="@(["run"])" AriaLabel="Acessos remotos por dia" />
+            <ColumnChart Days="d.SessionsByDay" SeriesNames="@(["Acessos"])" SeriesCss="@(["run"])" AriaLabel="Acessos remotos por dia" Empty="Nenhum acesso remoto nos últimos 14 dias." />
         </article>
 
         <article class="db-panel db-wide">
@@ -98,7 +98,7 @@ else
                 <h2>Implantações por dia</h2>
                 <a href="/scripts/activity">Ver atividade</a>
             </header>
-            <ColumnChart Days="d.DeploysByDay" SeriesNames="@(["Concluídas", "Com erro"])" SeriesCss="@(["ok", "fail"])" AriaLabel="Implantações concluídas e com erro por dia" />
+            <ColumnChart Days="d.DeploysByDay" SeriesNames="@(["Concluídas", "Com erro"])" SeriesCss="@(["ok", "fail"])" AriaLabel="Implantações concluídas e com erro por dia" Empty="Nenhuma implantação nos últimos 14 dias." />
         </article>
 
         <article class="db-panel">

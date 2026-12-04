@@ -3328,7 +3328,8 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .ch-col { fill: var(--ch); opacity: 0.9; }
         .ch-col:hover { opacity: 1; }
     .ch-axis { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--rm-text-muted); margin-top: 0.3rem; }
-    .ch-axis-max { position: absolute; top: 0; right: 0; font-size: 0.7rem; color: var(--rm-text-subtle); }
+    .ch-axis-max { text-align: right; font-size: 0.7rem; color: var(--rm-text-subtle); min-height: 1rem; margin-bottom: 0.2rem; }
+    .ch-columns-empty { position: absolute; inset: 1.2rem 0 1.4rem; display: flex; align-items: center; justify-content: center; color: var(--rm-text-muted); font-size: 0.85rem; pointer-events: none; }
 
 .db-group { width: auto; min-width: 11rem; }
 .db-loading { padding: 3rem; text-align: center; color: var(--rm-text-muted); }

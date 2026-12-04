@@ -43,6 +43,21 @@ public class DashboardTests
     }
 
     [TestMethod]
+    public void FreePercent_IgnoresReadOnlyAndTinyVolumes()
+    {
+        var device = new Device
+        {
+            Drives =
+            [
+                new Drive { DriveType = DriveType.Fixed, DriveFormat = "ext4", TotalSize = 250, FreeSpace = 200 },
+                new Drive { DriveType = DriveType.Fixed, DriveFormat = "squashfs", TotalSize = 2, FreeSpace = 0 },
+                new Drive { DriveType = DriveType.Fixed, DriveFormat = "ext4", TotalSize = 0.4, FreeSpace = 0.01 },
+            ]
+        };
+        Assert.AreEqual(80, DashboardService.FreePercent(device));
+    }
+
+    [TestMethod]
     public void FreePercent_FallsBackToTotals()
     {
         Assert.AreEqual(25, DashboardService.FreePercent(new Device { TotalStorage = 400, UsedStorage = 300 }));
