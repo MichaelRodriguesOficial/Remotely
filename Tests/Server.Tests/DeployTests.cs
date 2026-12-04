@@ -265,6 +265,31 @@ public class DeployTests
         Assert.AreEqual(DeployDispatcher.OldAgentMessage, target.Message);
     }
 
+    [TestMethod]
+    public async Task Dispatcher_FinishesJobWhenAllDevicesDone()
+    {
+        var package = await CreatePackage(_testData.Org1Id);
+        var job = await CreateJob(package);
+        var target = (await _service.GetTargets(_testData.Org1Id, job.ID)).Single();
+        await SetAttempts(target.ID, 1);
+        await _service.ApplyReport(_testData.Org1Device1.ID, new DeployReport { TargetId = target.ID, Status = DeployTargetStatuses.Succeeded });
+
+        var dispatcher = new DeployDispatcher(
+            IoCActivator.ServiceProvider.GetRequiredService<IAppDbFactory>(),
+            Mock.Of<IAgentHubSessionCache>(),
+            new HubContextFixture<AgentHub, IAgentHubClient>().HubContextMock.Object,
+            Mock.Of<IExpiringTokenService>(),
+            _service,
+            Mock.Of<ILogger<DeployDispatcher>>());
+        await dispatcher.RunOnce(DateTimeOffset.Now);
+
+        Assert.AreEqual(DeployJobStatuses.Finished, (await _service.GetJob(_testData.Org1Id, job.ID))!.Job.Status);
+
+        // "Tentar de novo" reabre.
+        Assert.AreEqual(1, await _service.RetryTargets(_testData.Org1Id, job.ID, [target.ID]));
+        Assert.AreEqual(DeployJobStatuses.Active, (await _service.GetJob(_testData.Org1Id, job.ID))!.Job.Status);
+    }
+
     private static async Task SetAttempts(string targetId, int attempts)
     {
         using var db = IoCActivator.ServiceProvider.GetRequiredService<IAppDbFactory>().GetContext();

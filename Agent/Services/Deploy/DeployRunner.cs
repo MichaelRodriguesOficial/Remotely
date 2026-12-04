@@ -276,12 +276,12 @@ public class DeployRunner : IDeployRunner
                 switch (check.OnFail)
                 {
                     case DeployCheckFailBehaviors.Skip:
-                        return Finish(DeployTargetStatuses.Skipped, $"Nada a fazer: {name} não foi atendida.");
+                        return Finish(DeployTargetStatuses.Skipped, $"Nada a fazer (verificação \"{name}\" não atendida).");
                     case DeployCheckFailBehaviors.Warn:
                         log.Warn($"Verificação {i + 1}: {name} — não atendida (seguindo).");
                         break;
                     default:
-                        return Finish(DeployTargetStatuses.Failed, $"Parado: {name} não foi atendida.");
+                        return Finish(DeployTargetStatuses.Failed, $"Parado: a verificação \"{name}\" não foi atendida.");
                 }
             }
 
@@ -665,7 +665,7 @@ public class DeployRunner : IDeployRunner
                 }
 
                 File.Move(partial, cached, overwrite: true);
-                log.Info($"{file.Name}: baixado ({new FileInfo(cached).Length / 1024} KB, SHA-256 {hash[..12]}…).");
+                log.Info($"{file.Name}: baixado ({Remotely.Agent.Services.SystemTools.FileManager.FormatSize(new FileInfo(cached).Length)}, SHA-256 {hash[..12]}…).");
                 return cached;
             }
             catch (InvalidDataException)

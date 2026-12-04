@@ -2990,7 +2990,8 @@ i.fm-icon-folder { color: #e8a317 !important; }
 .dp-log { list-style: none; margin: 0; padding: 0.5rem 0.75rem; background: #0b1020; border-radius: var(--rm-radius-sm); max-height: 24rem; overflow-y: auto; }
     .dp-log li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.5rem; font-size: 0.8rem; }
     .dp-log time { color: #64748b; font-family: var(--bs-font-monospace); }
-    .dp-log pre { margin: 0; white-space: pre-wrap; word-break: break-word; color: #e2e8f0; font-size: 0.8rem; }
+    .dp-log pre { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; white-space: pre-wrap; word-break: break-word; color: #e2e8f0; font-size: 0.8rem; }
+    .dp-log li + li { margin-top: 0.2rem; }
     .dp-log .dp-log-warn pre { color: #fbbf24; }
     .dp-log .dp-log-error pre { color: #f87171; }
 @media (max-width: 991.98px) {

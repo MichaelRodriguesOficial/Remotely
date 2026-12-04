@@ -149,8 +149,31 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
             }
 
             sent += await SendDue(db, job, now);
+            await FinishIfDone(db, job);
         }
         return sent;
+    }
+
+    /// <summary>
+    /// Só computadores fixos, sem reaplicação e todos com resultado final: a distribuição termina.
+    /// Com grupos (alguém pode entrar depois) ou reaplicação, continua ativa.
+    /// </summary>
+    private static async Task FinishIfDone(AppDb db, DeployJob job)
+    {
+        if (job.ReapplyHours > 0 || DeployService.ReadTargets(job.Targets).GroupIds.Count > 0)
+        {
+            return;
+        }
+
+        var open = await db.DeployJobTargets.AnyAsync(x => x.JobID == job.ID &&
+            (x.Status == DeployTargetStatuses.Pending || x.Status == DeployTargetStatuses.Retrying ||
+             x.Status == DeployTargetStatuses.Sent || x.Status == DeployTargetStatuses.Downloading ||
+             x.Status == DeployTargetStatuses.Checking || x.Status == DeployTargetStatuses.Running));
+        if (!open && await db.DeployJobTargets.AnyAsync(x => x.JobID == job.ID))
+        {
+            job.Status = DeployJobStatuses.Finished;
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task Finish(AppDb db, DeployJob job, DateTimeOffset now)
