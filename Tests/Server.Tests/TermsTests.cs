@@ -66,13 +66,13 @@ public class TermsTests
     {
         var first = await _service.Save(_testData.Org1Id, true, "Termo", "Uso profissional.", "admin");
         Assert.IsTrue(first.IsSuccess, first.Reason);
-        Assert.AreEqual(1, first.Value.Version);
+        Assert.AreEqual(1, first.Value!.Version);
 
         var same = await _service.Save(_testData.Org1Id, true, " Termo ", "Uso profissional.\n", "admin");
-        Assert.AreEqual(1, same.Value.Version, "Só espaços e quebras: não é versão nova.");
+        Assert.AreEqual(1, same.Value!.Version, "Só espaços e quebras: não é versão nova.");
 
         var changed = await _service.Save(_testData.Org1Id, true, "Termo", "Uso só profissional.", "admin");
-        Assert.AreEqual(2, changed.Value.Version);
+        Assert.AreEqual(2, changed.Value!.Version);
 
         var invalid = await _service.Save(_testData.Org1Id, true, "", "x", "admin");
         Assert.IsFalse(invalid.IsSuccess);
