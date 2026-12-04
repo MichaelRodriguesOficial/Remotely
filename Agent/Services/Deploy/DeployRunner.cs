@@ -434,6 +434,33 @@ public class DeployRunner : IDeployRunner
                     throw new PlatformNotSupportedException("registro só existe no Windows");
                 }
                 return RegistryCheck.Evaluate(check);
+            case DeployCheckTypes.WingetInstalled:
+            case DeployCheckTypes.WingetMissing:
+                {
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        throw new PlatformNotSupportedException("winget só existe no Windows");
+                    }
+                    if (!DeployRules.IsWingetId(check.Name))
+                    {
+                        throw new InvalidOperationException("ID do winget inválido");
+                    }
+                    var winget = WingetLocator.Find() ?? throw new InvalidOperationException("winget não encontrado neste computador (instale o App Installer da Microsoft Store)");
+                    var result = await ProcessRunner.Run(winget,
+                        $"list --id {check.Name!.Trim()} --exact --accept-source-agreements --disable-interactivity",
+                        workDir, TimeSpan.FromMinutes(5), cancellationToken, Encoding.UTF8);
+                    if (result.StartError is not null)
+                    {
+                        throw new InvalidOperationException(result.StartError);
+                    }
+                    var installed = result.ExitCode == 0;
+                    if (!installed && result.ExitCode != DeployRules.WingetNoApplicationsFound)
+                    {
+                        throw new InvalidOperationException($"o winget terminou com código 0x{result.ExitCode:X8}");
+                    }
+                    log.Info(installed ? $"{check.Name}: instalado." : $"{check.Name}: não instalado.");
+                    return check.Type == DeployCheckTypes.WingetInstalled ? installed : !installed;
+                }
             case DeployCheckTypes.Command:
                 {
                     var result = await ProcessRunner.RunScript(check.Shell, check.Script ?? string.Empty, workDir, TimeSpan.FromMinutes(5), cancellationToken);
@@ -556,10 +583,71 @@ public class DeployRunner : IDeployRunner
                     Directory.CreateDirectory(path);
                     return (true, path, false);
                 }
+            case DeployActionTypes.Winget:
+                {
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        return (false, "winget só no Windows", false);
+                    }
+                    var winget = WingetLocator.Find();
+                    if (winget is null)
+                    {
+                        return (false, "winget não encontrado neste computador (instale o App Installer da Microsoft Store)", false);
+                    }
+                    if (!DeployRules.IsWingetId(action.PackageId) ||
+                        (!string.IsNullOrWhiteSpace(action.Version) && !DeployRules.IsWingetVersion(action.Version)))
+                    {
+                        return (false, "ID ou versão do winget inválidos", false);
+                    }
+                    var arguments = DeployRules.WingetArguments(action);
+                    log.Info($"winget {arguments}");
+                    var result = await ProcessRunner.Run(winget, arguments, workDir, timeout, cancellationToken, Encoding.UTF8);
+                    if (!string.IsNullOrWhiteSpace(result.Output))
+                    {
+                        log.Info($"Saída: {Truncate(CleanWingetOutput(result.Output), DeployLimits.MaxOutputChars)}");
+                    }
+                    if (result.TimedOut)
+                    {
+                        return (false, $"passou do tempo limite de {action.TimeoutMinutes} min", false);
+                    }
+                    if (result.StartError is not null)
+                    {
+                        return (false, result.StartError, false);
+                    }
+                    var (ok, reboot, detail) = DeployRules.WingetResult(action.WingetMode, result.ExitCode);
+                    return (ok, $"{action.PackageId}: {detail}", reboot);
+                }
+            case DeployActionTypes.WindowsUpdate:
+                {
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        return (false, "Windows Update só no Windows", false);
+                    }
+                    var script = DeployRules.WindowsUpdateScript(action.UpdateCategories, action.IncludeDrivers);
+                    var result = await ProcessRunner.RunScript(ScriptingShell.WinPS, script, workDir, timeout, cancellationToken);
+                    return Evaluate(result, action, [0, 3010], log);
+                }
+            case DeployActionTypes.Registry:
+                {
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        return (false, "registro só no Windows", false);
+                    }
+                    var (ok, detail) = RegistryAction.Apply(action);
+                    return (ok, detail, false);
+                }
             default:
                 return (false, $"tipo de ação desconhecido ({action.Type})", false);
         }
     }
+
+    /// <summary>Tira as barras de progresso que o winget escreve (linhas com só caracteres de desenho).</summary>
+    private static string CleanWingetOutput(string output) =>
+        string.Join("\n", output
+            .Replace("\r", "\n")
+            .Split('\n')
+            .Select(x => x.Trim())
+            .Where(x => x.Length > 0 && x.Any(char.IsLetterOrDigit) && !x.All(c => c is '-' or '\\' or '|' or '/' or ' ')));
 
     private static (bool Ok, string Detail, bool RebootRequired) Evaluate(ProcessRunner.Result result, DeployAction action, HashSet<int> codes, RunLog log)
     {

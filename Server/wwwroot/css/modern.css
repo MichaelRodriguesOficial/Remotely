@@ -3524,3 +3524,9 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .mo-what { flex-wrap: wrap; }
 }
 .mo-drawer .form-switch .form-check-label { margin-left: 0.45rem; }
+
+/* Passos winget, Windows Update e Registro */
+.pe-hint { margin: 0.35rem 0 0; font-size: 0.78rem; color: var(--rm-text-muted); }
+    .pe-hint code { font-size: 0.75rem; }
+.pe-short { max-width: 10rem; }
+.pe-check { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }

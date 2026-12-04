@@ -242,6 +242,8 @@ public static class DeployCheckTypes
     public const string RegistryValueDiffers = "regValueDiffers";
     public const string SoftwareInstalled = "softwareInstalled";
     public const string SoftwareMissing = "softwareMissing";
+    public const string WingetInstalled = "wingetInstalled";
+    public const string WingetMissing = "wingetMissing";
     public const string Command = "command";
 
     public sealed record Info(string Type, string Label, string Help, bool WindowsOnly, bool UsesPath, bool UsesName, bool UsesValue, string? PathLabel = null, string? NameLabel = null, string? ValueLabel = null);
@@ -265,6 +267,8 @@ public static class DeployCheckTypes
         new(RegistryValueMissing, "Valor do registro não existe", "Segue se o valor não existe na chave.", true, true, true, false, PathLabel: "Chave", NameLabel: "Nome do valor"),
         new(RegistryValueEquals, "Valor do registro igual a", "Segue se o valor existe e é igual ao informado.", true, true, true, true, PathLabel: "Chave", NameLabel: "Nome do valor", ValueLabel: "Conteúdo"),
         new(RegistryValueDiffers, "Valor do registro diferente de", "Segue se o valor não existe ou é diferente do informado.", true, true, true, true, PathLabel: "Chave", NameLabel: "Nome do valor", ValueLabel: "Conteúdo"),
+        new(WingetMissing, "Não instalado pelo winget", "Segue se o winget não encontra o pacote instalado (ex.: Google.Chrome).", true, false, true, false, NameLabel: "ID do pacote no winget"),
+        new(WingetInstalled, "Instalado (winget)", "Segue se o winget encontra o pacote instalado.", true, false, true, false, NameLabel: "ID do pacote no winget"),
         new(Command, "Comando retorna sucesso", "Segue se o script termina com código 0.", false, false, false, false),
     ];
 
@@ -281,6 +285,9 @@ public static class DeployActionTypes
     public const string Move = "move";
     public const string Delete = "delete";
     public const string CreateDirectory = "mkdir";
+    public const string Winget = "winget";
+    public const string WindowsUpdate = "windows-update";
+    public const string Registry = "registry";
     public const string Reboot = "reboot";
 
     public sealed record Info(string Type, string Label, string Icon, string Help, bool WindowsOnly);
@@ -295,6 +302,9 @@ public static class DeployActionTypes
         new(Move, "Mover", "fa-solid fa-right-left", "Move arquivo ou pasta.", false),
         new(Delete, "Excluir", "fa-regular fa-trash-can", "Exclui arquivo ou pasta.", false),
         new(CreateDirectory, "Criar pasta", "fa-solid fa-folder-plus", "Cria a pasta (e as de cima, se faltarem).", false),
+        new(Winget, "winget", "fa-brands fa-windows", "Instala, atualiza ou remove um programa do catálogo do winget (sem enviar instalador).", true),
+        new(WindowsUpdate, "Windows Update", "fa-solid fa-shield-halved", "Procura e instala as atualizações do Windows (segurança, críticas ou todas).", true),
+        new(Registry, "Registro", "fa-solid fa-sitemap", "Grava ou apaga um valor (ou apaga uma chave) no registro do Windows.", true),
         new(Reboot, "Reiniciar o computador", "fa-solid fa-rotate-right", "Reinicia no fim, depois de relatar o resultado.", false),
     ];
 
@@ -381,6 +391,77 @@ public class DeployAction
 
     /// <summary>Reiniciar: espera antes de reiniciar (segundos).</summary>
     public int RebootDelaySeconds { get; set; } = 60;
+
+    /// <summary>winget: ID do pacote (ex.: Google.Chrome).</summary>
+    public string? PackageId { get; set; }
+
+    /// <summary>winget: <see cref="WingetModes"/>.</summary>
+    public string? WingetMode { get; set; }
+
+    /// <summary>winget: versão exata (opcional).</summary>
+    public string? Version { get; set; }
+
+    /// <summary>Windows Update: <see cref="WindowsUpdateCategories"/>.</summary>
+    public string? UpdateCategories { get; set; }
+
+    /// <summary>Windows Update: incluir drivers.</summary>
+    public bool IncludeDrivers { get; set; }
+
+    /// <summary>Registro: <see cref="RegistryActionModes"/>. A chave vai em <see cref="Path"/>.</summary>
+    public string? RegistryMode { get; set; }
+    public string? ValueName { get; set; }
+
+    /// <summary>Registro: <see cref="Remotely.Shared.Models.RegistryValueKinds"/>.</summary>
+    public string? ValueKind { get; set; }
+    public string? ValueData { get; set; }
+}
+
+public static class WingetModes
+{
+    public const string Install = "install";
+    public const string Upgrade = "upgrade";
+    public const string Uninstall = "uninstall";
+
+    public static readonly string[] All = [Install, Upgrade, Uninstall];
+
+    public static string Label(string? mode) => mode switch
+    {
+        Upgrade => "Atualizar (se instalado)",
+        Uninstall => "Desinstalar",
+        _ => "Instalar (ou manter)"
+    };
+}
+
+public static class WindowsUpdateCategories
+{
+    public const string Security = "security";
+    public const string Critical = "critical";
+    public const string All = "all";
+
+    public static readonly string[] Values = [Security, Critical, All];
+
+    public static string Label(string? category) => category switch
+    {
+        Critical => "Segurança e críticas",
+        All => "Todas (menos as opcionais de recurso)",
+        _ => "Só de segurança"
+    };
+}
+
+public static class RegistryActionModes
+{
+    public const string SetValue = "set";
+    public const string DeleteValue = "delete-value";
+    public const string DeleteKey = "delete-key";
+
+    public static readonly string[] All = [SetValue, DeleteValue, DeleteKey];
+
+    public static string Label(string? mode) => mode switch
+    {
+        DeleteValue => "Apagar valor",
+        DeleteKey => "Apagar chave",
+        _ => "Gravar valor"
+    };
 }
 
 public class DeployPhase
@@ -522,6 +603,124 @@ public static class DeployRules
     public static readonly int[] MsiSuccessCodes = [0, 3010, 1641];
 
     public static bool IsRebootCode(int exitCode) => exitCode is 3010 or 1641;
+
+    // Códigos do winget (https://github.com/microsoft/winget-cli/blob/master/doc/windows/package-manager/winget/returnCodes.md).
+    public const int WingetNoApplicationsFound = unchecked((int)0x8A150014);
+    public const int WingetUpdateNotApplicable = unchecked((int)0x8A15002B);
+    public const int WingetPackageAlreadyInstalled = unchecked((int)0x8A150061);
+    public const int WingetRebootRequiredToFinish = unchecked((int)0x8A150109);
+    public const int WingetRebootInitiated = unchecked((int)0x8A15010B);
+    public const int WingetPackageInUse = unchecked((int)0x8A150101);
+
+    /// <summary>ID do catálogo do winget: letras, números, ponto, hífen, sublinhado e "+" (nada que vire outro argumento).</summary>
+    public static bool IsWingetId(string? id) =>
+        !string.IsNullOrWhiteSpace(id) && id.Length <= 128 &&
+        System.Text.RegularExpressions.Regex.IsMatch(id.Trim(), @"^[A-Za-z0-9][A-Za-z0-9.\-_+]*$");
+
+    public static bool IsWingetVersion(string? version) =>
+        !string.IsNullOrWhiteSpace(version) && version.Length <= 64 &&
+        System.Text.RegularExpressions.Regex.IsMatch(version.Trim(), @"^[A-Za-z0-9][A-Za-z0-9.\-_+]*$");
+
+    /// <summary>Argumentos do winget para o passo (sem interação, escopo da máquina, aceitando os contratos).</summary>
+    public static string WingetArguments(DeployAction action)
+    {
+        var mode = action.WingetMode ?? WingetModes.Install;
+        var id = action.PackageId!.Trim();
+        var common = $"--id {id} --exact --accept-source-agreements --disable-interactivity";
+        var version = string.IsNullOrWhiteSpace(action.Version) || mode == WingetModes.Uninstall ? string.Empty : $" --version {action.Version.Trim()}";
+        return mode switch
+        {
+            WingetModes.Uninstall => $"uninstall {common} --silent --force",
+            WingetModes.Upgrade => $"upgrade {common}{version} --silent --accept-package-agreements --include-unknown",
+            _ => $"install {common}{version} --silent --accept-package-agreements --scope machine"
+        };
+    }
+
+    /// <summary>O que o código de saída do winget significa para o passo.</summary>
+    public static (bool Ok, bool Reboot, string Detail) WingetResult(string? mode, int exitCode) => exitCode switch
+    {
+        0 => (true, false, "concluído"),
+        WingetRebootRequiredToFinish or WingetRebootInitiated or 3010 or 1641 => (true, true, "concluído, pede reinício"),
+        WingetPackageAlreadyInstalled when mode is null or WingetModes.Install => (true, false, "já estava instalado"),
+        WingetUpdateNotApplicable when mode is WingetModes.Upgrade or WingetModes.Install or null => (true, false, "já está na versão mais nova"),
+        WingetNoApplicationsFound when mode == WingetModes.Uninstall => (true, false, "não estava instalado"),
+        WingetNoApplicationsFound when mode == WingetModes.Upgrade => (true, false, "não está instalado (nada a atualizar)"),
+        WingetNoApplicationsFound => (false, false, "pacote não encontrado no winget (confira o ID)"),
+        WingetPackageInUse => (false, false, "o programa está aberto; feche e tente de novo"),
+        _ => (false, false, $"o winget terminou com código 0x{exitCode:X8}")
+    };
+
+    /// <summary>
+    /// Script do PowerShell (Windows PowerShell 5) que procura e instala as atualizações pela API do Windows Update.
+    /// Termina com 0 (ok), 3010 (instalou e pede reinício) ou 1 (falhou).
+    /// </summary>
+    public static string WindowsUpdateScript(string? categories, bool includeDrivers)
+    {
+        var category = categories switch
+        {
+            WindowsUpdateCategories.All => "all",
+            WindowsUpdateCategories.Critical => "critical",
+            _ => "security"
+        };
+        return $$"""
+            $ErrorActionPreference = 'Stop'
+            $categoria = '{{category}}'
+            $drivers = ${{(includeDrivers ? "true" : "false")}}
+            $seguranca = '0FA1201D-4330-4FA8-8AE9-B877473B6441'
+            $criticas = 'E6CF1350-C01B-414D-A61F-263D14D133B4'
+            $recursos = 'B54E7D24-7ADD-428F-8B75-90A396FA584F'
+            try {
+                $sessao = New-Object -ComObject Microsoft.Update.Session
+                $sessao.ClientApplicationID = 'Remotely'
+                $busca = $sessao.CreateUpdateSearcher()
+                $criterio = "IsInstalled=0 and IsHidden=0 and Type='Software'"
+                if ($drivers) { $criterio = "($criterio) or (IsInstalled=0 and IsHidden=0 and Type='Driver')" }
+                Write-Output 'Procurando atualizações...'
+                $resultado = $busca.Search($criterio)
+                $lista = New-Object -ComObject Microsoft.Update.UpdateColl
+                foreach ($u in $resultado.Updates) {
+                    $ids = @($u.Categories | ForEach-Object { $_.CategoryID.ToUpper() })
+                    $ok = switch ($categoria) {
+                        'security' { $ids -contains $seguranca }
+                        'critical' { ($ids -contains $seguranca) -or ($ids -contains $criticas) }
+                        default { -not ($ids -contains $recursos) }
+                    }
+                    if ($u.Type -eq 2) { $ok = $drivers }
+                    if ($ok) {
+                        if (-not $u.EulaAccepted) { $u.AcceptEula() }
+                        [void]$lista.Add($u)
+                        Write-Output ("  - " + $u.Title)
+                    }
+                }
+                if ($lista.Count -eq 0) { Write-Output 'Nenhuma atualização pendente.'; exit 0 }
+                Write-Output ("Baixando " + $lista.Count + " atualização(ões)...")
+                $download = $sessao.CreateUpdateDownloader()
+                $download.Updates = $lista
+                [void]$download.Download()
+                $instalar = New-Object -ComObject Microsoft.Update.UpdateColl
+                foreach ($u in $lista) { if ($u.IsDownloaded) { [void]$instalar.Add($u) } }
+                if ($instalar.Count -eq 0) { Write-Output 'Nenhuma atualização foi baixada.'; exit 1 }
+                Write-Output ("Instalando " + $instalar.Count + " atualização(ões)...")
+                $instalador = $sessao.CreateUpdateInstaller()
+                $instalador.Updates = $instalar
+                $r = $instalador.Install()
+                $falhas = 0
+                for ($i = 0; $i -lt $instalar.Count; $i++) {
+                    $c = $r.GetUpdateResult($i).ResultCode
+                    $txt = switch ($c) { 2 { 'ok' } 3 { 'ok com avisos' } 4 { 'falhou' } 5 { 'cancelada' } default { "código $c" } }
+                    if ($c -ge 4) { $falhas++ }
+                    Write-Output ("  [" + $txt + "] " + $instalar.Item($i).Title)
+                }
+                if ($falhas -gt 0) { Write-Output "$falhas atualização(ões) falharam."; exit 1 }
+                if ($r.RebootRequired) { Write-Output 'Instalado. O Windows pede reinício.'; exit 3010 }
+                Write-Output 'Instalado.'
+                exit 0
+            } catch {
+                Write-Output ("Erro do Windows Update: " + $_.Exception.Message)
+                exit 1
+            }
+            """;
+    }
 
     /// <summary>Troca {pacote} pela pasta do pacote.</summary>
     public static string ExpandPath(string? value, string packageDir) =>
@@ -765,6 +964,10 @@ public static class DeployRules
             {
                 errors.Add($"{where}: o SHA-256 precisa ter 64 caracteres hexadecimais.");
             }
+            if (check.Type is DeployCheckTypes.WingetInstalled or DeployCheckTypes.WingetMissing && !IsWingetId(check.Name))
+            {
+                errors.Add($"{where}: informe o ID do pacote no winget (ex.: Google.Chrome).");
+            }
             if (check.Type == DeployCheckTypes.Command && string.IsNullOrWhiteSpace(check.Script))
             {
                 errors.Add($"{where}: escreva o script.");
@@ -836,6 +1039,48 @@ public static class DeployRules
                         errors.Add($"{where}: informe o caminho.");
                     }
                     break;
+                case DeployActionTypes.Winget:
+                    if (!IsWingetId(action.PackageId))
+                    {
+                        errors.Add($"{where}: informe o ID do pacote no winget (ex.: Google.Chrome).");
+                    }
+                    if (!string.IsNullOrWhiteSpace(action.Version) && !IsWingetVersion(action.Version))
+                    {
+                        errors.Add($"{where}: versão inválida.");
+                    }
+                    if (action.WingetMode is not null && !WingetModes.All.Contains(action.WingetMode))
+                    {
+                        errors.Add($"{where}: escolha instalar, atualizar ou desinstalar.");
+                    }
+                    break;
+                case DeployActionTypes.WindowsUpdate:
+                    if (action.UpdateCategories is not null && !WindowsUpdateCategories.Values.Contains(action.UpdateCategories))
+                    {
+                        errors.Add($"{where}: escolha quais atualizações.");
+                    }
+                    break;
+                case DeployActionTypes.Registry:
+                    {
+                        var mode = action.RegistryMode ?? RegistryActionModes.SetValue;
+                        if (!RegistryActionModes.All.Contains(mode))
+                        {
+                            errors.Add($"{where}: escolha o que fazer no registro.");
+                        }
+                        if (!Remotely.Shared.Models.RegistryRules.TryNormalize(action.Path, out var key, out var keyError) || key.Length == 0)
+                        {
+                            errors.Add($"{where}: {(string.IsNullOrEmpty(keyError) ? "informe a chave (ex.: HKLM\\SOFTWARE\\Empresa)" : keyError)}");
+                        }
+                        else if (mode == RegistryActionModes.DeleteKey && Remotely.Shared.Models.RegistryRules.IsProtectedKey(key))
+                        {
+                            errors.Add($"{where}: essa chave é essencial ao Windows e não pode ser apagada.");
+                        }
+                        if (mode == RegistryActionModes.SetValue &&
+                            !Remotely.Shared.Models.RegistryRules.TryParseData(action.ValueKind ?? Remotely.Shared.Models.RegistryValueKinds.String, action.ValueData, out _, out var dataError))
+                        {
+                            errors.Add($"{where}: {dataError}");
+                        }
+                        break;
+                    }
                 case DeployActionTypes.Reboot:
                     if (i != phase.Actions.Count - 1)
                     {

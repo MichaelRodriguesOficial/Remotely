@@ -158,6 +158,83 @@
                                @onchange="args => { action.Path = args.Value?.ToString(); Changed(); }" />
                     </div>
                     break;
+                case DeployActionTypes.Winget:
+                    <div class="pe-fields">
+                        <select class="form-select form-select-sm pe-shell" aria-label="O que fazer" value="@(action.WingetMode ?? WingetModes.Install)"
+                                @onchange="args => { action.WingetMode = args.Value?.ToString(); Changed(); }">
+                            @foreach (var mode in WingetModes.All)
+                            {
+                                <option value="@mode">@WingetModes.Label(mode)</option>
+                            }
+                        </select>
+                        <input class="form-control form-control-sm" placeholder="ID no winget (ex.: Google.Chrome, 7zip.7zip)" aria-label="ID do pacote no winget"
+                               value="@action.PackageId" @onchange="args => { action.PackageId = args.Value?.ToString()?.Trim(); Changed(); }" />
+                        @if (action.WingetMode != WingetModes.Uninstall)
+                        {
+                            <input class="form-control form-control-sm pe-short" placeholder="Versão (opcional)" aria-label="Versão" value="@action.Version"
+                                   @onchange="args => { action.Version = string.IsNullOrWhiteSpace(args.Value?.ToString()) ? null : args.Value?.ToString()?.Trim(); Changed(); }" />
+                        }
+                    </div>
+                    <p class="pe-hint">
+                        Procure o ID em <a href="https://winget.run" target="_blank" rel="noopener">winget.run</a> ou com <code>winget search nome</code>.
+                        Instala para todos os usuários, sem perguntas. "Já instalado" e "já na versão mais nova" contam como sucesso.
+                    </p>
+                    break;
+                case DeployActionTypes.WindowsUpdate:
+                    <div class="pe-fields">
+                        <select class="form-select form-select-sm" aria-label="Quais atualizações" value="@(action.UpdateCategories ?? WindowsUpdateCategories.Security)"
+                                @onchange="args => { action.UpdateCategories = args.Value?.ToString(); Changed(); }">
+                            @foreach (var category in WindowsUpdateCategories.Values)
+                            {
+                                <option value="@category">@WindowsUpdateCategories.Label(category)</option>
+                            }
+                        </select>
+                        <label class="form-check mb-0 pe-check">
+                            <input class="form-check-input" type="checkbox" checked="@action.IncludeDrivers"
+                                   @onchange="args => { action.IncludeDrivers = args.Value is true; Changed(); }" />
+                            <span class="form-check-label">Incluir drivers</span>
+                        </label>
+                    </div>
+                    <p class="pe-hint">
+                        Procura, baixa e instala pelo próprio Windows Update (ou WSUS, se configurado). Não reinicia sozinho:
+                        se o Windows pedir, o resultado mostra "pede reinício". Adicione o passo "Reiniciar" depois, se quiser.
+                    </p>
+                    break;
+                case DeployActionTypes.Registry:
+                    var regMode = action.RegistryMode ?? RegistryActionModes.SetValue;
+                    <div class="pe-fields">
+                        <select class="form-select form-select-sm pe-shell" aria-label="O que fazer no registro" value="@regMode"
+                                @onchange="args => { action.RegistryMode = args.Value?.ToString(); Changed(); }">
+                            @foreach (var mode in RegistryActionModes.All)
+                            {
+                                <option value="@mode">@RegistryActionModes.Label(mode)</option>
+                            }
+                        </select>
+                        <input class="form-control form-control-sm" placeholder="Chave (ex.: HKLM\SOFTWARE\Empresa)" aria-label="Chave do registro" value="@action.Path"
+                               @onchange="args => { action.Path = args.Value?.ToString()?.Trim(); Changed(); }" />
+                    </div>
+                    @if (regMode != RegistryActionModes.DeleteKey)
+                    {
+                        <div class="pe-fields">
+                            <input class="form-control form-control-sm" placeholder="Nome do valor (vazio = Padrão)" aria-label="Nome do valor" value="@action.ValueName"
+                                   @onchange="args => { action.ValueName = args.Value?.ToString(); Changed(); }" />
+                            @if (regMode == RegistryActionModes.SetValue)
+                            {
+                                <select class="form-select form-select-sm pe-shell" aria-label="Tipo do valor" value="@(action.ValueKind ?? RegistryValueKinds.String)"
+                                        @onchange="args => { action.ValueKind = args.Value?.ToString(); Changed(); }">
+                                    @foreach (var kind in RegistryValueKinds.Editable)
+                                    {
+                                        <option value="@kind">@RegistryValueKinds.Label(kind)</option>
+                                    }
+                                </select>
+                                <input class="form-control form-control-sm" aria-label="Dados" value="@action.ValueData"
+                                       placeholder="@(action.ValueKind is RegistryValueKinds.DWord or RegistryValueKinds.QWord ? "Número (ex.: 1 ou 0x1)" : action.ValueKind == RegistryValueKinds.MultiString ? "Linhas separadas por \\n" : "Dados")"
+                                       @onchange="args => { action.ValueData = args.Value?.ToString()?.Replace("\\n", "\n"); Changed(); }" />
+                            }
+                        </div>
+                    }
+                    <p class="pe-hint">Usa a visão de 64 bits do registro. Gravar um valor que já está igual não muda nada (bom para "manter aplicado").</p>
+                    break;
                 case DeployActionTypes.Reboot:
                     <label class="dp-inline">
                         Avisa o usuário e reinicia depois de
@@ -326,6 +403,21 @@
         else if (type == DeployActionTypes.Extract)
         {
             action.File = Files.FirstOrDefault(x => x.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))?.Name;
+        }
+        else if (type == DeployActionTypes.Winget)
+        {
+            action.WingetMode = WingetModes.Install;
+            action.TimeoutMinutes = 30;
+        }
+        else if (type == DeployActionTypes.WindowsUpdate)
+        {
+            action.UpdateCategories = WindowsUpdateCategories.Security;
+            action.TimeoutMinutes = 120;
+        }
+        else if (type == DeployActionTypes.Registry)
+        {
+            action.RegistryMode = RegistryActionModes.SetValue;
+            action.ValueKind = RegistryValueKinds.DWord;
         }
         else if (type == DeployActionTypes.Installer)
         {

@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.28.0 — 2026-12-04
+
+### Deploy: winget, Windows Update e Registro
+- **Novo passo "winget"** (Windows): instala, atualiza ou desinstala um programa do catálogo do winget só pelo ID (ex.: `Google.Chrome`, `7zip.7zip`), sem enviar instalador.
+  - Roda como sistema, para todos os usuários e sem perguntas.
+  - "Já instalado", "já na versão mais nova" e "não estava instalado" (ao desinstalar) contam como sucesso.
+  - Mensagens claras para "pacote não encontrado" e "programa aberto".
+  - O agente acha o winget do App Installer mesmo rodando como sistema.
+- **Novas condições "Instalado (winget)" e "Não instalado pelo winget"**.
+- **Novo passo "Windows Update"** (Windows): procura, baixa e instala as atualizações.
+  - Escolha: só de segurança, segurança e críticas, ou todas. Drivers são opcionais.
+  - Usa o próprio Windows Update (ou o WSUS, se configurado). Lista cada atualização no log.
+  - Se o Windows pedir reinício, o resultado mostra "pede reinício". Para reiniciar, use o passo "Reiniciar".
+- **Novo passo "Registro"** (Windows): grava um valor (texto, número, várias linhas, binário), apaga um valor ou apaga uma chave.
+  - Gravar um valor que já está igual não muda nada: bom para "manter aplicado".
+  - Chaves essenciais do Windows não podem ser apagadas.
+- **Biblioteca → Adicionar:** novos modelos "Do catálogo winget", "Windows Update" e "Configuração no registro".
+
+### Segurança
+- O ID e a versão do winget só aceitam letras, números, ponto, hífen, sublinhado e "+". Isso é conferido no servidor e de novo no agente: nada vira outro argumento.
+
 ## v1.27.0 — 2026-12-04
 
 ### Novo: **Monitoramento** (menu lateral)

@@ -176,4 +176,88 @@ public class DeployRulesTests
         Assert.AreEqual(1, definition.Install.Actions.Count);
         Assert.AreEqual(0, DeployRules.Validate("x", DeployPlatforms.Linux, definition).Count);
     }
+
+    [TestMethod]
+    public void WingetArguments_PerMode()
+    {
+        var install = new DeployAction { Type = DeployActionTypes.Winget, PackageId = "Google.Chrome" };
+        Assert.AreEqual("install --id Google.Chrome --exact --accept-source-agreements --disable-interactivity --silent --accept-package-agreements --scope machine",
+            DeployRules.WingetArguments(install));
+
+        var upgrade = new DeployAction { Type = DeployActionTypes.Winget, PackageId = "7zip.7zip", WingetMode = WingetModes.Upgrade, Version = "24.08" };
+        StringAssert.StartsWith(DeployRules.WingetArguments(upgrade), "upgrade --id 7zip.7zip --exact");
+        StringAssert.Contains(DeployRules.WingetArguments(upgrade), "--version 24.08");
+
+        var uninstall = new DeployAction { Type = DeployActionTypes.Winget, PackageId = "Mozilla.Firefox", WingetMode = WingetModes.Uninstall, Version = "1" };
+        Assert.IsFalse(DeployRules.WingetArguments(uninstall).Contains("--version"));
+        StringAssert.StartsWith(DeployRules.WingetArguments(uninstall), "uninstall ");
+    }
+
+    [TestMethod]
+    public void WingetResult_TreatsAlreadyDoneAsSuccess()
+    {
+        Assert.IsTrue(DeployRules.WingetResult(WingetModes.Install, 0).Ok);
+        Assert.IsTrue(DeployRules.WingetResult(WingetModes.Install, DeployRules.WingetPackageAlreadyInstalled).Ok);
+        Assert.IsTrue(DeployRules.WingetResult(WingetModes.Upgrade, DeployRules.WingetUpdateNotApplicable).Ok);
+        Assert.IsTrue(DeployRules.WingetResult(WingetModes.Uninstall, DeployRules.WingetNoApplicationsFound).Ok);
+        Assert.IsFalse(DeployRules.WingetResult(WingetModes.Install, DeployRules.WingetNoApplicationsFound).Ok);
+        Assert.IsTrue(DeployRules.WingetResult(WingetModes.Install, DeployRules.WingetRebootRequiredToFinish).Reboot);
+        Assert.IsFalse(DeployRules.WingetResult(WingetModes.Install, 1).Ok);
+        Assert.AreEqual(unchecked((int)0x8A150014), DeployRules.WingetNoApplicationsFound);
+    }
+
+    [TestMethod]
+    public void WingetId_RejectsArgumentInjection()
+    {
+        Assert.IsTrue(DeployRules.IsWingetId("Microsoft.VisualStudioCode"));
+        Assert.IsTrue(DeployRules.IsWingetId("Notepad++.Notepad++"));
+        Assert.IsFalse(DeployRules.IsWingetId("Google.Chrome --override x"));
+        Assert.IsFalse(DeployRules.IsWingetId("a\"b"));
+        Assert.IsFalse(DeployRules.IsWingetId("-x"));
+        Assert.IsFalse(DeployRules.IsWingetId(""));
+    }
+
+    [TestMethod]
+    public void Validate_NewStepTypes()
+    {
+        var definition = new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Checks = [new() { Type = DeployCheckTypes.WingetMissing, Name = "Google.Chrome", OnFail = DeployCheckFailBehaviors.Skip }],
+                Actions =
+                [
+                    new() { Type = DeployActionTypes.Winget, PackageId = "Google.Chrome" },
+                    new() { Type = DeployActionTypes.WindowsUpdate, UpdateCategories = WindowsUpdateCategories.All },
+                    new() { Type = DeployActionTypes.Registry, Path = @"HKLM\SOFTWARE\Empresa", ValueName = "X", ValueKind = Remotely.Shared.Models.RegistryValueKinds.DWord, ValueData = "1" },
+                ]
+            }
+        };
+        CollectionAssert.AreEqual(Array.Empty<string>(), DeployRules.Validate("App", DeployPlatforms.Windows, definition).ToArray());
+
+        definition.Install.Actions[0].PackageId = "x y";
+        definition.Install.Actions[2].ValueData = "abc";
+        definition.Install.Checks[0].Name = null;
+        var errors = DeployRules.Validate("App", DeployPlatforms.Windows, definition);
+        Assert.IsTrue(errors.Any(x => x.Contains("passo 1") && x.Contains("winget")), string.Join(" | ", errors));
+        Assert.IsTrue(errors.Any(x => x.Contains("passo 3")), string.Join(" | ", errors));
+        Assert.IsTrue(errors.Any(x => x.Contains("condição 1")), string.Join(" | ", errors));
+
+        var deleteSystem = new DeployDefinition
+        {
+            Install = new DeployPhase { Actions = [new() { Type = DeployActionTypes.Registry, RegistryMode = RegistryActionModes.DeleteKey, Path = @"HKLM\SOFTWARE\Microsoft" }] }
+        };
+        Assert.IsTrue(DeployRules.Validate("App", DeployPlatforms.Windows, deleteSystem).Any(x => x.Contains("essencial")));
+
+        var linux = new DeployDefinition { Install = new DeployPhase { Actions = [new() { Type = DeployActionTypes.Winget, PackageId = "x" }] } };
+        Assert.IsTrue(DeployRules.Validate("App", DeployPlatforms.Linux, linux).Any(x => x.Contains("Windows")));
+    }
+
+    [TestMethod]
+    public void WindowsUpdateScript_UsesChosenCategory()
+    {
+        StringAssert.Contains(DeployRules.WindowsUpdateScript(WindowsUpdateCategories.Critical, false), "$categoria = 'critical'");
+        StringAssert.Contains(DeployRules.WindowsUpdateScript(null, true), "$drivers = $true");
+        StringAssert.Contains(DeployRules.WindowsUpdateScript(null, false), "exit 3010");
+    }
 }

@@ -174,6 +174,9 @@ else
     [
         new("msi", "Instalador MSI", "Windows. Silencioso, pula quem já tem.", "fa-solid fa-box-open"),
         new("exe", "Instalador EXE", "Windows. Com argumentos silenciosos.", "fa-solid fa-gear"),
+        new("winget", "Do catálogo winget", "Windows. Só o ID (ex.: Google.Chrome), sem enviar instalador.", "fa-brands fa-windows"),
+        new("windows-update", "Windows Update", "Instala as atualizações de segurança (ou todas).", "fa-solid fa-shield-halved"),
+        new("registry", "Configuração no registro", "Windows. Grava um valor (bom para manter aplicado).", "fa-solid fa-sitemap"),
         new("linux", "Pacote Linux", "apt/dnf ou um .deb/.rpm.", "fa-brands fa-linux"),
         new("blank", "Em branco", "Monte do zero.", "fa-regular fa-square"),
     ];
@@ -267,6 +270,39 @@ else
                     Shell = ScriptingShell.WinPS,
                     Script = "# Troque pelo nome que aparece em \"Aplicativos instalados\"\n$nome = 'Nome do programa'\n$app = Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -like \"*$nome*\" | Select-Object -First 1\nif (-not $app) { Write-Output 'Não instalado'; exit 0 }\n$p = Start-Process msiexec.exe -ArgumentList \"/x $($app.PSChildName) /qn /norestart\" -Wait -PassThru\nexit $p.ExitCode",
                     SuccessCodes = "0, 3010, 1605"
+                }]
+            }
+        },
+        "winget" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Actions = [new() { Type = DeployActionTypes.Winget, WingetMode = WingetModes.Install, TimeoutMinutes = 30 }]
+            },
+            Uninstall = new DeployPhase
+            {
+                Actions = [new() { Type = DeployActionTypes.Winget, WingetMode = WingetModes.Uninstall, TimeoutMinutes = 30 }]
+            }
+        },
+        "windows-update" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Actions = [new() { Type = DeployActionTypes.WindowsUpdate, UpdateCategories = WindowsUpdateCategories.Security, TimeoutMinutes = 120 }]
+            }
+        },
+        "registry" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Actions = [new()
+                {
+                    Type = DeployActionTypes.Registry,
+                    RegistryMode = RegistryActionModes.SetValue,
+                    Path = @"HKLM\SOFTWARE\Policies\Empresa",
+                    ValueName = "Exemplo",
+                    ValueKind = RegistryValueKinds.DWord,
+                    ValueData = "1"
                 }]
             }
         },
