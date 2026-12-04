@@ -46,7 +46,10 @@ public static class AgentCapabilities
     /// <summary>Distribuição de software (pacotes).</summary>
     public const string Deploy = "deploy1";
 
-    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy];
+    /// <summary>Aba Registro (Windows).</summary>
+    public const string Registry = "registry1";
+
+    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>

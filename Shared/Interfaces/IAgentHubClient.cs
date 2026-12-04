@@ -157,4 +157,16 @@ public interface IAgentHubClient
 
     /// <summary>Interrompe a execução do pacote, se estiver rodando.</summary>
     Task CancelDeployment(string targetId);
+
+    /// <summary>Subchaves e valores de uma chave do registro (vazio = raízes). Só Windows.</summary>
+    Task<DeviceRegistryListing> GetRegistryKey(string path, CancellationToken cancellationToken);
+
+    /// <summary>Busca nomes de chaves e valores (e, se pedido, os dados) abaixo da chave.</summary>
+    Task<DeviceRegistrySearchResult> SearchRegistry(string path, string text, bool searchData, CancellationToken cancellationToken);
+
+    /// <summary>Cria, renomeia, apaga ou grava chaves e valores. Guarda uma cópia .reg antes de apagar ou sobrescrever.</summary>
+    Task<DeviceCommandResult> EditRegistry(DeviceRegistryEdit edit, CancellationToken cancellationToken);
+
+    /// <summary>Exporta a chave (com as subchaves) em formato .reg.</summary>
+    Task<DeviceRegistryExport> ExportRegistry(string path, CancellationToken cancellationToken);
 }

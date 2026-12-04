@@ -79,6 +79,10 @@ public interface ICircuitConnection
     Task<Result<DeviceCommandResult>> SetServiceStartup(string deviceId, string serviceName, string startupType);
 
     /// <summary>Aba Arquivos: conteúdo de uma pasta (vazio = só os locais).</summary>
+    Task<Result<DeviceRegistryListing>> GetRegistryKey(string deviceId, string path);
+    Task<Result<DeviceRegistrySearchResult>> SearchRegistry(string deviceId, string path, string text, bool searchData);
+    Task<Result<DeviceCommandResult>> EditRegistry(string deviceId, DeviceRegistryEdit edit);
+    Task<Result<DeviceRegistryExport>> ExportRegistry(string deviceId, string path);
     Task<Result<DeviceDirectoryListing>> ListDirectory(string deviceId, string path);
     Task<Result<DeviceCommandResult>> CreateFolder(string deviceId, string parentPath, string name);
     Task<Result<DeviceCommandResult>> RenamePath(string deviceId, string path, string newName);
@@ -825,6 +829,80 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     /// Aba Arquivos: mesma permissão do "Enviar arquivo" (gerenciar dispositivos), acesso ao computador
     /// e agente com a capacidade <see cref="AgentCapabilities.Files"/>.
     /// </summary>
+    public Task<Result<DeviceRegistryListing>> GetRegistryKey(string deviceId, string path) =>
+        CallRegistryTool(deviceId, TimeSpan.FromSeconds(60), (agent, ct) => agent.GetRegistryKey(path ?? string.Empty, ct));
+
+    public Task<Result<DeviceRegistrySearchResult>> SearchRegistry(string deviceId, string path, string text, bool searchData)
+    {
+        if ((text ?? string.Empty).Trim().Length < 2)
+        {
+            return Task.FromResult(Result.Fail<DeviceRegistrySearchResult>("Digite ao menos 2 letras."));
+        }
+        return CallRegistryTool(deviceId, TimeSpan.FromSeconds(RegistryRules.SearchSeconds + 20),
+            (agent, ct) => agent.SearchRegistry(path ?? string.Empty, text!.Trim(), searchData, ct));
+    }
+
+    public async Task<Result<DeviceCommandResult>> EditRegistry(string deviceId, DeviceRegistryEdit edit)
+    {
+        if (!RegistryOperations.IsKnown(edit.Operation))
+        {
+            return Result.Fail<DeviceCommandResult>("Operação desconhecida.");
+        }
+        if (!RegistryRules.TryNormalize(edit.KeyPath, out var keyPath, out var pathError))
+        {
+            return Result.Fail<DeviceCommandResult>(pathError);
+        }
+        if (keyPath.Length == 0)
+        {
+            return Result.Fail<DeviceCommandResult>("Abra uma chave antes.");
+        }
+        if (edit.Operation is RegistryOperations.DeleteKey or RegistryOperations.RenameKey && RegistryRules.IsProtectedKey(keyPath))
+        {
+            return Result.Fail<DeviceCommandResult>("Esta chave é essencial ao Windows e não pode ser alterada por aqui.");
+        }
+        if (edit.Operation == RegistryOperations.SetValue &&
+            !RegistryRules.TryParseData(edit.Kind, edit.Data, out _, out var dataError))
+        {
+            return Result.Fail<DeviceCommandResult>(dataError);
+        }
+        var newKeyName = edit.Operation switch
+        {
+            RegistryOperations.CreateKey => edit.Name,
+            RegistryOperations.RenameKey => edit.NewName,
+            _ => "ok"
+        };
+        if (!RegistryRules.IsValidKeyName(newKeyName, out var nameError))
+        {
+            return Result.Fail<DeviceCommandResult>(nameError);
+        }
+
+        edit.KeyPath = keyPath;
+        var result = await CallRegistryTool(deviceId, TimeSpan.FromSeconds(120), (agent, ct) => agent.EditRegistry(edit, ct));
+        var target = edit.Operation is RegistryOperations.CreateKey or RegistryOperations.SetValue or
+            RegistryOperations.RenameValue or RegistryOperations.DeleteValue
+            ? $"{keyPath} [{edit.Name}]"
+            : keyPath;
+        LogSystemToolAction(deviceId, $"registry {edit.Operation} {target}{(edit.NewName is null ? "" : " -> " + edit.NewName)}", result);
+        return result;
+    }
+
+    public Task<Result<DeviceRegistryExport>> ExportRegistry(string deviceId, string path) =>
+        CallRegistryTool(deviceId, TimeSpan.FromMinutes(3), (agent, ct) => agent.ExportRegistry(path ?? string.Empty, ct));
+
+    /// <summary>Aba Registro: precisa de "gerenciar dispositivos", como a aba Arquivos.</summary>
+    private Task<Result<T>> CallRegistryTool<T>(
+        string deviceId,
+        TimeSpan timeout,
+        Func<IAgentHubClient, CancellationToken, Task<T>> call)
+    {
+        if (!HasPermission(AccessPermission.ManageDevices))
+        {
+            return Task.FromResult(Result.Fail<T>("Seu perfil não permite ver nem mexer no registro (precisa de \"gerenciar dispositivos\")."));
+        }
+
+        return CallAgentTool(deviceId, timeout, AgentCapabilities.Registry, call);
+    }
+
     private Task<Result<T>> CallFileTool<T>(
         string deviceId,
         TimeSpan timeout,

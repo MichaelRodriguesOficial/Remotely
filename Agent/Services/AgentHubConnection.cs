@@ -431,6 +431,67 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         return result;
     }
 
+    public async Task<DeviceRegistryListing> GetRegistryKey(string path, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceRegistryListing { Error = "Servidor não verificado." };
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            return new DeviceRegistryListing { Error = "O registro só existe no Windows." };
+        }
+
+        return await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.List(path), cancellationToken);
+    }
+
+    public async Task<DeviceRegistrySearchResult> SearchRegistry(string path, string text, bool searchData, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceRegistrySearchResult { Error = "Servidor não verificado." };
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            return new DeviceRegistrySearchResult { Error = "O registro só existe no Windows." };
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Remotely.Shared.Models.RegistryRules.SearchSeconds + 5));
+        return await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.Search(path, text, searchData, timeout.Token), cancellationToken);
+    }
+
+    public async Task<DeviceCommandResult> EditRegistry(DeviceRegistryEdit edit, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            return DeviceCommandResult.Fail("O registro só existe no Windows.");
+        }
+
+        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.Edit(edit), cancellationToken);
+        _logger.LogInformation("Registry {operation} on {key} ({name}) requested by the server. {message}",
+            edit.Operation, edit.KeyPath, edit.Name, result.Message);
+        return result;
+    }
+
+    public async Task<DeviceRegistryExport> ExportRegistry(string path, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceRegistryExport { Error = "Servidor não verificado." };
+        }
+        if (!OperatingSystem.IsWindows())
+        {
+            return new DeviceRegistryExport { Error = "O registro só existe no Windows." };
+        }
+
+        return await Task.Run(() => Remotely.Agent.Services.SystemTools.RegistryManager.Export(path), cancellationToken);
+    }
+
     public async Task<DeviceDirectoryListing> ListDirectory(string path, CancellationToken cancellationToken)
     {
         if (!_isServerVerified)
@@ -1225,6 +1286,14 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, string, DeviceCommandResult>(nameof(SetServiceStartup), (name, startup) => SetServiceStartup(name, startup, CancellationToken.None));
 
         _hubConnection.On<string, DeviceDirectoryListing>(nameof(ListDirectory), path => ListDirectory(path, CancellationToken.None));
+
+        _hubConnection.On<string, DeviceRegistryListing>(nameof(GetRegistryKey), path => GetRegistryKey(path, CancellationToken.None));
+
+        _hubConnection.On<string, string, bool, DeviceRegistrySearchResult>(nameof(SearchRegistry), (path, text, data) => SearchRegistry(path, text, data, CancellationToken.None));
+
+        _hubConnection.On<DeviceRegistryEdit, DeviceCommandResult>(nameof(EditRegistry), edit => EditRegistry(edit, CancellationToken.None));
+
+        _hubConnection.On<string, DeviceRegistryExport>(nameof(ExportRegistry), path => ExportRegistry(path, CancellationToken.None));
 
         _hubConnection.On<Remotely.Shared.Models.Deploy.DeployInstruction>(nameof(RunDeployment), RunDeployment);
 

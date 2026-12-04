@@ -97,6 +97,10 @@
             @if (!ShowsTabs)
             {
                 @MenuItem("fa-solid fa-folder-open", "Arquivos", null, () => Open("files"), !Device.IsOnline)
+                @if (Device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    @MenuItem("fa-solid fa-sitemap", "Registro", null, () => Open("registry"), !Device.IsOnline)
+                }
             }
             @MenuItem("fa-solid fa-upload", "Enviar arquivo...", null, OpenSendFile, !Device.IsOnline)
             @if (Device.IsOnline)

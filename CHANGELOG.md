@@ -1,5 +1,27 @@
 # Changelog
 
+## v1.26.0 — 2026-12-04
+
+### Nova aba **Registro** (Windows)
+- Fica na janela do computador, ao lado de Arquivos, e no menu "Mais". Precisa do perfil "gerenciar dispositivos".
+- **Navegar como no regedit:**
+  - chaves à esquerda (com filtro e contagem de subchaves e valores), valores à direita (nome, tipo e dados);
+  - trilha clicável e caminho digitado ou colado (aceita `HKLM\...`, `HKEY_LOCAL_MACHINE\...` e o `Computador\...` que o regedit copia);
+  - **atalhos:** programas instalados (64 e 32 bits), Run, políticas, serviços, versão do Windows, Windows Update e perfis de usuário;
+  - em HKEY_USERS, cada SID mostra a conta (ex.: `EMPRESA\maria`).
+- **Buscar** nesta chave e abaixo: nomes de chaves e de valores e, se marcado, também nos dados. Clique no resultado para abrir a chave com o valor destacado.
+- **Editar:**
+  - criar, renomear e apagar chaves;
+  - criar, editar, renomear e apagar valores dos tipos texto, texto expansível, várias linhas, DWORD, QWORD e binário;
+  - números aceitam decimal ou `0x` e mostram os dois formatos, como o regedit.
+- **Exportar .reg** da chave aberta (com as subchaves), pronto para importar com duplo clique.
+
+### Segurança
+- Antes de **apagar ou sobrescrever** qualquer chave ou valor, o agente guarda uma cópia `.reg` em `ProgramData\Remotely\RegistryBackups` (por 30 dias). A mensagem de sucesso mostra o arquivo.
+- Raízes, o primeiro nível (ex.: `HKLM\SOFTWARE`) e chaves vitais do Windows (CurrentControlSet, Services, `SOFTWARE\Microsoft`, Policies...) **não podem ser apagadas nem renomeadas** pela tela. O servidor confere antes de enviar e o agente confere de novo.
+- Toda alteração fica no log do servidor e do agente (quem, qual computador, qual chave).
+- Agentes antigos pedem "Atualizar agente" antes de usar a aba.
+
 ## v1.25.0 — 2026-12-04
 
 ### Novo: **Painel** (a primeira tela depois do login)

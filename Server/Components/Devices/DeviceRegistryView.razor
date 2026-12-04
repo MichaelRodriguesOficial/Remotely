@@ -1,0 +1,784 @@
+@inherits AuthComponentBase
+@using Remotely.Shared.Protocol
+@using System.Text
+@inject ICircuitConnection CircuitConnection
+@inject IJsInterop JsInterop
+@inject IConfirmService ConfirmService
+@inject IToastService ToastService
+
+@* Aba Registro (Windows): navegar, buscar, criar, editar, renomear, apagar e exportar .reg. *@
+<section class="panel st-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-sitemap"></i> Registro</h2>
+            <p class="panel-description mb-0">
+                Como no regedit. Antes de apagar ou sobrescrever algo, o agente guarda uma cópia .reg no computador
+                (em ProgramData\Remotely\RegistryBackups, por 30 dias).
+            </p>
+        </div>
+        <div class="diag-launcher-actions">
+            @if (HasKey)
+            {
+                <button type="button" class="btn btn-ghost" disabled="@(!CanLoad || _exporting)" @onclick="Export" title="Baixar esta chave e as de baixo em .reg">
+                    <i class="fa-solid @(_exporting ? "fa-circle-notch fa-spin" : "fa-file-export")"></i> Exportar .reg
+                </button>
+            }
+            <button type="button" class="btn btn-primary" disabled="@(!CanLoad || _loading)" @onclick="Reload">
+                <i class="fa-solid @(_loading ? "fa-circle-notch fa-spin" : "fa-rotate")"></i>
+                @(_listing is null ? "Carregar" : "Atualizar")
+            </button>
+        </div>
+    </div>
+
+    @if (_listing is not null)
+    {
+        <div class="fm-pathbar">
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Computador" disabled="@(!HasKey)" @onclick="@(() => Open(string.Empty))">
+                <i class="fa-solid fa-computer"></i>
+            </button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Chave de cima" disabled="@(_listing.ParentPath is null)"
+                    @onclick="@(() => Open(_listing.ParentPath ?? string.Empty))">
+                <i class="fa-solid fa-arrow-up"></i>
+            </button>
+            @if (_editingPath)
+            {
+                <input class="form-control form-control-sm fm-path-input" @ref="_pathInput" @bind="_pathText" @bind:event="oninput"
+                       placeholder="HKLM\SOFTWARE\Microsoft" aria-label="Caminho da chave"
+                       @onkeydown="OnPathKeyDown" @onblur="() => _editingPath = false" />
+            }
+            else
+            {
+                <nav class="fm-crumbs" aria-label="Caminho" @onclick="EditPath" title="Clique para digitar ou colar um caminho">
+                    @{
+                        var crumbs = RegistryRules.Breadcrumbs(_listing.Path);
+                        for (var i = 0; i < crumbs.Count; i++)
+                        {
+                            var crumb = crumbs[i];
+                            if (i > 0)
+                            {
+                                <i class="fa-solid fa-chevron-right fm-crumb-sep"></i>
+                            }
+                            <button type="button" class="fm-crumb @(i == crumbs.Count - 1 ? "current" : "")"
+                                    @onclick="() => Open(crumb.Path)" @onclick:stopPropagation>
+                                @crumb.Name
+                            </button>
+                        }
+                    }
+                </nav>
+            }
+            @if (HasKey)
+            {
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Copiar caminho" @onclick="() => Copy(_listing.Path)">
+                    <i class="fa-regular fa-copy"></i>
+                </button>
+            }
+            <select @key="_shortcutKey" class="form-select form-select-sm rg-shortcuts" aria-label="Atalhos" @onchange="OnShortcut">
+                <option value="">Atalhos…</option>
+                @foreach (var shortcut in Shortcuts)
+                {
+                    <option value="@shortcut.Path">@shortcut.Label</option>
+                }
+            </select>
+        </div>
+    }
+</section>
+
+@if (!IsWindows)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-brands fa-windows"></i></div>
+        <h3>Só no Windows</h3>
+        <p>O registro existe apenas em computadores Windows.</p>
+    </div>
+}
+else if (!Device.IsOnline)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-plug-circle-xmark"></i></div>
+        <h3>Dispositivo offline</h3>
+        <p>O registro é lido na hora: o computador precisa estar online.</p>
+    </div>
+}
+else if (!CanView)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Sem permissão</h3>
+        <p>Seu perfil não permite ver nem mexer no registro (precisa de "gerenciar dispositivos").</p>
+    </div>
+}
+else if (_loading && _listing is null)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Abrindo o registro do computador...</div>
+}
+else if (_error is not null && _listing is null)
+{
+    <div class="diag-notice diag-notice-danger mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_error</span></div>
+}
+else if (_listing is not null)
+{
+    @if (_notice is not null)
+    {
+        <div class="diag-notice @(_noticeFailed ? "diag-notice-warning" : "diag-notice-success") fm-notice mt-3">
+            <i class="fa-solid @(_noticeFailed ? "fa-triangle-exclamation" : "fa-circle-check")"></i>
+            <span class="rg-notice-text">@_notice</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar aviso" @onclick="() => _notice = null">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    }
+    @if (_listing.Error is not null)
+    {
+        <div class="diag-notice diag-notice-warning mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_listing.Error</span></div>
+    }
+
+    @if (HasKey)
+    {
+        <form class="rg-search mt-3" @onsubmit="Search" @onsubmit:preventDefault>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input class="form-control" placeholder="Buscar nesta chave e abaixo (nome de chave ou valor)" aria-label="Buscar no registro"
+                       @bind="_searchText" @bind:event="oninput" />
+                <button type="submit" class="btn btn-secondary" disabled="@(_searching || (_searchText?.Trim().Length ?? 0) < 2)">
+                    <i class="fa-solid @(_searching ? "fa-circle-notch fa-spin" : "fa-magnifying-glass")"></i> Buscar
+                </button>
+            </div>
+            <label class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" @bind="_searchData" />
+                <span class="form-check-label">Também nos dados</span>
+            </label>
+        </form>
+    }
+
+    @if (_search is not null)
+    {
+        <section class="panel rg-results mt-3" aria-label="Resultados da busca">
+            <header>
+                <strong>
+                    @(_search.Matches.Count == 0 ? "Nada encontrado" : $"{_search.Matches.Count} resultado(s)")
+                    <small class="st-muted">em @_searchedIn</small>
+                </strong>
+                @if (_search.Incomplete)
+                {
+                    <span class="st-muted">· a busca parou antes do fim (@_search.KeysVisited chaves olhadas). Refine o texto ou abra uma chave mais específica.</span>
+                }
+                <button type="button" class="btn btn-ghost btn-sm ms-auto" @onclick="() => _search = null">Fechar busca</button>
+            </header>
+            @if (_search.Error is not null)
+            {
+                <div class="diag-notice diag-notice-warning"><i class="fa-solid fa-triangle-exclamation"></i><span>@_search.Error</span></div>
+            }
+            <ul>
+                @foreach (var match in _search.Matches)
+                {
+                    <li>
+                        <button type="button" class="rg-result" @onclick="() => OpenMatch(match)">
+                            <i class="@(match.ValueName is null ? "fa-solid fa-folder rg-key-icon" : RegistryValueKinds.Icon(match.Kind))"></i>
+                            <span class="rg-result-main">
+                                <span class="truncate" title="@match.KeyPath">@match.KeyPath</span>
+                                @if (match.ValueName is not null)
+                                {
+                                    <small class="truncate">
+                                        <strong>@(match.ValueName.Length == 0 ? "(Padrão)" : match.ValueName)</strong>
+                                        @if (!string.IsNullOrEmpty(match.Data))
+                                        {
+                                            <span> = @Short(match.Data)</span>
+                                        }
+                                    </small>
+                                }
+                            </span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <div class="rg-layout mt-3 @(_loading ? "is-loading" : "")">
+        <section class="panel rg-keys" aria-label="Chaves">
+            <header class="rg-pane-head">
+                <h3>Chaves <small class="st-muted">@_listing.SubKeys.Count@(_listing.Truncated ? "+" : "")</small></h3>
+                @if (HasKey)
+                {
+                    <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="NewKey">
+                        <i class="fa-solid fa-folder-plus"></i> Nova chave
+                    </button>
+                }
+            </header>
+            <div class="input-group input-group-sm mb-2">
+                <span class="input-group-text"><i class="fa-solid fa-filter"></i></span>
+                <input class="form-control" placeholder="Filtrar chaves" aria-label="Filtrar chaves" @bind="_keyFilter" @bind:event="oninput" />
+            </div>
+            <ul class="rg-key-list">
+                @foreach (var key in VisibleKeys.Take(_shownKeys))
+                {
+                    var locked = RegistryRules.IsProtectedKey(key.FullPath);
+                    <li @key="key.FullPath">
+                        <button type="button" class="rg-key" title="@key.FullPath" @onclick="() => Open(key.FullPath)">
+                            <i class="fa-solid @(key.SubKeyCount > 0 ? "fa-folder" : "fa-folder-closed") rg-key-icon"></i>
+                            <span class="rg-key-name">
+                                <span class="truncate">@key.Name</span>
+                                @if (!string.IsNullOrEmpty(key.Description))
+                                {
+                                    <small class="truncate">@key.Description</small>
+                                }
+                            </span>
+                            <small class="rg-key-count">@key.SubKeyCount · @key.ValueCount</small>
+                        </button>
+                        @if (HasKey && !locked)
+                        {
+                            <span class="rg-row-actions">
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Renomear" disabled="@_busy" @onclick="() => RenameKey(key)">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Apagar" disabled="@_busy" @onclick="() => DeleteKey(key)">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </span>
+                        }
+                        else if (HasKey)
+                        {
+                            <span class="rg-row-actions" title="Chave essencial do Windows: não pode ser apagada nem renomeada por aqui.">
+                                <i class="fa-solid fa-lock st-muted"></i>
+                            </span>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (!VisibleKeys.Any())
+            {
+                <p class="st-muted text-center my-3">@(string.IsNullOrWhiteSpace(_keyFilter) ? "Sem subchaves." : "Nada com esse filtro.")</p>
+            }
+            else if (_shownKeys < VisibleKeys.Count())
+            {
+                <div class="text-center mt-2">
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _shownKeys += 500">Mostrar mais</button>
+                </div>
+            }
+            @if (_listing.Path == RegistryRules.Users)
+            {
+                <p class="st-muted rg-hint"><i class="fa-solid fa-circle-info"></i> O HKEY_CURRENT_USER de cada pessoa é a chave com o SID dela aqui (só aparece se ela estiver logada).</p>
+            }
+        </section>
+
+        <section class="panel rg-values" aria-label="Valores">
+            <header class="rg-pane-head">
+                <h3>Valores <small class="st-muted">@_listing.Values.Count</small></h3>
+                @if (HasKey && _editor is null)
+                {
+                    <button type="button" class="btn btn-ghost btn-sm" disabled="@_busy" @onclick="NewValue">
+                        <i class="fa-solid fa-plus"></i> Novo valor
+                    </button>
+                }
+            </header>
+
+            @if (_editor is not null)
+            {
+                <form class="rg-editor" @onsubmit="SaveValue" @onsubmit:preventDefault>
+                    <h4>@(_editor.IsNew ? "Novo valor" : "Editar valor")</h4>
+                    <div class="rg-editor-grid">
+                        <label class="form-label" for="rg-name">Nome</label>
+                        <input id="rg-name" class="form-control form-control-sm" @bind="_editor.Name" @bind:event="oninput"
+                               placeholder="Vazio = (Padrão)" disabled="@(!_editor.IsNew)" />
+                        <label class="form-label" for="rg-kind">Tipo</label>
+                        <select id="rg-kind" class="form-select form-select-sm" @bind="_editor.Kind" disabled="@(!_editor.IsNew)">
+                            @foreach (var kind in RegistryValueKinds.Editable)
+                            {
+                                <option value="@kind">@RegistryValueKinds.Label(kind) (@kind)</option>
+                            }
+                        </select>
+                        <label class="form-label" for="rg-data">Dados</label>
+                        <div>
+                            @if (_editor.Kind is RegistryValueKinds.MultiString or RegistryValueKinds.Binary)
+                            {
+                                <textarea id="rg-data" class="form-control form-control-sm rg-data" rows="5" @bind="_editor.Data" @bind:event="oninput"
+                                          placeholder="@(_editor.Kind == RegistryValueKinds.Binary ? "01 0A FF" : "Uma entrada por linha")"></textarea>
+                            }
+                            else
+                            {
+                                <input id="rg-data" class="form-control form-control-sm rg-data" @bind="_editor.Data" @bind:event="oninput"
+                                       placeholder="@(_editor.Kind is RegistryValueKinds.DWord or RegistryValueKinds.QWord ? "Decimal (10) ou hexadecimal (0xA)" : "")" />
+                            }
+                            <small class="@(EditorError is null ? "st-muted" : "text-danger")">@(EditorError ?? EditorHint)</small>
+                        </div>
+                    </div>
+                    <div class="rg-editor-actions">
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _editor = null">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm" disabled="@(_busy || EditorError is not null)">
+                            <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-floppy-disk")"></i> Salvar
+                        </button>
+                    </div>
+                </form>
+            }
+
+            @if (!HasKey)
+            {
+                <p class="st-muted my-3">Abra uma raiz à esquerda, ou digite/cole um caminho na barra acima (ex.: HKLM\SOFTWARE\Microsoft).</p>
+            }
+            else if (_listing.Values.Count == 0)
+            {
+                <p class="st-muted my-3">Esta chave não tem valores.</p>
+            }
+            else
+            {
+                <div class="st-table rg-table" role="table" aria-label="Valores da chave">
+                    <div class="st-row st-head" role="row">
+                        <span role="columnheader">Nome</span>
+                        <span role="columnheader">Tipo</span>
+                        <span role="columnheader">Dados</span>
+                        <span role="columnheader" class="text-end">Ações</span>
+                    </div>
+                    @foreach (var value in _listing.Values)
+                    {
+                        var editable = RegistryValueKinds.IsEditable(value.Kind) && !value.Truncated;
+                        <div class="st-row @(_highlight == value.Name ? "rg-highlight" : "")" role="row" @key="value.Name">
+                            <span role="cell" class="rg-value-name" title="@ValueLabel(value.Name)">
+                                <i class="@RegistryValueKinds.Icon(value.Kind)"></i>
+                                <span class="truncate @(value.Name.Length == 0 ? "st-muted" : "")">@ValueLabel(value.Name)</span>
+                            </span>
+                            <span role="cell" class="st-muted" title="@value.Kind">@RegistryValueKinds.Label(value.Kind)</span>
+                            <span role="cell" class="rg-value-data" title="@value.Data">
+                                @if (value.Kind is RegistryValueKinds.DWord or RegistryValueKinds.QWord)
+                                {
+                                    @RegistryRules.DisplayNumber(value.Kind, value.Data)
+                                }
+                                else
+                                {
+                                    @Short(value.Data)
+                                }
+                                @if (value.Truncated)
+                                {
+                                    <small class="st-muted"> (cortado)</small>
+                                }
+                            </span>
+                            <span role="cell" class="st-actions">
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="@(editable ? "Editar" : "Exporte a chave para ver ou editar este valor")"
+                                        disabled="@(_busy || !editable)" @onclick="() => EditValue(value)">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Renomear" disabled="@(_busy || value.Name.Length == 0)" @onclick="() => RenameValue(value)">
+                                    <i class="fa-solid fa-i-cursor"></i>
+                                </button>
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Copiar dados" @onclick="() => Copy(value.Data)">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Apagar" disabled="@_busy" @onclick="() => DeleteValue(value)">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private sealed record Shortcut(string Label, string Path);
+
+    private sealed class ValueEditor
+    {
+        public bool IsNew { get; init; }
+        public string Name { get; set; } = string.Empty;
+        public string Kind { get; set; } = RegistryValueKinds.String;
+        public string Data { get; set; } = string.Empty;
+    }
+
+    private static readonly Shortcut[] Shortcuts =
+    [
+        new("Programas instalados", @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        new("Programas instalados (32 bits)", @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        new("Iniciar com o Windows (Run)", @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+        new("Políticas do computador", @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies"),
+        new("Serviços", @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services"),
+        new("Versão do Windows", @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion"),
+        new("Windows Update (políticas)", @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"),
+        new("Perfis de usuário", @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList"),
+        new("Usuários (HKEY_USERS)", RegistryRules.Users),
+    ];
+
+    private DeviceRegistryListing? _listing;
+    private DeviceRegistrySearchResult? _search;
+    private ValueEditor? _editor;
+    private ElementReference _pathInput;
+    private string? _error;
+    private string? _notice;
+    private bool _noticeFailed;
+    private string? _keyFilter;
+    private string? _searchText;
+    private string? _searchedIn;
+    private string? _pathText;
+    private string? _highlight;
+    private bool _searchData;
+    private bool _loading;
+    private bool _searching;
+    private bool _exporting;
+    private bool _busy;
+    private bool _editingPath;
+    private bool _focusPath;
+    private int _shownKeys = 500;
+    private int _shortcutKey;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    private bool CanView => Permissions.ManageDevices;
+    private bool IsWindows => Device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
+    private bool CanLoad => IsWindows && Device.IsOnline && CanView;
+    private bool HasKey => !string.IsNullOrEmpty(_listing?.Path);
+
+    private IEnumerable<DeviceRegistryKey> VisibleKeys
+    {
+        get
+        {
+            IEnumerable<DeviceRegistryKey> keys = _listing?.SubKeys ?? [];
+            var term = _keyFilter?.Trim();
+            return string.IsNullOrEmpty(term)
+                ? keys
+                : keys.Where(x => x.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    x.Description?.Contains(term, StringComparison.OrdinalIgnoreCase) == true);
+        }
+    }
+
+    private string? EditorError
+    {
+        get
+        {
+            if (_editor is null)
+            {
+                return null;
+            }
+            if (_editor.IsNew && _listing?.Values.Any(x => string.Equals(x.Name, _editor.Name, StringComparison.OrdinalIgnoreCase)) == true)
+            {
+                return $"Já existe um valor {ValueLabel(_editor.Name)} nesta chave.";
+            }
+            return RegistryRules.TryParseData(_editor.Kind, _editor.Data, out _, out var error) ? null : error;
+        }
+    }
+
+    private string EditorHint
+    {
+        get
+        {
+            if (_editor is null)
+            {
+                return string.Empty;
+            }
+            if (_editor.Kind is RegistryValueKinds.DWord or RegistryValueKinds.QWord &&
+                RegistryRules.TryParseData(_editor.Kind, _editor.Data, out var value, out _))
+            {
+                var number = value is int dword ? unchecked((uint)dword) : unchecked((ulong)(long)value);
+                return "= " + RegistryRules.DisplayNumber(_editor.Kind, number.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            return _editor.Kind switch
+            {
+                RegistryValueKinds.ExpandString => "Variáveis como %SystemRoot% são expandidas pelo Windows ao usar.",
+                RegistryValueKinds.MultiString => "Linhas vazias são ignoradas.",
+                RegistryValueKinds.Binary => "Pares hexadecimais separados por espaço.",
+                _ => " "
+            };
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (_listing is null && !_loading && CanLoad)
+        {
+            await Open(string.Empty);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPath)
+        {
+            _focusPath = false;
+            try
+            {
+                await _pathInput.FocusAsync();
+            }
+            catch
+            {
+                // O campo pode ter saído da tela.
+            }
+        }
+    }
+
+    private Task Reload() => Open(_listing?.Path ?? string.Empty);
+
+    private async Task Open(string path)
+    {
+        if (!CanLoad)
+        {
+            return;
+        }
+        _loading = true;
+        _error = null;
+        _editor = null;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.GetRegistryKey(Device.ID, path);
+            if (!result.IsSuccess)
+            {
+                _error = result.Reason;
+                if (_listing is not null)
+                {
+                    ShowNotice(result.Reason, failed: true);
+                }
+                return;
+            }
+
+            var listing = result.Value;
+            if (listing.Error is not null && listing.SubKeys.Count == 0 && listing.Values.Count == 0 && _listing is not null &&
+                !string.Equals(listing.Path, _listing.Path, StringComparison.OrdinalIgnoreCase))
+            {
+                // Caminho digitado errado: fica onde estava e avisa.
+                ShowNotice(listing.Error, failed: true);
+                return;
+            }
+
+            if (!string.Equals(listing.Path, _listing?.Path, StringComparison.OrdinalIgnoreCase))
+            {
+                _keyFilter = null;
+                _shownKeys = 500;
+                _highlight = null;
+            }
+            _listing = listing;
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenMatch(DeviceRegistryMatch match)
+    {
+        await Open(match.KeyPath);
+        _highlight = match.ValueName;
+    }
+
+    private async Task OnShortcut(ChangeEventArgs args)
+    {
+        var path = args.Value?.ToString();
+        _shortcutKey++;
+        if (!string.IsNullOrEmpty(path))
+        {
+            await Open(path);
+        }
+    }
+
+    private void EditPath()
+    {
+        _pathText = _listing?.Path;
+        _editingPath = true;
+        _focusPath = true;
+    }
+
+    private async Task OnPathKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            _editingPath = false;
+            if (!RegistryRules.TryNormalize(_pathText, out var normalized, out var error))
+            {
+                ShowNotice(error, failed: true);
+                return;
+            }
+            await Open(normalized);
+        }
+        else if (args.Key == "Escape")
+        {
+            _editingPath = false;
+        }
+    }
+
+    private async Task Search()
+    {
+        if (_listing is null || (_searchText?.Trim().Length ?? 0) < 2)
+        {
+            return;
+        }
+        _searching = true;
+        _searchedIn = _listing.Path;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.SearchRegistry(Device.ID, _listing.Path, _searchText!, _searchData);
+            _search = result.IsSuccess ? result.Value : new DeviceRegistrySearchResult { Error = result.Reason };
+        }
+        finally
+        {
+            _searching = false;
+        }
+    }
+
+    private async Task NewKey()
+    {
+        var answer = await ConfirmService.Ask(new ConfirmOptions("Nova chave", $"Dentro de {_listing!.Path}", "Criar", Icon: "fa-solid fa-folder-plus")
+        {
+            InputLabel = "Nome da chave",
+            InputValue = "Nova chave"
+        });
+        if (!answer.Confirmed)
+        {
+            return;
+        }
+        await RunEdit(new DeviceRegistryEdit { Operation = RegistryOperations.CreateKey, KeyPath = _listing.Path, Name = answer.Text?.Trim() });
+    }
+
+    private async Task RenameKey(DeviceRegistryKey key)
+    {
+        var answer = await ConfirmService.Ask(new ConfirmOptions("Renomear chave", key.FullPath, "Renomear", Icon: "fa-solid fa-pen")
+        {
+            InputLabel = "Novo nome",
+            InputValue = key.Name
+        });
+        if (!answer.Confirmed || string.Equals(answer.Text?.Trim(), key.Name, StringComparison.Ordinal))
+        {
+            return;
+        }
+        await RunEdit(new DeviceRegistryEdit { Operation = RegistryOperations.RenameKey, KeyPath = key.FullPath, NewName = answer.Text?.Trim() });
+    }
+
+    private async Task DeleteKey(DeviceRegistryKey key)
+    {
+        var text = $"Apagar \"{key.FullPath}\"" +
+            (key.SubKeyCount > 0 ? $" com as {key.SubKeyCount} subchave(s) e tudo abaixo dela" : string.Empty) +
+            ". Uma cópia .reg fica guardada no computador para desfazer, se precisar.";
+        if (!await JsInterop.Confirm(new ConfirmOptions("Apagar chave do registro", text, "Apagar", Danger: true, Icon: "fa-solid fa-trash-can")))
+        {
+            return;
+        }
+        await RunEdit(new DeviceRegistryEdit { Operation = RegistryOperations.DeleteKey, KeyPath = key.FullPath });
+    }
+
+    private void NewValue()
+    {
+        _editor = new ValueEditor { IsNew = true, Name = "Novo valor", Kind = RegistryValueKinds.String };
+    }
+
+    private void EditValue(DeviceRegistryValue value)
+    {
+        _editor = new ValueEditor { IsNew = false, Name = value.Name, Kind = value.Kind, Data = value.Data };
+    }
+
+    private async Task SaveValue()
+    {
+        if (_editor is null || EditorError is not null || _listing is null)
+        {
+            return;
+        }
+        var editor = _editor;
+        var ok = await RunEdit(new DeviceRegistryEdit
+        {
+            Operation = RegistryOperations.SetValue,
+            KeyPath = _listing.Path,
+            Name = editor.Name,
+            Kind = editor.Kind,
+            Data = editor.Data
+        });
+        if (ok)
+        {
+            _editor = null;
+            _highlight = editor.Name;
+        }
+    }
+
+    private async Task RenameValue(DeviceRegistryValue value)
+    {
+        var answer = await ConfirmService.Ask(new ConfirmOptions("Renomear valor", $"Em {_listing!.Path}", "Renomear", Icon: "fa-solid fa-i-cursor")
+        {
+            InputLabel = "Novo nome",
+            InputValue = value.Name
+        });
+        if (!answer.Confirmed || answer.Text == value.Name)
+        {
+            return;
+        }
+        await RunEdit(new DeviceRegistryEdit { Operation = RegistryOperations.RenameValue, KeyPath = _listing.Path, Name = value.Name, NewName = answer.Text });
+    }
+
+    private async Task DeleteValue(DeviceRegistryValue value)
+    {
+        var text = $"Apagar o valor {ValueLabel(value.Name)} de \"{_listing!.Path}\". Uma cópia .reg fica guardada no computador.";
+        if (!await JsInterop.Confirm(new ConfirmOptions("Apagar valor", text, "Apagar", Danger: true, Icon: "fa-solid fa-trash-can")))
+        {
+            return;
+        }
+        await RunEdit(new DeviceRegistryEdit { Operation = RegistryOperations.DeleteValue, KeyPath = _listing.Path, Name = value.Name });
+    }
+
+    private async Task<bool> RunEdit(DeviceRegistryEdit edit)
+    {
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.EditRegistry(Device.ID, edit);
+            var success = result.IsSuccess && result.Value.Success;
+            ShowNotice(result.IsSuccess ? result.Value.Message : result.Reason, failed: !success);
+            if (success)
+            {
+                await Reload();
+            }
+            return success;
+        }
+        finally
+        {
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Export()
+    {
+        if (_listing is null || !HasKey)
+        {
+            return;
+        }
+        _exporting = true;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.ExportRegistry(Device.ID, _listing.Path);
+            if (!result.IsSuccess || result.Value.Error is not null)
+            {
+                ShowNotice(result.IsSuccess ? result.Value.Error! : result.Reason, failed: true);
+                return;
+            }
+            // UTF-16 com BOM, como o regedit grava: abre com duplo clique no Windows.
+            var bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(result.Value.Content)).ToArray();
+            await JsInterop.DownloadFile($"{Device.DeviceName}_{result.Value.FileName}", "text/plain", bytes);
+        }
+        finally
+        {
+            _exporting = false;
+        }
+    }
+
+    private async Task Copy(string text)
+    {
+        if (await JsInterop.SetClipboardText(text))
+        {
+            ToastService.ShowToast2("Copiado.", Remotely.Server.Enums.ToastType.Success);
+        }
+    }
+
+    private void ShowNotice(string message, bool failed)
+    {
+        _notice = message;
+        _noticeFailed = failed;
+    }
+
+    private static string ValueLabel(string name) => name.Length == 0 ? "(Padrão)" : name;
+
+    private static string Short(string text)
+    {
+        var line = text.Replace("\n", " ⏎ ");
+        return line.Length > 160 ? line[..160] + "…" : line;
+    }
+}

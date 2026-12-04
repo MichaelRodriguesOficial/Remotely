@@ -23,6 +23,7 @@ public partial class DeviceWorkspace : AuthComponentBase
         new("processes", "Processos", "fa-solid fa-microchip", x => x.CanManageOrRepair),
         new("services", "Serviços", "fa-solid fa-gears", x => x.CanManageOrRepair),
         new("files", "Arquivos", "fa-solid fa-folder-open", x => x.Permissions.ManageDevices),
+        new("registry", "Registro", "fa-solid fa-sitemap", x => x.Permissions.ManageDevices && x.IsWindowsDevice),
         new("script-history", "Deploy", "fa-solid fa-paper-plane", _ => true),
         new("remote-logs", "Logs do agente", "fa-solid fa-file-lines", _ => true)
     ];
@@ -78,6 +79,8 @@ public partial class DeviceWorkspace : AuthComponentBase
     private IDeviceListState ListState { get; set; } = null!;
 
     private bool CanManageOrRepair => Permissions.ManageDevices || Permissions.Repairs;
+
+    private bool IsWindowsDevice => _device?.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
 
     private string? GroupName => _deviceGroups.FirstOrDefault(x => x.ID == _device?.DeviceGroupID)?.Name;
 

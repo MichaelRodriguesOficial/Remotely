@@ -235,4 +235,85 @@ public class SystemToolsTests
         var stored = await dataService.GetSharedFiled(fileId);
         Assert.AreEqual(_testData.Org1Admin1.OrganizationID, stored.Value?.OrganizationID);
     }
+
+    [TestMethod]
+    public async Task GetRegistryKey_OldAgent_AsksToUpdate()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Registry)).Returns(false);
+
+        var result = await _circuit.GetRegistryKey(_testData.Org1Device1.ID, "HKLM");
+
+        Assert.IsFalse(result.IsSuccess);
+        StringAssert.Contains(result.Reason, "Atualizar agente");
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task GetRegistryKey_RepairsProfileIsNotEnough()
+    {
+        _accessProfiles
+            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Returns(new UserPermissions(false, false, false, true, "Suporte"));
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Registry)).Returns(true);
+
+        var result = await _circuit.GetRegistryKey(_testData.Org1Device1.ID, "HKLM");
+
+        Assert.IsFalse(result.IsSuccess);
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task EditRegistry_ProtectedKey_DoesNotReachAgent()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Registry)).Returns(true);
+
+        var result = await _circuit.EditRegistry(_testData.Org1Device1.ID,
+            new DeviceRegistryEdit { Operation = RegistryOperations.DeleteKey, KeyPath = @"HKLM\SOFTWARE\Microsoft" });
+
+        Assert.IsFalse(result.IsSuccess);
+        StringAssert.Contains(result.Reason, "essencial");
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task EditRegistry_InvalidData_DoesNotReachAgent()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Registry)).Returns(true);
+
+        var result = await _circuit.EditRegistry(_testData.Org1Device1.ID, new DeviceRegistryEdit
+        {
+            Operation = RegistryOperations.SetValue,
+            KeyPath = @"HKLM\SOFTWARE\Contoso",
+            Name = "Count",
+            Kind = RegistryValueKinds.DWord,
+            Data = "muito"
+        });
+
+        Assert.IsFalse(result.IsSuccess);
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task EditRegistry_SendsNormalizedPathToAgent()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Registry)).Returns(true);
+        DeviceRegistryEdit? sent = null;
+        _agentHub.SingleClientProxyMock
+            .Setup(x => x.EditRegistry(It.IsAny<DeviceRegistryEdit>(), It.IsAny<CancellationToken>()))
+            .Callback<DeviceRegistryEdit, CancellationToken>((edit, _) => sent = edit)
+            .ReturnsAsync(DeviceCommandResult.Ok("Valor salvo."));
+
+        var result = await _circuit.EditRegistry(_testData.Org1Device1.ID, new DeviceRegistryEdit
+        {
+            Operation = RegistryOperations.SetValue,
+            KeyPath = @"hklm\SOFTWARE\Contoso\",
+            Name = "Count",
+            Kind = RegistryValueKinds.DWord,
+            Data = "0x10"
+        });
+
+        Assert.IsTrue(result.IsSuccess);
+        Assert.IsTrue(result.Value.Success);
+        Assert.AreEqual(@"HKEY_LOCAL_MACHINE\SOFTWARE\Contoso", sent?.KeyPath);
+    }
 }
