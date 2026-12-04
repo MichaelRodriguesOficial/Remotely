@@ -3649,3 +3649,5 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .dm-mapname small { color: var(--rm-text-muted); }
 .dm-mapnote { font-size: 0.76rem; white-space: normal; margin: 0; }
 @media (max-width: 1100px) { .dm-maplayout { grid-template-columns: minmax(0, 1fr); } }
+.lo-layout > *, .dm-maplayout > * { min-width: 0; }
+.lo-history-item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
