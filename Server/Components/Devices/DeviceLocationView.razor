@@ -175,6 +175,8 @@
     </aside>
 </div>
 
+<DeviceWipePanel Device="Device" />
+
 @code {
     private readonly string _mapId = "lo-map-" + Guid.NewGuid().ToString("N")[..8];
     private List<DeviceLocation> _history = [];

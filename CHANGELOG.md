@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.35.0 — 2026-12-05
+
+### Novo: **Apagar dados** à distância
+Fica na aba **Localização** do computador, junto do bloqueio e do modo perdido. É para computador perdido, roubado ou devolvido.
+
+**O que dá para apagar:**
+- **Apagar pastas:** o Windows e os programas continuam. Você escolhe uma ou mais opções:
+  - **Arquivos dos usuários:** Área de Trabalho, Documentos, Downloads, Imagens, Vídeos e Músicas de todos os perfis.
+  - **Dados dos navegadores:** senhas salvas, cookies (sessões abertas) e histórico do Chrome, Edge e Firefox.
+  - **Outras pastas** que você digitar (ex.: `D:\Empresa`). Pastas do sistema são recusadas.
+- **Restaurar de fábrica** (Windows): apaga tudo e o Windows volta como novo, usando o mesmo recurso do Intune.
+  - Tem o **modo protegido**, que continua mesmo se desligarem o computador no meio.
+
+**Segurança:**
+- **Só administradores** da organização.
+- **Confirmação dupla:** a primeira mostra o que vai ser apagado; a segunda pede para **digitar o nome do computador**.
+- **Computador offline:** o pedido espera e é cumprido assim que ele conectar. Dá para **cancelar** enquanto estiver esperando.
+- **Histórico** na própria aba: quem pediu, quando, o que foi apagado e a resposta do computador (quantos arquivos e os erros).
+- Atalhos de pasta (junções e links) são apagados sem entrar neles, então nada fora das pastas escolhidas é tocado.
+- Arquivos do OneDrive não são apagados, porque a exclusão iria para a nuvem. Para cortar o acesso, bloqueie a conta no Microsoft 365.
+
 ## v1.34.0 — 2026-12-05
 
 ### Novo: **Termos de uso** na tela de entrada (Windows)

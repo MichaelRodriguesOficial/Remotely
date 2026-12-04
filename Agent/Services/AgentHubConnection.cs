@@ -498,6 +498,19 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
     }
 
+    public async Task<RemoteWipeResult> WipeDevice(RemoteWipeRequest request, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new RemoteWipeResult { Message = "Servidor não verificado." };
+        }
+        _logger.LogWarning("Remote wipe {id} ({mode}) requested by the server: user files {user}, browser data {browser}, {paths} extra path(s).",
+            request.RequestId, request.Mode, request.UserFiles, request.BrowserData, request.Paths.Count);
+        var result = await Remotely.Agent.Services.SystemTools.WipeManager.Run(request);
+        _logger.LogWarning("Remote wipe {id} finished: {message}", request.RequestId, result.Message);
+        return result;
+    }
+
     public async Task<DeviceComplianceReport> GetCompliance(bool includeRecoveryKeys, CancellationToken cancellationToken)
     {
         if (!_isServerVerified)
@@ -1420,6 +1433,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
         _hubConnection.On<bool, DeviceComplianceReport>(nameof(GetCompliance), keys => GetCompliance(keys, CancellationToken.None));
         _hubConnection.On<TermsNotice, DeviceCommandResult>(nameof(ApplyTerms), notice => ApplyTerms(notice, CancellationToken.None));
+        _hubConnection.On<RemoteWipeRequest, RemoteWipeResult>(nameof(WipeDevice), request => WipeDevice(request, CancellationToken.None));
 
         _hubConnection.On<bool, DeviceLocationReading>(nameof(GetLocation), enable => GetLocation(enable, CancellationToken.None));
 

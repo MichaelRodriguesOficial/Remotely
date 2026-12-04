@@ -185,6 +185,9 @@ public interface IAgentHubClient
     /// <summary>Aplica (ou tira) o termo de uso da tela de entrada.</summary>
     Task<DeviceCommandResult> ApplyTerms(TermsNotice notice, CancellationToken cancellationToken);
 
+    /// <summary>Apaga dados (pastas ou restaurar de fábrica). Irreversível.</summary>
+    Task<RemoteWipeResult> WipeDevice(RemoteWipeRequest request, CancellationToken cancellationToken);
+
     /// <summary>Contas locais, sessões abertas e perfis.</summary>
     Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken);
 

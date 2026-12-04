@@ -4,8 +4,7 @@
  * "theme-dark" ou "theme-light"; os componentes usam só os tokens abaixo.
  */
 
-/* =========================================================
-   Tokens
+/* ==================================================   Tokens
    ========================================================= */
 :root {
     --rm-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
@@ -3724,3 +3723,28 @@ i.fm-icon-folder { color: #e8a317 !important; }
 /* Textos de ajuda longos quebram linha (o .st-muted padrão é de uma linha só, para tabelas). */
 p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-muted { white-space: normal; }
 .tu-editor .form-switch { display: flex; align-items: center; gap: 0.6rem; }
+=======
+
+/* ===== Apagar dados (wp-) ===== */
+.wp-panel { border-color: rgba(var(--rm-danger-rgb), 0.35); }
+.wp-open { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem; border-radius: var(--rm-radius-sm, 8px); background: rgba(var(--rm-warning-rgb), 0.12); }
+    .wp-open > i { color: var(--rm-warning); }
+.wp-form { border-top: 1px solid var(--rm-border); padding-top: 0.9rem; }
+.wp-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.wp-mode { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: 0.65rem; row-gap: 0.15rem; align-items: start;
+    padding: 0.75rem 0.85rem; border: 1px solid var(--rm-border); border-radius: var(--rm-radius-sm, 8px); }
+    .wp-mode i { grid-row: 1 / 3; font-size: 1.1rem; margin-top: 0.15rem; color: var(--rm-text-muted); }
+    .wp-mode small { color: var(--rm-text-muted); font-size: 0.78rem; }
+    .wp-mode:hover:not(:disabled), .wp-mode:focus-visible { border-color: var(--rm-border-strong); }
+    .wp-mode.active { border-color: rgba(var(--rm-danger-rgb), 0.7); background: rgba(var(--rm-danger-rgb), 0.07); }
+        .wp-mode.active i { color: var(--rm-danger); }
+    .wp-mode:disabled { opacity: 0.5; cursor: default; }
+.wp-options { display: grid; gap: 0.55rem; margin-top: 0.9rem; }
+.wp-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.9rem; }
+.wp-history { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.6rem; }
+    .wp-history li { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.6rem; align-items: start; }
+.wp-result { font-size: 0.75rem; white-space: pre-wrap; max-height: 10rem; overflow: auto; margin: 0.3rem 0 0; padding: 0.4rem 0.55rem; border-radius: 6px; background: var(--rm-surface-2); }
+@media (max-width: 900px) {
+    .wp-modes, .wp-history li { grid-template-columns: minmax(0, 1fr); }
+}
+.wp-panel small.st-muted, .wp-panel .panel-description { white-space: normal; }

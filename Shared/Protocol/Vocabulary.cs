@@ -61,7 +61,10 @@ public static class AgentCapabilities
     /// <summary>Termo de uso na tela de entrada, com aceite registrado.</summary>
     public const string Terms = "terms1";
 
-    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry, Accounts, Mdm, Compliance, Terms];
+    /// <summary>Apagar dados à distância (pastas ou restaurar de fábrica).</summary>
+    public const string Wipe = "wipe1";
+
+    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry, Accounts, Mdm, Compliance, Terms, Wipe];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>

@@ -1,0 +1,274 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Wipe
+@inject IRemoteWipeService Wipes
+@inject IConfirmService ConfirmDialog
+@inject IToastService ToastService
+
+@* Zona de perigo da aba Localização: apagar dados à distância (só administradores). *@
+<section class="panel mt-3 wp-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-eraser"></i> Apagar dados</h2>
+            <p class="panel-description mb-0">
+                Para computador perdido, roubado ou devolvido. É irreversível.
+                Se estiver offline, o pedido espera e é cumprido assim que o computador conectar.
+            </p>
+        </div>
+        @if (CanWipe && !_open)
+        {
+            <div class="diag-launcher-actions">
+                <button type="button" class="btn btn-outline-danger" disabled="@(OpenJob is not null)" @onclick="() => _open = true">
+                    <i class="fa-solid fa-eraser"></i> Apagar dados...
+                </button>
+            </div>
+        }
+    </div>
+
+    @if (!CanWipe)
+    {
+        <p class="small st-muted mt-2 mb-0"><i class="fa-solid fa-lock"></i> Só administradores da organização apagam dados.</p>
+    }
+
+    @if (OpenJob is { } open)
+    {
+        <div class="wp-open mt-3">
+            <i class="fa-solid @(open.Status == WipeStatuses.Sent ? "fa-circle-notch fa-spin" : "fa-hourglass-half")"></i>
+            <div>
+                <strong>@WipeStatuses.Label(open.Status)</strong>: @open.Description
+                <small class="d-block st-muted">Pedido por @open.RequestedBy em @open.RequestedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+            </div>
+            @if (open.Status == WipeStatuses.Pending && CanWipe)
+            {
+                <button type="button" class="btn btn-secondary btn-sm ms-auto" @onclick="() => Cancel(open)">Cancelar pedido</button>
+            }
+        </div>
+    }
+
+    @if (_open)
+    {
+        <div class="wp-form mt-3">
+            <div class="wp-modes" role="radiogroup" aria-label="O que apagar">
+                <button type="button" role="radio" aria-checked="@(_mode == WipeModes.Folders ? "true" : "false")"
+                        class="wp-mode @(_mode == WipeModes.Folders ? "active" : "")" @onclick="() => _mode = WipeModes.Folders">
+                    <i class="fa-solid fa-folder-minus"></i>
+                    <strong>Apagar pastas</strong>
+                    <small>Arquivos dos usuários, dados dos navegadores ou pastas que você escolher. O Windows e os programas continuam.</small>
+                </button>
+                <button type="button" role="radio" aria-checked="@(_mode == WipeModes.FactoryReset ? "true" : "false")" disabled="@(!IsWindows)"
+                        class="wp-mode @(_mode == WipeModes.FactoryReset ? "active" : "")" @onclick="() => _mode = WipeModes.FactoryReset">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <strong>Restaurar de fábrica</strong>
+                    <small>@(IsWindows ? "Apaga tudo e o Windows volta como novo. O agente sai junto: o computador some da lista." : "Só no Windows.")</small>
+                </button>
+            </div>
+
+            @if (_mode == WipeModes.Folders)
+            {
+                <div class="wp-options">
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" @bind="_userFiles" />
+                        <span class="form-check-label">
+                            <strong>Arquivos dos usuários</strong>
+                            <small class="d-block st-muted">Área de Trabalho, Documentos, Downloads, Imagens, Vídeos e Músicas de todos os perfis.</small>
+                        </span>
+                    </label>
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" @bind="_browserData" />
+                        <span class="form-check-label">
+                            <strong>Dados dos navegadores</strong>
+                            <small class="d-block st-muted">Senhas salvas, cookies (sessões abertas) e histórico do Chrome, Edge e Firefox. Os navegadores são fechados.</small>
+                        </span>
+                    </label>
+                    <label class="form-label mt-2" for="wp-paths">Outras pastas (uma por linha)</label>
+                    <textarea id="wp-paths" class="form-control form-control-sm" rows="3"
+                              placeholder="@PathsPlaceholder" @bind="_paths" @bind:event="oninput"></textarea>
+                    <small class="st-muted">
+                        Pastas do sistema são recusadas. Arquivos do OneDrive ficam na nuvem: para cortar o acesso, bloqueie a conta no Microsoft 365.
+                    </small>
+                </div>
+            }
+            else
+            {
+                <label class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" @bind="_protected" />
+                    <span class="form-check-label">
+                        <strong>Modo protegido</strong>
+                        <small class="d-block st-muted">Continua mesmo se desligarem o computador no meio. Se algo falhar, ele pode não iniciar até ser reinstalado.</small>
+                    </span>
+                </label>
+            }
+
+            @if (Error is { } error)
+            {
+                <p class="text-danger small mt-2 mb-0">@error</p>
+            }
+            <div class="wp-actions">
+                <button type="button" class="btn btn-ghost" @onclick="() => _open = false">Fechar</button>
+                <button type="button" class="btn btn-danger" disabled="@(Error is not null || _busy)" @onclick="Submit">
+                    <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-eraser")"></i> Apagar...
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (_jobs.Count > 0)
+    {
+        <details class="mt-3" open="@(_jobs.Any(x => !WipeStatuses.IsOpen(x.Status) && x.CompletedAt > DateTimeOffset.Now.AddDays(-1)))">
+            <summary class="small">Histórico (@_jobs.Count)</summary>
+            <ul class="wp-history">
+                @foreach (var job in _jobs)
+                {
+                    <li>
+                        <span class="pill no-dot @StatusCss(job.Status)">@WipeStatuses.Label(job.Status)</span>
+                        <div>
+                            <strong>@WipeModes.Label(job.Mode)</strong>
+                            <small class="st-muted">
+                                · @job.RequestedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") por @job.RequestedBy
+                                @if (job.CanceledBy is not null)
+                                {
+                                    <span> · cancelado por @job.CanceledBy</span>
+                                }
+                            </small>
+                            <div class="small">@job.Description</div>
+                            @if (!string.IsNullOrEmpty(job.Result))
+                            {
+                                <pre class="wp-result">@job.Result</pre>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+</section>
+
+@code {
+    private List<RemoteWipeJob> _jobs = [];
+    private bool _open;
+    private bool _busy;
+    private string _mode = WipeModes.Folders;
+    private bool _userFiles = true;
+    private bool _browserData = true;
+    private bool _protected;
+    private string? _paths;
+    private string? _loadedFor;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    private bool CanWipe => User?.IsAdministrator == true && Permissions.ManageDevices;
+
+    private string PathsPlaceholder => IsWindows ? "D:\\Empresa\nC:\\Dados\\Financeiro" : "/srv/empresa";
+
+    private bool IsWindows => Device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
+
+    private RemoteWipeJob? OpenJob => _jobs.FirstOrDefault(x => WipeStatuses.IsOpen(x.Status));
+
+    private RemoteWipeRequest BuildRequest() => new()
+    {
+        Mode = _mode,
+        UserFiles = _mode == WipeModes.Folders && _userFiles,
+        BrowserData = _mode == WipeModes.Folders && _browserData,
+        Paths = _mode == WipeModes.Folders ? WipeRules.SplitPaths(_paths) : [],
+        Protected = _mode == WipeModes.FactoryReset && _protected
+    };
+
+    private string? Error => WipeRules.Validate(BuildRequest(), IsWindows);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (RendererInfo.IsInteractive && _loadedFor != Device.ID)
+        {
+            _loadedFor = Device.ID;
+            await Load();
+        }
+    }
+
+    private async Task Load()
+    {
+        _jobs = await Wipes.GetJobs(Device.OrganizationID, Device.ID);
+    }
+
+    private async Task Submit()
+    {
+        if (User is null || Error is not null)
+        {
+            return;
+        }
+        var request = BuildRequest();
+
+        // 1ª confirmação: o que vai acontecer.
+        if (!await ConfirmDialog.Confirm(new ConfirmOptions(
+                "Apagar dados de " + Device.DeviceName,
+                WipeRules.Describe(request) + " Não dá para desfazer." +
+                (Device.IsOnline ? "" : " O computador está offline: o pedido fica esperando ele conectar."),
+                "Continuar", Danger: true, Icon: "fa-solid fa-triangle-exclamation")))
+        {
+            return;
+        }
+
+        // 2ª confirmação: digitar o nome do computador.
+        var typed = await ConfirmDialog.Ask(new ConfirmOptions(
+            "Confirme digitando o nome",
+            $"Para apagar, digite o nome do computador: {Device.DeviceName}",
+            "Apagar agora", Danger: true, Icon: "fa-solid fa-eraser")
+        {
+            InputLabel = "Nome do computador",
+            InputValue = string.Empty
+        });
+        if (!typed.Confirmed)
+        {
+            return;
+        }
+        if (!string.Equals(typed.Text?.Trim(), Device.DeviceName, StringComparison.OrdinalIgnoreCase))
+        {
+            ToastService.ShowToast2("O nome digitado não confere. Nada foi apagado.", Remotely.Server.Enums.ToastType.Warning);
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await Wipes.Request(User, Device, request);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Warning);
+                return;
+            }
+            _open = false;
+            ToastService.ShowToast2(Device.IsOnline
+                    ? "Pedido enviado ao computador."
+                    : "Pedido registrado: será cumprido quando o computador conectar.",
+                Remotely.Server.Enums.ToastType.Success);
+            await Task.Delay(1500);
+            await Load();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Cancel(RemoteWipeJob job)
+    {
+        if (User is null)
+        {
+            return;
+        }
+        var result = await Wipes.Cancel(User, job.ID);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Warning);
+        }
+        await Load();
+    }
+
+    private static string StatusCss(string status) => status switch
+    {
+        WipeStatuses.Done => "success",
+        WipeStatuses.Failed => "danger",
+        WipeStatuses.Canceled => "",
+        _ => "warning"
+    };
+}
