@@ -49,7 +49,8 @@ public static class AccountManager
         try
         {
             var shadow = File.Exists("/etc/shadow") ? TryRead("/etc/shadow") : null;
-            info.Users = LinuxAccountParser.Parse(File.ReadAllText("/etc/passwd"), File.ReadAllText("/etc/group"), shadow);
+            var (uidMin, uidMax) = LinuxAccountParser.ReadUidRange(TryRead("/etc/login.defs"));
+            info.Users = LinuxAccountParser.Parse(File.ReadAllText("/etc/passwd"), File.ReadAllText("/etc/group"), shadow, uidMin, uidMax);
             info.AdminGroupName = File.ReadAllText("/etc/group").Split('\n').Any(x => x.StartsWith("sudo:")) ? "sudo" : "wheel";
             if (shadow is null)
             {
@@ -66,7 +67,6 @@ public static class AccountManager
         {
             info.Sessions = LinuxAccountParser.ParseLoginctl(sessions.Output);
         }
-        info.Domain = Environment.UserDomainName;
         return info;
     }
 
@@ -88,7 +88,7 @@ public static class AccountManager
         }
         var name = edit.UserName.Trim();
         var info = GetLinuxInfo();
-        if (AccountRules.CheckSafety(edit, info.Users) is { } safety)
+        if (AccountRules.CheckSafety(edit, info.Users, isWindows: false) is { } safety)
         {
             return DeviceCommandResult.Fail(safety);
         }

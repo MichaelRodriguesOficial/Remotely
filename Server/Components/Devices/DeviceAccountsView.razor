@@ -122,7 +122,7 @@ else if (_info is not null)
             <div class="ac-flags">
                 <label class="form-check">
                     <input class="form-check-input" type="checkbox" @bind="_editor.MustChangePassword"
-                           disabled="@(_editor.PasswordNeverExpires || _editor.CannotChangePassword)" />
+                           disabled="@(!IsLinux && (_editor.PasswordNeverExpires || _editor.CannotChangePassword))" />
                     <span class="form-check-label">O usuário deve alterar a senha no próximo logon</span>
                 </label>
                 @if (!IsLinux)
@@ -133,7 +133,7 @@ else if (_info is not null)
                     </label>
                 }
                 <label class="form-check">
-                    <input class="form-check-input" type="checkbox" @bind="_editor.PasswordNeverExpires" disabled="@_editor.MustChangePassword" />
+                    <input class="form-check-input" type="checkbox" @bind="_editor.PasswordNeverExpires" disabled="@(!IsLinux && _editor.MustChangePassword)" />
                     <span class="form-check-label">A senha nunca expira</span>
                 </label>
                 <label class="form-check">
@@ -433,7 +433,7 @@ else if (_info is not null)
     private void NewAccount()
     {
         _password = null;
-        _editor = new AccountEditor { IsNew = true, MustChangePassword = true };
+        _editor = new AccountEditor { IsNew = true, MustChangePassword = true, PasswordNeverExpires = IsLinux };
     }
 
     private void Edit(DeviceLocalUser user)
@@ -456,7 +456,7 @@ else if (_info is not null)
     private void OpenPassword(DeviceLocalUser user)
     {
         _editor = null;
-        _password = new PasswordEditor { UserName = user.Name, MustChange = !user.PasswordNeverExpires && !user.CannotChangePassword };
+        _password = new PasswordEditor { UserName = user.Name, MustChange = IsLinux || (!user.PasswordNeverExpires && !user.CannotChangePassword) };
     }
 
     private async Task SaveEditor()

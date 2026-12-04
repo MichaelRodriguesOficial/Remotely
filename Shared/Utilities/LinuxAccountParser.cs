@@ -10,7 +10,23 @@ public static class LinuxAccountParser
 {
     public static readonly string[] AdminGroups = ["sudo", "wheel", "admin"];
 
-    public static List<DeviceLocalUser> Parse(string passwd, string group, string? shadow)
+    private static readonly string[] _noLoginShells = ["nologin", "false", "sync", "halt", "shutdown"];
+
+    /// <summary>UID_MIN e UID_MAX do /etc/login.defs (padrão 1000 e 60000).</summary>
+    public static (int Min, int Max) ReadUidRange(string? loginDefs)
+    {
+        int Read(string key, int fallback)
+        {
+            var line = (loginDefs ?? string.Empty).Split('\n')
+                .Select(x => x.Trim())
+                .FirstOrDefault(x => x.StartsWith(key + " ") || x.StartsWith(key + "\t"));
+            var value = line?.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1);
+            return int.TryParse(value, out var number) ? number : fallback;
+        }
+        return (Read("UID_MIN", 1000), Read("UID_MAX", 60000));
+    }
+
+    public static List<DeviceLocalUser> Parse(string passwd, string group, string? shadow, int uidMin = 1000, int uidMax = 60000)
     {
         var groups = group.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim().Split(':'))
@@ -32,8 +48,9 @@ public static class LinuxAccountParser
             {
                 continue;
             }
-            // Pessoas: root e UID de 1000 a 59999 (o resto é conta de serviço).
-            if (uid != 0 && (uid < 1000 || uid >= 60000))
+            // Pessoas: root e UIDs da faixa de usuários que podem entrar (o resto é conta de serviço).
+            var shell = fields[6].Trim();
+            if (uid != 0 && (uid < uidMin || uid > uidMax || _noLoginShells.Any(x => shell.EndsWith("/" + x))))
             {
                 continue;
             }

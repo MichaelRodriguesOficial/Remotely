@@ -58,6 +58,26 @@ public class AccountRulesTests
     }
 
     [TestMethod]
+    public void Safety_LinuxRootAlwaysThere()
+    {
+        var users = Users();
+        Assert.IsNull(AccountRules.CheckSafety(new DeviceAccountEdit { Operation = AccountOperations.Update, UserName = "twbrandsit", Enabled = false }, users, isWindows: false));
+        Assert.IsNull(AccountRules.CheckSafety(new DeviceAccountEdit { Operation = AccountOperations.Update, UserName = "twbrandsit", MustChangePassword = true }, users, isWindows: false));
+    }
+
+    [TestMethod]
+    public void LinuxParser_SkipsServiceAccountsAndUsesLoginDefs()
+    {
+        var passwd = "nixbld1:x:30001:30000:Nix build user 1:/var/empty:/sbin/nologin\n" +
+                     "ana:x:30033:30033:Ana:/home/ana:/bin/bash\n" +
+                     "maria:x:1000:1000:Maria:/home/maria:/bin/bash\n";
+        var range = LinuxAccountParser.ReadUidRange("# comentário\nUID_MIN\t\t 1000\nUID_MAX 60000\n");
+        Assert.AreEqual((1000, 60000), range);
+        var users = LinuxAccountParser.Parse(passwd, "", null, range.Min, range.Max);
+        CollectionAssert.AreEqual(new[] { "ana", "maria" }, users.Select(x => x.Name).ToArray());
+    }
+
+    [TestMethod]
     public void Safety_Other()
     {
         var users = Users();

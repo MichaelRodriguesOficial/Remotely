@@ -191,10 +191,11 @@ public static class AccountRules
     }
 
     /// <summary>
-    /// Confere o pedido contra a situação atual: não deixa o computador sem nenhum administrador ativo
+    /// Confere o pedido contra a situação atual: não deixa o Windows sem nenhum administrador ativo
     /// e não apaga contas do sistema. Devolve a mensagem de erro, ou null.
+    /// No Linux o root sempre existe, e "trocar no logon" convive com "nunca expira".
     /// </summary>
-    public static string? CheckSafety(DeviceAccountEdit edit, IReadOnlyCollection<DeviceLocalUser> users)
+    public static string? CheckSafety(DeviceAccountEdit edit, IReadOnlyCollection<DeviceLocalUser> users, bool isWindows = true)
     {
         var user = users.FirstOrDefault(x => string.Equals(x.Name, edit.UserName, StringComparison.OrdinalIgnoreCase));
         if (edit.Operation == AccountOperations.Create)
@@ -218,17 +219,17 @@ public static class AccountRules
         var losesAdmin = user.IsAdmin && user.Enabled &&
             (edit.Operation == AccountOperations.Delete ||
              (edit.Operation == AccountOperations.Update && (edit.Enabled == false || edit.IsAdmin == false)));
-        if (losesAdmin && !users.Any(x => x != user && x.IsAdmin && x.Enabled))
+        if (isWindows && losesAdmin && !users.Any(x => x != user && x.IsAdmin && x.Enabled))
         {
             return $"\"{user.Name}\" é o único administrador local ativo. Ative outro administrador antes.";
         }
 
-        if (edit.Operation == AccountOperations.Update && edit.MustChangePassword == true &&
+        if (isWindows && edit.Operation == AccountOperations.Update && edit.MustChangePassword == true &&
             (edit.PasswordNeverExpires ?? user.PasswordNeverExpires))
         {
             return "\"Deve alterar a senha no próximo logon\" não combina com \"A senha nunca expira\". Desmarque uma das duas.";
         }
-        if (edit.Operation == AccountOperations.Update && edit.MustChangePassword == true &&
+        if (isWindows && edit.Operation == AccountOperations.Update && edit.MustChangePassword == true &&
             (edit.CannotChangePassword ?? user.CannotChangePassword))
         {
             return "\"Deve alterar a senha no próximo logon\" não combina com \"Não pode alterar a senha\".";
