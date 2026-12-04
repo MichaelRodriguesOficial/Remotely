@@ -3523,3 +3523,4 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .mo-rule { flex-wrap: wrap; }
     .mo-what { flex-wrap: wrap; }
 }
+.mo-drawer .form-switch .form-check-label { margin-left: 0.45rem; }

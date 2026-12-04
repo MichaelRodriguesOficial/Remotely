@@ -570,6 +570,10 @@ else
         {
             _editing.Name = MonitorKinds.Label(kind);
         }
+        if (string.IsNullOrEmpty(_editing.ID))
+        {
+            _editing.Severity = Preset(kind).Severity;
+        }
     }
 
     private void CloseRule()
