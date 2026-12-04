@@ -283,7 +283,6 @@ else
             var source = result.Value;
             var copy = new SavedScript
             {
-                Id = Guid.NewGuid(),
                 Name = $"{source.Name} (cópia)",
                 Content = source.Content,
                 FolderPath = source.FolderPath,

@@ -155,9 +155,9 @@ else
 
         if (ScriptId == Guid.Empty)
         {
+            // Id vazio: o EF trata como novo (Update com Id preenchido tentaria alterar um registro que não existe).
             _script = new SavedScript
             {
-                Id = Guid.NewGuid(),
                 Name = string.Empty,
                 Shell = ScriptingShell.WinPS,
                 IsPublic = true

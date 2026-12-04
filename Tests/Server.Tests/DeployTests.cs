@@ -323,7 +323,6 @@ public class DeployTests
         var dataService = IoCActivator.ServiceProvider.GetRequiredService<IDataService>();
         var script = new SavedScript
         {
-            Id = Guid.NewGuid(),
             Name = "Privado do admin 2",
             Content = "echo oi",
             Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
@@ -376,7 +375,6 @@ public class DeployTests
         var dataService = IoCActivator.ServiceProvider.GetRequiredService<IDataService>();
         var script = new SavedScript
         {
-            Id = Guid.NewGuid(),
             Name = "Limpeza",
             Content = "echo limpa",
             Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
