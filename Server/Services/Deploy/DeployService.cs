@@ -2,10 +2,45 @@ using Microsoft.EntityFrameworkCore;
 using Remotely.Server.Data;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Models.Deploy;
+using Remotely.Shared.Enums;
 using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace Remotely.Server.Services.Deploy;
+
+/// <summary>Pedido de nova implantação (assistente).</summary>
+public class DeployJobRequest
+{
+    public string Kind { get; set; } = DeployJobKinds.Package;
+
+    public string? PackageId { get; set; }
+    public string Operation { get; set; } = DeployOperations.Install;
+
+    /// <summary>Script da biblioteca.</summary>
+    public Guid? ScriptId { get; set; }
+
+    /// <summary>Comando digitado na hora (sem <see cref="ScriptId"/>).</summary>
+    public string? ScriptName { get; set; }
+    public ScriptingShell Shell { get; set; } = ScriptingShell.WinPS;
+    public string? ScriptContent { get; set; }
+    public int TimeoutMinutes { get; set; } = DeployLimits.DefaultTimeoutMinutes;
+
+    public string? Name { get; set; }
+    public DeployTargets Targets { get; set; } = new();
+    public DateTimeOffset? StartAt { get; set; }
+    public DateTimeOffset? EndAt { get; set; }
+    public string? WindowStart { get; set; }
+    public string? WindowEnd { get; set; }
+    public int MaxAttempts { get; set; } = 3;
+    public int RetryMinutes { get; set; } = 30;
+    public int ReapplyHours { get; set; }
+
+    /// <summary><see cref="DeployRepeat"/> ou nulo (uma vez).</summary>
+    public string? Repeat { get; set; }
+
+    /// <summary>Autor no histórico quando não é o usuário logado (migração).</summary>
+    public string? CreatedByOverride { get; set; }
+}
 
 /// <summary>Contagem de situações de uma distribuição, para a lista e o detalhe.</summary>
 public record DeployJobSummary(DeployJob Job, int Total, int Ok, int Failed, int InProgress, int Waiting, int Other);
@@ -23,10 +58,18 @@ public interface IDeployService
     /// <param name="allowedDeviceIds">Computadores que o usuário pode ver (nulo = todos da organização).</param>
     Task<Result<DeployJob>> CreateJob(
         string organizationId,
-        DeployJob job,
-        string? userName,
+        DeployJobRequest request,
+        RemotelyUser? user,
         IReadOnlyCollection<string>? allowedDeviceIds = null,
         IReadOnlyCollection<string>? allowedGroupIds = null);
+
+    Task<(DeployJob Job, DeployJobTarget Target)?> GetTargetWithJob(string targetId);
+
+    /// <summary>Converte os agendamentos de script antigos em implantações repetidas (uma vez, na subida).</summary>
+    Task<int> MigrateLegacySchedules(IDataService dataService);
+
+    /// <summary>Roda de novo em todos os computadores (ou só nos escolhidos).</summary>
+    Task<int> RunAgain(string organizationId, string jobId);
     Task<List<DeployJobSummary>> GetJobs(string organizationId, int take = 200);
     Task<DeployJobSummary?> GetJob(string organizationId, string jobId);
     Task<List<DeployJobTarget>> GetTargets(string organizationId, string jobId);
@@ -353,33 +396,90 @@ public class DeployService : IDeployService
 
     public async Task<Result<DeployJob>> CreateJob(
         string organizationId,
-        DeployJob job,
-        string? userName,
+        DeployJobRequest request,
+        RemotelyUser? user,
         IReadOnlyCollection<string>? allowedDeviceIds = null,
         IReadOnlyCollection<string>? allowedGroupIds = null)
     {
         using var db = _dbFactory.GetContext();
-        var package = await db.DeployPackages.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.OrganizationID == organizationId && x.ID == job.PackageID);
-        if (package is null)
+
+        // 1. O quê: pacote, script da biblioteca ou comando digitado na hora.
+        string name, platform, definitionJson, operation = DeployOperations.Install;
+        string packageId = string.Empty;
+        string? version = null, sourceId = null;
+        var kind = request.Kind == DeployJobKinds.Script ? DeployJobKinds.Script : DeployJobKinds.Package;
+
+        if (kind == DeployJobKinds.Package)
         {
-            return Result.Fail<DeployJob>("Escolha o pacote.");
+            var package = await db.DeployPackages.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.OrganizationID == organizationId && x.ID == request.PackageId);
+            if (package is null)
+            {
+                return Result.Fail<DeployJob>("Escolha o pacote.");
+            }
+
+            var definition = ReadDefinition(package.Definition);
+            var errors = DeployRules.Validate(package.Name, package.Platform, definition);
+            if (errors.Count > 0)
+            {
+                return Result.Fail<DeployJob>($"O pacote tem problemas: {errors[0]}");
+            }
+
+            operation = request.Operation == DeployOperations.Uninstall ? DeployOperations.Uninstall : DeployOperations.Install;
+            if (definition.GetPhase(operation).Actions.Count == 0)
+            {
+                return Result.Fail<DeployJob>(operation == DeployOperations.Uninstall
+                    ? "O pacote não tem passos de desinstalação."
+                    : "O pacote não tem passos de instalação.");
+            }
+
+            name = package.Name;
+            version = package.Version;
+            platform = package.Platform;
+            definitionJson = package.Definition;
+            packageId = package.ID;
+        }
+        else
+        {
+            if (user is null)
+            {
+                return Result.Fail<DeployJob>("Usuário não identificado.");
+            }
+
+            ScriptingShell shell;
+            string content;
+            if (request.ScriptId is Guid scriptId)
+            {
+                var script = await db.SavedScripts.AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == scriptId && x.OrganizationID == organizationId &&
+                        (x.IsPublic || x.CreatorId == user.Id));
+                if (script is null)
+                {
+                    return Result.Fail<DeployJob>("Script não encontrado.");
+                }
+                name = script.Name;
+                shell = script.Shell;
+                content = script.Content ?? string.Empty;
+                sourceId = script.Id.ToString();
+            }
+            else
+            {
+                name = string.IsNullOrWhiteSpace(request.ScriptName) ? "Comando" : request.ScriptName.Trim();
+                shell = request.Shell;
+                content = request.ScriptContent ?? string.Empty;
+            }
+
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return Result.Fail<DeployJob>("O script está vazio.");
+            }
+
+            platform = DeployRules.PlatformForShell(shell);
+            definitionJson = JsonSerializer.Serialize(DeployRules.DefinitionForScript(shell, content, request.TimeoutMinutes), Json);
         }
 
-        var definition = ReadDefinition(package.Definition);
-        var errors = DeployRules.Validate(package.Name, package.Platform, definition);
-        if (errors.Count > 0)
-        {
-            return Result.Fail<DeployJob>($"O pacote tem problemas: {errors[0]}");
-        }
-        if (definition.GetPhase(job.Operation).Actions.Count == 0)
-        {
-            return Result.Fail<DeployJob>(job.Operation == DeployOperations.Uninstall
-                ? "O pacote não tem ações de desinstalação."
-                : "O pacote não tem ações de instalação.");
-        }
-
-        var targets = ReadTargets(job.Targets);
+        // 2. Onde.
+        var targets = request.Targets;
         targets.DeviceIds = targets.DeviceIds.Distinct().ToList();
         targets.GroupIds = targets.GroupIds.Distinct().ToList();
         if (targets.IsEmpty)
@@ -388,16 +488,14 @@ public class DeployService : IDeployService
         }
         if (targets.DeviceIds.Count > DeployLimits.MaxTargets)
         {
-            return Result.Fail<DeployJob>($"No máximo {DeployLimits.MaxTargets} computadores por distribuição.");
+            return Result.Fail<DeployJob>($"No máximo {DeployLimits.MaxTargets} computadores por implantação.");
         }
-
         if ((allowedDeviceIds is not null && targets.DeviceIds.Any(x => !allowedDeviceIds.Contains(x))) ||
             (allowedGroupIds is not null && targets.GroupIds.Any(x => !allowedGroupIds.Contains(x))))
         {
             return Result.Fail<DeployJob>("Você não tem acesso a algum computador ou grupo escolhido.");
         }
 
-        // Alvos só da organização.
         var devicesOk = await db.Devices.CountAsync(x => x.OrganizationID == organizationId && targets.DeviceIds.Contains(x.ID));
         var groupsOk = await db.DeviceGroups.CountAsync(x => x.OrganizationID == organizationId && targets.GroupIds.Contains(x.ID));
         if (devicesOk != targets.DeviceIds.Count || groupsOk != targets.GroupIds.Count)
@@ -405,50 +503,118 @@ public class DeployService : IDeployService
             return Result.Fail<DeployJob>("Algum computador ou grupo escolhido não existe mais.");
         }
 
-        if (!string.IsNullOrWhiteSpace(job.WindowStart) || !string.IsNullOrWhiteSpace(job.WindowEnd))
+        // 3. Quando.
+        if (!string.IsNullOrWhiteSpace(request.WindowStart) || !string.IsNullOrWhiteSpace(request.WindowEnd))
         {
-            if (!DeployRules.TryParseTime(job.WindowStart, out _) || !DeployRules.TryParseTime(job.WindowEnd, out _))
+            if (!DeployRules.TryParseTime(request.WindowStart, out _) || !DeployRules.TryParseTime(request.WindowEnd, out _))
             {
                 return Result.Fail<DeployJob>("Janela de horário inválida (use HH:mm).");
             }
         }
-        if (job.EndAt is not null && job.EndAt <= job.StartAt)
+        if (!DeployRepeat.IsValid(request.Repeat))
+        {
+            return Result.Fail<DeployJob>("Repetição inválida.");
+        }
+
+        var now = DateTimeOffset.Now;
+        var startAt = request.StartAt ?? now;
+        if (request.EndAt is not null && request.EndAt <= startAt)
         {
             return Result.Fail<DeployJob>("A data final precisa ser depois do início.");
         }
 
-        var now = DateTimeOffset.Now;
         var entity = new DeployJob
         {
             ID = Guid.NewGuid().ToString(),
             OrganizationID = organizationId,
-            Name = string.IsNullOrWhiteSpace(job.Name)
-                ? $"{DeployOperations.Label(job.Operation)} {package.Name}"
-                : job.Name.Trim(),
-            PackageID = package.ID,
-            PackageName = package.Name,
-            PackageVersion = package.Version,
-            Platform = package.Platform,
-            Definition = package.Definition,
-            Operation = job.Operation == DeployOperations.Uninstall ? DeployOperations.Uninstall : DeployOperations.Install,
+            Kind = kind,
+            SourceId = sourceId,
+            Name = string.IsNullOrWhiteSpace(request.Name)
+                ? kind == DeployJobKinds.Script ? name : $"{DeployOperations.Label(operation)} {name}"
+                : request.Name.Trim(),
+            PackageID = packageId,
+            PackageName = name,
+            PackageVersion = version,
+            Platform = platform,
+            Definition = definitionJson,
+            Operation = operation,
             Targets = JsonSerializer.Serialize(targets, Json),
             Status = DeployJobStatuses.Active,
-            StartAt = job.StartAt == default ? now : job.StartAt,
-            EndAt = job.EndAt,
-            WindowStart = string.IsNullOrWhiteSpace(job.WindowStart) ? null : job.WindowStart.Trim(),
-            WindowEnd = string.IsNullOrWhiteSpace(job.WindowEnd) ? null : job.WindowEnd.Trim(),
-            MaxAttempts = Math.Clamp(job.MaxAttempts, 1, DeployLimits.MaxAttempts),
-            RetryMinutes = Math.Clamp(job.RetryMinutes, 1, 24 * 60),
-            ReapplyHours = Math.Clamp(job.ReapplyHours, 0, 24 * 90),
+            StartAt = startAt,
+            EndAt = request.EndAt,
+            WindowStart = string.IsNullOrWhiteSpace(request.WindowStart) ? null : request.WindowStart.Trim(),
+            WindowEnd = string.IsNullOrWhiteSpace(request.WindowEnd) ? null : request.WindowEnd.Trim(),
+            MaxAttempts = Math.Clamp(request.MaxAttempts, 1, DeployLimits.MaxAttempts),
+            RetryMinutes = Math.Clamp(request.RetryMinutes, 1, 24 * 60),
+            ReapplyHours = request.Repeat is null ? Math.Clamp(request.ReapplyHours, 0, 24 * 90) : 0,
+            RepeatInterval = request.Repeat,
+            NextRunAt = DeployRepeat.Next(startAt, request.Repeat, startAt),
             CreatedAt = now,
-            CreatedBy = userName
+            CreatedBy = request.CreatedByOverride ?? user?.UserName
         };
 
         db.DeployJobs.Add(entity);
         await db.SaveChangesAsync();
         await ExpandTargets(db, entity);
-        _logger.LogInformation("Deploy job {job} ({operation} {package}) created by {user}.", entity.Name, entity.Operation, entity.PackageName, userName);
+        _logger.LogInformation("Deploy job {job} ({kind} {operation} {name}) created by {user}.", entity.Name, kind, entity.Operation, name, entity.CreatedBy);
         return Result.Ok(entity);
+    }
+
+    public async Task<int> MigrateLegacySchedules(IDataService dataService)
+    {
+        using var db = _dbFactory.GetContext();
+        var schedules = await db.ScriptSchedules
+            .AsNoTracking()
+            .Include(x => x.Devices)
+            .Include(x => x.DeviceGroups)
+            .Include(x => x.Creator)
+            .ToListAsync();
+
+        var migrated = 0;
+        foreach (var schedule in schedules)
+        {
+            var script = await db.SavedScripts.AsNoTracking().FirstOrDefaultAsync(x => x.Id == schedule.SavedScriptId);
+            if (script is not null && !string.IsNullOrWhiteSpace(script.Content) &&
+                (schedule.Devices.Count > 0 || schedule.DeviceGroups.Count > 0))
+            {
+                var now = DateTimeOffset.Now;
+                var repeat = DeployRepeat.FromLegacy(schedule.Interval);
+                var start = schedule.NextRun < now && repeat is not null
+                    ? DeployRepeat.Next(schedule.NextRun, repeat, now)!.Value
+                    : schedule.NextRun;
+
+                var result = await CreateJob(schedule.OrganizationID, new DeployJobRequest
+                {
+                    Kind = DeployJobKinds.Script,
+                    ScriptId = script.Id,
+                    Name = schedule.Name,
+                    Targets = new DeployTargets
+                    {
+                        DeviceIds = schedule.Devices.Select(x => x.ID).ToList(),
+                        GroupIds = schedule.DeviceGroups.Select(x => x.ID).ToList()
+                    },
+                    StartAt = start,
+                    Repeat = repeat,
+                    MaxAttempts = 1,
+                    CreatedByOverride = schedule.Creator?.UserName ?? "Agendamento migrado"
+                }, new RemotelyUser { Id = script.CreatorId, UserName = schedule.Creator?.UserName });
+
+                if (!result.IsSuccess)
+                {
+                    _logger.LogWarning("Could not migrate script schedule {name}: {reason}", schedule.Name, result.Reason);
+                    continue;
+                }
+            }
+
+            await dataService.DeleteScriptSchedule(schedule.Id);
+            migrated++;
+        }
+
+        if (migrated > 0)
+        {
+            _logger.LogInformation("Migrated {count} script schedule(s) to deployments.", migrated);
+        }
+        return migrated;
     }
 
     /// <summary>Cria a linha de cada computador (diretos + membros dos grupos) que ainda não tem.</summary>
@@ -663,6 +829,52 @@ public class DeployService : IDeployService
         }
         await db.SaveChangesAsync();
         return targets.Count;
+    }
+
+    public async Task<(DeployJob Job, DeployJobTarget Target)?> GetTargetWithJob(string targetId)
+    {
+        using var db = _dbFactory.GetContext();
+        var target = await db.DeployJobTargets.AsNoTracking().FirstOrDefaultAsync(x => x.ID == targetId);
+        if (target is null)
+        {
+            return null;
+        }
+        var job = await db.DeployJobs.AsNoTracking().FirstOrDefaultAsync(x => x.ID == target.JobID);
+        return job is null ? null : (job, target);
+    }
+
+    public async Task<int> RunAgain(string organizationId, string jobId)
+    {
+        using var db = _dbFactory.GetContext();
+        var job = await db.DeployJobs.FirstOrDefaultAsync(x => x.OrganizationID == organizationId && x.ID == jobId);
+        if (job is null || job.Status == DeployJobStatuses.Canceled)
+        {
+            return 0;
+        }
+
+        var targets = await db.DeployJobTargets
+            .Where(x => x.JobID == jobId && x.Status != DeployTargetStatuses.Incompatible)
+            .ToListAsync();
+        var count = 0;
+        foreach (var target in targets.Where(x => !DeployTargetStatuses.IsInProgress(x.Status)))
+        {
+            target.Status = DeployTargetStatuses.Pending;
+            target.Attempts = 0;
+            target.NextAttemptAt = null;
+            target.FinishedAt = null;
+            target.Message = "Execução pedida pelo painel.";
+            count++;
+        }
+        if (job.Status == DeployJobStatuses.Finished)
+        {
+            job.Status = DeployJobStatuses.Active;
+        }
+        if (job.EndAt is not null && job.EndAt < DateTimeOffset.Now)
+        {
+            job.EndAt = null;
+        }
+        await db.SaveChangesAsync();
+        return count;
     }
 
     public async Task<List<(string DeviceId, string TargetId)>> CancelTargets(string organizationId, string jobId, IReadOnlyCollection<string>? targetIds)

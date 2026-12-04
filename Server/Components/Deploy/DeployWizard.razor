@@ -1,0 +1,563 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Deploy
+@using Remotely.Shared.Models.Deploy
+@inject IDeployService DeployService
+@inject IDeployDispatcher Dispatcher
+@inject IDataService DataService
+@inject IToastService ToastService
+
+@* Nova implantação: o quê → onde → quando → revisar. *@
+<div class="dm-backdrop" @onclick="Close"></div>
+<div class="wz-dialog" role="dialog" aria-modal="true" aria-labelledby="wz-title" tabindex="-1" @onkeydown="OnKeyDown">
+    <header class="wz-head">
+        <h2 id="wz-title">Nova implantação</h2>
+        <ol class="wz-steps">
+            @for (var i = 1; i <= 4; i++)
+            {
+                var step = i;
+                <li class="@(step == _step ? "current" : step < _step ? "done" : "")">
+                    <button type="button" disabled="@(step > _step && !CanGoTo(step))" @onclick="() => GoTo(step)">
+                        <span>@(step < _step ? "✓" : step.ToString())</span> @StepName(step)
+                    </button>
+                </li>
+            }
+        </ol>
+        <button type="button" class="btn btn-ghost btn-icon" title="Fechar (Esc)" @onclick="Close"><i class="fa-solid fa-xmark"></i></button>
+    </header>
+
+    <div class="wz-body">
+        @switch (_step)
+        {
+            case 1:
+                <h3 class="wz-question">O que você quer mandar?</h3>
+                <div class="wz-source" role="radiogroup">
+                    <button type="button" role="radio" aria-checked="@(_source == "library" ? "true" : "false")" class="wz-choice @(_source == "library" ? "active" : "")" @onclick='() => _source = "library"'>
+                        <i class="fa-solid fa-book"></i>
+                        <span><strong>Da biblioteca</strong><small>Um script ou pacote já salvo.</small></span>
+                    </button>
+                    <button type="button" role="radio" aria-checked="@(_source == "command" ? "true" : "false")" class="wz-choice @(_source == "command" ? "active" : "")" @onclick='() => _source = "command"'>
+                        <i class="fa-solid fa-terminal"></i>
+                        <span><strong>Comando rápido</strong><small>Digite agora, sem salvar na biblioteca.</small></span>
+                    </button>
+                </div>
+
+                @if (_source == "library")
+                {
+                    <div class="wz-library-head">
+                        <div class="input-icon flex-grow-1">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input class="form-control form-control-sm" placeholder="Buscar script ou pacote" aria-label="Buscar" @bind="_search" @bind:event="oninput" />
+                        </div>
+                    </div>
+                    <div class="wz-items" role="listbox" aria-label="Itens da biblioteca">
+                        @if (_scripts.Count + _packages.Count == 0)
+                        {
+                            <p class="text-muted small m-3">A biblioteca está vazia. Use "Comando rápido" ou crie um item na aba Biblioteca.</p>
+                        }
+                        @foreach (var package in _packages.Where(x => MatchesSearch(x.Name)))
+                        {
+                            var selected = _kind == DeployJobKinds.Package && _itemId == package.ID;
+                            <button type="button" role="option" aria-selected="@(selected ? "true" : "false")" class="wz-item @(selected ? "active" : "")" @onclick="() => SelectPackage(package)">
+                                <span class="da-icon package"><i class="fa-solid fa-box-open"></i></span>
+                                <span class="da-main">
+                                    <span class="da-name">@package.Name @package.Version</span>
+                                    <span class="da-what">Pacote · <i class="@DeployUi.PlatformIcon(package.Platform)"></i> @DeployPlatforms.Label(package.Platform)</span>
+                                </span>
+                                @if (selected)
+                                {
+                                    <i class="fa-solid fa-circle-check wz-check"></i>
+                                }
+                            </button>
+                        }
+                        @foreach (var script in _scripts.Where(x => MatchesSearch(x.Name)))
+                        {
+                            var selected = _kind == DeployJobKinds.Script && _itemId == script.Id.ToString();
+                            <button type="button" role="option" aria-selected="@(selected ? "true" : "false")" class="wz-item @(selected ? "active" : "")" @onclick="() => SelectScript(script)">
+                                <span class="da-icon script"><i class="fa-solid fa-terminal"></i></span>
+                                <span class="da-main">
+                                    <span class="da-name">@script.Name</span>
+                                    <span class="da-what">Script · @EnumLabels.Get(script.Shell)@(string.IsNullOrWhiteSpace(script.FolderPath) ? "" : $" · {script.FolderPath}")</span>
+                                </span>
+                                @if (selected)
+                                {
+                                    <i class="fa-solid fa-circle-check wz-check"></i>
+                                }
+                            </button>
+                        }
+                    </div>
+
+                    @if (SelectedPackage is { } chosen)
+                    {
+                        var definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(chosen.Definition);
+                        <div class="wz-operation">
+                            <span>O que fazer com o pacote:</span>
+                            <div class="pe-segmented">
+                                <button type="button" class="pe-seg @(_operation == DeployOperations.Install ? "active" : "")" @onclick="() => _operation = DeployOperations.Install">
+                                    <i class="fa-solid fa-download"></i> Instalar
+                                </button>
+                                <button type="button" class="pe-seg @(_operation == DeployOperations.Uninstall ? "active" : "")" disabled="@(definition.Uninstall.Actions.Count == 0)"
+                                        title="@(definition.Uninstall.Actions.Count == 0 ? "Este pacote não tem desinstalação" : "")" @onclick="() => _operation = DeployOperations.Uninstall">
+                                    <i class="fa-solid fa-eraser"></i> Desinstalar
+                                </button>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="wz-command">
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                            <input class="form-control form-control-sm wz-command-name" placeholder="Nome (ex.: Reiniciar spooler)" aria-label="Nome do comando" @bind="_commandName" />
+                            <select class="form-select form-select-sm pe-shell" aria-label="Linguagem" @bind="_shell">
+                                @foreach (var shell in Enum.GetValues<ScriptingShell>())
+                                {
+                                    <option value="@shell">@EnumLabels.Get(shell)</option>
+                                }
+                            </select>
+                            <span class="de-code-hint"><i class="@DeployUi.PlatformIcon(DeployRules.PlatformForShell(_shell))"></i> Roda em @DeployUi.ShellPlatformText(_shell)</span>
+                        </div>
+                        <textarea class="de-code-input wz-code" rows="8" spellcheck="false" aria-label="Comando"
+                                  placeholder="@(_shell == ScriptingShell.Bash ? "systemctl restart cups" : _shell == ScriptingShell.CMD ? "net stop spooler && net start spooler" : "Restart-Service Spooler")"
+                                  @bind="_command" @bind:event="oninput"></textarea>
+                    </div>
+                }
+                break;
+
+            case 2:
+                <h3 class="wz-question">Em quais computadores?</h3>
+                <p class="wz-hint">Escolha grupos inteiros e/ou computadores avulsos. Quem entrar no grupo depois também recebe. Quem estiver offline recebe quando ligar.</p>
+                <TargetPicker DeviceGroups="_groups" Devices="_devices" SelectedGroupIds="_selectedGroups" SelectedDeviceIds="_selectedDevices" OnChanged="StateHasChanged" />
+                @if (TargetDevices.Count > 0)
+                {
+                    var incompatible = TargetDevices.Count(x => !DeployPlatforms.Matches(Platform, x.Platform));
+                    <div class="wz-target-summary @(incompatible > 0 ? "warn" : "")">
+                        <i class="fa-solid @(incompatible > 0 ? "fa-triangle-exclamation" : "fa-display")"></i>
+                        <span>
+                            <strong>@TargetDevices.Count computador(es)</strong> hoje
+                            · @TargetDevices.Count(x => x.IsOnline) online agora
+                            @if (incompatible > 0)
+                            {
+                                <span> · @incompatible não são @DeployPlatforms.Label(Platform) e serão ignorados</span>
+                            }
+                        </span>
+                    </div>
+                }
+                break;
+
+            case 3:
+                <h3 class="wz-question">Quando?</h3>
+                <div class="wz-when" role="radiogroup">
+                    @WhenChoice("now", "fa-solid fa-bolt", "Agora", "Os computadores online recebem em segundos.")
+                    @WhenChoice("later", "fa-regular fa-clock", "Numa data e hora", "Uma vez, no horário escolhido.")
+                    @WhenChoice("repeat", "fa-solid fa-repeat", "Repetir", "Todo dia, toda semana... como uma rotina.")
+                </div>
+
+                @if (_when != "now")
+                {
+                    <div class="row g-2 mt-2">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="wz-start">@(_when == "repeat" ? "Primeira vez" : "Data e hora")</label>
+                            <input id="wz-start" type="datetime-local" class="form-control" @bind="_startLocal" />
+                        </div>
+                        @if (_when == "repeat")
+                        {
+                            <div class="col-sm-6">
+                                <label class="form-label" for="wz-repeat">Repetir</label>
+                                <select id="wz-repeat" class="form-select" @bind="_repeat">
+                                    @foreach (var repeat in DeployRepeat.All)
+                                    {
+                                        <option value="@repeat">@DeployRepeat.Label(repeat)</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <details class="wz-advanced">
+                    <summary>Mais opções <small>@AdvancedSummary</small></summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6">
+                            <label class="form-label">Se der erro, tentar de novo</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="number" min="1" max="@DeployLimits.MaxAttempts" class="form-control form-control-sm wz-num" aria-label="Tentativas" @bind="_attempts" />
+                                <span class="text-nowrap">vez(es) no total, a cada</span>
+                                <input type="number" min="1" class="form-control form-control-sm wz-num" aria-label="Minutos entre tentativas" @bind="_retryMinutes" />
+                                <span>min</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Só neste horário (opcional)</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="time" class="form-control form-control-sm" aria-label="Das" @bind="_windowStart" />
+                                <span>até</span>
+                                <input type="time" class="form-control form-control-sm" aria-label="Até" @bind="_windowEnd" />
+                            </div>
+                            <small class="text-muted">Ex.: 19:00 até 07:00, fora do expediente.</small>
+                        </div>
+                        @if (_when != "repeat")
+                        {
+                            <div class="col-md-6">
+                                <label class="de-toggle mt-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" checked="@(_reapplyHours > 0)" @onchange="args => _reapplyHours = args.Value is true ? 24 : 0" />
+                                    <span><strong>Manter aplicado</strong><small>Confere de tempos em tempos e reinstala se alguém remover.</small></span>
+                                </label>
+                                @if (_reapplyHours > 0)
+                                {
+                                    <div class="d-flex gap-2 align-items-center mt-1">
+                                        <span>a cada</span>
+                                        <input type="number" min="1" class="form-control form-control-sm wz-num" aria-label="Horas" @bind="_reapplyHours" />
+                                        <span>horas</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        <div class="col-md-6">
+                            <label class="form-label" for="wz-end">Parar de tentar em (opcional)</label>
+                            <input id="wz-end" type="datetime-local" class="form-control form-control-sm" @bind="_endLocal" />
+                            <small class="text-muted">Quem não aparecer até lá fica "Não executado".</small>
+                        </div>
+                    </div>
+                </details>
+                break;
+
+            case 4:
+                <h3 class="wz-question">Confira e envie</h3>
+                <div class="wz-review">
+                    <p class="wz-sentence">@ReviewSentence</p>
+                    <dl>
+                        <dt>O quê</dt><dd>@WhatLabel</dd>
+                        <dt>Onde</dt><dd>@TargetDevices.Count computador(es)@(_selectedGroups.Count > 0 ? $" ({_selectedGroups.Count} grupo(s) — inclui quem entrar depois)" : "")</dd>
+                        <dt>Quando</dt><dd>@WhenLabel</dd>
+                        <dt>Se der erro</dt><dd>@(_attempts <= 1 ? "Não tenta de novo" : $"Tenta até {_attempts}× a cada {_retryMinutes} min")</dd>
+                        @if (_windowStart is not null && _windowEnd is not null)
+                        {
+                            <dt>Horário</dt><dd>Só das @_windowStart.Value.ToString("HH:mm") às @_windowEnd.Value.ToString("HH:mm")</dd>
+                        }
+                        @if (_reapplyHours > 0 && _when != "repeat")
+                        {
+                            <dt>Manter aplicado</dt><dd>Confere a cada @_reapplyHours h</dd>
+                        }
+                    </dl>
+                    <label class="form-label" for="wz-name">Nome na Atividade</label>
+                    <input id="wz-name" class="form-control" placeholder="@DefaultName" @bind="_name" />
+                </div>
+                break;
+        }
+    </div>
+
+    <footer class="wz-foot">
+        @if (_step > 1)
+        {
+            <button type="button" class="btn btn-ghost" @onclick="() => _step--"><i class="fa-solid fa-arrow-left"></i> Voltar</button>
+        }
+        <span class="wz-foot-hint">@StepHint</span>
+        @if (_step < 4)
+        {
+            <button type="button" class="btn btn-primary" disabled="@(!CanGoTo(_step + 1))" @onclick="() => _step++">Continuar <i class="fa-solid fa-arrow-right"></i></button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary" disabled="@_creating" @onclick="Create">
+                <i class="fa-solid @(_creating ? "fa-circle-notch fa-spin" : "fa-paper-plane")"></i> @(_when == "now" ? "Enviar agora" : "Agendar")
+            </button>
+        }
+    </footer>
+</div>
+
+@code {
+    private int _step = 1;
+    private string _source = "library";
+    private string _kind = DeployJobKinds.Package;
+    private string? _itemId;
+    private string _operation = DeployOperations.Install;
+    private string? _search;
+
+    private string? _commandName;
+    private ScriptingShell _shell = ScriptingShell.WinPS;
+    private string? _command;
+
+    private List<SavedScript> _scripts = [];
+    private List<DeployPackage> _packages = [];
+    private DeviceGroup[] _groups = [];
+    private Device[] _devices = [];
+    private readonly List<string> _selectedGroups = [];
+    private readonly List<string> _selectedDevices = [];
+
+    private string _when = "now";
+    private DateTime? _startLocal;
+    private DateTime? _endLocal;
+    private string _repeat = DeployRepeat.Daily;
+    private int _attempts = 3;
+    private int _retryMinutes = 30;
+    private TimeOnly? _windowStart;
+    private TimeOnly? _windowEnd;
+    private int _reapplyHours;
+    private string? _name;
+    private bool _creating;
+
+    [Parameter]
+    public string? PreselectKind { get; set; }
+
+    [Parameter]
+    public string? PreselectId { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnCreated { get; set; }
+
+    private DeployPackage? SelectedPackage => _source == "library" && _kind == DeployJobKinds.Package
+        ? _packages.FirstOrDefault(x => x.ID == _itemId)
+        : null;
+
+    private SavedScript? SelectedScript => _source == "library" && _kind == DeployJobKinds.Script
+        ? _scripts.FirstOrDefault(x => x.Id.ToString() == _itemId)
+        : null;
+
+    private string Platform => SelectedPackage?.Platform ??
+        DeployRules.PlatformForShell(SelectedScript?.Shell ?? _shell);
+
+    private List<Device> TargetDevices => _devices
+        .Where(x => _selectedDevices.Contains(x.ID) || (x.DeviceGroupID is not null && _selectedGroups.Contains(x.DeviceGroupID)))
+        .ToList();
+
+    private string WhatLabel => SelectedPackage is { } package
+        ? $"{DeployOperations.Label(_operation)} o pacote {package.Name} {package.Version}".Trim()
+        : SelectedScript is { } script
+            ? $"Script {script.Name} ({EnumLabels.Get(script.Shell)})"
+            : $"Comando {EnumLabels.Get(_shell)}{(string.IsNullOrWhiteSpace(_commandName) ? "" : $" \"{_commandName}\"")}";
+
+    private string DefaultName => SelectedPackage is { } package
+        ? $"{DeployOperations.Label(_operation)} {package.Name}"
+        : SelectedScript?.Name ?? (string.IsNullOrWhiteSpace(_commandName) ? "Comando" : _commandName!);
+
+    private DateTimeOffset StartAt => _when == "now" || _startLocal is null ? DateTimeOffset.Now : new DateTimeOffset(_startLocal.Value);
+
+    private string WhenLabel => _when switch
+    {
+        "later" => $"Uma vez, {DeployUi.Relative(StartAt, DateTimeOffset.Now)}",
+        "repeat" => $"{DeployRepeat.Describe(_repeat, StartAt)}, a partir de {DeployUi.Relative(StartAt, DateTimeOffset.Now)}",
+        _ => "Agora"
+    };
+
+    private string ReviewSentence
+    {
+        get
+        {
+            var what = SelectedPackage is { } package
+                ? $"{DeployOperations.Label(_operation)} {package.Name}"
+                : SelectedScript?.Name is { } scriptName ? $"Rodar \"{scriptName}\"" : "Rodar o comando";
+            var when = _when switch
+            {
+                "later" => DeployUi.Relative(StartAt, DateTimeOffset.Now),
+                "repeat" => DeployRepeat.Describe(_repeat, StartAt).ToLowerInvariant(),
+                _ => "agora"
+            };
+            return $"{what} em {TargetDevices.Count} computador(es), {when}.";
+        }
+    }
+
+    private string AdvancedSummary
+    {
+        get
+        {
+            var parts = new List<string> { _attempts <= 1 ? "sem nova tentativa" : $"{_attempts} tentativas" };
+            if (_windowStart is not null && _windowEnd is not null)
+            {
+                parts.Add($"das {_windowStart.Value.ToString("HH:mm")} às {_windowEnd.Value.ToString("HH:mm")}");
+            }
+            if (_reapplyHours > 0 && _when != "repeat")
+            {
+                parts.Add("manter aplicado");
+            }
+            if (_endLocal is not null)
+            {
+                parts.Add("com data final");
+            }
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private string StepHint => _step switch
+    {
+        1 when !CanGoTo(2) => _source == "library" ? "Escolha um item da lista" : "Escreva o comando",
+        2 when !CanGoTo(3) => "Escolha pelo menos um computador ou grupo",
+        3 when !CanGoTo(4) => "Escolha a data e hora",
+        _ => string.Empty
+    };
+
+    private static string StepName(int step) => step switch
+    {
+        1 => "O quê",
+        2 => "Onde",
+        3 => "Quando",
+        _ => "Revisar"
+    };
+
+    private bool CanGoTo(int step)
+    {
+        var whatOk = _source == "library" ? (SelectedPackage is not null || SelectedScript is not null) : !string.IsNullOrWhiteSpace(_command);
+        var whereOk = _selectedDevices.Count + _selectedGroups.Count > 0;
+        var whenOk = _when == "now" || (_startLocal is not null);
+        return step switch
+        {
+            <= 1 => true,
+            2 => whatOk,
+            3 => whatOk && whereOk,
+            _ => whatOk && whereOk && whenOk
+        };
+    }
+
+    private void GoTo(int step)
+    {
+        if (step <= _step || CanGoTo(step))
+        {
+            _step = step;
+        }
+    }
+
+    private RenderFragment WhenChoice(string value, string icon, string title, string help) => __builder =>
+    {
+        <button type="button" role="radio" aria-checked="@(_when == value ? "true" : "false")" class="wz-choice @(_when == value ? "active" : "")"
+                @onclick="() => ChooseWhen(value)">
+            <i class="@icon"></i>
+            <span><strong>@title</strong><small>@help</small></span>
+        </button>
+    };
+
+    private void ChooseWhen(string value)
+    {
+        _when = value;
+        if (value != "now" && _startLocal is null)
+        {
+            _startLocal = DefaultStart(value);
+        }
+    }
+
+    private static DateTime DefaultStart(string when)
+    {
+        // Sugestão: hoje às 19:00 (ou amanhã, se já passou); repetir começa às 03:00 de amanhã.
+        var now = DateTime.Now;
+        var at = when == "repeat" ? now.Date.AddDays(1).AddHours(3) : now.Date.AddHours(19);
+        return at <= now ? at.AddDays(1) : at;
+    }
+
+    private bool MatchesSearch(string name) => string.IsNullOrWhiteSpace(_search) || name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User is null)
+        {
+            return;
+        }
+        _scripts = (await DataService.GetSavedScriptsWithoutContent(User.Id, User.OrganizationID)).OrderBy(x => x.Name).ToList();
+        _packages = await DeployService.GetPackages(User.OrganizationID);
+        _groups = DataService.GetDeviceGroups(User.UserName!);
+        _devices = DataService.GetDevicesForUser(User.UserName!).OrderBy(x => x.DeviceName).ToArray();
+
+        if (PreselectKind == DeployJobKinds.Package && _packages.FirstOrDefault(x => x.ID == PreselectId) is { } package)
+        {
+            SelectPackage(package);
+            _step = 2;
+        }
+        else if (PreselectKind == DeployJobKinds.Script && _scripts.FirstOrDefault(x => x.Id.ToString() == PreselectId) is { } script)
+        {
+            SelectScript(script);
+            _step = 2;
+        }
+        else if (_scripts.Count + _packages.Count == 0)
+        {
+            _source = "command";
+        }
+    }
+
+    private void SelectPackage(DeployPackage package)
+    {
+        _source = "library";
+        _kind = DeployJobKinds.Package;
+        _itemId = package.ID;
+        _operation = DeployOperations.Install;
+    }
+
+    private void SelectScript(SavedScript script)
+    {
+        _source = "library";
+        _kind = DeployJobKinds.Script;
+        _itemId = script.Id.ToString();
+    }
+
+    private Task Close() => OnClose.InvokeAsync();
+
+    private async Task OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            await Close();
+        }
+    }
+
+    private async Task Create()
+    {
+        if (User is null || _creating || !CanGoTo(4))
+        {
+            return;
+        }
+
+        _creating = true;
+        try
+        {
+            var request = new DeployJobRequest
+            {
+                Name = _name,
+                Targets = new DeployTargets { DeviceIds = _selectedDevices.ToList(), GroupIds = _selectedGroups.ToList() },
+                StartAt = _when == "now" ? null : StartAt,
+                EndAt = _endLocal is null ? null : new DateTimeOffset(_endLocal.Value),
+                Repeat = _when == "repeat" ? _repeat : null,
+                MaxAttempts = _attempts,
+                RetryMinutes = _retryMinutes,
+                ReapplyHours = _when == "repeat" ? 0 : _reapplyHours,
+                WindowStart = _windowStart?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+                WindowEnd = _windowEnd?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+            };
+
+            if (SelectedPackage is { } package)
+            {
+                request.Kind = DeployJobKinds.Package;
+                request.PackageId = package.ID;
+                request.Operation = _operation;
+            }
+            else if (SelectedScript is { } script)
+            {
+                request.Kind = DeployJobKinds.Script;
+                request.ScriptId = script.Id;
+            }
+            else
+            {
+                request.Kind = DeployJobKinds.Script;
+                request.ScriptName = string.IsNullOrWhiteSpace(_commandName) ? "Comando rápido" : _commandName;
+                request.Shell = _shell;
+                request.ScriptContent = _command;
+            }
+
+            var allowedDevices = User.IsAdministrator ? null : _devices.Select(x => x.ID).ToList();
+            var allowedGroups = User.IsAdministrator ? null : _groups.Select(x => x.ID).ToList();
+            var result = await DeployService.CreateJob(User.OrganizationID, request, User, allowedDevices, allowedGroups);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+
+            Dispatcher.Kick();
+            ToastService.ShowToast2(_when == "now" ? "Enviado. Os computadores online recebem em instantes." : "Agendado.", Enums.ToastType.Success);
+            await OnCreated.InvokeAsync(result.Value.ID);
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+}

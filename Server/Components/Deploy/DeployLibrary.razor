@@ -1,0 +1,354 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Deploy
+@using Remotely.Shared.Models.Deploy
+@inject IDeployService DeployService
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+@* Biblioteca: scripts e pacotes num lugar só. *@
+@if (_editScript is not null)
+{
+    <ScriptEditor ScriptId="@_editScript.Value" KnownFolders="KnownFolders" OnBack="CloseEditor" OnSaved="Reload" OnSend="SendScript" />
+}
+else if (_editPackage is not null)
+{
+    <PackageEditor PackageId="@_editPackage" Template="@_template" OnBack="CloseEditor" OnSaved="Reload" OnSend="SendPackage" />
+}
+else
+{
+    <div class="dl-toolbar">
+        <div class="da-tabs" role="tablist">
+            <button type="button" role="tab" class="da-tab @(_kind == "" ? "active" : "")" @onclick='() => _kind = ""'>Tudo <span>@(_scripts.Count + _packages.Count)</span></button>
+            <button type="button" role="tab" class="da-tab @(_kind == "script" ? "active" : "")" @onclick='() => _kind = "script"'><i class="fa-solid fa-terminal"></i> Scripts <span>@_scripts.Count</span></button>
+            <button type="button" role="tab" class="da-tab @(_kind == "package" ? "active" : "")" @onclick='() => _kind = "package"'><i class="fa-solid fa-box-open"></i> Pacotes <span>@_packages.Count</span></button>
+        </div>
+        <div class="input-icon da-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input class="form-control form-control-sm" placeholder="Buscar por nome ou pasta" aria-label="Buscar na biblioteca" @bind="_search" @bind:event="oninput" />
+        </div>
+        @if (_scripts.Any(x => x.CreatorId != User?.Id))
+        {
+            <label class="form-check form-switch mb-0 dl-mine">
+                <input class="form-check-input" type="checkbox" role="switch" @bind="_onlyMine" />
+                <span class="form-check-label">Só os meus</span>
+            </label>
+        }
+        <div class="dropdown-lite ms-auto">
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _newOpen = !_newOpen" aria-expanded="@(_newOpen ? "true" : "false")">
+                <i class="fa-solid fa-plus"></i> Adicionar à biblioteca <i class="fa-solid fa-caret-down"></i>
+            </button>
+            @if (_newOpen)
+            {
+                <div class="dp-add-menu dl-new-menu">
+                    <button type="button" class="dp-add-item" @onclick="NewScript">
+                        <i class="fa-solid fa-terminal"></i>
+                        <span><strong>Script</strong><small>PowerShell, CMD ou Bash para rodar nos computadores.</small></span>
+                    </button>
+                    <div class="dl-menu-sep">Pacote de instalação</div>
+                    @foreach (var template in PackageEditor.Templates)
+                    {
+                        <button type="button" class="dp-add-item" @onclick="() => NewPackage(template.Key)">
+                            <i class="@template.Icon"></i>
+                            <span><strong>@template.Title</strong><small>@template.Help</small></span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (_scripts.Count + _packages.Count == 0)
+    {
+        <div class="panel da-empty">
+            <div class="empty-icon"><i class="fa-solid fa-book"></i></div>
+            <h3>A biblioteca está vazia</h3>
+            <p>Guarde aqui o que você manda para os computadores:</p>
+            <div class="dl-empty-choices">
+                <button type="button" class="dp-template" @onclick="NewScript">
+                    <i class="fa-solid fa-terminal"></i>
+                    <strong>Script</strong>
+                    <small>Um comando ou rotina (limpar temporários, mapear impressora, coletar informação).</small>
+                </button>
+                <button type="button" class="dp-template" @onclick='() => NewPackage("msi")'>
+                    <i class="fa-solid fa-box-open"></i>
+                    <strong>Pacote</strong>
+                    <small>Um programa para instalar e desinstalar, com o instalador e as condições.</small>
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        var rows = Rows.ToList();
+        <div class="dl-list" role="list">
+            @foreach (var row in rows)
+            {
+                <div class="dl-row" role="listitem" @key="row.Key">
+                    <button type="button" class="dl-open" @onclick="() => Edit(row)" title="Abrir">
+                        <span class="da-icon @(row.IsScript ? "script" : "package")"><i class="@(row.IsScript ? "fa-solid fa-terminal" : "fa-solid fa-box-open")"></i></span>
+                        <span class="da-main">
+                            <span class="da-name truncate">@row.Name</span>
+                            <span class="da-what truncate">
+                                <span class="dl-type">@(row.IsScript ? "Script" : "Pacote")</span>
+                                · <i class="@DeployUi.PlatformIcon(row.Platform)"></i> @row.Detail
+                            </span>
+                        </span>
+                        <span class="dl-meta">
+                            @foreach (var tag in row.Tags)
+                            {
+                                <span class="dl-tag">@tag</span>
+                            }
+                        </span>
+                        <span class="da-when">@row.Updated</span>
+                    </button>
+                    <div class="dl-actions">
+                        <button type="button" class="btn btn-primary btn-sm" @onclick="() => Send(row)" title="Mandar para computadores">
+                            <i class="fa-solid fa-paper-plane"></i> Enviar
+                        </button>
+                        <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Duplicar" @onclick="() => Duplicate(row)"><i class="fa-regular fa-copy"></i></button>
+                        @if (row.CanDelete)
+                        {
+                            <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Excluir" @onclick="() => Delete(row)"><i class="fa-solid fa-trash-can"></i></button>
+                        }
+                    </div>
+                </div>
+            }
+            @if (rows.Count == 0)
+            {
+                <p class="text-muted text-center my-4">Nada encontrado.</p>
+            }
+        </div>
+    }
+}
+
+@code {
+    private sealed record Row(string Key, bool IsScript, string Id, string Name, string Platform, string Detail, string[] Tags, string Updated, string? Folder, bool Mine, bool CanDelete, DateTimeOffset SortDate);
+
+    private List<SavedScript> _scripts = [];
+    private List<DeployPackage> _packages = [];
+    private string _kind = string.Empty;
+    private string? _search;
+    private bool _onlyMine;
+    private bool _newOpen;
+
+    private Guid? _editScript;
+    private string? _editPackage;
+    private string? _template;
+
+    /// <summary>Mandar um item da biblioteca: (tipo, id).</summary>
+    [Parameter]
+    public EventCallback<(string Kind, string Id)> OnSend { get; set; }
+
+    [Parameter]
+    public string? StartNew { get; set; }
+
+    private IEnumerable<string> KnownFolders => _scripts
+        .Select(x => x.FolderPath)
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Select(x => x!.Trim('/'))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(x => x);
+
+    private IEnumerable<Row> Rows
+    {
+        get
+        {
+            var now = DateTimeOffset.Now;
+            var rows = new List<Row>();
+            if (_kind != "package")
+            {
+                rows.AddRange(_scripts.Select(x =>
+                {
+                    var tags = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(x.FolderPath)) tags.Add(x.FolderPath.Trim('/'));
+                    if (x.IsQuickScript) tags.Add("Script rápido");
+                    if (!x.IsPublic) tags.Add("Privado");
+                    var mine = x.CreatorId == User?.Id;
+                    return new Row($"s{x.Id}", true, x.Id.ToString(), x.Name, DeployRules.PlatformForShell(x.Shell),
+                        EnumLabels.Get(x.Shell), tags.ToArray(), mine ? "por você" : $"por {x.Creator?.UserName ?? "outra pessoa"}",
+                        x.FolderPath, mine, mine || User?.IsAdministrator == true, DateTimeOffset.MinValue);
+                }));
+            }
+            if (_kind != "script")
+            {
+                rows.AddRange(_packages.Select(x =>
+                {
+                    var definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(x.Definition);
+                    var tags = new List<string>();
+                    if (!string.IsNullOrWhiteSpace(x.Version)) tags.Add($"v{x.Version}");
+                    if (definition.Uninstall.Actions.Count > 0) tags.Add("Desinstala");
+                    var files = definition.Files.Count;
+                    return new Row($"p{x.ID}", false, x.ID, x.Name, x.Platform,
+                        $"{DeployPlatforms.Label(x.Platform)}{(files > 0 ? $" · {files} arquivo(s)" : "")}",
+                        tags.ToArray(), $"atualizado {DeployUi.Ago(x.UpdatedAt, now)}", null, true, true, x.UpdatedAt);
+                }));
+            }
+
+            if (_onlyMine)
+            {
+                rows = rows.Where(x => !x.IsScript || x.Mine).ToList();
+            }
+            var term = _search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                rows = rows.Where(x => x.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Folder ?? "").Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+            return rows.OrderBy(x => x.Folder ?? "", StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await Reload();
+        if (StartNew == "script")
+        {
+            NewScript();
+        }
+        else if (StartNew == "package")
+        {
+            NewPackage("msi");
+        }
+    }
+
+    private async Task Reload()
+    {
+        if (User is null)
+        {
+            return;
+        }
+        _scripts = await DataService.GetSavedScriptsWithoutContent(User.Id, User.OrganizationID);
+        _packages = await DeployService.GetPackages(User.OrganizationID);
+    }
+
+    private void NewScript()
+    {
+        _newOpen = false;
+        _editPackage = null;
+        _editScript = Guid.Empty;
+    }
+
+    private void NewPackage(string template)
+    {
+        _newOpen = false;
+        _editScript = null;
+        _template = template;
+        _editPackage = string.Empty;
+    }
+
+    private void Edit(Row row)
+    {
+        _template = null;
+        if (row.IsScript)
+        {
+            _editScript = Guid.Parse(row.Id);
+        }
+        else
+        {
+            _editPackage = row.Id;
+        }
+    }
+
+    private async Task CloseEditor()
+    {
+        _editScript = null;
+        _editPackage = null;
+        _template = null;
+        await Reload();
+    }
+
+    private Task Send(Row row) => OnSend.InvokeAsync((row.IsScript ? DeployJobKinds.Script : DeployJobKinds.Package, row.Id));
+
+    private Task SendScript(Guid id) => OnSend.InvokeAsync((DeployJobKinds.Script, id.ToString()));
+
+    private Task SendPackage(string id) => OnSend.InvokeAsync((DeployJobKinds.Package, id));
+
+    private async Task Duplicate(Row row)
+    {
+        if (User is null)
+        {
+            return;
+        }
+
+        if (row.IsScript)
+        {
+            var result = await DataService.GetSavedScript(User.Id, Guid.Parse(row.Id));
+            if (!result.IsSuccess)
+            {
+                return;
+            }
+            var source = result.Value;
+            var copy = new SavedScript
+            {
+                Id = Guid.NewGuid(),
+                Name = $"{source.Name} (cópia)",
+                Content = source.Content,
+                FolderPath = source.FolderPath,
+                Shell = source.Shell,
+                IsPublic = source.IsPublic,
+                IsQuickScript = false,
+                GenerateAlertOnError = source.GenerateAlertOnError,
+                SendEmailOnError = source.SendEmailOnError,
+                SendErrorEmailTo = source.SendErrorEmailTo
+            };
+            await DataService.AddOrUpdateSavedScript(copy, User.Id);
+            await Reload();
+            _editScript = copy.Id;
+        }
+        else
+        {
+            var source = _packages.First(x => x.ID == row.Id);
+            var result = await DeployService.SavePackage(User.OrganizationID, new DeployPackage
+            {
+                ID = Guid.NewGuid().ToString(),
+                Name = $"{source.Name} (cópia)",
+                Version = source.Version,
+                Description = source.Description,
+                Platform = source.Platform,
+                Definition = source.Definition
+            }, User.UserName);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+            await Reload();
+            _template = null;
+            _editPackage = result.Value.ID;
+        }
+        ToastService.ShowToast2("Cópia criada.", Enums.ToastType.Success);
+    }
+
+    private async Task Delete(Row row)
+    {
+        if (User is null)
+        {
+            return;
+        }
+        var what = row.IsScript ? "o script" : "o pacote";
+        if (!await JsInterop.Confirm(new ConfirmOptions("Excluir da biblioteca",
+                $"Excluir {what} \"{row.Name}\"? O histórico das implantações continua.", "Excluir", Danger: true, Icon: "fa-solid fa-trash-can")))
+        {
+            return;
+        }
+
+        if (row.IsScript)
+        {
+            await DataService.DeleteSavedScript(Guid.Parse(row.Id));
+        }
+        else
+        {
+            var result = await DeployService.DeletePackage(User.OrganizationID, row.Id);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+        }
+        await Reload();
+        ToastService.ShowToast2("Excluído.", Enums.ToastType.Success);
+    }
+}

@@ -86,13 +86,13 @@ public class DeployTests
 
     private async Task<DeployJob> CreateJob(DeployPackage package, int maxAttempts = 2)
     {
-        var result = await _service.CreateJob(_testData.Org1Id, new DeployJob
+        var result = await _service.CreateJob(_testData.Org1Id, new DeployJobRequest
         {
-            PackageID = package.ID,
-            Targets = JsonSerializer.Serialize(new DeployTargets { DeviceIds = [_testData.Org1Device1.ID] }, DeployService.Json),
+            PackageId = package.ID,
+            Targets = new DeployTargets { DeviceIds = [_testData.Org1Device1.ID] },
             MaxAttempts = maxAttempts,
             RetryMinutes = 10
-        }, "tester");
+        }, _testData.Org1Admin1);
         Assert.IsTrue(result.IsSuccess, result.Reason);
         return result.Value!;
     }
@@ -139,11 +139,11 @@ public class DeployTests
     public async Task CreateJob_DeviceFromOtherOrganization_IsRefused()
     {
         var package = await CreatePackage(_testData.Org1Id);
-        var result = await _service.CreateJob(_testData.Org1Id, new DeployJob
+        var result = await _service.CreateJob(_testData.Org1Id, new DeployJobRequest
         {
-            PackageID = package.ID,
-            Targets = JsonSerializer.Serialize(new DeployTargets { DeviceIds = [_testData.Org2Device1.ID] }, DeployService.Json)
-        }, "tester");
+            PackageId = package.ID,
+            Targets = new DeployTargets { DeviceIds = [_testData.Org2Device1.ID] }
+        }, _testData.Org1Admin1);
 
         Assert.IsFalse(result.IsSuccess);
     }
@@ -155,15 +155,15 @@ public class DeployTests
         await dataService.UpdateDevice(_testData.Org1Device2.ID, null, null, _testData.Org1Group1.ID, null);
 
         var package = await CreatePackage(_testData.Org1Id);
-        var result = await _service.CreateJob(_testData.Org1Id, new DeployJob
+        var result = await _service.CreateJob(_testData.Org1Id, new DeployJobRequest
         {
-            PackageID = package.ID,
-            Targets = JsonSerializer.Serialize(new DeployTargets
+            PackageId = package.ID,
+            Targets = new DeployTargets
             {
                 DeviceIds = [_testData.Org1Device1.ID],
                 GroupIds = [_testData.Org1Group1.ID]
-            }, DeployService.Json)
-        }, "tester");
+            }
+        }, _testData.Org1Admin1);
         Assert.IsTrue(result.IsSuccess, result.Reason);
 
         var targets = await _service.GetTargets(_testData.Org1Id, result.Value!.ID);
@@ -288,6 +288,122 @@ public class DeployTests
         // "Tentar de novo" reabre.
         Assert.AreEqual(1, await _service.RetryTargets(_testData.Org1Id, job.ID, [target.ID]));
         Assert.AreEqual(DeployJobStatuses.Active, (await _service.GetJob(_testData.Org1Id, job.ID))!.Job.Status);
+    }
+
+    private DeployDispatcher CreateDispatcher() => new(
+        IoCActivator.ServiceProvider.GetRequiredService<IAppDbFactory>(),
+        Mock.Of<IAgentHubSessionCache>(),
+        new HubContextFixture<AgentHub, IAgentHubClient>().HubContextMock.Object,
+        Mock.Of<IExpiringTokenService>(),
+        _service,
+        Mock.Of<ILogger<DeployDispatcher>>());
+
+    [TestMethod]
+    public async Task CreateJob_TypedCommand_BecomesOneActionPackage()
+    {
+        var result = await _service.CreateJob(_testData.Org1Id, new DeployJobRequest
+        {
+            Kind = DeployJobKinds.Script,
+            ScriptName = "Limpar temp",
+            Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
+            ScriptContent = "rm -rf /tmp/x",
+            Targets = new DeployTargets { DeviceIds = [_testData.Org1Device1.ID] }
+        }, _testData.Org1Admin1);
+
+        Assert.IsTrue(result.IsSuccess, result.Reason);
+        Assert.AreEqual(DeployJobKinds.Script, result.Value!.Kind);
+        Assert.AreEqual(DeployPlatforms.Linux, result.Value.Platform);
+        var action = DeployService.ReadDefinition(result.Value.Definition).Install.Actions.Single();
+        Assert.AreEqual("rm -rf /tmp/x", action.Script);
+    }
+
+    [TestMethod]
+    public async Task CreateJob_ScriptFromLibrary_RespectsVisibility()
+    {
+        var dataService = IoCActivator.ServiceProvider.GetRequiredService<IDataService>();
+        var script = new SavedScript
+        {
+            Id = Guid.NewGuid(),
+            Name = "Privado do admin 2",
+            Content = "echo oi",
+            Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
+            IsPublic = false,
+            CreatorId = _testData.Org1Admin2.Id,
+            OrganizationID = _testData.Org1Id
+        };
+        await dataService.AddOrUpdateSavedScript(script, _testData.Org1Admin2.Id);
+
+        var request = new DeployJobRequest
+        {
+            Kind = DeployJobKinds.Script,
+            ScriptId = script.Id,
+            Targets = new DeployTargets { DeviceIds = [_testData.Org1Device1.ID] }
+        };
+
+        Assert.IsFalse((await _service.CreateJob(_testData.Org1Id, request, _testData.Org1Admin1)).IsSuccess);
+        Assert.IsTrue((await _service.CreateJob(_testData.Org1Id, request, _testData.Org1Admin2)).IsSuccess);
+    }
+
+    [TestMethod]
+    public async Task Dispatcher_Repeat_ResetsFinishedTargets()
+    {
+        var package = await CreatePackage(_testData.Org1Id);
+        var start = DateTimeOffset.Now.AddDays(-1).AddMinutes(-5);
+        var result = await _service.CreateJob(_testData.Org1Id, new DeployJobRequest
+        {
+            PackageId = package.ID,
+            Targets = new DeployTargets { DeviceIds = [_testData.Org1Device1.ID] },
+            StartAt = start,
+            Repeat = DeployRepeat.Daily
+        }, _testData.Org1Admin1);
+        Assert.IsTrue(result.IsSuccess, result.Reason);
+        var target = (await _service.GetTargets(_testData.Org1Id, result.Value!.ID)).Single();
+        await SetAttempts(target.ID, 1);
+        await _service.ApplyReport(_testData.Org1Device1.ID, new DeployReport { TargetId = target.ID, Status = DeployTargetStatuses.Succeeded });
+
+        await CreateDispatcher().RunOnce(DateTimeOffset.Now);
+
+        target = (await _service.GetTargets(_testData.Org1Id, result.Value.ID)).Single();
+        Assert.AreEqual(DeployTargetStatuses.Pending, target.Status);
+        var job = (await _service.GetJob(_testData.Org1Id, result.Value.ID))!.Job;
+        Assert.AreEqual(DeployJobStatuses.Active, job.Status);
+        Assert.IsTrue(job.NextRunAt > DateTimeOffset.Now);
+    }
+
+    [TestMethod]
+    public async Task MigrateLegacySchedules_CreatesRepeatingScriptJob()
+    {
+        var dataService = IoCActivator.ServiceProvider.GetRequiredService<IDataService>();
+        var script = new SavedScript
+        {
+            Id = Guid.NewGuid(),
+            Name = "Limpeza",
+            Content = "echo limpa",
+            Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
+            IsPublic = true,
+            CreatorId = _testData.Org1Admin1.Id,
+            OrganizationID = _testData.Org1Id
+        };
+        await dataService.AddOrUpdateSavedScript(script, _testData.Org1Admin1.Id);
+        await dataService.AddOrUpdateScriptSchedule(new ScriptSchedule
+        {
+            Name = "Limpeza semanal",
+            CreatorId = _testData.Org1Admin1.Id,
+            OrganizationID = _testData.Org1Id,
+            SavedScriptId = script.Id,
+            Interval = Remotely.Shared.Enums.RepeatInterval.Weekly,
+            StartAt = DateTimeOffset.Now.AddDays(-10),
+            NextRun = DateTimeOffset.Now.AddDays(-3),
+            Devices = [_testData.Org1Device1]
+        });
+
+        Assert.AreEqual(1, await _service.MigrateLegacySchedules(dataService));
+
+        var job = (await _service.GetJobs(_testData.Org1Id)).Single().Job;
+        Assert.AreEqual(DeployJobKinds.Script, job.Kind);
+        Assert.AreEqual(DeployRepeat.Weekly, job.RepeatInterval);
+        Assert.IsTrue(job.StartAt > DateTimeOffset.Now);
+        Assert.AreEqual(0, await _service.MigrateLegacySchedules(dataService));
     }
 
     private static async Task SetAttempts(string targetId, int attempts)

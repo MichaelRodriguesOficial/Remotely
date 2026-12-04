@@ -1,14 +1,17 @@
-﻿@page "/scripts/{activeTab?}"
+@page "/scripts/{activeTab?}"
 @attribute [Authorize]
 @inherits AuthComponentBase
+@inject NavigationManager NavManager
 
-<PageHeader Title="Scripts"
-            Subtitle="Crie scripts, execute em vários computadores de uma vez, agende rotinas e distribua programas."
-            Icon="fa-solid fa-terminal">
+<PageHeader Title="Deploy"
+            Subtitle="Instale programas e rode scripts em vários computadores — agora, agendado ou como rotina."
+            Icon="fa-solid fa-paper-plane">
     <Actions>
         @if (Permissions.Scripts)
         {
-        <a class="btn btn-primary" href="/scripts/saved-scripts?novo=1"><i class="fa-solid fa-plus"></i> Novo script</a>
+            <button type="button" class="btn btn-primary" @onclick="() => OpenWizard(null, null)">
+                <i class="fa-solid fa-plus"></i> Nova implantação
+            </button>
         }
     </Actions>
 </PageHeader>
@@ -17,49 +20,78 @@
 {
     <div class="empty-state mt-4">
         <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
-        <h3>Scripts indisponíveis</h3>
-        <p>O seu perfil de acesso não permite criar, executar ou agendar scripts. Fale com o administrador.</p>
+        <h3>Deploy indisponível</h3>
+        <p>O seu perfil de acesso não permite rodar scripts nem instalar programas. Fale com o administrador.</p>
     </div>
 }
 else
 {
-<nav class="nav nav-tabs" role="tablist">
-    <a class="nav-link @TabClass("saved-scripts")" href="/scripts/saved-scripts" role="tab">
-        <i class="fa-solid fa-book me-1"></i> Biblioteca
-        <span class="tab-count">@VisibleScripts.Count()</span>
-    </a>
-    <a class="nav-link @TabClass("run-script")" href="/scripts/run-script" role="tab">
-        <i class="fa-solid fa-play me-1"></i> Executar
-    </a>
-    <a class="nav-link @TabClass("script-schedules")" href="/scripts/script-schedules" role="tab">
-        <i class="fa-regular fa-calendar me-1"></i> Agendamentos
-    </a>
-    <a class="nav-link @TabClass("packages")" href="/scripts/packages" role="tab">
-        <i class="fa-solid fa-box me-1"></i> Pacotes
-    </a>
-    <a class="nav-link @TabClass("deployments")" href="/scripts/deployments" role="tab">
-        <i class="fa-solid fa-paper-plane me-1"></i> Distribuições
-    </a>
-</nav>
+    <nav class="nav nav-tabs dp-page-tabs" role="tablist">
+        <a class="nav-link @(CurrentTab == "activity" ? "active" : "")" href="/scripts/activity" role="tab">
+            <i class="fa-solid fa-chart-simple me-1"></i> Atividade
+        </a>
+        <a class="nav-link @(CurrentTab == "library" ? "active" : "")" href="/scripts/library" role="tab">
+            <i class="fa-solid fa-book me-1"></i> Biblioteca
+        </a>
+    </nav>
 
-<CascadingValue Value="this" IsFixed="false">
-    @switch (CurrentTab)
+    @if (CurrentTab == "library")
     {
-        case "run-script":
-            <RunScript />
-            break;
-        case "script-schedules":
-            <ScriptSchedules />
-            break;
-        case "packages":
-            <DeployPackages />
-            break;
-        case "deployments":
-            <DeployJobs />
-            break;
-        default:
-            <SavedScripts @key="_libraryKey" />
-            break;
+        <DeployLibrary @key="_libraryKey" StartNew="@StartNew" OnSend="args => OpenWizard(args.Kind, args.Id)" />
     }
-</CascadingValue>
+    else
+    {
+        <DeployActivity @ref="_activity" OpenJobId="@JobId" OnNew="() => OpenWizard(null, null)" />
+    }
+
+    @if (_wizardOpen)
+    {
+        <DeployWizard PreselectKind="@_wizardKind" PreselectId="@_wizardId" OnClose="() => _wizardOpen = false" OnCreated="Created" />
+    }
+}
+
+@code {
+    private DeployActivity? _activity;
+    private bool _wizardOpen;
+    private string? _wizardKind;
+    private string? _wizardId;
+    private int _libraryKey;
+
+    [Parameter]
+    public string? ActiveTab { get; set; }
+
+    /// <summary>Implantação aberta no painel lateral.</summary>
+    [SupplyParameterFromQuery(Name = "id")]
+    public string? JobId { get; set; }
+
+    /// <summary>Link antigo "novo script" (?novo=1) ou novo (?novo=script|pacote).</summary>
+    [SupplyParameterFromQuery(Name = "novo")]
+    public string? NewItem { get; set; }
+
+    private string? StartNew => NewItem switch
+    {
+        "1" or "script" => "script",
+        "pacote" => "package",
+        _ => null
+    };
+
+    // Endereços antigos das abas continuam funcionando.
+    private string CurrentTab => ActiveTab switch
+    {
+        "library" or "saved-scripts" or "packages" => "library",
+        _ => "activity"
+    };
+
+    private void OpenWizard(string? kind, string? id)
+    {
+        _wizardKind = kind;
+        _wizardId = id;
+        _wizardOpen = true;
+    }
+
+    private void Created(string jobId)
+    {
+        _wizardOpen = false;
+        NavManager.NavigateTo($"/scripts/activity?id={jobId}");
+    }
 }

@@ -1,5 +1,39 @@
 # Changelog
 
+## v1.24.0 — 2026-12-04
+
+### "Scripts" agora é **Deploy**, mais simples de usar
+- **Duas abas em vez de cinco:**
+  - **Atividade:** o que está rodando, o que deu erro, o que está agendado e o que terminou.
+  - **Biblioteca:** scripts e pacotes juntos.
+  - O botão **Nova implantação** fica no topo.
+- **Atividade:**
+  - Cartões de resumo clicáveis (em andamento, com erro, agendadas, concluídas), filtros e busca.
+  - Cada implantação mostra barra de progresso, "8 de 10 ok · 2 com erro" e quando roda.
+  - Clique para abrir o **painel lateral**:
+    - resumo em linguagem simples (quando, onde, se falhar);
+    - ações: tentar de novo os com erro, executar de novo em todos, pausar, cancelar;
+    - cada computador com o log. Se só um falhou, o log dele já abre.
+  - A tela se atualiza sozinha.
+- **Nova implantação** em quatro passos: **O quê → Onde → Quando → Revisar**.
+  - **O quê:** um item da biblioteca (pacote: instalar ou desinstalar) ou um **comando rápido** digitado na hora.
+  - **Onde:** computadores e grupos. Mostra quantos estão online e avisa quem não é do sistema certo.
+  - **Quando:** agora, numa data ou **repetir** (de hora em hora, todo dia, toda semana, todo mês). Em "Mais opções": tentativas, horário permitido, manter aplicado e data final.
+  - **Revisar:** uma frase com o resumo antes de enviar.
+- **Biblioteca:**
+  - Filtro Tudo / Scripts / Pacotes, busca por nome ou pasta e "só os meus".
+  - Botões **Enviar**, **Duplicar** e **Excluir** em cada item. "Adicionar à biblioteca" cria script ou pacote (MSI, EXE, Linux ou em branco).
+  - **Editor de script:** nome, linguagem (mostra em que sistema roda), código grande, pasta, "visível para a equipe", "atalho no Terminal" e o que fazer se der erro (alerta e e-mail).
+  - **Editor de pacote** em 4 seções numeradas: Programa, Arquivos (**arraste o instalador**), Instalar e Desinstalar (opcional).
+    - Condições escritas como "Só executa se… / Se não: pular, parar ou só avisar".
+    - Passos com opções técnicas recolhidas.
+    - Um quadro lateral mostra o que **falta** ou que está **pronto**.
+- **Um motor só:** scripts enviados ou agendados agora usam o mesmo motor dos pacotes. Ganham tentativas, horário permitido, situação por computador com log e um histórico único.
+  - Os **agendamentos de script antigos são convertidos sozinhos** em implantações repetidas, com o mesmo script, computadores, grupos e frequência.
+  - Terminal, scripts rápidos e API continuam como antes.
+  - Alerta e e-mail "se der erro" do script valem também nas implantações.
+- No menu, **Scripts** virou **Deploy** e **Implantar** virou **Instalar agente**. Na janela do computador, a aba **Deploy** mostra as implantações dele.
+
 ## v1.23.0 — 2026-12-04
 
 ### Distribuição de software (Scripts › Pacotes e Distribuições)

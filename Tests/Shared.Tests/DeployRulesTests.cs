@@ -152,4 +152,28 @@ public class DeployRulesTests
         CollectionAssert.AreEquivalent(new[] { "remover.ps1" },
             DeployRules.FilesForPhase(definition, definition.Uninstall).Select(x => x.Name).ToArray());
     }
+
+    [TestMethod]
+    public void RepeatNext_KeepsTimeAndSkipsPast()
+    {
+        var anchor = new DateTimeOffset(2026, 12, 6, 3, 0, 0, TimeSpan.FromHours(-3));
+        var now = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.FromHours(-3));
+
+        Assert.AreEqual(new DateTimeOffset(2026, 12, 21, 3, 0, 0, TimeSpan.FromHours(-3)), DeployRepeat.Next(anchor, DeployRepeat.Daily, now));
+        Assert.AreEqual(new DateTimeOffset(2026, 12, 27, 3, 0, 0, TimeSpan.FromHours(-3)), DeployRepeat.Next(anchor, DeployRepeat.Weekly, now));
+        Assert.AreEqual(new DateTimeOffset(2027, 1, 6, 3, 0, 0, TimeSpan.FromHours(-3)), DeployRepeat.Next(anchor, DeployRepeat.Monthly, now));
+        Assert.IsNull(DeployRepeat.Next(anchor, null, now));
+    }
+
+    [TestMethod]
+    public void ScriptBecomesOneActionPackage()
+    {
+        var definition = DeployRules.DefinitionForScript(ScriptingShell.Bash, "echo oi");
+
+        Assert.AreEqual(DeployPlatforms.Linux, DeployRules.PlatformForShell(ScriptingShell.Bash));
+        Assert.AreEqual(DeployPlatforms.Windows, DeployRules.PlatformForShell(ScriptingShell.CMD));
+        Assert.AreEqual(DeployPlatforms.Any, DeployRules.PlatformForShell(ScriptingShell.PSCore));
+        Assert.AreEqual(1, definition.Install.Actions.Count);
+        Assert.AreEqual(0, DeployRules.Validate("x", DeployPlatforms.Linux, definition).Count);
+    }
 }

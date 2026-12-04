@@ -1,0 +1,366 @@
+@using Remotely.Shared.Models.Deploy
+@inject IDataService DataService
+@inject IToastService ToastService
+
+@* Condições e passos de uma fase (instalar ou desinstalar) de um pacote. *@
+<div class="pe-block">
+    <div class="pe-block-head">
+        <h4><i class="fa-solid fa-filter"></i> Só executa se…</h4>
+        <span>Conferido antes de baixar qualquer coisa. Use para pular quem já está pronto.</span>
+    </div>
+    @if (Phase.Checks.Count == 0)
+    {
+        <p class="pe-empty">Sem condições: executa em todos os computadores.</p>
+    }
+    @for (var i = 0; i < Phase.Checks.Count; i++)
+    {
+        var index = i;
+        var check = Phase.Checks[i];
+        var info = DeployCheckTypes.Get(check.Type);
+        <div class="pe-item" @key="check">
+            <div class="pe-item-head">
+                <select class="form-select form-select-sm pe-type" aria-label="Condição" value="@check.Type"
+                        @onchange="args => { check.Type = args.Value?.ToString() ?? check.Type; Changed(); }">
+                    @foreach (var type in DeployCheckTypes.All.Where(x => !x.WindowsOnly || Platform == DeployPlatforms.Windows || x.Type == check.Type))
+                    {
+                        <option value="@type.Type">@type.Label</option>
+                    }
+                </select>
+                @Tools(Phase.Checks, index)
+            </div>
+            <div class="pe-fields">
+                @if (info?.UsesName == true)
+                {
+                    <input class="form-control form-control-sm" placeholder="@info.NameLabel" aria-label="@info.NameLabel" value="@check.Name"
+                           @onchange="args => { check.Name = args.Value?.ToString(); Changed(); }" />
+                }
+                @if (info?.UsesPath == true)
+                {
+                    <input class="form-control form-control-sm" placeholder="@PathPlaceholder(check.Type)" aria-label="@info.PathLabel" value="@check.Path"
+                           @onchange="args => { check.Path = args.Value?.ToString(); Changed(); }" />
+                }
+                @if (info?.UsesValue == true)
+                {
+                    <input class="form-control form-control-sm pe-value" placeholder="@info.ValueLabel" aria-label="@info.ValueLabel" value="@check.Value"
+                           @onchange="args => { check.Value = args.Value?.ToString(); Changed(); }" />
+                }
+            </div>
+            @if (check.Type == DeployCheckTypes.Command)
+            {
+                <div class="pe-fields">
+                    @ShellPicker(check.Shell, shell => { check.Shell = shell; Changed(); })
+                </div>
+                <textarea class="form-control form-control-sm dp-code" rows="3" aria-label="Script da condição" placeholder="Termine com exit 0 para seguir"
+                          @onchange="args => { check.Script = args.Value?.ToString(); Changed(); }">@check.Script</textarea>
+            }
+            <div class="pe-else">
+                <span>Se não:</span>
+                @foreach (var behavior in DeployCheckFailBehaviors.All)
+                {
+                    <button type="button" class="pe-seg @(check.OnFail == behavior ? "active" : "")" @onclick="() => { check.OnFail = behavior; Changed(); }">
+                        @DeployCheckFailBehaviors.Label(behavior)
+                    </button>
+                }
+            </div>
+        </div>
+    }
+    <button type="button" class="btn btn-ghost btn-sm" @onclick="AddCheck"><i class="fa-solid fa-plus"></i> Condição</button>
+</div>
+
+<div class="pe-block">
+    <div class="pe-block-head">
+        <h4><i class="fa-solid fa-list-ol"></i> Passos</h4>
+        <span>Executados em ordem, como SYSTEM/root, dentro da pasta do pacote.</span>
+    </div>
+    @if (Phase.Actions.Count == 0)
+    {
+        <p class="pe-empty">Nenhum passo ainda.</p>
+    }
+    @for (var i = 0; i < Phase.Actions.Count; i++)
+    {
+        var index = i;
+        var action = Phase.Actions[i];
+        var info = DeployActionTypes.Get(action.Type);
+        <div class="pe-item pe-step" @key="action">
+            <div class="pe-item-head">
+                <span class="dp-step-number">@(index + 1)</span>
+                <i class="@(info?.Icon ?? "fa-solid fa-circle") pe-step-icon"></i>
+                <select class="form-select form-select-sm pe-type" aria-label="Tipo de passo" value="@action.Type"
+                        @onchange="args => { action.Type = args.Value?.ToString() ?? action.Type; Changed(); }">
+                    @foreach (var type in DeployActionTypes.All.Where(x => !x.WindowsOnly || Platform == DeployPlatforms.Windows || x.Type == action.Type))
+                    {
+                        <option value="@type.Type">@type.Label</option>
+                    }
+                </select>
+                @Tools(Phase.Actions, index)
+            </div>
+
+            @switch (action.Type)
+            {
+                case DeployActionTypes.Command:
+                    <div class="pe-fields">
+                        @ShellPicker(action.Shell, shell => { action.Shell = shell; Changed(); })
+                        @if (Scripts.Count > 0)
+                        {
+                            <select class="form-select form-select-sm pe-library" aria-label="Copiar de um script da biblioteca" value=""
+                                    @onchange="args => UseLibraryScript(action, args.Value?.ToString())">
+                                <option value="">Copiar de um script da biblioteca…</option>
+                                @foreach (var script in Scripts.OrderBy(x => x.Name))
+                                {
+                                    <option value="@script.Id">@script.Name</option>
+                                }
+                            </select>
+                        }
+                    </div>
+                    <textarea class="form-control form-control-sm dp-code" rows="5" aria-label="Script"
+                              placeholder="@ScriptPlaceholder(action.Shell)"
+                              @onchange="args => { action.Script = args.Value?.ToString(); Changed(); }">@action.Script</textarea>
+                    break;
+                case DeployActionTypes.Msi:
+                case DeployActionTypes.Installer:
+                case DeployActionTypes.Extract:
+                    <div class="pe-fields">
+                        <select class="form-select form-select-sm" aria-label="Arquivo do pacote" value="@(action.File ?? "")"
+                                @onchange="args => { action.File = string.IsNullOrEmpty(args.Value?.ToString()) ? null : args.Value?.ToString(); Changed(); }">
+                            <option value="">@(Files.Count == 0 ? "Envie o arquivo em \"Arquivos\" primeiro" : "Qual arquivo?")</option>
+                            @foreach (var file in Files)
+                            {
+                                <option value="@file.Name">@file.Name</option>
+                            }
+                        </select>
+                        @if (action.Type == DeployActionTypes.Extract)
+                        {
+                            <input class="form-control form-control-sm" placeholder="Extrair para (pasta)" aria-label="Pasta de destino" value="@action.Destination"
+                                   @onchange="args => { action.Destination = args.Value?.ToString(); Changed(); }" />
+                        }
+                        else
+                        {
+                            <input class="form-control form-control-sm" aria-label="Argumentos" value="@action.Arguments"
+                                   placeholder="@(action.Type == DeployActionTypes.Msi ? "Argumentos (padrão /qn /norestart)" : "Argumentos silenciosos (ex.: /S, /silent, --quiet)")"
+                                   @onchange="args => { action.Arguments = args.Value?.ToString(); Changed(); }" />
+                        }
+                    </div>
+                    break;
+                case DeployActionTypes.Copy:
+                case DeployActionTypes.Move:
+                    <div class="pe-fields">
+                        <input class="form-control form-control-sm" placeholder="De (ex.: {pacote}\config.ini)" aria-label="Origem" value="@action.Source"
+                               @onchange="args => { action.Source = args.Value?.ToString(); Changed(); }" />
+                        <i class="fa-solid fa-arrow-right pe-arrow"></i>
+                        <input class="form-control form-control-sm" placeholder="Para" aria-label="Destino" value="@action.Destination"
+                               @onchange="args => { action.Destination = args.Value?.ToString(); Changed(); }" />
+                    </div>
+                    break;
+                case DeployActionTypes.Delete:
+                case DeployActionTypes.CreateDirectory:
+                    <div class="pe-fields">
+                        <input class="form-control form-control-sm" placeholder="Caminho" aria-label="Caminho" value="@action.Path"
+                               @onchange="args => { action.Path = args.Value?.ToString(); Changed(); }" />
+                    </div>
+                    break;
+                case DeployActionTypes.Reboot:
+                    <label class="dp-inline">
+                        Avisa o usuário e reinicia depois de
+                        <input type="number" min="0" max="3600" class="form-control form-control-sm" aria-label="Segundos antes de reiniciar" value="@action.RebootDelaySeconds"
+                               @onchange="args => { action.RebootDelaySeconds = int.TryParse(args.Value?.ToString(), out var v) ? Math.Clamp(v, 0, 3600) : 60; Changed(); }" />
+                        segundos.
+                    </label>
+                    break;
+            }
+
+            @if (action.Type is DeployActionTypes.Command or DeployActionTypes.Msi or DeployActionTypes.Installer)
+            {
+                <details class="dp-advanced">
+                    <summary>Quando conta como sucesso · tempo limite @action.TimeoutMinutes min@(action.OnError == DeployActionErrorBehaviors.Continue ? " · continua se falhar" : "")</summary>
+                    <div class="dp-advanced-grid">
+                        <label>Códigos de saída de sucesso
+                            <input class="form-control form-control-sm" value="@action.SuccessCodes"
+                                   placeholder="@(action.Type == DeployActionTypes.Command ? "0" : "0, 3010, 1641")"
+                                   @onchange="args => { action.SuccessCodes = args.Value?.ToString(); Changed(); }" />
+                        </label>
+                        <label>A saída precisa conter
+                            <input class="form-control form-control-sm" value="@action.OutputContains"
+                                   @onchange="args => { action.OutputContains = args.Value?.ToString(); Changed(); }" />
+                        </label>
+                        <label>A saída não pode conter
+                            <input class="form-control form-control-sm" value="@action.OutputNotContains"
+                                   @onchange="args => { action.OutputNotContains = args.Value?.ToString(); Changed(); }" />
+                        </label>
+                        <label>Tempo limite (minutos)
+                            <input type="number" min="1" max="@DeployLimits.MaxTimeoutMinutes" class="form-control form-control-sm" value="@action.TimeoutMinutes"
+                                   @onchange="args => { action.TimeoutMinutes = int.TryParse(args.Value?.ToString(), out var v) ? v : DeployLimits.DefaultTimeoutMinutes; Changed(); }" />
+                        </label>
+                        <label>Se este passo falhar
+                            <select class="form-select form-select-sm" value="@action.OnError"
+                                    @onchange="args => { action.OnError = args.Value?.ToString() ?? action.OnError; Changed(); }">
+                                <option value="@DeployActionErrorBehaviors.Abort">Parar com erro</option>
+                                <option value="@DeployActionErrorBehaviors.Continue">Continuar mesmo assim</option>
+                            </select>
+                        </label>
+                    </div>
+                </details>
+            }
+        </div>
+    }
+    <div class="dropdown-lite">
+        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _addOpen = !_addOpen"><i class="fa-solid fa-plus"></i> Passo</button>
+        @if (_addOpen)
+        {
+            <div class="dp-add-menu">
+                @foreach (var type in DeployActionTypes.All.Where(x => !x.WindowsOnly || Platform == DeployPlatforms.Windows))
+                {
+                    <button type="button" class="dp-add-item" @onclick="() => AddAction(type.Type)">
+                        <i class="@type.Icon"></i>
+                        <span><strong>@type.Label</strong><small>@type.Help</small></span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _addOpen;
+
+    [Parameter, EditorRequired]
+    public DeployPhase Phase { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public List<DeployPackageFile> Files { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string Platform { get; set; } = DeployPlatforms.Windows;
+
+    [Parameter]
+    public IReadOnlyList<SavedScript> Scripts { get; set; } = [];
+
+    [Parameter]
+    public string? UserId { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private IEnumerable<ScriptingShell> AvailableShells => Platform switch
+    {
+        DeployPlatforms.Linux => [ScriptingShell.Bash, ScriptingShell.PSCore],
+        DeployPlatforms.Any => [ScriptingShell.PSCore],
+        _ => [ScriptingShell.WinPS, ScriptingShell.CMD, ScriptingShell.PSCore]
+    };
+
+    private void Changed() => OnChanged.InvokeAsync();
+
+    private static string PathPlaceholder(string type) => type switch
+    {
+        DeployCheckTypes.RegistryKeyExists or DeployCheckTypes.RegistryKeyMissing or DeployCheckTypes.RegistryValueExists
+            or DeployCheckTypes.RegistryValueMissing or DeployCheckTypes.RegistryValueEquals or DeployCheckTypes.RegistryValueDiffers
+            => @"Chave (ex.: HKLM\SOFTWARE\Empresa\App)",
+        DeployCheckTypes.FreeSpaceGreater => @"Unidade ou pasta (ex.: C:\)",
+        DeployCheckTypes.DirectoryExists or DeployCheckTypes.DirectoryMissing => "Pasta",
+        _ => "Arquivo"
+    };
+
+    private static string ScriptPlaceholder(ScriptingShell shell) => shell switch
+    {
+        ScriptingShell.Bash => "# A pasta do pacote está em $REMOTELY_PACKAGE_DIR\nexit 0",
+        ScriptingShell.CMD => "REM A pasta do pacote está em %REMOTELY_PACKAGE_DIR%\nexit /b 0",
+        _ => "# A pasta do pacote está em $env:REMOTELY_PACKAGE_DIR\nexit 0"
+    };
+
+    private RenderFragment Tools<T>(List<T> list, int index) => __builder =>
+    {
+        <span class="pe-tools">
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Subir" disabled="@(index == 0)" @onclick="() => Move(list, index, -1)">
+                <i class="fa-solid fa-arrow-up"></i>
+            </button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Descer" disabled="@(index == list.Count - 1)" @onclick="() => Move(list, index, 1)">
+                <i class="fa-solid fa-arrow-down"></i>
+            </button>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Remover" @onclick="() => { list.RemoveAt(index); Changed(); }">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+        </span>
+    };
+
+    private RenderFragment ShellPicker(ScriptingShell current, Action<ScriptingShell> changed) => __builder =>
+    {
+        <select class="form-select form-select-sm pe-shell" aria-label="Linguagem" value="@current"
+                @onchange="args => { if (Enum.TryParse<ScriptingShell>(args.Value?.ToString(), out var shell)) changed(shell); }">
+            @foreach (var shell in AvailableShells.Append(current).Distinct())
+            {
+                <option value="@shell">@EnumLabels.Get(shell)</option>
+            }
+        </select>
+    };
+
+    private void Move<T>(List<T> list, int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= list.Count)
+        {
+            return;
+        }
+        (list[index], list[target]) = (list[target], list[index]);
+        Changed();
+    }
+
+    private void AddCheck()
+    {
+        Phase.Checks.Add(new DeployCheck
+        {
+            Type = DeployCheckTypes.SoftwareMissing,
+            OnFail = DeployCheckFailBehaviors.Skip,
+            Shell = AvailableShells.First()
+        });
+        Changed();
+    }
+
+    private void AddAction(string type)
+    {
+        _addOpen = false;
+        var action = new DeployAction { Type = type, Shell = AvailableShells.First() };
+        if (type == DeployActionTypes.Msi)
+        {
+            action.Arguments = "/qn /norestart";
+            action.File = Files.FirstOrDefault(x => x.Name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))?.Name;
+        }
+        else if (type == DeployActionTypes.Extract)
+        {
+            action.File = Files.FirstOrDefault(x => x.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))?.Name;
+        }
+        else if (type == DeployActionTypes.Installer)
+        {
+            action.File = Files.FirstOrDefault(x => !x.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))?.Name;
+        }
+
+        // "Reiniciar" fica sempre por último.
+        var reboot = Phase.Actions.FindIndex(x => x.Type == DeployActionTypes.Reboot);
+        if (reboot >= 0 && type != DeployActionTypes.Reboot)
+        {
+            Phase.Actions.Insert(reboot, action);
+        }
+        else
+        {
+            Phase.Actions.Add(action);
+        }
+        Changed();
+    }
+
+    private async Task UseLibraryScript(DeployAction action, string? scriptId)
+    {
+        if (UserId is null || !Guid.TryParse(scriptId, out var id))
+        {
+            return;
+        }
+        var result = await DataService.GetSavedScript(UserId, id);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2("Não foi possível abrir o script.", Enums.ToastType.Warning);
+            return;
+        }
+        action.Script = result.Value.Content;
+        action.Shell = result.Value.Shell;
+        action.Label ??= result.Value.Name;
+        Changed();
+        ToastService.ShowToast2($"Script \"{result.Value.Name}\" copiado para o passo.", Enums.ToastType.Success);
+    }
+}

@@ -229,6 +229,17 @@ public class DeployRunner : IDeployRunner
             return report;
         }
 
+        try
+        {
+            var connection = _configService.GetConnectionInfo();
+            ProcessRunner.Environment["DeviceId"] = connection.DeviceID;
+            ProcessRunner.Environment["ServerUrl"] = connection.Host ?? string.Empty;
+        }
+        catch
+        {
+            // Sem as variáveis extras.
+        }
+
         var operation = DeployOperations.Label(instruction.Operation).ToLowerInvariant();
         log.Info($"Início: {operation} \"{instruction.PackageName}\"{(string.IsNullOrWhiteSpace(instruction.PackageVersion) ? "" : $" {instruction.PackageVersion}")} ({instruction.JobName}).");
 

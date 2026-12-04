@@ -1,0 +1,461 @@
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Deploy
+@using Remotely.Shared.Models.Deploy
+@using Remotely.Shared.Models.Inventory
+@using System.Text.Json
+@inject IDeployService DeployService
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+@inject ILogger<PackageEditor> Logger
+
+@* Editor de pacote: programa, arquivos, instalar e desinstalar. *@
+@if (_package is null)
+{
+    <div class="panel"><span class="diag-loading-dot"></span> Abrindo...</div>
+}
+else
+{
+    var errors = Errors;
+    <div class="de-bar">
+        <button type="button" class="btn btn-ghost btn-sm" @onclick="Back"><i class="fa-solid fa-arrow-left"></i> Biblioteca</button>
+        <span class="de-kind"><i class="fa-solid fa-box-open"></i> Pacote</span>
+        @if (_dirty)
+        {
+            <span class="de-dirty">alterações não salvas</span>
+        }
+        <div class="ms-auto d-flex gap-2">
+            @if (!IsNew)
+            {
+                <button type="button" class="btn btn-secondary" disabled="@(_dirty || errors.Count > 0)"
+                        title="@(_dirty ? "Salve antes de enviar" : errors.Count > 0 ? "Corrija os itens pendentes" : "Mandar para computadores")"
+                        @onclick="() => OnSend.InvokeAsync(_package.ID)">
+                    <i class="fa-solid fa-paper-plane"></i> Enviar
+                </button>
+            }
+            <button type="button" class="btn btn-primary" disabled="@(_saving || _uploading)" @onclick="Save">
+                <i class="fa-solid @(_saving ? "fa-circle-notch fa-spin" : "fa-floppy-disk")"></i> Salvar
+            </button>
+        </div>
+    </div>
+
+    <div class="de-layout">
+        <div class="de-main pk-main">
+            @* 1. Programa *@
+            <section class="panel pk-section">
+                <h3 class="pk-title"><span>1</span> Programa</h3>
+                <input class="de-title" placeholder="Nome (ex.: Google Chrome)" aria-label="Nome do pacote" @bind="_package.Name" @bind:event="oninput" @bind:after="Touch" />
+                <div class="row g-2 mt-1">
+                    <div class="col-sm-4">
+                        <label class="form-label" for="pk-version">Versão</label>
+                        <input id="pk-version" class="form-control form-control-sm" placeholder="Ex.: 124.0" @bind="_package.Version" @bind:event="oninput" @bind:after="Touch" />
+                    </div>
+                    <div class="col-sm-8">
+                        <span class="form-label d-block">Sistema</span>
+                        <div class="pe-segmented" role="radiogroup" aria-label="Sistema">
+                            @foreach (var platform in DeployPlatforms.All)
+                            {
+                                <button type="button" role="radio" aria-checked="@(_package.Platform == platform ? "true" : "false")"
+                                        class="pe-seg @(_package.Platform == platform ? "active" : "")" @onclick="() => { _package.Platform = platform; Touch(); }">
+                                    <i class="@DeployUi.PlatformIcon(platform)"></i> @DeployPlatforms.Label(platform)
+                                </button>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="pk-description">Observações</label>
+                        <input id="pk-description" class="form-control form-control-sm" placeholder="Para que serve, licença, contato..." @bind="_package.Description" @bind:event="oninput" @bind:after="Touch" />
+                    </div>
+                </div>
+            </section>
+
+            @* 2. Arquivos *@
+            <section class="panel pk-section">
+                <h3 class="pk-title"><span>2</span> Arquivos <small>o instalador e o que mais o pacote precisar</small></h3>
+                @foreach (var file in _definition.Files)
+                {
+                    <div class="dp-file" @key="file">
+                        <i class="fa-regular @(file.Source == DeployFileSources.Url ? "fa-link" : "fa-file")"></i>
+                        <input class="form-control form-control-sm dp-file-name" value="@file.Name" aria-label="Nome do arquivo no computador"
+                               @onchange="args => RenameFile(file, args.Value?.ToString())" />
+                        @if (file.Source == DeployFileSources.Url)
+                        {
+                            <input class="form-control form-control-sm" placeholder="https://..." aria-label="Link" value="@file.Url"
+                                   @onchange="args => { file.Url = args.Value?.ToString()?.Trim(); Touch(); }" />
+                            <input class="form-control form-control-sm dp-file-hash" placeholder="SHA-256 (opcional)" aria-label="SHA-256" value="@file.Sha256"
+                                   @onchange="args => { file.Sha256 = args.Value?.ToString()?.Trim().ToLowerInvariant(); Touch(); }" />
+                        }
+                        else
+                        {
+                            <span class="dp-file-meta">@InventoryFormat.Bytes(file.Size ?? 0) · conferido por SHA-256</span>
+                        }
+                        <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Remover arquivo" @onclick="() => { _definition.Files.Remove(file); Touch(); }">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                }
+
+                @if (_uploading)
+                {
+                    <div class="dp-upload-progress">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        <span>Enviando @_uploadName: @InventoryFormat.Bytes(_uploadedBytes) de @InventoryFormat.Bytes(_uploadTotal)</span>
+                        <span class="dp-bar"><span style="width: @DeployUi.Percent((int)(_uploadedBytes / 1024), (int)Math.Max(1, _uploadTotal / 1024))%"></span></span>
+                    </div>
+                }
+                else
+                {
+                    <div class="pk-drop">
+                        <InputFile @key="_inputKey" id="pk-upload" class="pk-drop-input" OnChange="Upload" title="Escolher arquivo" />
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <strong>Arraste o instalador aqui ou clique para escolher</strong>
+                        <small>.msi, .exe, .zip, .sh, .deb... até @(DeployLimits.DefaultMaxFileSizeMb / 1024) GB. O computador baixa uma vez e guarda.</small>
+                    </div>
+                    <button type="button" class="btn btn-link btn-sm px-0" @onclick="AddLink"><i class="fa-solid fa-link"></i> Usar um link em vez de enviar</button>
+                }
+                <p class="de-help mb-0">Nos caminhos e argumentos, <code>{pacote}</code> é a pasta onde os arquivos ficam no computador.</p>
+            </section>
+
+            @* 3. Instalar *@
+            <section class="panel pk-section">
+                <h3 class="pk-title"><span>3</span> Instalar</h3>
+                <PhaseEditor Phase="_definition.Install" Files="_definition.Files" Platform="@_package.Platform" Scripts="_scripts" UserId="@User?.Id" OnChanged="Touch" />
+            </section>
+
+            @* 4. Desinstalar *@
+            <section class="panel pk-section">
+                <h3 class="pk-title"><span>4</span> Desinstalar <small>opcional</small></h3>
+                @if (_definition.Uninstall.Actions.Count == 0 && _definition.Uninstall.Checks.Count == 0 && !_showUninstall)
+                {
+                    <p class="pe-empty">Sem desinstalação. Adicione se quiser poder remover o programa pelo Deploy.</p>
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _showUninstall = true"><i class="fa-solid fa-plus"></i> Adicionar desinstalação</button>
+                }
+                else
+                {
+                    <PhaseEditor Phase="_definition.Uninstall" Files="_definition.Files" Platform="@_package.Platform" Scripts="_scripts" UserId="@User?.Id" OnChanged="Touch" />
+                }
+            </section>
+        </div>
+
+        <aside class="de-side">
+            <section class="panel pk-check @(errors.Count == 0 ? "ok" : "")">
+                @if (errors.Count == 0)
+                {
+                    <h3 class="de-side-title"><i class="fa-solid fa-circle-check"></i> Pronto</h3>
+                    <p class="mb-0 small">@(IsNew || _dirty ? "Salve e use Enviar para mandar aos computadores." : "Use Enviar para mandar aos computadores.")</p>
+                }
+                else
+                {
+                    <h3 class="de-side-title"><i class="fa-solid fa-list-check"></i> Falta</h3>
+                    <ul class="pk-todo">
+                        @foreach (var error in errors.Take(8))
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                }
+            </section>
+            <section class="panel pk-how">
+                <h3 class="de-side-title">Como funciona</h3>
+                <ol>
+                    <li><strong>Condições</strong> decidem se o computador precisa (ex.: "software não instalado" pula quem já tem).</li>
+                    <li>Os <strong>arquivos</strong> são baixados e conferidos.</li>
+                    <li>Os <strong>passos</strong> rodam em ordem. Se um falhar, o computador fica "Com erro" e tenta de novo, se a implantação permitir.</li>
+                </ol>
+            </section>
+        </aside>
+    </div>
+}
+
+@code {
+    public sealed record TemplateInfo(string Key, string Title, string Help, string Icon);
+
+    public static readonly TemplateInfo[] Templates =
+    [
+        new("msi", "Instalador MSI", "Windows. Silencioso, pula quem já tem.", "fa-solid fa-box-open"),
+        new("exe", "Instalador EXE", "Windows. Com argumentos silenciosos.", "fa-solid fa-gear"),
+        new("linux", "Pacote Linux", "apt/dnf ou um .deb/.rpm.", "fa-brands fa-linux"),
+        new("blank", "Em branco", "Monte do zero.", "fa-regular fa-square"),
+    ];
+
+    private DeployPackage? _package;
+    private DeployDefinition _definition = new();
+    private IReadOnlyList<SavedScript> _scripts = [];
+    private bool _dirty;
+    private bool _saving;
+    private bool _showUninstall;
+    private string? _lastParam;
+
+    private bool _uploading;
+    private string? _uploadName;
+    private long _uploadedBytes;
+    private long _uploadTotal;
+    private Guid _inputKey = Guid.NewGuid();
+
+    /// <summary>Vazio = novo pacote.</summary>
+    [Parameter, EditorRequired]
+    public string PackageId { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Template { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSend { get; set; }
+
+    private bool _isNew;
+    private bool IsNew => _isNew;
+
+    private List<string> Errors => _package is null ? [] : DeployRules.Validate(_package.Name, _package.Platform, _definition);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (User is null || _lastParam == PackageId + "|" + Template)
+        {
+            return;
+        }
+        _lastParam = PackageId + "|" + Template;
+        _scripts = await DataService.GetSavedScriptsWithoutContent(User.Id, User.OrganizationID);
+        _dirty = false;
+        _showUninstall = false;
+
+        if (string.IsNullOrEmpty(PackageId))
+        {
+            _isNew = true;
+            _package = new DeployPackage
+            {
+                ID = Guid.NewGuid().ToString(),
+                Platform = Template == "linux" ? DeployPlatforms.Linux : DeployPlatforms.Windows
+            };
+            _definition = FromTemplate(Template);
+            _showUninstall = _definition.Uninstall.Actions.Count > 0;
+            return;
+        }
+
+        _isNew = false;
+        _package = await DeployService.GetPackage(User.OrganizationID, PackageId);
+        if (_package is null)
+        {
+            ToastService.ShowToast2("Pacote não encontrado.", Enums.ToastType.Warning);
+            await OnBack.InvokeAsync();
+            return;
+        }
+        _definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(_package.Definition);
+    }
+
+    private static DeployDefinition FromTemplate(string? template) => template switch
+    {
+        "msi" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Checks = [new() { Type = DeployCheckTypes.SoftwareMissing, OnFail = DeployCheckFailBehaviors.Skip }],
+                Actions = [new() { Type = DeployActionTypes.Msi, Arguments = "/qn /norestart" }]
+            },
+            Uninstall = new DeployPhase
+            {
+                Checks = [new() { Type = DeployCheckTypes.SoftwareInstalled, OnFail = DeployCheckFailBehaviors.Skip }],
+                Actions = [new()
+                {
+                    Type = DeployActionTypes.Command,
+                    Shell = ScriptingShell.WinPS,
+                    Script = "# Troque pelo nome que aparece em \"Aplicativos instalados\"\n$nome = 'Nome do programa'\n$app = Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -like \"*$nome*\" | Select-Object -First 1\nif (-not $app) { Write-Output 'Não instalado'; exit 0 }\n$p = Start-Process msiexec.exe -ArgumentList \"/x $($app.PSChildName) /qn /norestart\" -Wait -PassThru\nexit $p.ExitCode",
+                    SuccessCodes = "0, 3010, 1605"
+                }]
+            }
+        },
+        "exe" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Checks = [new() { Type = DeployCheckTypes.SoftwareMissing, OnFail = DeployCheckFailBehaviors.Skip }],
+                Actions = [new() { Type = DeployActionTypes.Installer, Arguments = "/S" }]
+            }
+        },
+        "linux" => new DeployDefinition
+        {
+            Install = new DeployPhase
+            {
+                Checks = [new() { Type = DeployCheckTypes.SoftwareMissing, OnFail = DeployCheckFailBehaviors.Skip }],
+                Actions = [new()
+                {
+                    Type = DeployActionTypes.Command,
+                    Shell = ScriptingShell.Bash,
+                    Script = "set -e\nexport DEBIAN_FRONTEND=noninteractive\nif command -v apt-get >/dev/null; then\n  apt-get update -q\n  apt-get install -y nome-do-pacote\nelse\n  dnf install -y nome-do-pacote\nfi"
+                }]
+            },
+            Uninstall = new DeployPhase
+            {
+                Actions = [new()
+                {
+                    Type = DeployActionTypes.Command,
+                    Shell = ScriptingShell.Bash,
+                    Script = "if command -v apt-get >/dev/null; then apt-get remove -y nome-do-pacote; else dnf remove -y nome-do-pacote; fi"
+                }]
+            }
+        },
+        _ => new DeployDefinition()
+    };
+
+    private void Touch() => _dirty = true;
+
+    private async Task Back()
+    {
+        if (_dirty && !await JsInterop.Confirm(new ConfirmOptions("Sair sem salvar?", "As alterações deste pacote serão perdidas.", "Sair sem salvar", Danger: true, Icon: "fa-solid fa-triangle-exclamation")))
+        {
+            return;
+        }
+        await OnBack.InvokeAsync();
+    }
+
+    private void AddLink()
+    {
+        _definition.Files.Add(new DeployPackageFile
+        {
+            Name = $"arquivo{_definition.Files.Count + 1}.exe",
+            Source = DeployFileSources.Url,
+            Url = "https://"
+        });
+        Touch();
+    }
+
+    private void RenameFile(DeployPackageFile file, string? name)
+    {
+        var newName = name?.Trim() ?? string.Empty;
+        if (newName == file.Name)
+        {
+            return;
+        }
+        foreach (var action in _definition.Install.Actions.Concat(_definition.Uninstall.Actions).Where(x => x.File == file.Name))
+        {
+            action.File = newName;
+        }
+        file.Name = newName;
+        Touch();
+    }
+
+    private async Task Upload(InputFileChangeEventArgs args)
+    {
+        if (User is null || _package is null)
+        {
+            return;
+        }
+
+        var file = args.File;
+        var max = DeployLimits.DefaultMaxFileSizeMb * 1024L * 1024L;
+        if (file.Size > max)
+        {
+            ToastService.ShowToast2($"Arquivo grande demais (limite {DeployLimits.DefaultMaxFileSizeMb / 1024} GB).", Enums.ToastType.Warning);
+            return;
+        }
+
+        _uploading = true;
+        _uploadName = file.Name;
+        _uploadTotal = file.Size;
+        _uploadedBytes = 0;
+        StateHasChanged();
+        try
+        {
+            await using var stream = file.OpenReadStream(max);
+            var stored = await DeployService.StoreFile(User.OrganizationID, file.Name, stream, User.UserName, bytes =>
+            {
+                _uploadedBytes = bytes;
+                _ = InvokeAsync(StateHasChanged);
+            }, CancellationToken.None);
+
+            var existing = _definition.Files.FirstOrDefault(x => string.Equals(x.Name, stored.FileName, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                existing.Source = DeployFileSources.Upload;
+                existing.FileId = stored.ID;
+                existing.Sha256 = stored.Sha256;
+                existing.Size = stored.Size;
+                existing.Url = null;
+            }
+            else
+            {
+                _definition.Files.Add(new DeployPackageFile
+                {
+                    Name = stored.FileName,
+                    Source = DeployFileSources.Upload,
+                    FileId = stored.ID,
+                    Sha256 = stored.Sha256,
+                    Size = stored.Size
+                });
+            }
+
+            // Passo de instalação sem arquivo escolhido recebe este (ex.: modelo MSI).
+            var ext = Path.GetExtension(stored.FileName).ToLowerInvariant();
+            var step = _definition.Install.Actions.FirstOrDefault(x => string.IsNullOrEmpty(x.File) &&
+                (x.Type == DeployActionTypes.Msi && ext == ".msi" ||
+                 x.Type == DeployActionTypes.Extract && ext == ".zip" ||
+                 x.Type == DeployActionTypes.Installer && ext is not ".zip" and not ".msi"));
+            if (step is not null)
+            {
+                step.File = stored.FileName;
+            }
+
+            // Nome do pacote a partir do arquivo, se ainda vazio.
+            if (string.IsNullOrWhiteSpace(_package.Name))
+            {
+                _package.Name = Path.GetFileNameWithoutExtension(stored.FileName);
+            }
+            Touch();
+            ToastService.ShowToast2($"{stored.FileName} enviado.", Enums.ToastType.Success);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error while uploading deploy file.");
+            ToastService.ShowToast2("Falha ao enviar o arquivo.", Enums.ToastType.Error);
+        }
+        finally
+        {
+            _uploading = false;
+            _inputKey = Guid.NewGuid();
+            StateHasChanged();
+        }
+    }
+
+    private async Task Save()
+    {
+        if (User is null || _package is null)
+        {
+            return;
+        }
+
+        var errors = Errors;
+        if (errors.Count > 0)
+        {
+            ToastService.ShowToast2($"Falta ajustar: {errors[0]}", Enums.ToastType.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            _package.Definition = JsonSerializer.Serialize(_definition, Remotely.Server.Services.Deploy.DeployService.Json);
+            var result = await DeployService.SavePackage(User.OrganizationID, _package, User.UserName);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+            _package = result.Value;
+            _definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(_package.Definition);
+            _isNew = false;
+            _dirty = false;
+            ToastService.ShowToast2("Pacote salvo.", Enums.ToastType.Success);
+            await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -23,6 +23,7 @@ public class AgentHub : Hub<IAgentHubClient>
     private readonly IPciIdsDatabase? _pciIds;
     private readonly Remotely.Server.Services.Deploy.IDeployService? _deployService;
     private readonly Remotely.Server.Services.Deploy.IDeployDispatcher? _deployDispatcher;
+    private readonly IEmailSenderEx? _emailSender;
     private readonly ICircuitManager _circuitManager;
     private readonly IExpiringTokenService _expiringTokenService;
     private readonly ILogger<AgentHub> _logger;
@@ -44,8 +45,10 @@ public class AgentHub : Hub<IAgentHubClient>
         ILogger<AgentHub> logger,
         IPciIdsDatabase? pciIds = null,
         Remotely.Server.Services.Deploy.IDeployService? deployService = null,
-        Remotely.Server.Services.Deploy.IDeployDispatcher? deployDispatcher = null)
+        Remotely.Server.Services.Deploy.IDeployDispatcher? deployDispatcher = null,
+        IEmailSenderEx? emailSender = null)
     {
+        _emailSender = emailSender;
         _pciIds = pciIds;
         _deployService = deployService;
         _deployDispatcher = deployDispatcher;
@@ -238,8 +241,58 @@ public class AgentHub : Hub<IAgentHubClient>
         {
             // Pode haver nova tentativa já vencida (ex.: tentativas a cada 1 minuto).
             _deployDispatcher?.Kick();
+            await NotifyScriptFailure(report);
         }
         return saved;
+    }
+
+    /// <summary>
+    /// Script da biblioteca que falhou de vez (sem mais tentativas): alerta e e-mail, se o script pedir.
+    /// </summary>
+    private async Task NotifyScriptFailure(Remotely.Shared.Models.Deploy.DeployReport report)
+    {
+        try
+        {
+            if (_deployService is null || Device is null ||
+                await _deployService.GetTargetWithJob(report.TargetId) is not { } item ||
+                item.Target.Status != Remotely.Shared.Models.Deploy.DeployTargetStatuses.Failed ||
+                item.Job.Kind != Remotely.Shared.Models.Deploy.DeployJobKinds.Script ||
+                !Guid.TryParse(item.Job.SourceId, out var scriptId))
+            {
+                return;
+            }
+
+            var scriptResult = await _dataService.GetSavedScript(scriptId);
+            if (!scriptResult.IsSuccess)
+            {
+                return;
+            }
+
+            var script = scriptResult.Value;
+            var output = string.Join("\n", report.Log
+                .Where(x => x.Level != Remotely.Shared.Models.Deploy.DeployLogLevels.Info || x.Text.StartsWith("Saída"))
+                .Select(x => x.Text)
+                .TakeLast(20));
+
+            if (script.GenerateAlertOnError)
+            {
+                await _dataService.AddAlert(Device.ID, script.OrganizationID,
+                    $"O script \"{script.Name}\" falhou em {Device.DeviceName}.", output);
+            }
+
+            if (script.SendEmailOnError && !string.IsNullOrWhiteSpace(script.SendErrorEmailTo) && _emailSender is not null)
+            {
+                static string Enc(string? value) => System.Net.WebUtility.HtmlEncode(value ?? string.Empty);
+                await _emailSender.SendEmailAsync(script.SendErrorEmailTo,
+                    $"Script com erro: {script.Name}",
+                    $"O script <b>{Enc(script.Name)}</b> falhou em <b>{Enc(Device.DeviceName)}</b> ({Enc(Device.ID)}).<br /><br />" +
+                    $"{Enc(report.Message)}<br /><br /><pre>{Enc(output)}</pre>");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not send script failure alert for {targetId}.", report.TargetId);
+        }
     }
 
     public async Task<bool> DeviceCameOnline(DeviceClientDto device)

@@ -682,6 +682,22 @@ namespace Remotely.Server.Migrations.Sqlite
 
             modelBuilder.Entity("Remotely.Shared.Entities.DeployJob", b =>
                 {
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NextRunAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RepeatInterval")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CreatedAt")
                         .IsRequired()
                         .HasColumnType("TEXT");

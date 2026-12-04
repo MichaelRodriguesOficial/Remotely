@@ -1,0 +1,30 @@
+@using Remotely.Shared.Models.Deploy
+
+@* Passos de uma execução, como um terminal. *@
+@{
+    var log = Remotely.Server.Services.Deploy.DeployService.ReadLog(Json);
+}
+@if (log.Count == 0)
+{
+    <p class="text-muted small mb-0">@(Running ? "Executando... o registro aparece quando terminar." : "Ainda não executou neste computador.")</p>
+}
+else
+{
+    <ol class="dp-log">
+        @foreach (var entry in log)
+        {
+            <li class="dp-log-@entry.Level">
+                <time>@entry.At.ToLocalTime().ToString("HH:mm:ss")</time>
+                <pre>@entry.Text</pre>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    [Parameter]
+    public string? Json { get; set; }
+
+    [Parameter]
+    public bool Running { get; set; }
+}

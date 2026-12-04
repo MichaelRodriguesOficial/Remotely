@@ -9,18 +9,18 @@
 {
     <section class="panel mb-3">
         <div class="panel-header">
-            <h2 class="panel-title"><i class="fa-solid fa-box"></i> Pacotes</h2>
+            <h2 class="panel-title"><i class="fa-solid fa-paper-plane"></i> Implantações</h2>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-ghost btn-sm" @onclick="Load" title="Atualizar"><i class="fa-solid fa-rotate"></i></button>
                 @if (Permissions.Scripts)
                 {
-                    <a class="btn btn-secondary btn-sm" href="/scripts/deployments"><i class="fa-solid fa-paper-plane"></i> Distribuições</a>
+                    <a class="btn btn-secondary btn-sm" href="/scripts/activity"><i class="fa-solid fa-chart-simple"></i> Ver no Deploy</a>
                 }
             </div>
         </div>
         @if (_items.Count == 0)
         {
-            <p class="text-muted small mb-0">Nenhum pacote foi distribuído para este computador.</p>
+            <p class="text-muted small mb-0">Nenhum script ou pacote foi enviado para este computador pelo Deploy.</p>
         }
         else
         {
@@ -31,8 +31,8 @@
                     <div class="dp-target @(open ? "open" : "")" @key="target.ID">
                         <button type="button" class="dp-target-row" @onclick="() => _open = open ? null : target.ID" aria-expanded="@(open ? "true" : "false")">
                             <span class="dp-target-name truncate" title="@job.Name">
-                                <i class="fa-solid @(job.Operation == DeployOperations.Uninstall ? "fa-eraser" : "fa-download")"></i>
-                                @job.PackageName @job.PackageVersion
+                                <i class="@DeployUi.KindIcon(job)"></i>
+                                @job.Name
                             </span>
                             <span class="dp-chip @ChipClass(target.Status)">@DeployTargetStatuses.Label(target.Status)</span>
                             <span class="dp-target-msg truncate" title="@target.Message">@target.Message</span>
@@ -44,8 +44,8 @@
                             <div class="dp-target-detail">
                                 @if (Permissions.Scripts)
                                 {
-                                    <button type="button" class="btn btn-ghost btn-sm mb-2" @onclick='() => NavManager.NavigateTo($"/scripts/deployments?id={job.ID}")'>
-                                        <i class="fa-solid fa-up-right-from-square"></i> Abrir distribuição "@job.Name"
+                                    <button type="button" class="btn btn-ghost btn-sm mb-2" @onclick='() => NavManager.NavigateTo($"/scripts/activity?id={job.ID}")'>
+                                        <i class="fa-solid fa-up-right-from-square"></i> Abrir no Deploy
                                     </button>
                                 }
                                 @{

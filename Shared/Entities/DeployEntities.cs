@@ -77,6 +77,22 @@ public class DeployJob
     [StringLength(200)]
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>"package" ou "script" (<see cref="Models.Deploy.DeployJobKinds"/>).</summary>
+    [StringLength(20)]
+    public string Kind { get; set; } = Models.Deploy.DeployJobKinds.Package;
+
+    /// <summary>Script da biblioteca de onde veio (implantações de script). Vazio = comando digitado na hora.</summary>
+    [StringLength(64)]
+    public string? SourceId { get; set; }
+
+    /// <summary>Repetição: hourly, daily, weekly ou monthly (<see cref="Models.Deploy.DeployRepeat"/>). Vazio = uma vez.</summary>
+    [StringLength(20)]
+    public string? RepeatInterval { get; set; }
+
+    /// <summary>Próxima repetição (só com <see cref="RepeatInterval"/>).</summary>
+    public DateTimeOffset? NextRunAt { get; set; }
+
+    /// <summary>Pacote de origem (vazio nas implantações de script).</summary>
     [StringLength(64)]
     public string PackageID { get; set; } = string.Empty;
 

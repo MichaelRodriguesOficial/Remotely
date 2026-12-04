@@ -1,0 +1,249 @@
+@inherits AuthComponentBase
+@using Remotely.Shared.Models.Deploy
+@inject IDataService DataService
+@inject IToastService ToastService
+@inject ILogger<ScriptEditor> Logger
+
+@* Editor de script da biblioteca. *@
+@if (_script is null)
+{
+    <div class="panel"><span class="diag-loading-dot"></span> Abrindo...</div>
+}
+else
+{
+    <div class="de-bar">
+        <button type="button" class="btn btn-ghost btn-sm" @onclick="Back"><i class="fa-solid fa-arrow-left"></i> Biblioteca</button>
+        <span class="de-kind"><i class="fa-solid fa-terminal"></i> Script</span>
+        @if (_dirty)
+        {
+            <span class="de-dirty">alterações não salvas</span>
+        }
+        <div class="ms-auto d-flex gap-2">
+            @if (!IsNew)
+            {
+                <button type="button" class="btn btn-secondary" disabled="@_dirty" title="@(_dirty ? "Salve antes de enviar" : "Mandar para computadores")" @onclick="() => OnSend.InvokeAsync(_script.Id)">
+                    <i class="fa-solid fa-paper-plane"></i> Enviar
+                </button>
+            }
+            <button type="button" class="btn btn-primary" disabled="@(!CanModify || _saving)" @onclick="Save">
+                <i class="fa-solid @(_saving ? "fa-circle-notch fa-spin" : "fa-floppy-disk")"></i> Salvar
+            </button>
+        </div>
+    </div>
+
+    @if (!CanModify)
+    {
+        <div class="diag-notice diag-notice-info mb-3">
+            <i class="fa-solid fa-lock"></i>
+            <span>Este script é de @(_script.Creator?.UserName ?? "outra pessoa"). Você pode enviar ou duplicar, mas não alterar.</span>
+        </div>
+    }
+
+    <div class="de-layout">
+        <section class="panel de-main">
+            <input class="de-title" placeholder="Nome do script (ex.: Limpar arquivos temporários)" aria-label="Nome do script"
+                   @bind="_script.Name" @bind:event="oninput" @bind:after="Touch" disabled="@(!CanModify)" />
+
+            <div class="de-code">
+                <div class="de-code-bar">
+                    <label for="de-shell">Linguagem</label>
+                    <select id="de-shell" class="form-select form-select-sm" @bind="_script.Shell" @bind:after="Touch" disabled="@(!CanModify)">
+                        @foreach (var shell in Enum.GetValues<ScriptingShell>())
+                        {
+                            <option value="@shell">@EnumLabels.Get(shell)</option>
+                        }
+                    </select>
+                    <span class="de-code-hint"><i class="@DeployUi.PlatformIcon(DeployRules.PlatformForShell(_script.Shell))"></i> Roda em @DeployUi.ShellPlatformText(_script.Shell)</span>
+                    <span class="ms-auto de-code-hint">@LineCount linha(s)</span>
+                </div>
+                <textarea class="de-code-input" spellcheck="false" autocomplete="off" aria-label="Conteúdo do script"
+                          placeholder="@Placeholder" @bind="_script.Content" @bind:event="oninput" @bind:after="Touch" disabled="@(!CanModify)"></textarea>
+            </div>
+            <p class="de-help">
+                Roda como <strong>SYSTEM</strong> (Windows) ou <strong>root</strong> (Linux). Termine com código <code>0</code> para dar certo; outro código conta como erro.
+                Variáveis: <code>DeviceId</code>, <code>ServerUrl</code> (PowerShell: <code>$env:DeviceId</code>, CMD: <code>%DeviceId%</code>, Bash: <code>$DeviceId</code>).
+            </p>
+        </section>
+
+        <aside class="de-side">
+            <section class="panel">
+                <h3 class="de-side-title">Organização</h3>
+                <label class="form-label" for="de-folder">Pasta</label>
+                <input id="de-folder" class="form-control form-control-sm" list="de-folders" placeholder="Ex.: manutenção" @bind="_script.FolderPath" @bind:event="oninput" @bind:after="Touch" disabled="@(!CanModify)" />
+                <datalist id="de-folders">
+                    @foreach (var folder in KnownFolders)
+                    {
+                        <option value="@folder"></option>
+                    }
+                </datalist>
+
+                <label class="de-toggle">
+                    <input class="form-check-input" type="checkbox" role="switch" @bind="_script.IsPublic" @bind:after="Touch" disabled="@(!CanModify)" />
+                    <span><strong>Visível para a equipe</strong><small>Outras pessoas da organização podem ver e enviar.</small></span>
+                </label>
+                <label class="de-toggle">
+                    <input class="form-check-input" type="checkbox" role="switch" @bind="_script.IsQuickScript" @bind:after="Touch" disabled="@(!CanModify)" />
+                    <span><strong>Atalho no Terminal</strong><small>Aparece em "Scripts rápidos" no terminal de cada computador.</small></span>
+                </label>
+            </section>
+
+            <section class="panel">
+                <h3 class="de-side-title">Se der erro</h3>
+                <label class="de-toggle">
+                    <input class="form-check-input" type="checkbox" role="switch" @bind="_script.GenerateAlertOnError" @bind:after="Touch" disabled="@(!CanModify)" />
+                    <span><strong>Criar alerta</strong><small>Aparece no sino do painel.</small></span>
+                </label>
+                <label class="de-toggle">
+                    <input class="form-check-input" type="checkbox" role="switch" @bind="_script.SendEmailOnError" @bind:after="Touch" disabled="@(!CanModify)" />
+                    <span><strong>Mandar e-mail</strong><small>Com o nome do computador e a saída do erro.</small></span>
+                </label>
+                @if (_script.SendEmailOnError)
+                {
+                    <input type="email" class="form-control form-control-sm mt-2" placeholder="email@empresa.com" aria-label="E-mail para avisar"
+                           @bind="_script.SendErrorEmailTo" @bind:event="oninput" @bind:after="Touch" disabled="@(!CanModify)" />
+                }
+            </section>
+        </aside>
+    </div>
+}
+
+@code {
+    private SavedScript? _script;
+    private bool _dirty;
+    private bool _saving;
+    private Guid? _lastParam;
+
+    /// <summary>Guid.Empty = novo script.</summary>
+    [Parameter, EditorRequired]
+    public Guid ScriptId { get; set; }
+
+    [Parameter]
+    public IEnumerable<string> KnownFolders { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    [Parameter]
+    public EventCallback OnSaved { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> OnSend { get; set; }
+
+    private bool IsNew => _script is not null && string.IsNullOrEmpty(_script.CreatorId);
+
+    private bool CanModify => _script is not null && User is not null &&
+        (IsNew || _script.CreatorId == User.Id || User.IsAdministrator);
+
+    private int LineCount => string.IsNullOrEmpty(_script?.Content) ? 0 : _script.Content.Split('\n').Length;
+
+    private string Placeholder => _script?.Shell switch
+    {
+        ScriptingShell.Bash => "#!/bin/bash\n# Ex.: limpar /tmp com mais de 7 dias\nfind /tmp -type f -mtime +7 -delete",
+        ScriptingShell.CMD => "@echo off\nREM Ex.: limpar temporários\ndel /q /s %TEMP%\\*",
+        _ => "# Ex.: limpar temporários com mais de 7 dias\nGet-ChildItem $env:TEMP -Recurse | Where-Object LastWriteTime -lt (Get-Date).AddDays(-7) | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (_lastParam == ScriptId || User is null)
+        {
+            return;
+        }
+        _lastParam = ScriptId;
+        _dirty = false;
+
+        if (ScriptId == Guid.Empty)
+        {
+            _script = new SavedScript
+            {
+                Id = Guid.NewGuid(),
+                Name = string.Empty,
+                Shell = ScriptingShell.WinPS,
+                IsPublic = true
+            };
+            return;
+        }
+
+        var result = await DataService.GetSavedScript(User.Id, ScriptId);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2("Script não encontrado.", Enums.ToastType.Warning);
+            await OnBack.InvokeAsync();
+            return;
+        }
+        _script = result.Value;
+    }
+
+    private void Touch() => _dirty = true;
+
+    private async Task Back()
+    {
+        if (_dirty && !await ConfirmLeave())
+        {
+            return;
+        }
+        await OnBack.InvokeAsync();
+    }
+
+    [Inject]
+    private IJsInterop JsInterop { get; init; } = null!;
+
+    private Task<bool> ConfirmLeave() => JsInterop.Confirm(new ConfirmOptions(
+        "Sair sem salvar?", "As alterações deste script serão perdidas.", "Sair sem salvar", Danger: true, Icon: "fa-solid fa-triangle-exclamation"));
+
+    private async Task Save()
+    {
+        if (_script is null || User is null || !CanModify)
+        {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_script.Name))
+        {
+            ToastService.ShowToast2("Dê um nome ao script.", Enums.ToastType.Warning);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_script.Content))
+        {
+            ToastService.ShowToast2("O script está vazio.", Enums.ToastType.Warning);
+            return;
+        }
+        if (_script.SendEmailOnError && string.IsNullOrWhiteSpace(_script.SendErrorEmailTo))
+        {
+            ToastService.ShowToast2("Informe o e-mail para avisar.", Enums.ToastType.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            _script.Name = _script.Name.Trim();
+            _script.FolderPath = _script.FolderPath?.Trim().Trim('/');
+            var result = await DataService.AddOrUpdateSavedScript(_script, User.Id);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+            _dirty = false;
+            ToastService.ShowToast2("Script salvo.", Enums.ToastType.Success);
+            await OnSaved.InvokeAsync();
+
+            // Recarrega com o autor preenchido.
+            var reloaded = await DataService.GetSavedScript(User.Id, _script.Id);
+            if (reloaded.IsSuccess)
+            {
+                _script = reloaded.Value;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error while saving script.");
+            ToastService.ShowToast2("Falha ao salvar o script.", Enums.ToastType.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

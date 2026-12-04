@@ -1,0 +1,377 @@
+@inherits AuthComponentBase
+@implements IDisposable
+@using Remotely.Server.Services.Deploy
+@using Remotely.Shared.Models.Deploy
+@inject IDeployService DeployService
+@inject IDeployDispatcher Dispatcher
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+@inject NavigationManager NavManager
+
+@* Detalhe de uma implantação: resumo, ações e cada computador com o log. *@
+@if (_summary is null)
+{
+    <div class="dj-loading"><span class="diag-loading-dot"></span> Carregando...</div>
+}
+else
+{
+    var job = _summary.Job;
+    var view = DeployUi.ViewOf(_summary, DateTimeOffset.Now);
+    <header class="dj-head">
+        <span class="dj-kind"><i class="@DeployUi.KindIcon(job)"></i></span>
+        <div class="min-w-0 flex-grow-1">
+            <h2 class="dj-title">@job.Name</h2>
+            <p class="dj-sub">
+                <span class="dp-chip @DeployUi.ChipClass(view)">@DeployUi.Label(view)</span>
+                @if (DeployUi.HasErrors(_summary))
+                {
+                    <span class="dp-chip fail"><i class="fa-solid fa-triangle-exclamation"></i> @_summary.Failed com erro</span>
+                }
+                <span>@DeployUi.WhatText(job)</span>
+            </p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" title="Fechar (Esc)" @onclick="OnClose"><i class="fa-solid fa-xmark"></i></button>
+    </header>
+
+    <div class="dj-facts">
+        <div><span>Quando</span><strong>@DeployUi.WhenText(job, DateTimeOffset.Now)</strong></div>
+        <div><span>Onde</span><strong>@TargetsText</strong></div>
+        <div><span>Se falhar</span><strong>@(job.MaxAttempts <= 1 ? "Não tenta de novo" : $"Tenta até {job.MaxAttempts}× a cada {job.RetryMinutes} min")</strong></div>
+        @if (job.WindowStart is not null)
+        {
+            <div><span>Horário permitido</span><strong>@job.WindowStart às @job.WindowEnd</strong></div>
+        }
+        @if (job.ReapplyHours > 0)
+        {
+            <div><span>Manter aplicado</span><strong>A cada @job.ReapplyHours h</strong></div>
+        }
+        @if (job.EndAt is not null)
+        {
+            <div><span>Encerra</span><strong>@job.EndAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</strong></div>
+        }
+        <div><span>Criada por</span><strong>@(job.CreatedBy ?? "—") · @job.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</strong></div>
+    </div>
+
+    <div class="dj-actions">
+        @if (job.Status != DeployJobStatuses.Canceled)
+        {
+            @if (DeployUi.HasErrors(_summary))
+            {
+                <button type="button" class="btn btn-primary btn-sm" @onclick="() => Retry(null)"><i class="fa-solid fa-rotate"></i> Tentar de novo os com erro</button>
+            }
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="RunAgain"><i class="fa-solid fa-play"></i> Executar de novo em todos</button>
+        }
+        @if (job.Status == DeployJobStatuses.Active)
+        {
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SetStatus(DeployJobStatuses.Paused)"><i class="fa-solid fa-pause"></i> Pausar</button>
+        }
+        else if (job.Status == DeployJobStatuses.Paused)
+        {
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SetStatus(DeployJobStatuses.Active)"><i class="fa-solid fa-play"></i> Retomar</button>
+        }
+        @if (job.Status is DeployJobStatuses.Active or DeployJobStatuses.Paused)
+        {
+            <button type="button" class="btn btn-ghost btn-sm text-danger ms-auto" @onclick="CancelJob"><i class="fa-solid fa-ban"></i> Cancelar</button>
+        }
+    </div>
+
+    <div class="dj-progress-line">
+        <span class="dp-progress dp-progress-lg">
+            <span class="ok" style="width: @DeployUi.Percent(_summary.Ok, _summary.Total)%"></span>
+            <span class="fail" style="width: @DeployUi.Percent(_summary.Failed, _summary.Total)%"></span>
+            <span class="run" style="width: @DeployUi.Percent(_summary.InProgress, _summary.Total)%"></span>
+        </span>
+        <span class="dj-progress-text">@DeployUi.ProgressText(_summary)</span>
+    </div>
+
+    <div class="dj-filter">
+        @Pill("", "Todos", _targets.Count)
+        @Pill("fail", "Com erro", _targets.Count(x => x.Status == DeployTargetStatuses.Failed))
+        @Pill("run", "Rodando", _targets.Count(x => DeployTargetStatuses.IsInProgress(x.Status) || x.Status == DeployTargetStatuses.Retrying))
+        @Pill("wait", "Aguardando", _targets.Count(x => x.Status == DeployTargetStatuses.Pending))
+        @Pill("ok", "Ok", _targets.Count(x => DeployTargetStatuses.Ok.Contains(x.Status)))
+        <input class="form-control form-control-sm dj-search" placeholder="Buscar computador" aria-label="Buscar computador" @bind="_search" @bind:event="oninput" />
+    </div>
+
+    <div class="dp-targets">
+        @foreach (var target in VisibleTargets)
+        {
+            var open = _openTarget == target.ID;
+            <div class="dp-target @(open ? "open" : "")" @key="target.ID">
+                <button type="button" class="dp-target-row" @onclick="() => _openTarget = open ? null : target.ID" aria-expanded="@(open ? "true" : "false")">
+                    <span class="dp-target-name truncate"><i class="fa-solid fa-chevron-right dj-caret"></i> @target.DeviceName</span>
+                    <span class="dp-chip @DeployUi.TargetChipClass(target.Status)">
+                        @if (DeployTargetStatuses.IsInProgress(target.Status))
+                        {
+                            <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        }
+                        @DeployTargetStatuses.Label(target.Status)
+                    </span>
+                    <span class="dp-target-msg truncate" title="@target.Message">
+                        @if (target.RebootRequired)
+                        {
+                            <i class="fa-solid fa-rotate-right text-warning" title="Precisa reiniciar"></i>
+                        }
+                        @target.Message
+                    </span>
+                    <span class="dp-target-when">@((target.FinishedAt ?? target.LastAttemptAt)?.ToLocalTime().ToString("dd/MM HH:mm") ?? "—")</span>
+                </button>
+                @if (open)
+                {
+                    <div class="dp-target-detail">
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <span class="text-muted small align-self-center">Tentativa @target.Attempts de @job.MaxAttempts</span>
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => OpenDevice(target.DeviceID)"><i class="fa-solid fa-display"></i> Abrir computador</button>
+                            @if (!DeployTargetStatuses.IsInProgress(target.Status) && target.Status != DeployTargetStatuses.Incompatible && job.Status != DeployJobStatuses.Canceled)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Retry([target.ID])"><i class="fa-solid fa-rotate"></i> Executar de novo</button>
+                            }
+                            @if (DeployTargetStatuses.IsInProgress(target.Status) || target.Status is DeployTargetStatuses.Pending or DeployTargetStatuses.Retrying)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm text-danger" @onclick="() => CancelTargets([target.ID])"><i class="fa-solid fa-ban"></i> Cancelar</button>
+                            }
+                        </div>
+                        <DeployLog Json="@target.Log" Running="@(target.LastAttemptAt is not null && DeployTargetStatuses.IsInProgress(target.Status))" />
+                    </div>
+                }
+            </div>
+        }
+        @if (!VisibleTargets.Any())
+        {
+            <p class="text-muted text-center my-3 small">
+                @(_targets.Count == 0 ? "Nenhum computador ainda (grupo vazio?)." : "Nenhum computador com esse filtro.")
+            </p>
+        }
+    </div>
+}
+
+@code {
+    private DeployJobSummary? _summary;
+    private List<DeployJobTarget> _targets = [];
+    private string? _openTarget;
+    private string _filter = string.Empty;
+    private string? _search;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _timerCts;
+    private string? _loadedId;
+
+    [Parameter, EditorRequired]
+    public string JobId { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Algo mudou (a lista da Atividade atualiza).</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string TargetsText
+    {
+        get
+        {
+            var targets = Remotely.Server.Services.Deploy.DeployService.ReadTargets(_summary?.Job.Targets);
+            var parts = new List<string> { $"{_summary?.Total ?? 0} computador(es)" };
+            if (targets.GroupIds.Count > 0)
+            {
+                parts.Add($"{targets.GroupIds.Count} grupo(s) — quem entrar depois também recebe");
+            }
+            return string.Join(" · ", parts);
+        }
+    }
+
+    private IEnumerable<DeployJobTarget> VisibleTargets
+    {
+        get
+        {
+            IEnumerable<DeployJobTarget> rows = _targets;
+            rows = _filter switch
+            {
+                "fail" => rows.Where(x => x.Status == DeployTargetStatuses.Failed),
+                "run" => rows.Where(x => DeployTargetStatuses.IsInProgress(x.Status) || x.Status == DeployTargetStatuses.Retrying),
+                "wait" => rows.Where(x => x.Status == DeployTargetStatuses.Pending),
+                "ok" => rows.Where(x => DeployTargetStatuses.Ok.Contains(x.Status)),
+                _ => rows
+            };
+            var term = _search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                rows = rows.Where(x => (x.DeviceName ?? "").Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+            return rows.OrderBy(x => x.Status switch
+            {
+                DeployTargetStatuses.Failed => 0,
+                DeployTargetStatuses.Retrying => 1,
+                _ when DeployTargetStatuses.IsInProgress(x.Status) => 2,
+                DeployTargetStatuses.Pending => 3,
+                _ => 4
+            }).ThenBy(x => x.DeviceName, StringComparer.CurrentCultureIgnoreCase);
+        }
+    }
+
+    private RenderFragment Pill(string filter, string label, int count) => __builder =>
+    {
+        if (count > 0 || filter == "")
+        {
+            <button type="button" class="dj-pill @(_filter == filter ? "active" : "") @filter" @onclick="() => _filter = filter">
+                @label <span>@count</span>
+            </button>
+        }
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (_loadedId != JobId)
+        {
+            _loadedId = JobId;
+            _openTarget = null;
+            _filter = string.Empty;
+            _search = null;
+            await Load();
+
+            // Uma falha só: já abre o log dela.
+            var failed = _targets.Where(x => x.Status == DeployTargetStatuses.Failed).ToList();
+            if (_targets.Count == 1 || failed.Count == 1)
+            {
+                _openTarget = (failed.FirstOrDefault() ?? _targets[0]).ID;
+            }
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _timerCts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(4));
+        var token = _timerCts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (await _timer.WaitForNextTickAsync(token))
+                {
+                    if (_summary is { } summary &&
+                        (summary.InProgress > 0 || summary.Waiting > 0) &&
+                        summary.Job.Status == DeployJobStatuses.Active)
+                    {
+                        await InvokeAsync(async () =>
+                        {
+                            await Load();
+                            StateHasChanged();
+                        });
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Fechou.
+            }
+            catch (ObjectDisposedException)
+            {
+                // Fechou.
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        _timerCts?.Cancel();
+        _timer?.Dispose();
+    }
+
+    private async Task Load()
+    {
+        if (User is null || string.IsNullOrEmpty(JobId))
+        {
+            return;
+        }
+        _summary = await DeployService.GetJob(User.OrganizationID, JobId);
+        _targets = _summary is null ? [] : await DeployService.GetTargets(User.OrganizationID, JobId);
+    }
+
+    private async Task Changed()
+    {
+        await Load();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task SetStatus(string status)
+    {
+        if (User is null)
+        {
+            return;
+        }
+        var result = await DeployService.SetJobStatus(User.OrganizationID, JobId, status);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+        }
+        if (status == DeployJobStatuses.Active)
+        {
+            Dispatcher.Kick();
+        }
+        await Changed();
+    }
+
+    private async Task CancelJob()
+    {
+        if (User is null || _summary is null)
+        {
+            return;
+        }
+        if (!await JsInterop.Confirm(new ConfirmOptions("Cancelar implantação",
+                $"Cancelar \"{_summary.Job.Name}\"? Quem ainda não recebeu não recebe mais, e quem está executando é interrompido.",
+                "Cancelar implantação", Danger: true, Icon: "fa-solid fa-ban")))
+        {
+            return;
+        }
+
+        var running = await DeployService.CancelTargets(User.OrganizationID, JobId, null);
+        foreach (var (deviceId, targetId) in running)
+        {
+            await Dispatcher.CancelOnAgent(deviceId, targetId);
+        }
+        await DeployService.SetJobStatus(User.OrganizationID, JobId, DeployJobStatuses.Canceled);
+        await Changed();
+    }
+
+    private async Task CancelTargets(IReadOnlyCollection<string> targetIds)
+    {
+        if (User is null)
+        {
+            return;
+        }
+        var running = await DeployService.CancelTargets(User.OrganizationID, JobId, targetIds);
+        foreach (var (deviceId, targetId) in running)
+        {
+            await Dispatcher.CancelOnAgent(deviceId, targetId);
+        }
+        await Changed();
+    }
+
+    private async Task Retry(IReadOnlyCollection<string>? targetIds)
+    {
+        if (User is null)
+        {
+            return;
+        }
+        var count = await DeployService.RetryTargets(User.OrganizationID, JobId, targetIds);
+        Dispatcher.Kick();
+        ToastService.ShowToast2(count == 0 ? "Nada para tentar de novo." : $"{count} computador(es) vão executar de novo.", Enums.ToastType.Success);
+        await Changed();
+    }
+
+    private async Task RunAgain()
+    {
+        if (User is null)
+        {
+            return;
+        }
+        var count = await DeployService.RunAgain(User.OrganizationID, JobId);
+        Dispatcher.Kick();
+        ToastService.ShowToast2(count == 0 ? "Nada para executar agora." : $"{count} computador(es) vão executar de novo.", Enums.ToastType.Success);
+        await Changed();
+    }
+
+    private void OpenDevice(string deviceId) => NavManager.NavigateTo($"/device-details/{deviceId}/script-history");
+}

@@ -45,6 +45,95 @@ public static class DeployOperations
     public static string Label(string? operation) => operation == Uninstall ? "Desinstalar" : "Instalar";
 }
 
+public static class DeployJobKinds
+{
+    public const string Package = "package";
+    public const string Script = "script";
+}
+
+/// <summary>Repetição de uma implantação (todo dia, toda semana...).</summary>
+public static class DeployRepeat
+{
+    public const string Hourly = "hourly";
+    public const string Daily = "daily";
+    public const string Weekly = "weekly";
+    public const string Monthly = "monthly";
+
+    public static readonly string[] All = [Hourly, Daily, Weekly, Monthly];
+
+    public static bool IsValid(string? value) => value is null || All.Contains(value);
+
+    public static string Label(string? value) => value switch
+    {
+        Hourly => "De hora em hora",
+        Daily => "Todo dia",
+        Weekly => "Toda semana",
+        Monthly => "Todo mês",
+        _ => "Uma vez"
+    };
+
+    public static string? FromLegacy(RepeatInterval interval) => interval switch
+    {
+        RepeatInterval.Hourly => Hourly,
+        RepeatInterval.Daily => Daily,
+        RepeatInterval.Weekly => Weekly,
+        RepeatInterval.Monthly => Monthly,
+        _ => null
+    };
+
+    private static DateTimeOffset Step(DateTimeOffset from, string interval) => interval switch
+    {
+        Hourly => from.AddHours(1),
+        Daily => from.AddDays(1),
+        Weekly => from.AddDays(7),
+        Monthly => from.AddMonths(1),
+        _ => DateTimeOffset.MaxValue
+    };
+
+    /// <summary>Próxima repetição depois de <paramref name="after"/>, mantendo o horário de <paramref name="anchor"/>.</summary>
+    public static DateTimeOffset? Next(DateTimeOffset anchor, string? interval, DateTimeOffset after)
+    {
+        if (interval is null || !All.Contains(interval))
+        {
+            return null;
+        }
+
+        var next = anchor;
+        var guard = 0;
+        while (next <= after && guard++ < 100_000)
+        {
+            next = Step(next, interval);
+        }
+        return next;
+    }
+
+    /// <summary>"Todo dia às 03:00", "Toda semana (domingo) às 03:00".</summary>
+    public static string Describe(string? interval, DateTimeOffset anchor)
+    {
+        var local = anchor.ToLocalTime();
+        var time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return interval switch
+        {
+            Hourly => $"De hora em hora (minuto {local:mm})",
+            Daily => $"Todo dia às {time}",
+            Weekly => $"Toda {DayName(local.DayOfWeek)} às {time}",
+            Monthly => $"Todo dia {local.Day} do mês às {time}",
+            _ => "Uma vez"
+        };
+    }
+
+    public static string DayName(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Sunday => "domingo",
+        DayOfWeek.Monday => "segunda",
+        DayOfWeek.Tuesday => "terça",
+        DayOfWeek.Wednesday => "quarta",
+        DayOfWeek.Thursday => "quinta",
+        DayOfWeek.Friday => "sexta",
+        _ => "sábado"
+    };
+}
+
 public static class DeployJobStatuses
 {
     public const string Active = "Active";
@@ -128,8 +217,8 @@ public static class DeployCheckFailBehaviors
     public static string Label(string? value) => value switch
     {
         Abort => "Parar com erro",
-        Skip => "Pular (nada a fazer)",
-        Warn => "Avisar e continuar",
+        Skip => "Pular o computador (já está ok)",
+        Warn => "Só avisar e seguir",
         _ => value ?? string.Empty
     };
 }
@@ -521,6 +610,32 @@ public static class DeployRules
             ? timeOfDay >= from && timeOfDay < to
             : timeOfDay >= from || timeOfDay < to;
     }
+
+    /// <summary>Sistema em que um shell roda (scripts viram implantações com esse sistema).</summary>
+    public static string PlatformForShell(ScriptingShell shell) => shell switch
+    {
+        ScriptingShell.WinPS or ScriptingShell.CMD => DeployPlatforms.Windows,
+        ScriptingShell.Bash => DeployPlatforms.Linux,
+        _ => DeployPlatforms.Any
+    };
+
+    /// <summary>Um script vira um pacote de uma ação só.</summary>
+    public static DeployDefinition DefinitionForScript(ScriptingShell shell, string script, int timeoutMinutes = DeployLimits.DefaultTimeoutMinutes) => new()
+    {
+        Install = new DeployPhase
+        {
+            Actions =
+            [
+                new DeployAction
+                {
+                    Type = DeployActionTypes.Command,
+                    Shell = shell,
+                    Script = script,
+                    TimeoutMinutes = Math.Clamp(timeoutMinutes, 1, DeployLimits.MaxTimeoutMinutes)
+                }
+            ]
+        }
+    };
 
     /// <summary>
     /// Arquivos que a fase usa: os escolhidos nas ações ou citados pelo nome em scripts, argumentos e caminhos.

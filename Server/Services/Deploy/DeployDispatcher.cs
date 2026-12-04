@@ -35,6 +35,7 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
     private readonly IHubContext<AgentHub, IAgentHubClient> _agentHub;
     private readonly IExpiringTokenService _tokens;
     private readonly IDeployService _deployService;
+    private readonly IServiceScopeFactory _scopeFactory;
     private DateTimeOffset _lastCleanup = DateTimeOffset.MinValue;
     private readonly ILogger<DeployDispatcher> _logger;
 
@@ -44,8 +45,10 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
         IHubContext<AgentHub, IAgentHubClient> agentHub,
         IExpiringTokenService tokens,
         IDeployService deployService,
-        ILogger<DeployDispatcher> logger)
+        ILogger<DeployDispatcher> logger,
+        IServiceScopeFactory? scopeFactory = null)
     {
+        _scopeFactory = scopeFactory!;
         _deployService = deployService;
         _dbFactory = dbFactory;
         _sessionCache = sessionCache;
@@ -73,6 +76,17 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Agendamentos de script antigos viram implantações repetidas (motor único).
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            await _deployService.MigrateLegacySchedules(scope.ServiceProvider.GetRequiredService<IDataService>());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while migrating script schedules.");
+        }
+
         try
         {
             // Dá tempo dos agentes reconectarem depois que o servidor sobe.
@@ -139,6 +153,7 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
                 continue;
             }
 
+            await Repeat(db, job, now);
             await DeployService.ExpandTargets(db, job);
             await Watchdog(db, job, now);
             await Reapply(db, job, now);
@@ -160,7 +175,7 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
     /// </summary>
     private static async Task FinishIfDone(AppDb db, DeployJob job)
     {
-        if (job.ReapplyHours > 0 || DeployService.ReadTargets(job.Targets).GroupIds.Count > 0)
+        if (job.ReapplyHours > 0 || job.RepeatInterval is not null || DeployService.ReadTargets(job.Targets).GroupIds.Count > 0)
         {
             return;
         }
@@ -174,6 +189,33 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
             job.Status = DeployJobStatuses.Finished;
             await db.SaveChangesAsync();
         }
+    }
+
+    /// <summary>Hora da repetição: todos os computadores rodam de novo.</summary>
+    private static async Task Repeat(AppDb db, DeployJob job, DateTimeOffset now)
+    {
+        if (job.RepeatInterval is null || job.NextRunAt is null || job.NextRunAt > now)
+        {
+            return;
+        }
+
+        var targets = await db.DeployJobTargets
+            .Where(x => x.JobID == job.ID &&
+                (x.Status == DeployTargetStatuses.Succeeded || x.Status == DeployTargetStatuses.Skipped ||
+                 x.Status == DeployTargetStatuses.Failed || x.Status == DeployTargetStatuses.Expired ||
+                 x.Status == DeployTargetStatuses.Retrying))
+            .ToListAsync();
+        foreach (var target in targets)
+        {
+            target.Status = DeployTargetStatuses.Pending;
+            target.Attempts = 0;
+            target.NextAttemptAt = null;
+            target.FinishedAt = null;
+            target.Message = "Repetição agendada.";
+        }
+
+        job.NextRunAt = DeployRepeat.Next(job.NextRunAt.Value, job.RepeatInterval, now);
+        await db.SaveChangesAsync();
     }
 
     private static async Task Finish(AppDb db, DeployJob job, DateTimeOffset now)

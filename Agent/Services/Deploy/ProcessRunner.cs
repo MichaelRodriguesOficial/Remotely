@@ -14,6 +14,9 @@ internal static class ProcessRunner
 {
     public sealed record Result(int ExitCode, string Output, bool TimedOut, string? StartError);
 
+    /// <summary>Variáveis que os scripts da biblioteca já conheciam (DeviceId, ServerUrl).</summary>
+    public static System.Collections.Concurrent.ConcurrentDictionary<string, string> Environment { get; } = new();
+
     public static async Task<Result> RunScript(ScriptingShell shell, string script, string workDir, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var id = Guid.NewGuid().ToString("N")[..8];
@@ -28,7 +31,7 @@ internal static class ProcessRunner
                         script.Replace("\r\n", "\n").Replace("\n", "\r\n");
                     // Com BOM: o Windows PowerShell 5 lê os acentos certo.
                     await File.WriteAllTextAsync(file, content, new UTF8Encoding(true), cancellationToken);
-                    var exe = shell == ScriptingShell.PSCore ? FindPwsh() : Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+                    var exe = shell == ScriptingShell.PSCore ? FindPwsh() : Path.Combine(System.Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
                     return await Run(exe, $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{file}\"", workDir, timeout, cancellationToken, Encoding.UTF8);
                 }
             case ScriptingShell.CMD when OperatingSystem.IsWindows():
@@ -36,7 +39,7 @@ internal static class ProcessRunner
                     var file = Path.Combine(workDir, $"script-{id}.cmd");
                     var content = "@echo off\r\nchcp 65001 >nul\r\n" + script.Replace("\r\n", "\n").Replace("\n", "\r\n");
                     await File.WriteAllTextAsync(file, content, new UTF8Encoding(false), cancellationToken);
-                    return await Run(Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/d /c \"{file}\"", workDir, timeout, cancellationToken, Encoding.UTF8);
+                    return await Run(Path.Combine(System.Environment.SystemDirectory, "cmd.exe"), $"/d /c \"{file}\"", workDir, timeout, cancellationToken, Encoding.UTF8);
                 }
             case ScriptingShell.Bash when !OperatingSystem.IsWindows():
                 {
@@ -69,6 +72,10 @@ internal static class ProcessRunner
             StandardErrorEncoding = encoding
         };
         psi.Environment[DeployRules.PackageDirVariable] = workDir;
+        foreach (var (key, value) in Environment)
+        {
+            psi.Environment[key] = value;
+        }
 
         using var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
         process.OutputDataReceived += (_, e) =>
@@ -130,7 +137,7 @@ internal static class ProcessRunner
     {
         if (OperatingSystem.IsWindows())
         {
-            var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            var programFiles = System.Environment.GetFolderPath(System.Environment.SpecialFolder.ProgramFiles);
             var path = Path.Combine(programFiles, "PowerShell", "7", "pwsh.exe");
             return File.Exists(path) ? path : "pwsh.exe";
         }

@@ -1,0 +1,255 @@
+@inherits AuthComponentBase
+@implements IDisposable
+@using Remotely.Server.Services.Deploy
+@using Remotely.Shared.Models.Deploy
+@inject IDeployService DeployService
+@inject NavigationManager NavManager
+
+@* Atividade: o que está rodando, o que deu erro, o que vem pela frente. *@
+<div class="da-cards" role="group" aria-label="Resumo">
+    @Card("running", "Em andamento", "fa-solid fa-circle-notch", Count("running"), "run")
+    @Card("errors", "Com erro", "fa-solid fa-triangle-exclamation", Count("errors"), "fail")
+    @Card("scheduled", "Agendadas", "fa-regular fa-calendar", Count("scheduled"), "wait")
+    @Card("done", "Concluídas", "fa-solid fa-check", Count("done"), "ok")
+</div>
+
+<div class="da-toolbar">
+    <div class="da-tabs" role="tablist">
+        @Tab("", "Todas")
+        @Tab("running", "Em andamento")
+        @Tab("errors", "Com erro")
+        @Tab("scheduled", "Agendadas")
+        @Tab("done", "Concluídas")
+        @Tab("other", "Pausadas e canceladas")
+    </div>
+    <div class="input-icon da-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="form-control form-control-sm" placeholder="Buscar implantação" aria-label="Buscar implantação" @bind="_search" @bind:event="oninput" />
+    </div>
+</div>
+
+@if (_jobs is null)
+{
+    <div class="panel"><span class="diag-loading-dot"></span> Carregando...</div>
+}
+else if (_jobs.Count == 0)
+{
+    <div class="panel da-empty">
+        <div class="empty-icon"><i class="fa-solid fa-paper-plane"></i></div>
+        <h3>Nenhuma implantação ainda</h3>
+        <p>Uma implantação manda um <strong>script</strong> ou um <strong>pacote</strong> da Biblioteca para vários computadores, agora ou agendado. Aqui você acompanha cada computador.</p>
+        <ol class="da-steps">
+            <li><strong>O quê</strong> <span>script, pacote ou um comando digitado na hora</span></li>
+            <li><strong>Onde</strong> <span>computadores e grupos</span></li>
+            <li><strong>Quando</strong> <span>agora, numa data ou repetindo</span></li>
+        </ol>
+        <button type="button" class="btn btn-primary" @onclick="OnNew"><i class="fa-solid fa-plus"></i> Nova implantação</button>
+    </div>
+}
+else
+{
+    var rows = Visible.ToList();
+    <div class="da-list" role="list">
+        @foreach (var summary in rows)
+        {
+            var job = summary.Job;
+            var view = DeployUi.ViewOf(summary, _now);
+            <button type="button" role="listitem" @key="job.ID" class="da-row @(job.ID == _openId ? "active" : "")" @onclick="() => Open(job.ID)">
+                <span class="da-icon @(job.Kind == DeployJobKinds.Script ? "script" : "package")"><i class="@DeployUi.KindIcon(job)"></i></span>
+                <span class="da-main">
+                    <span class="da-name truncate">@job.Name</span>
+                    <span class="da-what truncate">@DeployUi.WhatText(job) · @summary.Total computador(es)</span>
+                </span>
+                <span class="da-status">
+                    <span class="da-status-line">
+                        <span class="dp-chip @DeployUi.ChipClass(view)">
+                            @if (view == DeployJobView.Running)
+                            {
+                                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                            }
+                            @DeployUi.Label(view)
+                        </span>
+                        @if (DeployUi.HasErrors(summary))
+                        {
+                            <span class="dp-chip fail"><i class="fa-solid fa-triangle-exclamation"></i> @summary.Failed</span>
+                        }
+                    </span>
+                    <span class="dp-progress">
+                        <span class="ok" style="width: @DeployUi.Percent(summary.Ok, summary.Total)%"></span>
+                        <span class="fail" style="width: @DeployUi.Percent(summary.Failed, summary.Total)%"></span>
+                        <span class="run" style="width: @DeployUi.Percent(summary.InProgress, summary.Total)%"></span>
+                    </span>
+                    <span class="da-progress-text">@DeployUi.ProgressText(summary)</span>
+                </span>
+                <span class="da-when">@DeployUi.WhenText(job, _now)</span>
+                <i class="fa-solid fa-chevron-right da-chevron"></i>
+            </button>
+        }
+        @if (rows.Count == 0)
+        {
+            <p class="text-muted text-center my-4">Nenhuma implantação com esse filtro.</p>
+        }
+    </div>
+}
+
+@if (_openId is not null)
+{
+    <div class="dd-backdrop" @onclick="Close"></div>
+    <aside class="dd-drawer" role="dialog" aria-modal="true" aria-label="Detalhe da implantação" tabindex="-1" @onkeydown="OnKeyDown">
+        <DeployJobPanel JobId="@_openId" OnClose="Close" OnChanged="Reload" />
+    </aside>
+}
+
+@code {
+    private List<DeployJobSummary>? _jobs;
+    private string _filter = string.Empty;
+    private string? _search;
+    private string? _openId;
+    private DateTimeOffset _now = DateTimeOffset.Now;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _timerCts;
+
+    [Parameter]
+    public string? OpenJobId { get; set; }
+
+    [Parameter]
+    public EventCallback OnNew { get; set; }
+
+    private IEnumerable<DeployJobSummary> Visible
+    {
+        get
+        {
+            IEnumerable<DeployJobSummary> rows = _jobs ?? [];
+            if (!string.IsNullOrEmpty(_filter))
+            {
+                rows = rows.Where(x => Matches(x, _filter));
+            }
+            var term = _search?.Trim();
+            if (!string.IsNullOrEmpty(term))
+            {
+                rows = rows.Where(x => x.Job.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    x.Job.PackageName.Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+            return rows;
+        }
+    }
+
+    private bool Matches(DeployJobSummary summary, string filter)
+    {
+        var view = DeployUi.ViewOf(summary, _now);
+        return filter switch
+        {
+            "running" => view == DeployJobView.Running,
+            "errors" => DeployUi.HasErrors(summary),
+            "scheduled" => view == DeployJobView.Scheduled,
+            "done" => view == DeployJobView.Done,
+            "other" => view is DeployJobView.Paused or DeployJobView.Canceled,
+            _ => true
+        };
+    }
+
+    private int Count(string filter) => _jobs?.Count(x => Matches(x, filter)) ?? 0;
+
+    private RenderFragment Card(string filter, string label, string icon, int count, string css) => __builder =>
+    {
+        <button type="button" class="da-card @css @(_filter == filter ? "active" : "") @(count == 0 ? "zero" : "")"
+                @onclick="() => _filter = _filter == filter ? string.Empty : filter" aria-pressed="@(_filter == filter ? "true" : "false")">
+            <i class="@icon"></i>
+            <strong>@count</strong>
+            <span>@label</span>
+        </button>
+    };
+
+    private RenderFragment Tab(string filter, string label) => __builder =>
+    {
+        <button type="button" role="tab" class="da-tab @(_filter == filter ? "active" : "")" aria-selected="@(_filter == filter ? "true" : "false")"
+                @onclick="() => _filter = filter">
+            @label
+            @if (filter != "" && Count(filter) > 0)
+            {
+                <span>@Count(filter)</span>
+            }
+        </button>
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await Reload();
+        _timerCts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        var token = _timerCts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (await _timer.WaitForNextTickAsync(token))
+                {
+                    await InvokeAsync(async () =>
+                    {
+                        await Reload();
+                        StateHasChanged();
+                    });
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Saiu.
+            }
+            catch (ObjectDisposedException)
+            {
+                // Saiu.
+            }
+        });
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (!string.IsNullOrWhiteSpace(OpenJobId))
+        {
+            _openId = OpenJobId;
+            if (_jobs is not null && !_jobs.Any(x => x.Job.ID == OpenJobId))
+            {
+                // Acabou de ser criada.
+                await Reload();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _timerCts?.Cancel();
+        _timer?.Dispose();
+    }
+
+    public async Task Reload()
+    {
+        if (User is null)
+        {
+            return;
+        }
+        _now = DateTimeOffset.Now;
+        _jobs = await DeployService.GetJobs(User.OrganizationID);
+    }
+
+    private void Open(string jobId)
+    {
+        _openId = jobId;
+        NavManager.NavigateTo($"/scripts/activity?id={jobId}", replace: true);
+    }
+
+    private void Close()
+    {
+        _openId = null;
+        NavManager.NavigateTo("/scripts/activity", replace: true);
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            Close();
+        }
+    }
+}
