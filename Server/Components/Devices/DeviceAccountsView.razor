@@ -1,0 +1,605 @@
+@inherits AuthComponentBase
+@inject ICircuitConnection CircuitConnection
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+@* Aba Contas: contas locais (como no lusrmgr), quem está usando agora e perfis guardados. *@
+<section class="panel st-panel">
+    <div class="diag-launcher-head">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-users"></i> Contas</h2>
+            <p class="panel-description mb-0">
+                Contas locais do computador, quem está usando agora e os perfis guardados (inclui quem entrou com conta do domínio).
+            </p>
+        </div>
+        <div class="diag-launcher-actions">
+            @if (_info is not null && CanLoad)
+            {
+                <button type="button" class="btn btn-ghost" disabled="@_busy" @onclick="NewAccount">
+                    <i class="fa-solid fa-user-plus"></i> Nova conta
+                </button>
+            }
+            <button type="button" class="btn btn-primary" disabled="@(!CanLoad || _loading)" @onclick="Load">
+                <i class="fa-solid @(_loading ? "fa-circle-notch fa-spin" : "fa-rotate")"></i> @(_info is null ? "Carregar" : "Atualizar")
+            </button>
+        </div>
+    </div>
+</section>
+
+@if (!Device.IsOnline)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-plug-circle-xmark"></i></div>
+        <h3>Dispositivo offline</h3>
+        <p>As contas são lidas na hora: o computador precisa estar online.</p>
+    </div>
+}
+else if (!Permissions.ManageDevices)
+{
+    <div class="empty-state mt-3">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Sem permissão</h3>
+        <p>Seu perfil não permite ver as contas (precisa de "gerenciar dispositivos").</p>
+    </div>
+}
+else if (_loading && _info is null)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Lendo as contas do computador...</div>
+}
+else if (_error is not null && _info is null)
+{
+    <div class="diag-notice diag-notice-danger mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_error</span></div>
+}
+else if (_info is not null)
+{
+    @if (_notice is not null)
+    {
+        <div class="diag-notice @(_noticeFailed ? "diag-notice-warning" : "diag-notice-success") mt-3">
+            <i class="fa-solid @(_noticeFailed ? "fa-triangle-exclamation" : "fa-circle-check")"></i>
+            <span>@_notice</span>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar aviso" @onclick="() => _notice = null"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+    }
+    @if (_info.Error is not null)
+    {
+        <div class="diag-notice diag-notice-warning mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>@_info.Error</span></div>
+    }
+
+    <section class="ac-now mt-3" aria-label="Usando agora">
+        <span class="ac-now-title"><i class="fa-solid fa-user-clock"></i> Usando agora</span>
+        @if (_info.Sessions.Count == 0)
+        {
+            <span class="st-muted">Ninguém logado.</span>
+        }
+        @foreach (var session in _info.Sessions)
+        {
+            <span class="ac-session @(session.State == "Ativa" ? "active" : "")">
+                <i class="fa-solid @(session.IsConsole ? "fa-display" : "fa-network-wired")"></i>
+                <strong>@(string.IsNullOrEmpty(session.Domain) ? session.UserName : $"{session.Domain}\\{session.UserName}")</strong>
+                <small>@session.State@(string.IsNullOrEmpty(session.Station) ? "" : $" · {session.Station}")</small>
+                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Encerrar a sessão (fecha os programas sem salvar)" disabled="@_busy"
+                        @onclick="() => Logoff(session)">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </span>
+        }
+        @if (!string.IsNullOrEmpty(_info.Domain))
+        {
+            <span class="ac-domain ms-auto" title="@(_info.IsDomainJoined ? "Computador no domínio" : "Grupo de trabalho")">
+                <i class="fa-solid @(_info.IsDomainJoined ? "fa-sitemap" : "fa-people-group")"></i> @_info.Domain
+            </span>
+        }
+    </section>
+
+    @if (_editor is not null)
+    {
+        <form class="ac-editor mt-3" @onsubmit="SaveEditor" @onsubmit:preventDefault>
+            <h3>
+                @(_editor.IsNew ? "Nova conta" : $"Propriedades de {_editor.UserName}")
+                @if (_editor.Original?.IsBuiltIn == true)
+                {
+                    <span class="pill no-dot ms-2">Conta do sistema</span>
+                }
+            </h3>
+            <div class="ac-grid">
+                <label class="form-label" for="ac-user">Nome de usuário</label>
+                <input id="ac-user" class="form-control form-control-sm" @bind="_editor.UserName" @bind:event="oninput" disabled="@(!_editor.IsNew)"
+                       autocomplete="off" maxlength="32" />
+                <label class="form-label" for="ac-full">Nome completo</label>
+                <input id="ac-full" class="form-control form-control-sm" @bind="_editor.FullName" />
+                @if (!IsLinux)
+                {
+                    <label class="form-label" for="ac-desc">Descrição</label>
+                    <input id="ac-desc" class="form-control form-control-sm" @bind="_editor.Description" />
+                }
+                @if (_editor.IsNew)
+                {
+                    <label class="form-label" for="ac-pass">Senha</label>
+                    <PasswordFields @bind-Password="_editor.Password" @bind-Confirm="_editor.Confirm" Id="ac-pass" />
+                }
+            </div>
+
+            <div class="ac-flags">
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" @bind="_editor.MustChangePassword"
+                           disabled="@(_editor.PasswordNeverExpires || _editor.CannotChangePassword)" />
+                    <span class="form-check-label">O usuário deve alterar a senha no próximo logon</span>
+                </label>
+                @if (!IsLinux)
+                {
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" @bind="_editor.CannotChangePassword" disabled="@_editor.MustChangePassword" />
+                        <span class="form-check-label">O usuário não pode alterar a senha</span>
+                    </label>
+                }
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" @bind="_editor.PasswordNeverExpires" disabled="@_editor.MustChangePassword" />
+                    <span class="form-check-label">A senha nunca expira</span>
+                </label>
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" @bind="_editor.Disabled" />
+                    <span class="form-check-label">Conta desativada</span>
+                </label>
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" @bind="_editor.IsAdmin" />
+                    <span class="form-check-label">Administrador (grupo @(_info.AdminGroupName ?? "Administradores"))</span>
+                </label>
+                @if (_editor.Original?.LockedOut == true)
+                {
+                    <p class="ac-locked"><i class="fa-solid fa-lock"></i> A conta está bloqueada por excesso de tentativas. Use "Desbloquear" na lista.</p>
+                }
+            </div>
+            <div class="ac-editor-actions">
+                @if (EditorError is { } error)
+                {
+                    <small class="text-danger me-auto">@error</small>
+                }
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _editor = null">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm" disabled="@(_busy || EditorError is not null)">
+                    <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-floppy-disk")"></i> @(_editor.IsNew ? "Criar conta" : "Salvar")
+                </button>
+            </div>
+        </form>
+    }
+
+    @if (_password is not null)
+    {
+        <form class="ac-editor mt-3" @onsubmit="SavePassword" @onsubmit:preventDefault>
+            <h3>Senha de @_password.UserName</h3>
+            <div class="ac-grid">
+                <label class="form-label" for="ac-newpass">Nova senha</label>
+                <PasswordFields @bind-Password="_password.Password" @bind-Confirm="_password.Confirm" Id="ac-newpass" />
+            </div>
+            <div class="ac-flags">
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" @bind="_password.MustChange" />
+                    <span class="form-check-label">Pedir uma senha nova no próximo logon (recomendado ao entregar a senha para alguém)</span>
+                </label>
+            </div>
+            <p class="ac-hint">
+                <i class="fa-solid fa-circle-info"></i>
+                A senha vai criptografada até o agente e não é guardada nem registrada em log.
+                @if (!IsLinux)
+                {
+                    <span> Senhas do Windows guardadas pelo usuário (EFS, certificados, credenciais salvas) deixam de abrir depois de uma troca forçada.</span>
+                }
+            </p>
+            <div class="ac-editor-actions">
+                <button type="button" class="btn btn-ghost btn-sm text-danger me-auto" disabled="@_busy" @onclick="RemovePassword"
+                        title="A conta passa a entrar sem senha">
+                    <i class="fa-solid fa-key"></i> Remover a senha
+                </button>
+                @if (PasswordError is { } passError)
+                {
+                    <small class="text-danger">@passError</small>
+                }
+                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _password = null">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm" disabled="@(_busy || PasswordError is not null)">
+                    <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-key")"></i> Definir senha
+                </button>
+            </div>
+        </form>
+    }
+
+    <div class="st-table ac-table mt-3" role="table" aria-label="Contas locais">
+        <div class="st-row st-head" role="row">
+            <span role="columnheader">Conta</span>
+            <span role="columnheader">Situação</span>
+            <span role="columnheader">Opções</span>
+            <span role="columnheader">Último logon</span>
+            <span role="columnheader" class="text-end">Ações</span>
+        </div>
+        @foreach (var user in _info.Users)
+        {
+            <div class="st-row @(user.Enabled ? "" : "ac-off")" role="row" @key="user.Name">
+                <span role="cell" class="st-name">
+                    <strong>
+                        <i class="fa-solid @(user.IsAdmin ? "fa-user-shield" : "fa-user") me-1"></i>@user.Name
+                    </strong>
+                    <small title="@user.Description">@(user.FullName ?? user.Description ?? "")</small>
+                </span>
+                <span role="cell" class="ac-pills">
+                    <span class="pill @(user.Enabled ? "success" : "") no-dot">@(user.Enabled ? "Ativa" : "Desativada")</span>
+                    @if (user.LockedOut)
+                    {
+                        <span class="pill danger no-dot">Bloqueada</span>
+                    }
+                    @if (user.IsAdmin)
+                    {
+                        <span class="pill accent no-dot">Admin</span>
+                    }
+                    @if (user.IsBuiltIn)
+                    {
+                        <span class="pill no-dot" title="Conta do sistema">Sistema</span>
+                    }
+                </span>
+                <span role="cell" class="ac-options">@Options(user)</span>
+                <span role="cell" class="st-muted" title="@(user.LastLogon?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))">
+                    @(user.LastLogon is { } last ? last.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Nunca")
+                </span>
+                <span role="cell" class="st-actions">
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Propriedades" disabled="@_busy" @onclick="() => Edit(user)">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Definir ou remover a senha" disabled="@_busy" @onclick="() => OpenPassword(user)">
+                        <i class="fa-solid fa-key"></i>
+                    </button>
+                    @if (user.LockedOut)
+                    {
+                        <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Desbloquear" disabled="@_busy" @onclick="() => Unlock(user)">
+                            <i class="fa-solid fa-lock-open"></i>
+                        </button>
+                    }
+                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="@(user.Enabled ? "Desativar" : "Ativar")" disabled="@_busy"
+                            @onclick="() => ToggleEnabled(user)">
+                        <i class="fa-solid @(user.Enabled ? "fa-user-slash" : "fa-user-check")"></i>
+                    </button>
+                    @if (!user.IsBuiltIn)
+                    {
+                        <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Excluir" disabled="@_busy" @onclick="() => Delete(user)">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    }
+                </span>
+            </div>
+        }
+    </div>
+
+    @if (_info.Profiles.Count > 0)
+    {
+        <details class="ac-profiles mt-3">
+            <summary><i class="fa-solid fa-id-card me-1"></i> Perfis guardados no computador (@_info.Profiles.Count)</summary>
+            <div class="st-table mt-2" role="table" aria-label="Perfis">
+                <div class="st-row st-head ac-profile-row" role="row">
+                    <span role="columnheader">Conta</span>
+                    <span role="columnheader">Pasta</span>
+                    <span role="columnheader">Último uso</span>
+                </div>
+                @foreach (var profile in _info.Profiles)
+                {
+                    <div class="st-row ac-profile-row" role="row">
+                        <span role="cell" class="st-name">
+                            <strong>@(profile.Account ?? "Conta desconhecida")</strong>
+                            <small>@profile.Sid</small>
+                        </span>
+                        <span role="cell" class="st-muted truncate" title="@profile.Path">@profile.Path</span>
+                        <span role="cell" class="st-muted">
+                            @(profile.LastUsed?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")
+                            @if (profile.Loaded)
+                            {
+                                <span class="pill success no-dot ms-1">em uso</span>
+                            }
+                        </span>
+                    </div>
+                }
+            </div>
+        </details>
+    }
+}
+
+@code {
+    private sealed class AccountEditor
+    {
+        public bool IsNew { get; init; }
+        public DeviceLocalUser? Original { get; init; }
+        public string UserName { get; set; } = string.Empty;
+        public string? FullName { get; set; }
+        public string? Description { get; set; }
+        public bool MustChangePassword { get; set; }
+        public bool CannotChangePassword { get; set; }
+        public bool PasswordNeverExpires { get; set; }
+        public bool Disabled { get; set; }
+        public bool IsAdmin { get; set; }
+        public string? Password { get; set; }
+        public string? Confirm { get; set; }
+    }
+
+    private sealed class PasswordEditor
+    {
+        public string UserName { get; init; } = string.Empty;
+        public string? Password { get; set; }
+        public string? Confirm { get; set; }
+        public bool MustChange { get; set; }
+    }
+
+    private DeviceAccountsInfo? _info;
+    private AccountEditor? _editor;
+    private PasswordEditor? _password;
+    private string? _error;
+    private string? _notice;
+    private bool _noticeFailed;
+    private bool _loading;
+    private bool _busy;
+
+    [Parameter, EditorRequired]
+    public Device Device { get; set; } = null!;
+
+    private bool IsLinux => Device.Platform?.Contains("Linux", StringComparison.OrdinalIgnoreCase) == true;
+    private bool CanLoad => Device.IsOnline && Permissions.ManageDevices;
+
+    private string? EditorError
+    {
+        get
+        {
+            if (_editor is null)
+            {
+                return null;
+            }
+            if (_editor.IsNew)
+            {
+                var validName = IsLinux
+                    ? AccountRules.IsValidLinuxName(_editor.UserName, out var nameError)
+                    : AccountRules.IsValidWindowsName(_editor.UserName, out nameError);
+                if (!validName)
+                {
+                    return nameError;
+                }
+                if (_info?.Users.Any(x => string.Equals(x.Name, _editor.UserName.Trim(), StringComparison.OrdinalIgnoreCase)) == true)
+                {
+                    return "Já existe uma conta com esse nome.";
+                }
+                if (!AccountRules.IsValidPassword(_editor.Password, out var passwordError))
+                {
+                    return passwordError;
+                }
+                if (_editor.Password != _editor.Confirm)
+                {
+                    return "As senhas não conferem.";
+                }
+            }
+            return null;
+        }
+    }
+
+    private string? PasswordError
+    {
+        get
+        {
+            if (_password is null)
+            {
+                return null;
+            }
+            if (!AccountRules.IsValidPassword(_password.Password, out var error))
+            {
+                return string.IsNullOrEmpty(_password.Password) ? null : error;
+            }
+            return _password.Password != _password.Confirm ? "As senhas não conferem." : null;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (_info is null && !_loading && CanLoad && RendererInfo.IsInteractive)
+        {
+            await Load();
+        }
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        _error = null;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.GetAccounts(Device.ID);
+            if (result.IsSuccess)
+            {
+                _info = result.Value;
+            }
+            else
+            {
+                _error = result.Reason;
+            }
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private static string Options(DeviceLocalUser user)
+    {
+        var parts = new List<string>();
+        if (user.MustChangePassword) parts.Add("troca a senha no próximo logon");
+        if (user.CannotChangePassword) parts.Add("não pode alterar a senha");
+        if (user.PasswordNeverExpires) parts.Add("senha nunca expira");
+        if (user.PasswordNotRequired) parts.Add("pode ficar sem senha");
+        return parts.Count == 0 ? "—" : string.Join(" · ", parts);
+    }
+
+    private void NewAccount()
+    {
+        _password = null;
+        _editor = new AccountEditor { IsNew = true, MustChangePassword = true };
+    }
+
+    private void Edit(DeviceLocalUser user)
+    {
+        _password = null;
+        _editor = new AccountEditor
+        {
+            Original = user,
+            UserName = user.Name,
+            FullName = user.FullName,
+            Description = user.Description,
+            MustChangePassword = user.MustChangePassword,
+            CannotChangePassword = user.CannotChangePassword,
+            PasswordNeverExpires = user.PasswordNeverExpires,
+            Disabled = !user.Enabled,
+            IsAdmin = user.IsAdmin
+        };
+    }
+
+    private void OpenPassword(DeviceLocalUser user)
+    {
+        _editor = null;
+        _password = new PasswordEditor { UserName = user.Name, MustChange = !user.PasswordNeverExpires && !user.CannotChangePassword };
+    }
+
+    private async Task SaveEditor()
+    {
+        if (_editor is null || EditorError is not null)
+        {
+            return;
+        }
+        var e = _editor;
+        DeviceAccountEdit edit;
+        if (e.IsNew)
+        {
+            edit = new DeviceAccountEdit
+            {
+                Operation = AccountOperations.Create,
+                UserName = e.UserName.Trim(),
+                FullName = e.FullName,
+                Description = e.Description,
+                Password = e.Password,
+                Enabled = !e.Disabled,
+                MustChangePassword = e.MustChangePassword,
+                CannotChangePassword = e.CannotChangePassword,
+                PasswordNeverExpires = e.PasswordNeverExpires,
+                IsAdmin = e.IsAdmin
+            };
+        }
+        else
+        {
+            var o = e.Original!;
+            edit = new DeviceAccountEdit
+            {
+                Operation = AccountOperations.Update,
+                UserName = o.Name,
+                FullName = (e.FullName ?? "") != (o.FullName ?? "") ? e.FullName ?? "" : null,
+                Description = (e.Description ?? "") != (o.Description ?? "") ? e.Description ?? "" : null,
+                Enabled = !e.Disabled != o.Enabled ? !e.Disabled : null,
+                MustChangePassword = e.MustChangePassword != o.MustChangePassword ? e.MustChangePassword : null,
+                CannotChangePassword = e.CannotChangePassword != o.CannotChangePassword ? e.CannotChangePassword : null,
+                PasswordNeverExpires = e.PasswordNeverExpires != o.PasswordNeverExpires ? e.PasswordNeverExpires : null,
+                IsAdmin = e.IsAdmin != o.IsAdmin ? e.IsAdmin : null
+            };
+        }
+        if (await Run(edit))
+        {
+            _editor = null;
+        }
+    }
+
+    private async Task SavePassword()
+    {
+        if (_password is null || PasswordError is not null || string.IsNullOrEmpty(_password.Password))
+        {
+            return;
+        }
+        var ok = await Run(new DeviceAccountEdit
+        {
+            Operation = AccountOperations.SetPassword,
+            UserName = _password.UserName,
+            Password = _password.Password,
+            MustChangePassword = _password.MustChange
+        });
+        if (ok)
+        {
+            _password = null;
+        }
+    }
+
+    private async Task RemovePassword()
+    {
+        if (_password is null)
+        {
+            return;
+        }
+        if (!await JsInterop.Confirm(new ConfirmOptions("Remover a senha",
+                $"\"{_password.UserName}\" vai entrar sem senha. Qualquer pessoa com acesso ao computador poderá usar essa conta.",
+                "Remover a senha", Danger: true, Icon: "fa-solid fa-key")))
+        {
+            return;
+        }
+        if (await Run(new DeviceAccountEdit { Operation = AccountOperations.RemovePassword, UserName = _password.UserName }))
+        {
+            _password = null;
+        }
+    }
+
+    private Task Unlock(DeviceLocalUser user) =>
+        Run(new DeviceAccountEdit { Operation = AccountOperations.Unlock, UserName = user.Name });
+
+    private async Task ToggleEnabled(DeviceLocalUser user)
+    {
+        if (user.Enabled && !await JsInterop.Confirm(new ConfirmOptions("Desativar conta",
+                $"Desativar \"{user.Name}\"? A pessoa não consegue mais entrar com ela (quem já está logado continua até sair).",
+                "Desativar", Danger: true, Icon: "fa-solid fa-user-slash")))
+        {
+            return;
+        }
+        await Run(new DeviceAccountEdit { Operation = AccountOperations.Update, UserName = user.Name, Enabled = !user.Enabled });
+    }
+
+    private async Task Delete(DeviceLocalUser user)
+    {
+        if (!await JsInterop.Confirm(new ConfirmOptions("Excluir conta",
+                $"Excluir \"{user.Name}\"? Isso não dá para desfazer. A pasta do perfil continua no disco.",
+                "Excluir", Danger: true, Icon: "fa-solid fa-trash-can")))
+        {
+            return;
+        }
+        await Run(new DeviceAccountEdit { Operation = AccountOperations.Delete, UserName = user.Name });
+    }
+
+    private async Task Logoff(DeviceUserSession session)
+    {
+        if (!await JsInterop.Confirm(new ConfirmOptions("Encerrar sessão",
+                $"Encerrar a sessão de \"{session.UserName}\"? Os programas abertos fecham e o que não foi salvo é perdido.",
+                "Encerrar sessão", Danger: true, Icon: "fa-solid fa-right-from-bracket")))
+        {
+            return;
+        }
+        await Run(new DeviceAccountEdit { Operation = AccountOperations.Logoff, UserName = session.UserName, SessionId = session.Id });
+    }
+
+    private async Task<bool> Run(DeviceAccountEdit edit)
+    {
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            var result = await CircuitConnection.EditAccount(Device.ID, edit);
+            var ok = result.IsSuccess && result.Value.Success;
+            _notice = result.IsSuccess ? result.Value.Message : result.Reason;
+            _noticeFailed = !ok;
+            if (ok)
+            {
+                await Load();
+            }
+            return ok;
+        }
+        finally
+        {
+            // A senha não fica na memória do componente.
+            edit.Password = null;
+            _busy = false;
+            StateHasChanged();
+        }
+    }
+}

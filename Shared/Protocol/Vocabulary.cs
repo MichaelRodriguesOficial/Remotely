@@ -49,7 +49,10 @@ public static class AgentCapabilities
     /// <summary>Aba Registro (Windows).</summary>
     public const string Registry = "registry1";
 
-    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry];
+    /// <summary>Aba Contas (usuários locais, sessões e perfis).</summary>
+    public const string Accounts = "accounts1";
+
+    public static readonly string[] All = [Chat2, SystemTools, Files, Deploy, Registry, Accounts];
 }
 
 /// <summary>Pacotes de atualização do agente: o id que o agente pede e o arquivo que o servidor entrega.</summary>

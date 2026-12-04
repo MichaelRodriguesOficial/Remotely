@@ -431,6 +431,27 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         return result;
     }
 
+    public async Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return new DeviceAccountsInfo { Error = "Servidor não verificado." };
+        }
+        return await Task.Run(Remotely.Agent.Services.SystemTools.AccountManager.GetInfo, cancellationToken);
+    }
+
+    public async Task<DeviceCommandResult> EditAccount(DeviceAccountEdit edit, CancellationToken cancellationToken)
+    {
+        if (!_isServerVerified)
+        {
+            return DeviceCommandResult.Fail("Servidor não verificado.");
+        }
+        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.AccountManager.Edit(edit), cancellationToken);
+        // A senha nunca vai para o log.
+        _logger.LogInformation("Account change requested by the server: {edit}. {message}", edit.Describe(), result.Message);
+        return result;
+    }
+
     public async Task<DeviceRegistryListing> GetRegistryKey(string path, CancellationToken cancellationToken)
     {
         if (!_isServerVerified)
@@ -1317,6 +1338,10 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, DeviceDirectoryListing>(nameof(ListDirectory), path => ListDirectory(path, CancellationToken.None));
 
         _hubConnection.On<string, DeviceRegistryListing>(nameof(GetRegistryKey), path => GetRegistryKey(path, CancellationToken.None));
+
+        _hubConnection.On<DeviceAccountsInfo>(nameof(GetAccounts), () => GetAccounts(CancellationToken.None));
+
+        _hubConnection.On<DeviceAccountEdit, DeviceCommandResult>(nameof(EditAccount), edit => EditAccount(edit, CancellationToken.None));
 
         _hubConnection.On<string, string, bool, DeviceRegistrySearchResult>(nameof(SearchRegistry), (path, text, data) => SearchRegistry(path, text, data, CancellationToken.None));
 

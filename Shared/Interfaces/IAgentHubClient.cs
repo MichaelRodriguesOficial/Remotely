@@ -169,4 +169,10 @@ public interface IAgentHubClient
 
     /// <summary>Exporta a chave (com as subchaves) em formato .reg.</summary>
     Task<DeviceRegistryExport> ExportRegistry(string path, CancellationToken cancellationToken);
+
+    /// <summary>Contas locais, sessões abertas e perfis.</summary>
+    Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken);
+
+    /// <summary>Cria, altera, troca a senha, desbloqueia ou exclui uma conta local; ou encerra uma sessão.</summary>
+    Task<DeviceCommandResult> EditAccount(DeviceAccountEdit edit, CancellationToken cancellationToken);
 }

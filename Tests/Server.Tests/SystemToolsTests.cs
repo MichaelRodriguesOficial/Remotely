@@ -316,4 +316,47 @@ public class SystemToolsTests
         Assert.IsTrue(result.Value.Success);
         Assert.AreEqual(@"HKEY_LOCAL_MACHINE\SOFTWARE\Contoso", sent?.KeyPath);
     }
+
+    [TestMethod]
+    public async Task EditAccount_DropsPasswordWhenNotNeeded_AndForwards()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Accounts)).Returns(true);
+        DeviceAccountEdit? sent = null;
+        _agentHub.SingleClientProxyMock
+            .Setup(x => x.EditAccount(It.IsAny<DeviceAccountEdit>(), It.IsAny<CancellationToken>()))
+            .Callback<DeviceAccountEdit, CancellationToken>((edit, _) => sent = edit)
+            .ReturnsAsync(DeviceCommandResult.Ok("ok"));
+
+        var result = await _circuit.EditAccount(_testData.Org1Device1.ID,
+            new DeviceAccountEdit { Operation = AccountOperations.Update, UserName = "maria", Enabled = false, Password = "nao-devia-ir" });
+
+        Assert.IsTrue(result.IsSuccess);
+        Assert.IsNull(sent?.Password);
+    }
+
+    [TestMethod]
+    public async Task EditAccount_EmptyPassword_DoesNotReachAgent()
+    {
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Accounts)).Returns(true);
+
+        var result = await _circuit.EditAccount(_testData.Org1Device1.ID,
+            new DeviceAccountEdit { Operation = AccountOperations.SetPassword, UserName = "maria", Password = "" });
+
+        Assert.IsFalse(result.IsSuccess);
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task GetAccounts_RepairsProfileIsNotEnough()
+    {
+        _accessProfiles
+            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Returns(new UserPermissions(false, false, false, true, "Suporte"));
+        _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Accounts)).Returns(true);
+
+        var result = await _circuit.GetAccounts(_testData.Org1Device1.ID);
+
+        Assert.IsFalse(result.IsSuccess);
+        _agentHub.SingleClientProxyMock.VerifyNoOtherCalls();
+    }
 }

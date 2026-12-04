@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.30.0 — 2026-12-04
+
+### Nova aba **Contas** (Windows e Linux)
+- Fica na janela do computador e no menu "Mais". Precisa do perfil "gerenciar dispositivos".
+- **Usando agora:** quem está logado (console ou acesso remoto), com botão para **encerrar a sessão**. Mostra também o domínio ou o grupo de trabalho.
+- **Contas locais:** situação (ativa, desativada, bloqueada, administrador, conta do sistema), opções da senha e último logon.
+- **Propriedades**, as mesmas do lusrmgr:
+  - nome completo e descrição;
+  - "deve alterar a senha no próximo logon", "não pode alterar a senha" e "a senha nunca expira" (as opções que se contradizem ficam travadas, como no Windows);
+  - "conta desativada" e **administrador** (grupo Administradores, ou sudo/wheel no Linux).
+- **Senha:** definir uma nova (com "pedir outra no próximo logon"), **remover a senha** (pede confirmação) e **gerar senha forte**.
+- **Desbloquear** conta bloqueada por tentativas, **ativar/desativar** com um clique, **criar** e **excluir** conta.
+- **Perfis guardados:** quem já entrou no computador, incluindo contas do domínio, com a pasta e o último uso.
+
+### Segurança
+- A senha vai criptografada até o agente e **não aparece em nenhum log** (nem no do servidor, nem no do agente). Ela só é enviada quando a operação precisa dela.
+- Não deixa o computador sem nenhum **administrador ativo** e não exclui as contas do sistema. O agente confere de novo com a lista atual.
+- No Linux, a senha vai pela entrada padrão do `chpasswd`, então não aparece na lista de processos.
+- Toda alteração fica no log do servidor e do agente (quem, qual computador, o que mudou).
+
 ## v1.29.0 — 2026-12-04
 
 ### Novo: **Políticas por grupo** (menu lateral)

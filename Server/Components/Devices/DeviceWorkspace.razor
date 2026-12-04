@@ -127,6 +127,9 @@ else
                 case "registry":
                     <DeviceRegistryView @key="_device.ID" Device="_device" />
                     break;
+                case "accounts":
+                    <DeviceAccountsView @key="_device.ID" Device="_device" />
+                    break;
                 case "script-history":
                     <DeviceDeploymentsView @key="_device.ID" Device="_device" />
                     <ScriptHistoryView Device="_device" Results="_scriptResults" OnRefresh="LoadScriptHistory" />

@@ -79,6 +79,8 @@ public interface ICircuitConnection
     Task<Result<DeviceCommandResult>> SetServiceStartup(string deviceId, string serviceName, string startupType);
 
     /// <summary>Aba Arquivos: conteúdo de uma pasta (vazio = só os locais).</summary>
+    Task<Result<DeviceAccountsInfo>> GetAccounts(string deviceId);
+    Task<Result<DeviceCommandResult>> EditAccount(string deviceId, DeviceAccountEdit edit);
     Task<Result<DeviceRegistryListing>> GetRegistryKey(string deviceId, string path);
     Task<Result<DeviceRegistrySearchResult>> SearchRegistry(string deviceId, string path, string text, bool searchData);
     Task<Result<DeviceCommandResult>> EditRegistry(string deviceId, DeviceRegistryEdit edit);
@@ -829,6 +831,45 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     /// Aba Arquivos: mesma permissão do "Enviar arquivo" (gerenciar dispositivos), acesso ao computador
     /// e agente com a capacidade <see cref="AgentCapabilities.Files"/>.
     /// </summary>
+    public Task<Result<DeviceAccountsInfo>> GetAccounts(string deviceId)
+    {
+        if (!HasPermission(AccessPermission.ManageDevices))
+        {
+            return Task.FromResult(Result.Fail<DeviceAccountsInfo>("Seu perfil não permite ver as contas (precisa de \"gerenciar dispositivos\")."));
+        }
+        return CallAgentTool(deviceId, TimeSpan.FromSeconds(60), AgentCapabilities.Accounts, (agent, ct) => agent.GetAccounts(ct));
+    }
+
+    public async Task<Result<DeviceCommandResult>> EditAccount(string deviceId, DeviceAccountEdit edit)
+    {
+        if (!HasPermission(AccessPermission.ManageDevices))
+        {
+            return Result.Fail<DeviceCommandResult>("Seu perfil não permite mexer nas contas (precisa de \"gerenciar dispositivos\").");
+        }
+        if (!AccountOperations.IsKnown(edit.Operation))
+        {
+            return Result.Fail<DeviceCommandResult>("Operação desconhecida.");
+        }
+        if (edit.Operation != AccountOperations.Logoff && string.IsNullOrWhiteSpace(edit.UserName))
+        {
+            return Result.Fail<DeviceCommandResult>("Digite o nome de usuário.");
+        }
+        if ((edit.Operation is AccountOperations.Create or AccountOperations.SetPassword) &&
+            !AccountRules.IsValidPassword(edit.Password, out var passwordError))
+        {
+            return Result.Fail<DeviceCommandResult>(passwordError);
+        }
+        if (edit.Operation is not (AccountOperations.Create or AccountOperations.SetPassword))
+        {
+            // Senha só vai quando é necessária.
+            edit.Password = null;
+        }
+
+        var result = await CallAgentTool(deviceId, TimeSpan.FromSeconds(90), AgentCapabilities.Accounts, (agent, ct) => agent.EditAccount(edit, ct));
+        LogSystemToolAction(deviceId, "account " + edit.Describe(), result);
+        return result;
+    }
+
     public Task<Result<DeviceRegistryListing>> GetRegistryKey(string deviceId, string path) =>
         CallRegistryTool(deviceId, TimeSpan.FromSeconds(60), (agent, ct) => agent.GetRegistryKey(path ?? string.Empty, ct));
 
