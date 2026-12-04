@@ -3721,3 +3721,6 @@ i.fm-icon-folder { color: #e8a317 !important; }
     .tu-layout { grid-template-columns: minmax(0, 1fr); }
     .tu-dev-row, .tu-acc-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
+/* Textos de ajuda longos quebram linha (o .st-muted padrão é de uma linha só, para tabelas). */
+p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-muted { white-space: normal; }
+.tu-editor .form-switch { display: flex; align-items: center; gap: 0.6rem; }
