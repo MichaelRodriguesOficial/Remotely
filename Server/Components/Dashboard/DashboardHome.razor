@@ -184,7 +184,8 @@ else
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-        if (User is null)
+        // No pré-render só mostra "Carregando": os números vêm uma vez, quando a página fica interativa.
+        if (User is null || !RendererInfo.IsInteractive)
         {
             return;
         }

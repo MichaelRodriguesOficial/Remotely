@@ -22,6 +22,10 @@
 - Toda alteração fica no log do servidor e do agente (quem, qual computador, qual chave).
 - Agentes antigos pedem "Atualizar agente" antes de usar a aba.
 
+### Correções
+- Abrir um computador direto pelo link (`/device-details/...`, como nos links do Painel) dava erro 500 quando ele estava online. Agora abre normalmente.
+- O Painel não calcula os números duas vezes ao abrir.
+
 ## v1.25.0 — 2026-12-04
 
 ### Novo: **Painel** (a primeira tela depois do login)

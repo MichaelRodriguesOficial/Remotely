@@ -484,7 +484,8 @@ else if (_listing is not null)
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
-        if (_listing is null && !_loading && CanLoad)
+        // No pré-render não há circuito: espera a página ficar interativa.
+        if (_listing is null && !_loading && CanLoad && RendererInfo.IsInteractive)
         {
             await Open(string.Empty);
         }

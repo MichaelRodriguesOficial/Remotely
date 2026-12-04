@@ -1158,7 +1158,8 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     private (bool canAccess, string connectionId) CanAccessDevice(string deviceId)
     {
-        if (string.IsNullOrWhiteSpace(deviceId))
+        // Sem usuário = página ainda no pré-render (antes do circuito abrir): nada vai ao agente.
+        if (string.IsNullOrWhiteSpace(deviceId) || _user is null)
         {
             return (false, string.Empty);
         }
