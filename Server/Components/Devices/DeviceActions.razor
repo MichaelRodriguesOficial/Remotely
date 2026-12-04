@@ -9,6 +9,7 @@
 @inject IChatSessionStore ChatSessions
 @inject IDeviceModalState DeviceModal
 @inject IDeviceListState ListState
+@inject NavigationManager NavManager
 
 @* Ações de um computador, iguais no cartão, nas linhas do Inventário e do Diagnóstico e no cabeçalho da janela do computador. *@
 @* Cliques e teclas aqui (menu e janelas de terminal/envio) não chegam ao cartão nem à linha da tabela,
@@ -103,6 +104,7 @@
                 }
             }
             @MenuItem("fa-solid fa-upload", "Enviar arquivo...", null, OpenSendFile, !Device.IsOnline)
+            @MenuItem("fa-solid fa-screwdriver-wrench", "Modo manutenção...", "Pausa os avisos do monitoramento", () => NavManager.NavigateTo($"/monitoring/maintenance?device={Uri.EscapeDataString(Device.ID)}"))
             @if (Device.IsOnline)
             {
                 @MenuItem("fa-solid fa-rotate-right", "Reiniciar", null, () => PowerAction(restart: true))

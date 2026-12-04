@@ -1,0 +1,883 @@
+@page "/monitoring/{activeTab?}"
+@attribute [Authorize]
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Monitoring
+@using Remotely.Shared.Models.Monitoring
+@inject IMonitoringService Monitoring
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+@inject NavigationManager NavManager
+
+<PageHeader Title="Monitoramento"
+            Subtitle="Avisos quando um computador cai, enche o disco, sobrecarrega ou para um serviço — no painel, por e-mail ou no n8n."
+            Icon="fa-solid fa-heart-pulse">
+    <Actions>
+        @if (CurrentTab == "rules" && CanEditRules)
+        {
+            <button type="button" class="btn btn-primary" @onclick="() => OpenRule(null)">
+                <i class="fa-solid fa-plus"></i> Nova regra
+            </button>
+        }
+        else if (CurrentTab == "maintenance" && Permissions.ManageDevices)
+        {
+            <button type="button" class="btn btn-primary" @onclick="() => _newMaintenance = true">
+                <i class="fa-solid fa-screwdriver-wrench"></i> Colocar em manutenção
+            </button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-secondary" @onclick="Load">
+                <i class="fa-solid fa-rotate"></i> Atualizar
+            </button>
+        }
+    </Actions>
+</PageHeader>
+
+<nav class="nav nav-tabs dp-page-tabs" role="tablist">
+    <a class="nav-link @(CurrentTab == "incidents" ? "active" : "")" href="/monitoring/incidents" role="tab">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i> Incidentes
+        @if (OpenCount > 0)
+        {
+            <span class="mo-count">@OpenCount</span>
+        }
+    </a>
+    <a class="nav-link @(CurrentTab == "rules" ? "active" : "")" href="/monitoring/rules" role="tab">
+        <i class="fa-solid fa-sliders me-1"></i> Regras <small class="st-muted ms-1">@_rules.Count</small>
+    </a>
+    <a class="nav-link @(CurrentTab == "maintenance" ? "active" : "")" href="/monitoring/maintenance" role="tab">
+        <i class="fa-solid fa-screwdriver-wrench me-1"></i> Manutenção
+        @if (_maintenance.Count(x => MonitorLogic.IsActive(x, DateTimeOffset.Now)) is > 0 and var active)
+        {
+            <span class="mo-count mo-count-warn">@active</span>
+        }
+    </a>
+</nav>
+
+@if (!_loaded)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Carregando...</div>
+}
+else
+{
+    switch (CurrentTab)
+    {
+        case "rules":
+            @Rules()
+            break;
+        case "maintenance":
+            @Maintenance()
+            break;
+        default:
+            @Incidents()
+            break;
+    }
+}
+
+@if (_editing is not null)
+{
+    <div class="dd-backdrop" @onclick="CloseRule"></div>
+    <aside class="dd-drawer mo-drawer" role="dialog" aria-modal="true" aria-labelledby="mo-rule-title" tabindex="-1" @onkeydown="OnDrawerKeyDown">
+        <header class="mo-drawer-head">
+            <h2 id="mo-rule-title">@(string.IsNullOrEmpty(_editing.ID) ? "Nova regra" : "Editar regra")</h2>
+            <button type="button" class="btn btn-ghost btn-icon" title="Fechar (Esc)" @onclick="CloseRule"><i class="fa-solid fa-xmark"></i></button>
+        </header>
+
+        <section class="mo-step">
+            <h3><span>1</span> O que vigiar</h3>
+            <div class="mo-kinds" role="radiogroup" aria-label="Tipo de regra">
+                @foreach (var kind in MonitorKinds.All)
+                {
+                    <button type="button" role="radio" aria-checked="@(_editing.Kind == kind ? "true" : "false")"
+                            class="mo-kind @(_editing.Kind == kind ? "active" : "")" @onclick="() => SetKind(kind)">
+                        <i class="@MonitorKinds.Icon(kind)"></i>
+                        <span>@MonitorKinds.Label(kind)</span>
+                    </button>
+                }
+            </div>
+
+            <div class="mo-grid">
+                @if (MonitorKinds.UsesThreshold(_editing.Kind))
+                {
+                    <label class="form-label" for="mo-threshold">@(_editing.Kind == MonitorKinds.Disk ? "Avisar com menos de" : "Avisar acima de")</label>
+                    <div class="input-group input-group-sm mo-short">
+                        <input id="mo-threshold" type="number" min="1" max="99" class="form-control" @bind="_editing.Threshold" />
+                        <span class="input-group-text">@(_editing.Kind == MonitorKinds.Disk ? "% livre" : "% de uso")</span>
+                    </div>
+                }
+                @if (_editing.Kind == MonitorKinds.Service)
+                {
+                    <label class="form-label" for="mo-target">Serviço</label>
+                    <div>
+                        <input id="mo-target" class="form-control form-control-sm" placeholder="Spooler, wuauserv, ssh.service..." @bind="_editing.Target" />
+                        <small class="st-muted">Nome interno ou nome de exibição. Computadores sem esse serviço são ignorados.</small>
+                    </div>
+                }
+                <label class="form-label" for="mo-minutes">@(_editing.Kind == MonitorKinds.Offline ? "Offline há mais de" : "Por pelo menos")</label>
+                <div>
+                    <div class="input-group input-group-sm mo-short">
+                        <input id="mo-minutes" type="number" min="0" max="10080" class="form-control" @bind="_editing.Minutes" />
+                        <span class="input-group-text">minutos</span>
+                    </div>
+                    @if (_editing.Kind is MonitorKinds.Cpu or MonitorKinds.Memory or MonitorKinds.Disk)
+                    {
+                        <small class="st-muted">CPU, memória e disco chegam a cada 5 minutos (e ao abrir o computador).</small>
+                    }
+                </div>
+                <label class="form-label" for="mo-group">Computadores</label>
+                <select id="mo-group" class="form-select form-select-sm" @bind="_editing.DeviceGroupID">
+                    <option value="">Todos</option>
+                    @foreach (var group in _groups)
+                    {
+                        <option value="@group.ID">Grupo: @group.Name</option>
+                    }
+                </select>
+                <label class="form-label" for="mo-severity">Gravidade</label>
+                <select id="mo-severity" class="form-select form-select-sm mo-short" @bind="_editing.Severity">
+                    @foreach (var severity in MonitorSeverities.All)
+                    {
+                        <option value="@severity">@MonitorSeverities.Label(severity)</option>
+                    }
+                </select>
+                <label class="form-label" for="mo-name">Nome</label>
+                <input id="mo-name" class="form-control form-control-sm" @bind="_editing.Name" @bind:event="oninput" placeholder="Ex.: Servidores offline" />
+            </div>
+        </section>
+
+        <section class="mo-step">
+            <h3><span>2</span> Como avisar</h3>
+            <label class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" @bind="_editing.CreateAlert" />
+                <span class="form-check-label">Alerta no painel (sino) para quem tem acesso ao computador</span>
+            </label>
+            <div class="mo-grid mt-2">
+                <label class="form-label" for="mo-email">E-mail</label>
+                <div>
+                    <input id="mo-email" class="form-control form-control-sm" @bind="_editing.EmailTo" placeholder="ti@empresa.com.br, plantao@empresa.com.br" />
+                    <small class="st-muted">Usa o SMTP da organização (Configuração).</small>
+                </div>
+                <label class="form-label" for="mo-webhook">Webhook (n8n)</label>
+                <div>
+                    <input id="mo-webhook" class="form-control form-control-sm" @bind="_editing.WebhookUrl" placeholder="https://n8n.empresa.com.br/webhook/remotely" />
+                    <small class="st-muted">Recebe um POST em JSON com evento, regra, computador e incidente.</small>
+                </div>
+                <label class="form-label" for="mo-secret">Segredo</label>
+                <div>
+                    <input id="mo-secret" class="form-control form-control-sm" @bind="_editing.WebhookSecret" placeholder="Opcional" autocomplete="off" />
+                    <small class="st-muted">Se preencher, o POST leva <code>@MonitorLogic.SignatureHeader: sha256=...</code> (HMAC do corpo) para o n8n conferir.</small>
+                </div>
+                <label class="form-label" for="mo-remind">Lembrar a cada</label>
+                <div class="input-group input-group-sm mo-short">
+                    <input id="mo-remind" type="number" min="0" max="10080" class="form-control" @bind="_editing.RemindMinutes" />
+                    <span class="input-group-text">min (0 = não)</span>
+                </div>
+            </div>
+            <label class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" role="switch" @bind="_editing.NotifyResolved" />
+                <span class="form-check-label">Avisar também quando resolver</span>
+            </label>
+            <div class="mt-2">
+                <button type="button" class="btn btn-ghost btn-sm" disabled="@_testing" @onclick="TestRule">
+                    <i class="fa-solid @(_testing ? "fa-circle-notch fa-spin" : "fa-paper-plane")"></i> Enviar teste
+                </button>
+                @if (_testResult is not null)
+                {
+                    <span class="ms-2 @(_testFailed ? "text-danger" : "text-success") small">@_testResult</span>
+                }
+            </div>
+        </section>
+
+        <section class="mo-summary">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>
+                <strong>@MonitorLogic.Describe(_editing)</strong>
+                em @(GroupLabel(_editing.DeviceGroupID).ToLowerInvariant()) →
+                @ChannelsText(_editing).
+                @if (RuleError is { } error)
+                {
+                    <br /><span class="text-danger">@error</span>
+                }
+            </span>
+        </section>
+
+        <footer class="mo-drawer-foot">
+            <label class="form-check form-switch me-auto mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" @bind="_editing.Enabled" />
+                <span class="form-check-label">Ligada</span>
+            </label>
+            <button type="button" class="btn btn-ghost" @onclick="CloseRule">Cancelar</button>
+            <button type="button" class="btn btn-primary" disabled="@(_saving || RuleError is not null)" @onclick="SaveRule">
+                <i class="fa-solid @(_saving ? "fa-circle-notch fa-spin" : "fa-floppy-disk")"></i> Salvar
+            </button>
+        </footer>
+    </aside>
+}
+
+@code {
+    private List<MonitorRule> _rules = [];
+    private List<MonitorIncident> _incidents = [];
+    private List<MaintenanceWindow> _maintenance = [];
+    private DeviceGroup[] _groups = [];
+    private Dictionary<string, Device> _devices = [];
+    private MonitorRule? _editing;
+    private bool _loaded;
+    private bool _saving;
+    private bool _testing;
+    private bool _testFailed;
+    private string? _testResult;
+    private string _incidentFilter = "open";
+
+    // Nova manutenção
+    private bool _newMaintenance;
+    private string _maintenanceTarget = "device";
+    private string? _maintenanceDeviceId;
+    private string? _maintenanceGroupId;
+    private string? _maintenanceDeviceSearch;
+    private int _maintenanceHours = 2;
+    private string? _maintenanceNote;
+
+    [Parameter]
+    public string? ActiveTab { get; set; }
+
+    [SupplyParameterFromQuery(Name = "device")]
+    public string? QueryDevice { get; set; }
+
+    private string CurrentTab => ActiveTab is "rules" or "maintenance" ? ActiveTab : "incidents";
+    private bool CanEditRules => User?.IsAdministrator == true;
+    private int OpenCount => _incidents.Count(x => x.ResolvedAt is null && x.OpenedAt is not null);
+    private string? RuleError => _editing is null ? null : MonitorLogic.Validate(_editing);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User is null || !RendererInfo.IsInteractive)
+        {
+            return;
+        }
+        _groups = DataService.GetDeviceGroups(User.UserName!).OrderBy(x => x.Name).ToArray();
+        _devices = DataService.GetDevicesForUser(User.UserName!).ToDictionary(x => x.ID);
+        await Load();
+
+        if (!string.IsNullOrEmpty(QueryDevice) && _devices.ContainsKey(QueryDevice))
+        {
+            _newMaintenance = true;
+            _maintenanceTarget = "device";
+            _maintenanceDeviceId = QueryDevice;
+        }
+        // O timer é liberado junto com as inscrições, no Dispose da base.
+        _registrations.Enqueue(new Timer(_ => InvokeAsync(async () =>
+        {
+            if (_editing is null && !_newMaintenance)
+            {
+                await Load();
+            }
+        }), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30)));
+    }
+
+    private async Task Load()
+    {
+        if (User is null)
+        {
+            return;
+        }
+        _rules = await Monitoring.GetRules(User.OrganizationID);
+        // Só incidentes de computadores que este usuário pode ver.
+        _incidents = (await Monitoring.GetIncidents(User.OrganizationID))
+            .Where(x => _devices.ContainsKey(x.DeviceID))
+            .ToList();
+        _maintenance = await Monitoring.GetMaintenance(User.OrganizationID);
+        _loaded = true;
+        StateHasChanged();
+    }
+
+    // ---------- Incidentes ----------
+
+    private RenderFragment Incidents() => __builder =>
+    {
+        var now = DateTimeOffset.Now;
+        var open = _incidents.Where(x => x.ResolvedAt is null && x.OpenedAt is not null).ToList();
+        var pending = _incidents.Where(x => x.ResolvedAt is null && x.OpenedAt is null).ToList();
+        var resolved = _incidents.Where(x => x.ResolvedAt is not null).ToList();
+        var shown = _incidentFilter switch
+        {
+            "pending" => pending,
+            "resolved" => resolved,
+            _ => open
+        };
+
+        <section class="da-cards mo-cards">
+            <button type="button" class="da-card @(_incidentFilter == "open" ? "active" : "")" @onclick='() => _incidentFilter = "open"'>
+                <i class="fa-solid fa-triangle-exclamation @(open.Count > 0 ? "mo-bad" : "")"></i>
+                <strong>@open.Count</strong><span>Abertos</span>
+            </button>
+            <button type="button" class="da-card @(_incidentFilter == "pending" ? "active" : "")" @onclick='() => _incidentFilter = "pending"'>
+                <i class="fa-solid fa-hourglass-half"></i>
+                <strong>@pending.Count</strong><span>Observando (antes do tempo mínimo)</span>
+            </button>
+            <button type="button" class="da-card @(_incidentFilter == "resolved" ? "active" : "")" @onclick='() => _incidentFilter = "resolved"'>
+                <i class="fa-solid fa-circle-check mo-ok"></i>
+                <strong>@resolved.Count</strong><span>Resolvidos (14 dias)</span>
+            </button>
+            <a class="da-card" href="/monitoring/rules">
+                <i class="fa-solid fa-sliders"></i>
+                <strong>@_rules.Count(x => x.Enabled)</strong><span>Regras ligadas</span>
+            </a>
+        </section>
+
+        if (_rules.Count == 0)
+        {
+            <div class="empty-state mt-3">
+                <div class="empty-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                <h3>Nenhuma regra ainda</h3>
+                <p>Crie uma regra para ser avisado quando um computador ficar offline, com pouco disco, CPU ou memória alta, ou com um serviço parado.</p>
+                @if (CanEditRules)
+                {
+                    <a class="btn btn-primary" href="/monitoring/rules">Criar regras</a>
+                }
+            </div>
+        }
+        else if (shown.Count == 0)
+        {
+            <p class="text-muted text-center my-4">
+                @EmptyIncidentsText
+            </p>
+        }
+        else
+        {
+            <div class="st-table mo-incidents" role="table" aria-label="Incidentes">
+                <div class="st-row st-head" role="row">
+                    <span role="columnheader">Computador</span>
+                    <span role="columnheader">O que aconteceu</span>
+                    <span role="columnheader">Desde</span>
+                    <span role="columnheader" class="text-end">Ações</span>
+                </div>
+                @foreach (var incident in shown)
+                {
+                    var device = _devices.GetValueOrDefault(incident.DeviceID);
+                    var end = incident.ResolvedAt ?? now;
+                    <div class="st-row" role="row" @key="incident.ID">
+                        <span role="cell" class="st-name">
+                            <strong><a href="@($"/device-details/{incident.DeviceID}")">@(device?.DeviceName ?? incident.DeviceName ?? incident.DeviceID)</a></strong>
+                            <small>@incident.RuleName</small>
+                        </span>
+                        <span role="cell" class="mo-what">
+                            <span class="mo-sev mo-sev-@(incident.ResolvedAt is null ? incident.Severity : "ok")">
+                                <i class="@MonitorKinds.Icon(incident.Kind)"></i>
+                                @(incident.ResolvedAt is null ? MonitorSeverities.Label(incident.Severity) : "Resolvido")
+                            </span>
+                            <span>@incident.Message</span>
+                        </span>
+                        <span role="cell" class="st-muted" title="@incident.StartedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")">
+                            @incident.StartedAt.ToLocalTime().ToString("dd/MM HH:mm")
+                            <small class="d-block">@MonitorLogic.Duration((end - incident.StartedAt).TotalMinutes)</small>
+                        </span>
+                        <span role="cell" class="st-actions">
+                            @if (incident.AcknowledgedAt is not null)
+                            {
+                                <span class="pill no-dot" title="@($"Por {incident.AcknowledgedBy} em {incident.AcknowledgedAt.Value.ToLocalTime():dd/MM HH:mm}")">
+                                    <i class="fa-solid fa-check me-1"></i>Visto
+                                </span>
+                            }
+                            else if (incident.ResolvedAt is null && incident.OpenedAt is not null && Permissions.ManageDevices)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm" title="Para de mandar lembretes" @onclick="() => Acknowledge(incident)">
+                                    <i class="fa-solid fa-check"></i> Ciente
+                                </button>
+                            }
+                            @if (incident.ResolvedAt is null && Permissions.ManageDevices)
+                            {
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Colocar o computador em manutenção"
+                                        @onclick="() => StartMaintenanceFor(incident.DeviceID)">
+                                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                                </button>
+                            }
+                        </span>
+                    </div>
+                }
+            </div>
+        }
+    };
+
+    private string EmptyIncidentsText => _incidentFilter switch
+    {
+        "pending" => "Nada sendo observado agora.",
+        "resolved" => "Nenhum incidente resolvido nos últimos 14 dias.",
+        _ => "Nenhum incidente aberto. Tudo certo."
+    };
+
+    private async Task Acknowledge(MonitorIncident incident)
+    {
+        var result = await Monitoring.Acknowledge(User!.OrganizationID, incident.ID, User.UserName!);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+        }
+        await Load();
+    }
+
+    private void StartMaintenanceFor(string deviceId)
+    {
+        _maintenanceTarget = "device";
+        _maintenanceDeviceId = deviceId;
+        _newMaintenance = true;
+        NavManager.NavigateTo("/monitoring/maintenance");
+    }
+
+    // ---------- Regras ----------
+
+    private RenderFragment Rules() => __builder =>
+    {
+        if (!CanEditRules)
+        {
+            <div class="diag-notice diag-notice-info mt-3"><i class="fa-solid fa-circle-info"></i><span>Só administradores da organização criam e mudam regras.</span></div>
+        }
+        if (_rules.Count == 0)
+        {
+            <div class="mo-presets mt-3">
+                <h3>Comece com uma regra pronta</h3>
+                <div class="mo-preset-list">
+                    @foreach (var kind in MonitorKinds.All)
+                    {
+                        <button type="button" class="mo-preset" disabled="@(!CanEditRules)" @onclick="() => OpenPreset(kind)">
+                            <i class="@MonitorKinds.Icon(kind)"></i>
+                            <strong>@MonitorKinds.Label(kind)</strong>
+                            <small>@MonitorLogic.Describe(Preset(kind))</small>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="mo-rules mt-3">
+                @foreach (var rule in _rules)
+                {
+                    var open = _incidents.Count(x => x.RuleID == rule.ID && x.ResolvedAt is null && x.OpenedAt is not null);
+                    <article class="mo-rule @(rule.Enabled ? "" : "off")" @key="rule.ID">
+                        <span class="mo-rule-icon"><i class="@MonitorKinds.Icon(rule.Kind)"></i></span>
+                        <div class="mo-rule-main">
+                            <h3>
+                                @rule.Name
+                                <span class="mo-sev mo-sev-@rule.Severity">@MonitorSeverities.Label(rule.Severity)</span>
+                                @if (open > 0)
+                                {
+                                    <a class="mo-count" href="/monitoring/incidents" title="Incidentes abertos">@open</a>
+                                }
+                            </h3>
+                            <p>@MonitorLogic.Describe(rule) · @GroupLabel(rule.DeviceGroupID)</p>
+                            <p class="mo-channels">@ChannelsText(rule)</p>
+                        </div>
+                        <div class="mo-rule-actions">
+                            <label class="form-check form-switch mb-0" title="@(rule.Enabled ? "Ligada" : "Desligada")">
+                                <input class="form-check-input" type="checkbox" role="switch" checked="@rule.Enabled" disabled="@(!CanEditRules)"
+                                       aria-label="Ligar ou desligar @rule.Name" @onchange="args => Toggle(rule, args.Value is true)" />
+                            </label>
+                            @if (CanEditRules)
+                            {
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Editar" @onclick="() => OpenRule(rule)"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Duplicar" @onclick="() => Duplicate(rule)"><i class="fa-regular fa-clone"></i></button>
+                                <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Excluir" @onclick="() => DeleteRule(rule)"><i class="fa-solid fa-trash-can"></i></button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+            <details class="mo-payload mt-3">
+                <summary><i class="fa-solid fa-code me-1"></i> Como o n8n recebe (exemplo do JSON)</summary>
+                <pre>@PayloadExample</pre>
+                <p class="st-muted mb-0">
+                    No n8n: nó <strong>Webhook</strong> (POST) → use <code>{{ $json.body.event }}</code> para separar
+                    <code>@MonitorEvents.Opened</code>, <code>@MonitorEvents.Reminder</code> e <code>@MonitorEvents.Resolved</code>.
+                    O cabeçalho <code>@MonitorLogic.EventHeader</code> traz o mesmo evento.
+                </p>
+            </details>
+        }
+    };
+
+    private static MonitorRule Preset(string kind)
+    {
+        var (threshold, minutes) = MonitorKinds.Defaults(kind);
+        return new MonitorRule
+        {
+            ID = string.Empty,
+            Kind = kind,
+            Name = MonitorKinds.Label(kind),
+            Threshold = threshold,
+            Minutes = minutes,
+            Target = kind == MonitorKinds.Service ? "Spooler" : null,
+            Severity = kind == MonitorKinds.Offline || kind == MonitorKinds.Disk ? MonitorSeverities.Critical : MonitorSeverities.Warning,
+            CreateAlert = true,
+            NotifyResolved = true,
+            Enabled = true
+        };
+    }
+
+    private void OpenPreset(string kind)
+    {
+        _testResult = null;
+        _editing = Preset(kind);
+    }
+
+    private void OpenRule(MonitorRule? rule)
+    {
+        _testResult = null;
+        _editing = rule is null ? Preset(MonitorKinds.Offline) : Copy(rule);
+    }
+
+    private void Duplicate(MonitorRule rule)
+    {
+        _testResult = null;
+        _editing = Copy(rule);
+        _editing.ID = string.Empty;
+        _editing.Name += " (cópia)";
+    }
+
+    private static MonitorRule Copy(MonitorRule rule) => new()
+    {
+        ID = rule.ID,
+        Name = rule.Name,
+        Enabled = rule.Enabled,
+        Kind = rule.Kind,
+        Threshold = rule.Threshold,
+        Minutes = rule.Minutes,
+        Target = rule.Target,
+        DeviceGroupID = rule.DeviceGroupID,
+        Severity = rule.Severity,
+        CreateAlert = rule.CreateAlert,
+        EmailTo = rule.EmailTo,
+        WebhookUrl = rule.WebhookUrl,
+        WebhookSecret = rule.WebhookSecret,
+        RemindMinutes = rule.RemindMinutes,
+        NotifyResolved = rule.NotifyResolved
+    };
+
+    private void SetKind(string kind)
+    {
+        if (_editing is null || _editing.Kind == kind)
+        {
+            return;
+        }
+        var wasDefaultName = string.IsNullOrWhiteSpace(_editing.Name) || MonitorKinds.All.Any(x => MonitorKinds.Label(x) == _editing.Name);
+        var (threshold, minutes) = MonitorKinds.Defaults(kind);
+        _editing.Kind = kind;
+        _editing.Threshold = threshold;
+        _editing.Minutes = minutes;
+        if (kind == MonitorKinds.Service && string.IsNullOrWhiteSpace(_editing.Target))
+        {
+            _editing.Target = "Spooler";
+        }
+        if (wasDefaultName)
+        {
+            _editing.Name = MonitorKinds.Label(kind);
+        }
+    }
+
+    private void CloseRule()
+    {
+        _editing = null;
+    }
+
+    private void OnDrawerKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CloseRule();
+        }
+    }
+
+    private async Task SaveRule()
+    {
+        if (_editing is null || User is null)
+        {
+            return;
+        }
+        _saving = true;
+        try
+        {
+            var result = await Monitoring.SaveRule(User.OrganizationID, _editing, User.UserName);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+            ToastService.ShowToast2("Regra salva. Ela é verificada a cada minuto.", Enums.ToastType.Success);
+            _editing = null;
+            await Load();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task TestRule()
+    {
+        if (_editing is null || User is null)
+        {
+            return;
+        }
+        _testing = true;
+        _testResult = null;
+        try
+        {
+            var result = await Monitoring.SendTest(User.OrganizationID, _editing);
+            _testFailed = !result.IsSuccess;
+            _testResult = result.IsSuccess ? "Enviado: " + result.Value : result.Reason;
+        }
+        finally
+        {
+            _testing = false;
+        }
+    }
+
+    private async Task Toggle(MonitorRule rule, bool enabled)
+    {
+        var result = await Monitoring.SetRuleEnabled(User!.OrganizationID, rule.ID, enabled);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+        }
+        await Load();
+    }
+
+    private async Task DeleteRule(MonitorRule rule)
+    {
+        if (!await JsInterop.Confirm(new ConfirmOptions("Excluir regra", $"Excluir \"{rule.Name}\"? Os incidentes abertos por ela são encerrados.", "Excluir", Danger: true, Icon: "fa-solid fa-trash-can")))
+        {
+            return;
+        }
+        var result = await Monitoring.DeleteRule(User!.OrganizationID, rule.ID);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+        }
+        await Load();
+    }
+
+    private string GroupLabel(string? groupId) =>
+        string.IsNullOrEmpty(groupId) ? "Todos os computadores" : $"Grupo {_groups.FirstOrDefault(x => x.ID == groupId)?.Name ?? "removido"}";
+
+    private static string ChannelsText(MonitorRule rule)
+    {
+        var parts = new List<string>();
+        if (rule.CreateAlert)
+        {
+            parts.Add("alerta no painel");
+        }
+        var emails = MonitorLogic.SplitEmails(rule.EmailTo);
+        if (emails.Count > 0)
+        {
+            parts.Add(emails.Count == 1 ? $"e-mail para {emails[0]}" : $"e-mail para {emails.Count} pessoas");
+        }
+        if (!string.IsNullOrWhiteSpace(rule.WebhookUrl))
+        {
+            parts.Add("webhook" + (Uri.TryCreate(rule.WebhookUrl, UriKind.Absolute, out var uri) ? $" ({uri.Host})" : string.Empty));
+        }
+        if (rule.RemindMinutes > 0)
+        {
+            parts.Add($"lembra a cada {MonitorLogic.Duration(rule.RemindMinutes)}");
+        }
+        return parts.Count == 0 ? "sem aviso" : string.Join(", ", parts);
+    }
+
+    private static readonly string PayloadExample = System.Text.Json.JsonSerializer.Serialize(new MonitorWebhookPayload
+    {
+        Event = MonitorEvents.Opened,
+        Title = "[Crítico] Pouco espaço em disco em FINANCEIRO-01",
+        Message = "Disco com 6% livre (mínimo 10%)",
+        SentAt = new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.FromHours(-3)),
+        Rule = new MonitorWebhookRule { Id = "…", Name = "Disco cheio", Kind = MonitorKinds.Disk, Severity = MonitorSeverities.Critical, Threshold = 10, Minutes = 0 },
+        Device = new MonitorWebhookDevice { Id = "…", Name = "FINANCEIRO-01", Group = "Financeiro", Platform = "Windows", OperatingSystem = "Microsoft Windows 11 Pro", LastUser = "EMPRESA\\maria", Url = "https://remotely.empresa.com.br/device-details/…" },
+        Incident = new MonitorWebhookIncident { Id = "…", Status = "open", Value = 6, StartedAt = new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.FromHours(-3)), OpenedAt = new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.FromHours(-3)), DurationMinutes = 0 }
+    }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+    // ---------- Manutenção ----------
+
+    private static readonly (int Hours, string Label)[] Durations =
+    [
+        (1, "1 hora"), (2, "2 horas"), (4, "4 horas"), (8, "8 horas"), (24, "1 dia"), (72, "3 dias"), (168, "1 semana"), (0, "Até eu encerrar")
+    ];
+
+    private RenderFragment Maintenance() => __builder =>
+    {
+        var now = DateTimeOffset.Now;
+        <p class="st-muted mt-3 mo-intro">
+            Enquanto um computador (ou o grupo dele) está em manutenção, o monitoramento não abre incidentes nem manda avisos sobre ele.
+            Use ao formatar, trocar peças ou desligar de propósito.
+        </p>
+
+        if (_newMaintenance && Permissions.ManageDevices)
+        {
+            <form class="panel mo-new" @onsubmit="SaveMaintenance" @onsubmit:preventDefault>
+                <h3>Colocar em manutenção</h3>
+                <div class="mo-grid">
+                    <span class="form-label">Aplicar a</span>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn @(_maintenanceTarget == "device" ? "btn-primary" : "btn-outline-secondary")" @onclick='() => _maintenanceTarget = "device"'>Um computador</button>
+                        <button type="button" class="btn @(_maintenanceTarget == "group" ? "btn-primary" : "btn-outline-secondary")" @onclick='() => _maintenanceTarget = "group"'>Um grupo</button>
+                    </div>
+                    @if (_maintenanceTarget == "device")
+                    {
+                        <label class="form-label" for="mo-device-search">Computador</label>
+                        <div>
+                            @if (_maintenanceDeviceId is not null && _devices.TryGetValue(_maintenanceDeviceId, out var chosen))
+                            {
+                                <div class="mo-chosen">
+                                    <i class="fa-solid fa-display"></i> <strong>@chosen.DeviceName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(chosen.Alias))
+                                    {
+                                        <small class="st-muted">@chosen.Alias</small>
+                                    }
+                                    <button type="button" class="btn btn-ghost btn-sm ms-auto" @onclick="() => _maintenanceDeviceId = null">Trocar</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <input id="mo-device-search" class="form-control form-control-sm" placeholder="Digite o nome do computador"
+                                       @bind="_maintenanceDeviceSearch" @bind:event="oninput" autocomplete="off" />
+                                @if (!string.IsNullOrWhiteSpace(_maintenanceDeviceSearch))
+                                {
+                                    <ul class="mo-picker">
+                                        @foreach (var device in _devices.Values
+                                            .Where(x => (x.DeviceName ?? "").Contains(_maintenanceDeviceSearch, StringComparison.OrdinalIgnoreCase) ||
+                                                        (x.Alias ?? "").Contains(_maintenanceDeviceSearch, StringComparison.OrdinalIgnoreCase))
+                                            .OrderBy(x => x.DeviceName).Take(8))
+                                        {
+                                            <li><button type="button" @onclick="() => _maintenanceDeviceId = device.ID">@device.DeviceName <small class="st-muted">@device.Alias</small></button></li>
+                                        }
+                                    </ul>
+                                }
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <label class="form-label" for="mo-mgroup">Grupo</label>
+                        <select id="mo-mgroup" class="form-select form-select-sm" @bind="_maintenanceGroupId">
+                            <option value="">Escolha...</option>
+                            @foreach (var group in _groups)
+                            {
+                                <option value="@group.ID">@group.Name</option>
+                            }
+                        </select>
+                    }
+                    <span class="form-label">Por quanto tempo</span>
+                    <div class="mo-durations">
+                        @foreach (var (hours, label) in Durations)
+                        {
+                            <button type="button" class="dj-pill @(_maintenanceHours == hours ? "active" : "")" @onclick="() => _maintenanceHours = hours">@label</button>
+                        }
+                    </div>
+                    <label class="form-label" for="mo-note">Motivo</label>
+                    <input id="mo-note" class="form-control form-control-sm" maxlength="500" placeholder="Opcional. Ex.: troca de HD" @bind="_maintenanceNote" />
+                </div>
+                <div class="mo-new-actions">
+                    <button type="button" class="btn btn-ghost" @onclick="CancelMaintenance">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" disabled="@(_saving || !MaintenanceReady)">
+                        <i class="fa-solid fa-screwdriver-wrench"></i> Começar agora
+                    </button>
+                </div>
+            </form>
+        }
+
+        if (_maintenance.Count == 0)
+        {
+            <p class="text-muted text-center my-4">Nenhum computador em manutenção.</p>
+        }
+        else
+        {
+            <div class="st-table mo-maint mt-3" role="table" aria-label="Em manutenção">
+                <div class="st-row st-head" role="row">
+                    <span role="columnheader">Computador ou grupo</span>
+                    <span role="columnheader">Até</span>
+                    <span role="columnheader">Motivo</span>
+                    <span role="columnheader" class="text-end">Ações</span>
+                </div>
+                @foreach (var window in _maintenance)
+                {
+                    <div class="st-row" role="row" @key="window.ID">
+                        <span role="cell" class="st-name">
+                            @if (window.DeviceID is not null)
+                            {
+                                <strong><i class="fa-solid fa-display me-1"></i><a href="@($"/device-details/{window.DeviceID}")">@(_devices.GetValueOrDefault(window.DeviceID)?.DeviceName ?? "Computador removido")</a></strong>
+                            }
+                            else
+                            {
+                                <strong><i class="fa-solid fa-layer-group me-1"></i>Grupo @(_groups.FirstOrDefault(x => x.ID == window.DeviceGroupID)?.Name ?? "removido")</strong>
+                            }
+                            <small>por @window.CreatedBy em @window.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm")</small>
+                        </span>
+                        <span role="cell" class="st-muted">
+                            @(window.EndsAt is { } end ? end.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Até alguém encerrar")
+                            @if (window.EndsAt is { } left)
+                            {
+                                <small class="d-block">falta @MonitorLogic.Duration((left - now).TotalMinutes)</small>
+                            }
+                        </span>
+                        <span role="cell" class="st-user" title="@window.Note">@(window.Note ?? "—")</span>
+                        <span role="cell" class="st-actions">
+                            @if (Permissions.ManageDevices)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => EndMaintenance(window)">
+                                    <i class="fa-solid fa-stop"></i> Encerrar
+                                </button>
+                            }
+                        </span>
+                    </div>
+                }
+            </div>
+        }
+    };
+
+    private bool MaintenanceReady => _maintenanceTarget == "device"
+        ? !string.IsNullOrEmpty(_maintenanceDeviceId)
+        : !string.IsNullOrEmpty(_maintenanceGroupId);
+
+    private void CancelMaintenance()
+    {
+        _newMaintenance = false;
+        _maintenanceDeviceId = null;
+        _maintenanceGroupId = null;
+        _maintenanceDeviceSearch = null;
+        _maintenanceNote = null;
+    }
+
+    private async Task SaveMaintenance()
+    {
+        if (User is null || !MaintenanceReady)
+        {
+            return;
+        }
+        _saving = true;
+        try
+        {
+            var endsAt = _maintenanceHours > 0 ? DateTimeOffset.Now.AddHours(_maintenanceHours) : (DateTimeOffset?)null;
+            var result = await Monitoring.StartMaintenance(User.OrganizationID,
+                _maintenanceTarget == "device" ? _maintenanceDeviceId : null,
+                _maintenanceTarget == "group" ? _maintenanceGroupId : null,
+                endsAt, _maintenanceNote, User.UserName);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+                return;
+            }
+            ToastService.ShowToast2("Em manutenção: sem avisos até o fim.", Enums.ToastType.Success);
+            CancelMaintenance();
+            await Load();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task EndMaintenance(MaintenanceWindow window)
+    {
+        var result = await Monitoring.EndMaintenance(User!.OrganizationID, window.ID);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, Enums.ToastType.Warning);
+        }
+        await Load();
+    }
+}

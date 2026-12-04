@@ -70,6 +70,12 @@ public partial class DeviceWorkspace : AuthComponentBase
     private IDataService DataService { get; set; } = null!;
 
     [Inject]
+    private Remotely.Server.Services.Monitoring.IMonitoringService Monitoring { get; set; } = null!;
+
+    /// <summary>Modo manutenção ativo para este computador (ou o grupo dele).</summary>
+    private MaintenanceWindow? _maintenance;
+
+    [Inject]
     private IJsInterop JsInterop { get; set; } = null!;
 
     [Inject]
@@ -137,6 +143,7 @@ public partial class DeviceWorkspace : AuthComponentBase
         _logLines.Clear();
         _scriptResults.Clear();
         _alertMessage = null;
+        _maintenance = null;
 
         if (string.IsNullOrWhiteSpace(DeviceId))
         {
@@ -154,6 +161,8 @@ public partial class DeviceWorkspace : AuthComponentBase
             _userHasAccess = DataService.DoesUserHaveAccessToDevice(_device.ID, User);
             if (_userHasAccess)
             {
+                _maintenance = Remotely.Shared.Models.Monitoring.MonitorLogic.ActiveMaintenance(
+                    await Monitoring.GetMaintenance(_device.OrganizationID), _device.ID, _device.DeviceGroupID, DateTimeOffset.Now);
                 await LoadInventory();
                 if (_device.IsOnline)
                 {

@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.27.0 — 2026-12-04
+
+### Novo: **Monitoramento** (menu lateral)
+- **Regras** (criadas por administradores) para vigiar:
+  - **computador offline** há mais de X minutos;
+  - **pouco espaço em disco** (abaixo de X% livre);
+  - **CPU alta** e **memória alta** (acima de X% por pelo menos Y minutos);
+  - **serviço parado** (ex.: Spooler, wuauserv, ssh.service). Computadores sem o serviço são ignorados.
+- Cada regra vale para **todos os computadores** ou para **um grupo** e tem gravidade (informação, atenção ou crítico).
+- **Como avisar**, por regra:
+  - **alerta no painel** (sino), para quem tem acesso ao computador;
+  - **e-mail** (um ou vários destinatários; usa o SMTP da organização);
+  - **webhook** (ex.: **n8n**): POST em JSON com evento (`incident.opened`, `incident.reminder`, `incident.resolved`), regra, computador (com link) e incidente. Com segredo, o POST leva `X-Remotely-Signature: sha256=...` (HMAC do corpo);
+  - **lembrete** a cada N minutos enquanto continuar e aviso de **resolvido** (opcionais).
+- Botão **Enviar teste** no editor da regra e **exemplo do JSON** na tela, para montar o fluxo no n8n.
+- **Incidentes:** abertos, observando (antes do tempo mínimo) e resolvidos nos últimos 14 dias. Botão **Ciente** para parar os lembretes.
+- Regras prontas para começar (offline, disco, CPU, memória, serviço).
+
+### Novo: **modo manutenção**
+- Para um computador ou um grupo, por 1 hora até 1 semana, ou até alguém encerrar, com motivo.
+- Enquanto vale, o monitoramento não abre incidentes nem manda avisos.
+- Pelo menu **Mais → Modo manutenção...** do computador, pelo botão no incidente ou na aba **Manutenção**.
+- A janela do computador mostra **"Em manutenção até..."**.
+
+### Cuidados
+- Depois que o servidor reinicia, o tempo offline volta a contar do zero: sem enxurrada de avisos ao subir o servidor.
+- CPU, memória e disco chegam a cada 5 minutos. Os serviços são lidos no agente no máximo a cada 2 minutos por computador.
+- Incidentes resolvidos e manutenções encerradas são apagados depois de 60 dias.
+
 ## v1.26.0 — 2026-12-04
 
 ### Nova aba **Registro** (Windows)

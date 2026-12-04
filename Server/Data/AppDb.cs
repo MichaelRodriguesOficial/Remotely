@@ -47,6 +47,9 @@ public class AppDb : IdentityDbContext
     public DbSet<DeployFile> DeployFiles { get; set; }
     public DbSet<DeployJob> DeployJobs { get; set; }
     public DbSet<DeployJobTarget> DeployJobTargets { get; set; }
+    public DbSet<MonitorRule> MonitorRules { get; set; }
+    public DbSet<MonitorIncident> MonitorIncidents { get; set; }
+    public DbSet<MaintenanceWindow> MaintenanceWindows { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -200,6 +203,16 @@ public class AppDb : IdentityDbContext
             .IsUnique();
         builder.Entity<DeployJobTarget>()
             .HasIndex(x => x.DeviceID);
+
+        // Monitoramento: também sem chaves estrangeiras (o histórico fica se a regra ou o computador sumir).
+        builder.Entity<MonitorRule>()
+            .HasIndex(x => x.OrganizationID);
+        builder.Entity<MonitorIncident>()
+            .HasIndex(x => new { x.OrganizationID, x.ResolvedAt });
+        builder.Entity<MonitorIncident>()
+            .HasIndex(x => new { x.RuleID, x.DeviceID });
+        builder.Entity<MaintenanceWindow>()
+            .HasIndex(x => x.OrganizationID);
 
         builder.Entity<DeviceInventoryRecord>()
             .HasOne<Device>()

@@ -49,6 +49,13 @@ else
                     {
                         <span class="pill" title="Última conexão">Offline · @LastSeen</span>
                     }
+                    @if (_maintenance is not null)
+                    {
+                        <a class="pill warning no-dot" href="/monitoring/maintenance" title="@(_maintenance.Note ?? "O monitoramento não avisa sobre este computador")">
+                            <i class="fa-solid fa-screwdriver-wrench me-1"></i>
+                            Em manutenção@(_maintenance.EndsAt is { } end ? $" até {end.ToLocalTime():dd/MM HH:mm}" : "")
+                        </a>
+                    }
                     @if (!string.IsNullOrWhiteSpace(_device.CurrentUser))
                     {
                         <span title="Usuário conectado"><i class="fa-regular fa-user"></i> @GetUserDisplay()</span>
