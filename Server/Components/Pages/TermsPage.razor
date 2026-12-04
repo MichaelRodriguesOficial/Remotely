@@ -1,0 +1,302 @@
+@page "/terms"
+@attribute [Authorize]
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Terms
+@inject ITermsService Terms
+@inject IDataService DataService
+@inject IJsInterop JsInterop
+@inject IToastService ToastService
+
+<PageHeader Title="Termos de uso"
+            Subtitle="Mostrados na tela de entrada do Windows. O colaborador só entra depois de clicar em OK, e cada entrada fica registrada como aceite."
+            Icon="fa-solid fa-file-signature">
+    <Actions>
+        <button type="button" class="btn btn-secondary" disabled="@(_acceptances.Count == 0)" @onclick="ExportCsv">
+            <i class="fa-solid fa-file-csv"></i> Exportar aceites
+        </button>
+    </Actions>
+</PageHeader>
+
+@if (!_loaded)
+{
+    <div class="panel mt-3 ev-loading"><span class="diag-loading-dot"></span> Carregando...</div>
+}
+else
+{
+    <div class="tu-layout mt-3">
+        <section class="panel tu-editor">
+            <div class="tu-head">
+                <h2 class="panel-title mb-0"><i class="fa-solid fa-pen-to-square"></i> Texto do termo</h2>
+                @if (_terms.Version > 0)
+                {
+                    <span class="pill @(_terms.Enabled ? "success" : "") no-dot">
+                        Versão @_terms.Version · @(_terms.Enabled ? "ligado" : "desligado")
+                    </span>
+                }
+            </div>
+
+            <label class="form-check form-switch mt-3">
+                <input class="form-check-input" type="checkbox" role="switch" disabled="@(!CanEdit)" @bind="_enabled" />
+                <span class="form-check-label">Mostrar o termo na tela de entrada dos computadores Windows</span>
+            </label>
+
+            <label class="form-label mt-3" for="tu-title">Título</label>
+            <input id="tu-title" class="form-control" maxlength="@TermsRules.MaxTitle" disabled="@(!CanEdit)"
+                   placeholder="Termo de uso dos equipamentos da empresa" @bind="_title" @bind:event="oninput" />
+
+            <label class="form-label mt-3" for="tu-text">Texto</label>
+            <textarea id="tu-text" class="form-control tu-text" rows="12" maxlength="@TermsRules.MaxText" disabled="@(!CanEdit)"
+                      placeholder="Este equipamento é de propriedade da empresa e deve ser usado somente para fins profissionais..."
+                      @bind="_text" @bind:event="oninput"></textarea>
+            <div class="tu-counter">@(_text?.Length ?? 0) / @TermsRules.MaxText</div>
+
+            @if (Error is { } error)
+            {
+                <p class="text-danger small mb-0 mt-2">@error</p>
+            }
+            <div class="tu-actions">
+                @if (_terms.UpdatedAt != default)
+                {
+                    <small class="st-muted me-auto">Alterado em @_terms.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm") por @_terms.UpdatedBy</small>
+                }
+                @if (CanEdit)
+                {
+                    <button type="button" class="btn btn-primary" disabled="@(_saving || Error is not null || !Dirty)" @onclick="Save">
+                        <i class="fa-solid @(_saving ? "fa-circle-notch fa-spin" : "fa-paper-plane")"></i> Salvar e aplicar
+                    </button>
+                }
+                else
+                {
+                    <small class="st-muted">Só administradores da organização mudam o termo.</small>
+                }
+            </div>
+            <p class="small st-muted mt-3 mb-0">
+                <i class="fa-solid fa-circle-info"></i>
+                Ao mudar o texto, nasce uma nova versão e todos aceitam de novo na próxima entrada.
+                Quem já estava com a sessão aberta aceita quando sair e entrar de novo.
+                Computadores offline recebem o termo quando voltarem.
+            </p>
+        </section>
+
+        <section class="panel tu-preview" aria-label="Como fica na tela de entrada">
+            <h2 class="panel-title"><i class="fa-brands fa-windows"></i> Como fica na tela de entrada</h2>
+            <div class="tu-screen">
+                <div class="tu-dialog">
+                    <strong>@(string.IsNullOrWhiteSpace(_title) ? "Título do termo" : _title)</strong>
+                    <p>@(string.IsNullOrWhiteSpace(_text) ? "O texto aparece aqui." : _text)</p>
+                    <span class="tu-ok">OK</span>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel mt-3">
+        <div class="tu-head">
+            <h2 class="panel-title mb-0"><i class="fa-solid fa-desktop"></i> Computadores</h2>
+            <span class="st-muted small">@_rows.Count(x => x.UpToDate) de @_rows.Count com a versão atual</span>
+        </div>
+        @if (_rows.Count == 0)
+        {
+            <p class="st-muted mt-2 mb-0">Nenhum computador Windows.</p>
+        }
+        else
+        {
+            <div class="st-table mt-2" role="table" aria-label="Situação do termo por computador">
+                <div class="st-row st-head tu-dev-row" role="row">
+                    <span role="columnheader">Computador</span>
+                    <span role="columnheader">Situação</span>
+                    <span role="columnheader">Aceites desta versão</span>
+                    <span role="columnheader">Última tentativa</span>
+                </div>
+                @foreach (var row in _rows.Take(_showAllDevices ? int.MaxValue : 15))
+                {
+                    <div class="st-row tu-dev-row" role="row">
+                        <span role="cell" class="st-name"><strong>@row.Device.DeviceName</strong><small>@row.Device.CurrentUser</small></span>
+                        <span role="cell">
+                            @if (row.UpToDate)
+                            {
+                                <span class="pill success no-dot">Aplicado</span>
+                            }
+                            else if (row.State is { Success: false })
+                            {
+                                <span class="pill danger no-dot" title="@row.State.Message">Falhou</span>
+                            }
+                            else
+                            {
+                                <span class="pill no-dot">@(row.Device.IsOnline ? "Enviando..." : "Aguardando ficar online")</span>
+                            }
+                        </span>
+                        <span role="cell" class="st-num">@row.Accepted</span>
+                        <span role="cell"><small class="st-muted" title="@row.State?.Message">@(row.State is null ? "—" : row.State.AppliedAt.ToLocalTime().ToString("dd/MM HH:mm"))</small></span>
+                    </div>
+                }
+            </div>
+            @if (!_showAllDevices && _rows.Count > 15)
+            {
+                <button type="button" class="btn btn-ghost btn-sm mt-2" @onclick="() => _showAllDevices = true">Mostrar todos (@_rows.Count)</button>
+            }
+        }
+    </section>
+
+    <section class="panel mt-3">
+        <div class="tu-head">
+            <h2 class="panel-title mb-0"><i class="fa-solid fa-signature"></i> Aceites registrados</h2>
+            <input class="form-control form-control-sm tu-search" placeholder="Buscar usuário ou computador" @bind="_search" @bind:event="oninput" />
+        </div>
+        @if (FilteredAcceptances.Count == 0)
+        {
+            <p class="st-muted mt-2 mb-0">@(_acceptances.Count == 0 ? "Nenhum aceite ainda. Eles aparecem quando alguém entra num computador depois de aplicar o termo." : "Nada encontrado.")</p>
+        }
+        else
+        {
+            <div class="st-table mt-2" role="table" aria-label="Aceites">
+                <div class="st-row st-head tu-acc-row" role="row">
+                    <span role="columnheader">Quando</span>
+                    <span role="columnheader">Usuário</span>
+                    <span role="columnheader">Computador</span>
+                    <span role="columnheader">Versão</span>
+                </div>
+                @foreach (var item in FilteredAcceptances.Take(200))
+                {
+                    <div class="st-row tu-acc-row" role="row">
+                        <span role="cell" class="st-num">@item.AcceptedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                        <span role="cell"><strong>@item.UserName</strong></span>
+                        <span role="cell">@item.DeviceName</span>
+                        <span role="cell">
+                            v@(item.Version)
+                            @if (item.Version != _terms.Version)
+                            {
+                                <small class="st-muted"> (antiga)</small>
+                            }
+                        </span>
+                    </div>
+                }
+            </div>
+            @if (FilteredAcceptances.Count > 200)
+            {
+                <p class="small st-muted mt-2 mb-0">Mostrando os 200 mais recentes. Use "Exportar aceites" para a lista completa.</p>
+            }
+        }
+    </section>
+}
+
+@code {
+    private TermsOfUse _terms = new();
+    private List<TermsAcceptance> _acceptances = [];
+    private List<DeviceTermsRow> _rows = [];
+    private bool _loaded;
+    private bool _saving;
+    private bool _enabled;
+    private string? _title;
+    private string? _text;
+    private string? _search;
+    private bool _showAllDevices;
+
+    private bool CanEdit => User?.IsAdministrator == true;
+
+    private string? Error => TermsRules.Validate(_enabled, _title, _text);
+
+    private bool Dirty =>
+        _terms.Version == 0
+            ? _enabled
+            : _enabled != _terms.Enabled ||
+              (_title ?? string.Empty).Trim() != _terms.Title ||
+              TermsRules.NormalizeText(_text) != _terms.Text;
+
+    private List<TermsAcceptance> FilteredAcceptances =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _acceptances
+            : _acceptances.Where(x =>
+                    x.UserName.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.DeviceName?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
+                .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User is null || !RendererInfo.IsInteractive)
+        {
+            return;
+        }
+        await Load();
+        _enabled = _terms.Enabled;
+        _title = _terms.Title;
+        _text = _terms.Text.Replace("\r\n", "\n");
+    }
+
+    private async Task Load()
+    {
+        if (User is null)
+        {
+            return;
+        }
+        _terms = await Terms.Get(User.OrganizationID);
+        _acceptances = await Terms.GetAcceptances(User.OrganizationID);
+        var states = await Terms.GetStates(User.OrganizationID);
+        var accepted = _acceptances
+            .Where(x => x.Version == _terms.Version)
+            .GroupBy(x => x.DeviceID)
+            .ToDictionary(x => x.Key, x => x.Count());
+        _rows = DataService.GetDevicesForUser(User.UserName!)
+            .Where(x => x.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true)
+            .Select(x =>
+            {
+                states.TryGetValue(x.ID, out var state);
+                return new DeviceTermsRow(x, state,
+                    _terms.Version > 0 && state is { Success: true } && state.Version == _terms.Version,
+                    accepted.GetValueOrDefault(x.ID));
+            })
+            .OrderBy(x => x.UpToDate)
+            .ThenBy(x => x.Device.DeviceName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        _loaded = true;
+    }
+
+    private async Task Save()
+    {
+        if (User is null || !CanEdit)
+        {
+            return;
+        }
+        if (!_enabled && _terms.Enabled &&
+            !await JsInterop.Confirm(new ConfirmOptions("Desligar o termo",
+                "O termo sai da tela de entrada de todos os computadores. Os aceites já registrados continuam guardados.",
+                "Desligar", Danger: true, Icon: "fa-solid fa-file-circle-xmark")))
+        {
+            return;
+        }
+        _saving = true;
+        try
+        {
+            var result = await Terms.Save(User.OrganizationID, _enabled, _title ?? string.Empty, _text ?? string.Empty, User.UserName!);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Warning);
+                return;
+            }
+            ToastService.ShowToast2(_enabled
+                ? $"Versão {result.Value.Version} salva. Os computadores online recebem agora; os outros, quando conectarem."
+                : "Termo desligado. Ele sai da tela de entrada dos computadores.",
+                Remotely.Server.Enums.ToastType.Success);
+            await Task.Delay(1500);
+            await Load();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task ExportCsv()
+    {
+        var rows = _acceptances.Select(x => (IReadOnlyList<string?>)new[]
+        {
+            x.AcceptedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss"),
+            x.UserName,
+            x.DeviceName,
+            x.Version.ToString()
+        });
+        var csv = ReportBuilder.Csv(["Data", "Usuário", "Computador", "Versão do termo"], rows);
+        await JsInterop.DownloadFile($"aceites-termo-de-uso-{DateTime.Now:yyyy-MM-dd}.csv", "text/csv", csv);
+    }
+}

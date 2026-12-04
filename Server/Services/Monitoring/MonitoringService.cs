@@ -100,11 +100,21 @@ public class MonitoringService : IMonitoringService
         rule.WebhookUrl = string.IsNullOrWhiteSpace(rule.WebhookUrl) ? null : rule.WebhookUrl.Trim();
         rule.WebhookSecret = string.IsNullOrWhiteSpace(rule.WebhookSecret) ? null : rule.WebhookSecret.Trim();
         rule.DeviceGroupID = string.IsNullOrWhiteSpace(rule.DeviceGroupID) ? null : rule.DeviceGroupID;
-        if (!MonitorKinds.UsesThreshold(rule.Kind))
+        if (!MonitorKinds.UsesThreshold(rule.Kind) && rule.Kind != MonitorKinds.Geofence)
         {
             rule.Threshold = 0;
         }
-        if (rule.Kind != MonitorKinds.Service)
+        if (MonitorKinds.UsesSoftware(rule.Kind))
+        {
+            rule.Target = string.Join(", ", MonitorLogic.SplitSoftware(rule.Target));
+        }
+        else if (rule.Kind == MonitorKinds.Geofence)
+        {
+            rule.Target = MonitorLogic.ParseCenter(rule.Target) is { } center
+                ? MonitorLogic.FormatCenter(center.Latitude, center.Longitude)
+                : rule.Target;
+        }
+        else if (rule.Kind != MonitorKinds.Service)
         {
             rule.Target = null;
         }
