@@ -19,6 +19,12 @@ public interface IViewer : IDisposable
     bool DisconnectRequested { get; set; }
     bool HasControl { get; set; }
     int ImageQuality { get; }
+
+    /// <summary>Formato da imagem pedido pelo visualizador (<see cref="VideoCodecs"/>). Padrão: JPEG.</summary>
+    string VideoCodec { get; set; }
+
+    /// <summary>O visualizador pediu um quadro-chave (começou a ver ou perdeu o fio).</summary>
+    bool KeyFrameRequested { get; set; }
     bool IsResponsive { get; }
     string Name { get; set; }
     TimeSpan RoundTripLatency { get; }
@@ -97,6 +103,8 @@ public class Viewer : IViewer
     }
     public bool HasControl { get; set; } = true;
     public int ImageQuality { get; private set; } = DefaultQuality;
+    public string VideoCodec { get; set; } = VideoCodecs.Jpeg;
+    public bool KeyFrameRequested { get; set; }
     public bool IsResponsive { get; private set; } = true;
     public string Name { get; set; } = string.Empty;
     public TimeSpan RoundTripLatency { get; private set; }

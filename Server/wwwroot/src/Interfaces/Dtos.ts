@@ -240,6 +240,21 @@ export class PrivacyScreenDto {
     Message: string | null;
 }
 
+/** Formato da imagem (experimental): "jpeg" ou "h264". */
+export class VideoCodecDto {
+    constructor(codec: string, requestKeyFrame: boolean) {
+        this.Codec = codec;
+        this.RequestKeyFrame = requestKeyFrame;
+        this.Encoder = null;
+        this.Message = null;
+    }
+
+    Codec: string;
+    RequestKeyFrame: boolean;
+    Encoder: string | null;
+    Message: string | null;
+}
+
 export interface ScreenDataDto {
     DisplayNames: string[];
     SelectedDisplay: string;

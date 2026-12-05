@@ -4,6 +4,7 @@ import { WindowsSessionType } from "./Enums/WindowsSessionType.js";
 import { RemoteControlMode } from "./Enums/RemoteControlMode.js";
 import { GlpiModes, SessionNoteMaxLength } from "./Contracts.js";
 export var AudioButton = document.getElementById("audioButton");
+export var VideoCodecButton = document.getElementById("videoCodecButton");
 export var MenuButton = document.getElementById("menuButton");
 export var MenuFrame = document.getElementById("menuFrame");
 export var SessionIDInput = document.getElementById("sessionIDInput");

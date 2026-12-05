@@ -1,5 +1,6 @@
 import {
     AudioButton,
+    VideoCodecButton,
     ChangeScreenButton,
     PopupMenus,
     ScreenSelectMenu,
@@ -66,6 +67,7 @@ import { GetDistanceBetween } from "./Utilities.js";
 import { InitChatPanel } from "./ChatPanel.js";
 import { ShowToast } from "./UI.js";
 import { GlpiModes, UnattendedViewerQuery, ViewerQuery } from "./Contracts.js";
+import * as VideoStream from "./VideoStream.js";
 
 var isDragging: boolean;
 var currentPointerDevice: string;
@@ -102,6 +104,9 @@ var pointerMoveTimeout = -1;
 
 export function ApplyInputHandlers() {
     InitChatPanel();
+    VideoCodecButton?.addEventListener("click", async () => {
+        await VideoStream.Toggle();
+    });
     AudioButton.addEventListener("click", async (ev) => {
         AudioButton.classList.toggle("toggled");
         var toggleOn = AudioButton.classList.contains("toggled");

@@ -26,6 +26,8 @@ public class DtoMessageHandler : IDtoMessageHandler
 
     private readonly IChatUiService _chatUi;
 
+    private readonly IVideoEncoderFactory _videoEncoders;
+
     private readonly ILogger<DtoMessageHandler> _logger;
 
 
@@ -36,8 +38,10 @@ public class DtoMessageHandler : IDtoMessageHandler
         IFileTransferService fileTransferService,
         IPrivacyScreen privacyScreen,
         IChatUiService chatUi,
-        ILogger<DtoMessageHandler> logger)
+        ILogger<DtoMessageHandler> logger,
+        IVideoEncoderFactory? videoEncoders = null)
     {
+        _videoEncoders = videoEncoders ?? new UnsupportedVideoEncoderFactory();
         _chatUi = chatUi;
         _privacyScreen = privacyScreen;
         _keyboardMouseInput = keyboardMouseInput;
@@ -130,6 +134,9 @@ public class DtoMessageHandler : IDtoMessageHandler
                     break;
                 case DtoType.TogglePrivacyScreen:
                     await TogglePrivacyScreen(wrapper, viewer);
+                    break;
+                case DtoType.VideoCodec:
+                    await SetVideoCodec(wrapper, viewer);
                     break;
                 case DtoType.ChatMessage:
                     if (DtoChunker.TryComplete<ChatMessageDto>(wrapper, out var chat) && chat is not null)
@@ -387,6 +394,37 @@ public class DtoMessageHandler : IDtoMessageHandler
         }
 
         _audioCapturer.ToggleAudio(dto!.ToggleOn);
+    }
+
+    /// <summary>O visualizador pede JPEG ou H.264 (experimental). Sem codificador, responde que ficou no JPEG.</summary>
+    private async Task SetVideoCodec(DtoWrapper wrapper, IViewer viewer)
+    {
+        if (!DtoChunker.TryComplete<VideoCodecDto>(wrapper, out var dto) || dto is null)
+        {
+            return;
+        }
+
+        if (dto.Codec == VideoCodecs.H264 && !_videoEncoders.IsSupported)
+        {
+            viewer.VideoCodec = VideoCodecs.Jpeg;
+            await viewer.SendDto(new VideoCodecDto
+            {
+                Codec = VideoCodecs.Jpeg,
+                Message = "Este computador não tem codificador H.264. Continuando em JPEG."
+            }, DtoType.VideoCodecState);
+            return;
+        }
+
+        var changed = viewer.VideoCodec != dto.Codec;
+        viewer.VideoCodec = dto.Codec == VideoCodecs.H264 ? VideoCodecs.H264 : VideoCodecs.Jpeg;
+        viewer.KeyFrameRequested = viewer.KeyFrameRequested || dto.RequestKeyFrame || changed;
+        _logger.LogInformation("Viewer {viewer} asked for {codec} (key frame: {key}).", viewer.Name, viewer.VideoCodec, dto.RequestKeyFrame);
+
+        if (viewer.VideoCodec == VideoCodecs.Jpeg && changed)
+        {
+            await viewer.SendDto(new VideoCodecDto { Codec = VideoCodecs.Jpeg }, DtoType.VideoCodecState);
+        }
+        // Para H.264 a resposta vai do ScreenCaster, quando o codificador abrir (ou falhar).
     }
 
     private async Task TogglePrivacyScreen(DtoWrapper wrapper, IViewer viewer)

@@ -79,6 +79,15 @@ export class PrivacyScreenDto {
         this.Message = null;
     }
 }
+/** Formato da imagem (experimental): "jpeg" ou "h264". */
+export class VideoCodecDto {
+    constructor(codec, requestKeyFrame) {
+        this.Codec = codec;
+        this.RequestKeyFrame = requestKeyFrame;
+        this.Encoder = null;
+        this.Message = null;
+    }
+}
 export class SelectScreenDto {
     constructor(displayName) {
         this.DisplayName = displayName;

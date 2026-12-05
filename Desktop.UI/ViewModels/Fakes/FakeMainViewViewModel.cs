@@ -80,6 +80,10 @@ public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewMode
 
         public int ImageQuality => 80;
 
+        public string VideoCodec { get; set; } = Remotely.Shared.Models.Dtos.VideoCodecs.Jpeg;
+
+        public bool KeyFrameRequested { get; set; }
+
         public bool IsResponsive => true;
 
         public string Name { get; set; } = "Rick James";

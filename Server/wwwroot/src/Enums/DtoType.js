@@ -34,5 +34,7 @@ export var DtoType;
     DtoType[DtoType["ChatMessage"] = 36] = "ChatMessage";
     DtoType[DtoType["ChatTyping"] = 37] = "ChatTyping";
     DtoType[DtoType["ChatRead"] = 38] = "ChatRead";
+    DtoType[DtoType["VideoCodec"] = 39] = "VideoCodec";
+    DtoType[DtoType["VideoCodecState"] = 40] = "VideoCodecState";
 })(DtoType || (DtoType = {}));
 //# sourceMappingURL=DtoType.js.map

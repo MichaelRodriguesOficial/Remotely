@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.37.0 — 2026-12-05
+
+### Novo (experimental): **vídeo H.264** no acesso remoto
+- No menu **Mais** do acesso remoto há a opção **Vídeo H.264 (experimental)**. Ela vem **desligada**.
+- **Como funciona:**
+  - Ligada, o computador (Windows) passa a mandar a tela como **vídeo H.264** em vez de imagens JPEG.
+  - Usa o codificador da **placa de vídeo** (NVIDIA, Intel ou AMD), ou o do próprio Windows quando não houver.
+  - O navegador mostra com o **WebCodecs** (Chrome ou Edge atualizados).
+- **Vantagens:** menos banda e imagem mais fluida em vídeos, rolagem e janelas se mexendo.
+- **Volta sozinho para JPEG**, com o motivo na tela, quando:
+  - o computador não tem codificador (Linux ou Windows sem suporte);
+  - o codificador falha;
+  - o navegador não consegue mostrar o vídeo.
+- Se perder um pedaço do vídeo, o navegador pede um quadro completo e a imagem se recupera sozinha.
+- A escolha fica guardada no navegador do técnico.
+- Experimental porque ainda precisa ser testado em mais placas de vídeo. Se a imagem ficar estranha, desligue no mesmo menu.
+
 ## v1.36.0 — 2026-12-05
 
 ### Novo: **Relatórios agendados**

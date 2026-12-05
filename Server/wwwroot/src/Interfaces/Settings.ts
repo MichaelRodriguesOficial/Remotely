@@ -5,4 +5,6 @@ export interface Settings {
     ClipboardSync?: boolean;
     /** Barra de ferramentas recolhida. */
     ToolbarCollapsed?: boolean;
+    /** Vídeo H.264 no acesso remoto (experimental, desligado por padrão). */
+    VideoH264?: boolean;
 }

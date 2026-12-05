@@ -8,6 +8,7 @@ import { HandleFolderList } from "./FolderPicker.js";
 import { TryComplete } from "./DtoChunker.js";
 import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead } from "./ChatPanel.js";
 import { PrivacyScreenModes } from "./Contracts.js";
+import * as VideoStream from "./VideoStream.js";
 const MsgPack = window["MessagePack"];
 /**
  * Grupo com "tela preta liga sozinha ao conectar": pede assim que a tela chega e as opções da
@@ -76,6 +77,13 @@ export class DtoMessageHandler {
             case DtoType.PrivacyScreenState:
                 this.HandlePrivacyScreenState(wrapper);
                 break;
+            case DtoType.VideoCodecState: {
+                const state = TryComplete(wrapper);
+                if (state) {
+                    VideoStream.HandleState(state);
+                }
+                break;
+            }
             case DtoType.ChatMessage: {
                 const chat = TryComplete(wrapper);
                 if (chat) {
@@ -142,6 +150,7 @@ export class DtoMessageHandler {
         UI.UpdateDisplays(screenDataDto.SelectedDisplay, screenDataDto.DisplayNames);
         ViewerApp.ScreenReady = true;
         RequestAutoPrivacy();
+        VideoStream.OnScreenReady();
     }
     HandlePrivacyScreenState(wrapper) {
         var _a, _b;

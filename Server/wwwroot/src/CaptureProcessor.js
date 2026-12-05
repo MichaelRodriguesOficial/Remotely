@@ -1,6 +1,7 @@
 import { ViewerApp } from "./App.js";
 import { Screen2DContext } from "./UI.js";
 import { GetUint64 } from "./Utilities.js";
+import * as VideoStream from "./VideoStream.js";
 const FrameHeaderSize = 28;
 export async function ProcessStream(streamingState) {
     if (streamingState.StreamEnded) {
@@ -26,6 +27,14 @@ export async function ProcessStream(streamingState) {
         const imageHeight = dataView.getFloat32(16, true);
         const timestamp = GetUint64(dataView, 20, true);
         const imageBlob = streamingState.Buffer.slice(FrameHeaderSize, FrameHeaderSize + imageSize);
+        if (imageX < 0) {
+            // Vídeo H.264 (experimental): X = -1, Y = 1 no quadro-chave.
+            const data = await imageBlob.arrayBuffer();
+            streamingState.Buffer = streamingState.Buffer.slice(FrameHeaderSize + imageSize);
+            VideoStream.Decode(data, imageY > 0, timestamp);
+            ViewerApp.MessageSender.SendFrameReceived(timestamp);
+            return;
+        }
         const bitmap = await createImageBitmap(imageBlob);
         Screen2DContext.drawImage(bitmap, imageX, imageY, imageWidth, imageHeight);
         bitmap.close();

@@ -22,6 +22,7 @@ import {
     FolderListRequestDto,
     FileListDto
 } from "./Interfaces/Dtos.js";
+import { VideoCodecDto } from "./Interfaces/Dtos.js";
 import { CreateGUID } from "./Utilities.js";
 import { FileTransferProgress } from "./UI.js";
 import { DtoType } from "./Enums/DtoType.js";
@@ -148,6 +149,9 @@ export class MessageSender {
         await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.ToggleAudio);
 
     };
+    async SendVideoCodec(codec: string, requestKeyFrame: boolean) {
+        await ViewerApp.ViewerHubConnection.SendDtoToClient(new VideoCodecDto(codec, requestKeyFrame), DtoType.VideoCodec);
+    }
     async SendTogglePrivacyScreen(enabled: boolean) {
         await ViewerApp.ViewerHubConnection.SendDtoToClient(new PrivacyScreenDto(enabled), DtoType.TogglePrivacyScreen);
     }

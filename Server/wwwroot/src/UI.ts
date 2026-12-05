@@ -7,6 +7,7 @@ import { SessionMetricsDto } from "./Interfaces/Dtos.js";
 import { GlpiMode, GlpiModes, SessionNoteMaxLength } from "./Contracts.js";
 
 export var AudioButton = document.getElementById("audioButton") as HTMLButtonElement;
+export var VideoCodecButton = document.getElementById("videoCodecButton") as HTMLButtonElement;
 export var MenuButton = document.getElementById("menuButton") as HTMLButtonElement;
 export var MenuFrame = document.getElementById("menuFrame") as HTMLDivElement;
 export var SessionIDInput = document.getElementById("sessionIDInput") as HTMLInputElement;

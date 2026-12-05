@@ -25,6 +25,8 @@ import { MessagePack } from "./Interfaces/MessagePack.js";
 import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead } from "./ChatPanel.js";
 import { ChatMessageDto, ChatSignalDto } from "./Interfaces/Dtos.js";
 import { PrivacyScreenModes } from "./Contracts.js";
+import { VideoCodecDto } from "./Interfaces/Dtos.js";
+import * as VideoStream from "./VideoStream.js";
 
 const MsgPack: MessagePack = window["MessagePack"];
 
@@ -97,6 +99,13 @@ export class DtoMessageHandler {
             case DtoType.PrivacyScreenState:
                 this.HandlePrivacyScreenState(wrapper);
                 break;
+            case DtoType.VideoCodecState: {
+                const state = TryComplete<VideoCodecDto>(wrapper);
+                if (state) {
+                    VideoStream.HandleState(state);
+                }
+                break;
+            }
             case DtoType.ChatMessage: {
                 const chat = TryComplete<ChatMessageDto>(wrapper);
                 if (chat) {
@@ -176,6 +185,7 @@ export class DtoMessageHandler {
 
         ViewerApp.ScreenReady = true;
         RequestAutoPrivacy();
+        VideoStream.OnScreenReady();
     }
 
     HandlePrivacyScreenState(wrapper: DtoWrapper) {

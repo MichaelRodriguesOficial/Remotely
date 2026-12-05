@@ -1,5 +1,6 @@
 import { ViewerApp } from "./App.js";
 import { CtrlAltDelDto, KeyDownDto, KeyPressDto, KeyUpDto, MouseDownDto, MouseMoveDto, MouseUpDto, MouseWheelDto, SelectScreenDto, TapDto, ToggleAudioDto, ToggleBlockInputDto, PrivacyScreenDto, TextTransferDto, FileDto, WindowsSessionsDto, EmptyDto, FrameReceivedDto, FolderListRequestDto, FileListDto } from "./Interfaces/Dtos.js";
+import { VideoCodecDto } from "./Interfaces/Dtos.js";
 import { CreateGUID } from "./Utilities.js";
 import { FileTransferProgress } from "./UI.js";
 import { DtoType } from "./Enums/DtoType.js";
@@ -109,6 +110,9 @@ export class MessageSender {
         await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.ToggleAudio);
     }
     ;
+    async SendVideoCodec(codec, requestKeyFrame) {
+        await ViewerApp.ViewerHubConnection.SendDtoToClient(new VideoCodecDto(codec, requestKeyFrame), DtoType.VideoCodec);
+    }
     async SendTogglePrivacyScreen(enabled) {
         await ViewerApp.ViewerHubConnection.SendDtoToClient(new PrivacyScreenDto(enabled), DtoType.TogglePrivacyScreen);
     }

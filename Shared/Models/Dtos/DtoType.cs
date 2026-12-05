@@ -81,5 +81,11 @@ public enum DtoType
     ChatTyping = 37,
     /// <summary>Chat: mensagens lidas até MessageId.</summary>
     [EnumMember]
-    ChatRead = 38
+    ChatRead = 38,
+    /// <summary>Visualizador pede o formato da imagem (JPEG ou H.264) ou um quadro-chave.</summary>
+    [EnumMember]
+    VideoCodec = 39,
+    /// <summary>Computador informa o formato em uso (e por que voltou para JPEG).</summary>
+    [EnumMember]
+    VideoCodecState = 40
 }

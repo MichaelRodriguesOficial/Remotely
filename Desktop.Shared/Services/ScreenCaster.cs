@@ -9,6 +9,7 @@ using Remotely.Shared.Services;
 using Microsoft.IO;
 using Bitbound.SimpleMessenger;
 using Remotely.Desktop.Shared.Messages;
+using Remotely.Shared.Utilities;
 
 namespace Remotely.Desktop.Shared.Services;
 
@@ -31,6 +32,7 @@ internal class ScreenCaster : IScreenCaster
     private readonly IShutdownService _shutdownService;
     private readonly ISystemTime _systemTime;
     private readonly IViewerFactory _viewerFactory;
+    private readonly IVideoEncoderFactory _videoEncoders;
     private readonly IDisposable[] _messengerRegistrations;
     private bool _isWindowsSessionEnding;
 
@@ -45,8 +47,10 @@ internal class ScreenCaster : IScreenCaster
         IMessenger messenger,
         IKeyboardMouseInput keyboardMouseInput,
         IPrivacyScreen privacyScreen,
-        ILogger<ScreenCaster> logger)
+        ILogger<ScreenCaster> logger,
+        IVideoEncoderFactory? videoEncoders = null)
     {
+        _videoEncoders = videoEncoders ?? new UnsupportedVideoEncoderFactory();
         _keyboardMouseInput = keyboardMouseInput;
         _privacyScreen = privacyScreen;
         _appState = appState;
@@ -195,10 +199,25 @@ internal class ScreenCaster : IScreenCaster
         }
     }
 
+    /// <summary>Codificador H.264 do visualizador (criado sob demanda, refeito quando a tela muda de tamanho).</summary>
+    private sealed class VideoState : IDisposable
+    {
+        public IVideoEncoder? Encoder;
+
+        public void Reset()
+        {
+            Encoder?.Dispose();
+            Encoder = null;
+        }
+
+        public void Dispose() => Reset();
+    }
+
     private async IAsyncEnumerable<byte[]> GetDesktopStream(IViewer viewer, SemaphoreSlim sessionEndedSignal)
     {
         await Task.Yield();
 
+        using var video = new VideoState();
         try
         {
             while (!viewer.DisconnectRequested && viewer.IsResponsive && !_isWindowsSessionEnding)
@@ -219,6 +238,28 @@ internal class ScreenCaster : IScreenCaster
                 {
                     await Task.Yield();
                     continue;
+                }
+
+                if (viewer.VideoCodec == VideoCodecs.H264)
+                {
+                    var videoFrame = await EncodeVideoFrame(viewer, result.Value, video);
+                    if (videoFrame is null)
+                    {
+                        await Task.Yield();
+                        continue;
+                    }
+                    foreach (var chunk in videoFrame.Chunk(50_000))
+                    {
+                        yield return chunk;
+                    }
+                    continue;
+                }
+
+                if (video.Encoder is not null)
+                {
+                    // Voltou para JPEG: libera o codificador e manda a tela inteira.
+                    video.Reset();
+                    viewer.Capturer.CaptureFullscreen = true;
                 }
 
                 var diffArea = viewer.Capturer.GetFrameDiffArea();
@@ -265,6 +306,80 @@ internal class ScreenCaster : IScreenCaster
             sessionEndedSignal.Release();
         }
 
+    }
+
+    /// <summary>
+    /// Quadro H.264 pronto para enviar (cabeçalho + dados), ou null quando não há o que mandar.
+    /// Qualquer erro volta o visualizador para JPEG, com o motivo.
+    /// </summary>
+    private async Task<byte[]?> EncodeVideoFrame(IViewer viewer, SKBitmap frame, VideoState video)
+    {
+        var diffArea = viewer.Capturer.GetFrameDiffArea();
+        var forceKey = viewer.KeyFrameRequested;
+        if (diffArea.IsEmpty && !forceKey && video.Encoder is not null)
+        {
+            return null;
+        }
+        viewer.Capturer.CaptureFullscreen = false;
+
+        byte[] packet;
+        bool isKeyFrame;
+        try
+        {
+            var (width, height) = VideoFrames.EvenSize(frame.Width, frame.Height);
+            if (video.Encoder is null || video.Encoder.Width != width || video.Encoder.Height != height)
+            {
+                video.Reset();
+                video.Encoder = _videoEncoders.Create(width, height, VideoFrames.Bitrate(width, height, viewer.ImageQuality), 30, out var error);
+                if (video.Encoder is null)
+                {
+                    await FallBackToJpeg(viewer, video, error ?? "Não foi possível abrir o codificador H.264.");
+                    return null;
+                }
+                forceKey = true;
+                _logger.LogInformation("H.264 encoder {name} started at {width}x{height}.", video.Encoder.Name, width, height);
+                await viewer.SendDto(new VideoCodecDto { Codec = VideoCodecs.H264, Encoder = video.Encoder.Name }, DtoType.VideoCodecState);
+            }
+
+            packet = video.Encoder.Encode(frame, forceKey, out isKeyFrame);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "H.264 encoding failed. Falling back to JPEG.");
+            await FallBackToJpeg(viewer, video, "O codificador H.264 falhou (" + ex.Message + "). Continuando em JPEG.");
+            return null;
+        }
+
+        if (isKeyFrame)
+        {
+            viewer.KeyFrameRequested = false;
+        }
+        if (packet.Length == 0)
+        {
+            return null;
+        }
+
+        viewer.AppendSentFrame(new SentFrame(packet.Length, _systemTime.Now));
+
+        using var frameStream = _recycleStreams.GetStream();
+        using var writer = new BinaryWriter(frameStream);
+        writer.Write(packet.Length);
+        writer.Write(VideoFrames.H264Marker);
+        writer.Write(isKeyFrame ? 1f : 0f);
+        writer.Write((float)video.Encoder!.Width);
+        writer.Write((float)video.Encoder.Height);
+        writer.Write(DateTimeOffset.Now.ToUnixTimeMilliseconds());
+        writer.Write(packet);
+        return frameStream.ToArray();
+    }
+
+    private async Task FallBackToJpeg(IViewer viewer, VideoState video, string reason)
+    {
+        video.Reset();
+        viewer.VideoCodec = VideoCodecs.Jpeg;
+        viewer.KeyFrameRequested = false;
+        viewer.Capturer.CaptureFullscreen = true;
+        await viewer.SendDto(new VideoCodecDto { Codec = VideoCodecs.Jpeg, Message = reason }, DtoType.VideoCodecState);
     }
 
     private Task HandleWindowsSessionEndingMessage(object subscriber, WindowsSessionEndingMessage arg)

@@ -32,5 +32,7 @@
     PrivacyScreenState = 35,
     ChatMessage = 36,
     ChatTyping = 37,
-    ChatRead = 38
+    ChatRead = 38,
+    VideoCodec = 39,
+    VideoCodecState = 40
 }
