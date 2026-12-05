@@ -211,6 +211,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
                 });
 
                 ResumePendingMemoryTest();
+                Remotely.Agent.Services.SystemTools.LegacyTermsCleanup.Run();
 
                 await _hubConnection.SendAsync("CheckForPendingScriptRuns");
                 await _hubConnection.SendAsync("CheckForPendingRemoteControlSessions");
@@ -459,43 +460,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
         _logger.LogInformation("Lost mode {state} requested by the server.", request.Enabled ? "on" : "off");
         return await Task.Run(() => Remotely.Agent.Services.SystemTools.LocationManager.SetLostMode(request), cancellationToken);
-    }
-
-    public async Task<DeviceCommandResult> ApplyTerms(TermsNotice notice, CancellationToken cancellationToken)
-    {
-        if (!_isServerVerified)
-        {
-            return DeviceCommandResult.Fail("Servidor não verificado.");
-        }
-        _logger.LogInformation("Terms of use v{version} ({state}) requested by the server.", notice.Version, notice.Enabled ? "on" : "off");
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.TermsManager.Apply(notice), cancellationToken);
-        _ = SendTermsLogons();
-        return result;
-    }
-
-    /// <summary>Envia ao servidor as entradas de usuários depois do termo (aceites). Roda junto com o heartbeat.</summary>
-    private async Task SendTermsLogons()
-    {
-        try
-        {
-            if (_hubConnection?.State != HubConnectionState.Connected || !OperatingSystem.IsWindows())
-            {
-                return;
-            }
-            var logons = Remotely.Agent.Services.SystemTools.TermsManager.CollectLogons();
-            if (logons.Count == 0)
-            {
-                return;
-            }
-            if (await _hubConnection.InvokeAsync<bool>("TermsLogons", logons))
-            {
-                Remotely.Agent.Services.SystemTools.TermsManager.Confirm(logons);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not send terms of use logons.");
-        }
     }
 
     public async Task<RemoteWipeResult> WipeDevice(RemoteWipeRequest request, CancellationToken cancellationToken)
@@ -1331,7 +1295,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
     private async void HeartbeatTimer_Elapsed(object? sender, ElapsedEventArgs e)
     {
         await SendHeartbeat();
-        await SendTermsLogons();
     }
 
     private async Task HubConnection_Reconnected(string? arg)
@@ -1432,7 +1395,6 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<DeviceAccountsInfo>(nameof(GetAccounts), () => GetAccounts(CancellationToken.None));
 
         _hubConnection.On<bool, DeviceComplianceReport>(nameof(GetCompliance), keys => GetCompliance(keys, CancellationToken.None));
-        _hubConnection.On<TermsNotice, DeviceCommandResult>(nameof(ApplyTerms), notice => ApplyTerms(notice, CancellationToken.None));
         _hubConnection.On<RemoteWipeRequest, RemoteWipeResult>(nameof(WipeDevice), request => WipeDevice(request, CancellationToken.None));
 
         _hubConnection.On<bool, DeviceLocationReading>(nameof(GetLocation), enable => GetLocation(enable, CancellationToken.None));

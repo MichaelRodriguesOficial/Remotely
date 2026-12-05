@@ -13,6 +13,13 @@ public interface IPromptForAccessWindowViewModel : IBrandedViewModelBase
     bool PromptResult { get; set; }
     string RequesterName { get; set; }
     string RequestMessage { get; }
+    string PromptTitle { get; }
+    string AllowText { get; }
+    string DenyText { get; }
+    string SupportContact { get; }
+    bool HasSupportContact { get; }
+    Avalonia.Media.IBrush AccentBrush { get; }
+    Avalonia.Media.IBrush AccentSoftBrush { get; }
     string CountdownText { get; }
     bool HasCountdown { get; }
     ICommand SetResultNo { get; }
@@ -49,7 +56,7 @@ public class PromptForAccessWindowViewModel : BrandedViewModelBase, IPromptForAc
 
     public string OrganizationName
     {
-        get => Get<string>() ?? "your IT provider";
+        get => Get<string>() ?? "suporte de TI";
         set
         {
             Set(value);
@@ -92,11 +99,28 @@ public class PromptForAccessWindowViewModel : BrandedViewModelBase, IPromptForAc
         NotifyPropertyChanged(nameof(CountdownText));
     }
 
-    public string RequestMessage
+    public string RequestMessage =>
+        Remotely.Shared.Models.BrandingTexts.PromptMessage(CurrentBranding, RequesterName, OrganizationName, Environment.MachineName);
+
+    public string PromptTitle => Remotely.Shared.Models.BrandingTexts.PromptTitle(CurrentBranding);
+
+    public string AllowText => Remotely.Shared.Models.BrandingTexts.AllowText(CurrentBranding);
+
+    public string DenyText => Remotely.Shared.Models.BrandingTexts.DenyText(CurrentBranding);
+
+    public string SupportContact => CurrentBranding?.SupportContact?.Trim() ?? string.Empty;
+
+    public bool HasSupportContact => !string.IsNullOrWhiteSpace(SupportContact);
+
+    public Avalonia.Media.IBrush AccentBrush =>
+        new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(Remotely.Shared.Models.BrandingTexts.AccentColor(CurrentBranding)));
+
+    public Avalonia.Media.IBrush AccentSoftBrush
     {
         get
         {
-            return $"Permitir que {RequesterName} ({OrganizationName}) veja e controle este computador? Você pode encerrar a qualquer momento pelo painel no canto da tela.";
+            var color = Avalonia.Media.Color.Parse(Remotely.Shared.Models.BrandingTexts.AccentColor(CurrentBranding));
+            return new Avalonia.Media.SolidColorBrush(new Avalonia.Media.Color(0x26, color.R, color.G, color.B));
         }
     }
     public ICommand SetResultNo => new RelayCommand<Window>(window =>

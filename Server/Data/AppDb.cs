@@ -55,9 +55,6 @@ public class AppDb : IdentityDbContext
     public DbSet<DeviceLostMode> DeviceLostModes { get; set; }
     public DbSet<DeviceComplianceRecord> DeviceCompliance { get; set; }
     public DbSet<BitLockerKey> BitLockerKeys { get; set; }
-    public DbSet<TermsOfUse> TermsOfUse { get; set; }
-    public DbSet<DeviceTermsState> DeviceTermsStates { get; set; }
-    public DbSet<TermsAcceptance> TermsAcceptances { get; set; }
     public DbSet<RemoteWipeJob> RemoteWipeJobs { get; set; }
     public DbSet<ReportSchedule> ReportSchedules { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
@@ -232,12 +229,6 @@ public class AppDb : IdentityDbContext
         builder.Entity<DeviceComplianceRecord>()
             .HasIndex(x => x.OrganizationID);
         builder.Entity<BitLockerKey>()
-            .HasIndex(x => x.DeviceID);
-        builder.Entity<DeviceTermsState>()
-            .HasIndex(x => x.OrganizationID);
-        builder.Entity<TermsAcceptance>()
-            .HasIndex(x => x.OrganizationID);
-        builder.Entity<TermsAcceptance>()
             .HasIndex(x => x.DeviceID);
         builder.Entity<RemoteWipeJob>()
             .HasIndex(x => x.OrganizationID);

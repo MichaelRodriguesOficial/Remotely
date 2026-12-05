@@ -325,8 +325,6 @@ services.AddSingleton<Remotely.Server.Services.Location.ILocationService, Remote
 services.AddHostedService<Remotely.Server.Services.Location.LostModeWorker>();
 services.AddSingleton<Remotely.Server.Services.Compliance.IComplianceService, Remotely.Server.Services.Compliance.ComplianceService>();
 services.AddHostedService<Remotely.Server.Services.Compliance.ComplianceWorker>();
-services.AddSingleton<Remotely.Server.Services.Terms.ITermsService, Remotely.Server.Services.Terms.TermsService>();
-services.AddHostedService<Remotely.Server.Services.Terms.TermsWorker>();
 services.AddSingleton<Remotely.Server.Services.Wipe.IRemoteWipeService, Remotely.Server.Services.Wipe.RemoteWipeService>();
 services.AddHostedService<Remotely.Server.Services.Wipe.RemoteWipeWorker>();
 services.AddSingleton<Remotely.Server.Services.Reports.IReportScheduleService, Remotely.Server.Services.Reports.ReportScheduleService>();

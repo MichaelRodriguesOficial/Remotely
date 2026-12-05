@@ -15,6 +15,9 @@ export class ViewerHubConnection {
         this.PartialCaptureFrames = [];
         this.CloseToken = "";
         this._closingSent = false;
+        /** Esconde o que o perfil do técnico não permite. O servidor também bloqueia. */
+        /** Botões escondidos pelas permissões (para mostrar de novo ao assumir o controle). */
+        this.HiddenByPermissions = [];
     }
     Connect() {
         if (this.Connection) {
@@ -81,10 +84,19 @@ export class ViewerHubConnection {
         }
         catch (_c) { }
     }
-    /** Esconde o que o perfil do técnico não permite. O servidor também bloqueia. */
     ApplyPermissions(options) {
+        var _a;
+        // Desfaz o que a aplicação anterior escondeu: as permissões podem ter mudado (ex.: assumiu o controle).
+        for (const element of this.HiddenByPermissions) {
+            element.classList.remove("d-none");
+            element.removeAttribute("disabled");
+        }
+        this.HiddenByPermissions = [];
         const hide = (element, condition) => {
             if (element && condition) {
+                if (!element.classList.contains("d-none")) {
+                    this.HiddenByPermissions.push(element);
+                }
                 element.classList.add("d-none");
                 element.setAttribute("disabled", "disabled");
             }
@@ -113,6 +125,7 @@ export class ViewerHubConnection {
             ViewerApp.ViewOnlyMode = true;
             UI.ViewOnlyButton.classList.add("toggled");
         }
+        (_a = UI.TakeControlButton) === null || _a === void 0 ? void 0 : _a.classList.toggle("d-none", options.CanTakeControl !== true);
         hide(UI.ViewOnlyButton, noInput);
         hide(UI.KeyboardButton, noInput);
         hide(UI.FileTransferButton, options.AllowFiles === false);
@@ -124,7 +137,10 @@ export class ViewerHubConnection {
         RequestAutoPrivacy();
         hide(UI.CtrlAltDelButton, noSystem);
         hide(UI.WindowsSessionMenuButton, noSystem);
-        if (noInput) {
+        if (noInput && options.CanTakeControl === true) {
+            ShowToast("Somente visualizar. Para usar o mouse e o teclado, clique em \"Assumir controle\".", 7000);
+        }
+        else if (noInput) {
             ShowToast("Sessão só de visualização (perfil de acesso).");
         }
         else if (options.AllowFiles === false || options.AllowClipboard === false || options.AllowSystemActions === false) {
@@ -162,6 +178,28 @@ export class ViewerHubConnection {
     async ChangeWindowsSession(sessionID) {
         if (ViewerApp.Mode == RemoteControlMode.Unattended) {
             await this.Connection.invoke("ChangeWindowsSession", sessionID);
+        }
+    }
+    /** Em "Somente visualizar": passa a controlar o computador, sem reconectar. */
+    async TakeControl() {
+        try {
+            const result = await this.Connection.invoke("RequestControl");
+            if (!result.IsSuccess) {
+                ShowToast(result.Reason, 7000);
+                return;
+            }
+            const options = await this.GetRemoteControlViewerOptions();
+            if (!options) {
+                return;
+            }
+            ViewerApp.ViewOnlyMode = false;
+            UI.ViewOnlyButton.classList.remove("toggled");
+            this.ApplyPermissions(options);
+            ShowToast("Controle assumido: o mouse e o teclado agora vão para o computador.");
+        }
+        catch (ex) {
+            console.error(ex);
+            ShowToast("Não foi possível assumir o controle.");
         }
     }
     async GetRemoteControlViewerOptions() {

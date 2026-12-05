@@ -49,6 +49,8 @@
                        TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="#4B5563" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding ElapsedText}" FontSize="11.5" Foreground="#6B7280" />
+            <TextBlock Text="{Binding SupportContact}" IsVisible="{Binding HasSupportContact}" FontSize="11.5" Foreground="#6B7280"
+                       TextWrapping="Wrap" MaxWidth="260" />
           </StackPanel>
         </Grid>
 

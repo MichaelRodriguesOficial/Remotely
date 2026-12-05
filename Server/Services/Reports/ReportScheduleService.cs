@@ -202,6 +202,11 @@ public class ReportScheduleService : IReportScheduleService
 
     private async Task<(bool Success, string Message)> Deliver(ReportSchedule schedule, DateTimeOffset now)
     {
+        if (!ReportKinds.All.Contains(schedule.Kind))
+        {
+            return (false, "Este tipo de relatório não existe mais. Edite ou exclua o relatório.");
+        }
+
         ReportTable table;
         try
         {
@@ -367,18 +372,6 @@ public class ReportScheduleService : IReportScheduleService
                         Date(x.OpenedAt), x.ResolvedAt is null ? "em aberto" : Date(x.ResolvedAt),
                         x.DeviceName, x.RuleName, MonitorKinds.Label(x.Kind), MonitorSeverities.Label(x.Severity), x.Message
                     })
-                    .ToList();
-                break;
-            }
-            case ReportKinds.Terms:
-            {
-                columns = ["Data", "Usuário", "Computador", "Versão do termo"];
-                rows = (await db.TermsAcceptances.AsNoTracking()
-                        .Where(x => x.OrganizationID == schedule.OrganizationID)
-                        .ToListAsync())
-                    .Where(x => ids.Contains(x.DeviceID) && x.AcceptedAt >= since && x.AcceptedAt <= now)
-                    .OrderByDescending(x => x.AcceptedAt)
-                    .Select(x => new string?[] { Date(x.AcceptedAt), x.UserName, x.DeviceName, x.Version.ToString(PtBr) })
                     .ToList();
                 break;
             }

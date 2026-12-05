@@ -224,6 +224,9 @@ public interface IDataService
 
     Task ResetBranding(string organizationId);
 
+    /// <summary>Textos e cor do pedido de acesso e do painel da sessão (vazio = padrão).</summary>
+    Task UpdateBrandingTexts(string organizationId, BrandingInfo texts);
+
     Task SaveSettings(SettingsModel settings);
 
     Task SetAllDevicesNotOnline();
@@ -2418,9 +2421,20 @@ public class DataService : IDataService
             return;
         }
 
-        var entry = dbContext.Entry(organization.BrandingInfo);
-        entry.CurrentValues.SetValues(BrandingInfo.Default);
-        
+        // Só os valores: a chave e a organização continuam (SetValues tentava zerar a chave).
+        var branding = organization.BrandingInfo;
+        var defaults = BrandingInfo.Default;
+        branding.Product = defaults.Product;
+        branding.Icon = defaults.Icon;
+        branding.PromptTitle = null;
+        branding.PromptMessage = null;
+        branding.PromptAllowText = null;
+        branding.PromptDenyText = null;
+        branding.SupportContact = null;
+        branding.ControlStatusText = null;
+        branding.ViewStatusText = null;
+        branding.AccentColor = null;
+
         await dbContext.SaveChangesAsync();
     }
 
@@ -2523,6 +2537,39 @@ public class DataService : IDataService
         {
             organization.BrandingInfo.Icon = iconBytes;
         }
+
+        await dbContext.SaveChangesAsync();
+    }
+
+    public async Task UpdateBrandingTexts(string organizationId, BrandingInfo texts)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var organization = await dbContext.Organizations
+            .Include(x => x.BrandingInfo)
+            .FirstOrDefaultAsync(x => x.ID == organizationId);
+
+        if (organization is null)
+        {
+            return;
+        }
+
+        static string? Clean(string? value, int max)
+        {
+            var trimmed = value?.Trim();
+            return string.IsNullOrEmpty(trimmed) ? null : trimmed.Length > max ? trimmed[..max] : trimmed;
+        }
+
+        organization.BrandingInfo ??= new BrandingInfo();
+        var branding = organization.BrandingInfo;
+        branding.PromptTitle = Clean(texts.PromptTitle, 120);
+        branding.PromptMessage = Clean(texts.PromptMessage, 600);
+        branding.PromptAllowText = Clean(texts.PromptAllowText, 30);
+        branding.PromptDenyText = Clean(texts.PromptDenyText, 30);
+        branding.SupportContact = Clean(texts.SupportContact, 200);
+        branding.ControlStatusText = Clean(texts.ControlStatusText, 120);
+        branding.ViewStatusText = Clean(texts.ViewStatusText, 120);
+        branding.AccentColor = Remotely.Shared.Models.BrandingTexts.IsColor(texts.AccentColor) ? texts.AccentColor!.ToUpperInvariant() : null;
 
         await dbContext.SaveChangesAsync();
     }

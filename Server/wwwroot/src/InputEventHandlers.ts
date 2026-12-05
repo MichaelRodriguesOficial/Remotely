@@ -1,6 +1,7 @@
 import {
     AudioButton,
     VideoCodecButton,
+    TakeControlButton,
     ChangeScreenButton,
     PopupMenus,
     ScreenSelectMenu,
@@ -104,6 +105,9 @@ var pointerMoveTimeout = -1;
 
 export function ApplyInputHandlers() {
     InitChatPanel();
+    TakeControlButton?.addEventListener("click", async () => {
+        await ViewerApp.ViewerHubConnection.TakeControl();
+    });
     VideoCodecButton?.addEventListener("click", async () => {
         await VideoStream.Toggle();
     });

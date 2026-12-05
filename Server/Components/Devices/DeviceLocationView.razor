@@ -19,7 +19,7 @@
             @if (Permissions.ManageDevices)
             {
                 <label class="form-check form-switch mb-0 lo-enable" title="Liga o serviço de localização do Windows e a permissão para aplicativos, se estiverem desligados">
-                    <input class="form-check-input" type="checkbox" role="switch" @bind="_enableService" disabled="@(!IsWindows)" />
+                    <input class="form-check-input" type="checkbox" role="switch" @bind="_enableService" @bind:after="SaveEnableService" disabled="@(!IsWindows)" />
                     <span class="form-check-label">Ligar a localização do Windows</span>
                 </label>
                 <button type="button" class="btn btn-primary" disabled="@(!Device.IsOnline || _locating)" @onclick="Locate">
@@ -221,6 +221,11 @@
     private async Task Load()
     {
         _history = await Locations.GetHistory(Device.OrganizationID, Device.ID);
+        if (!_loaded)
+        {
+            // Lembra a escolha de cada computador (antes voltava desmarcado ao reabrir).
+            _enableService = IsWindows && await Locations.GetEnableWindowsLocation(Device.ID);
+        }
         _lost = (await Locations.GetLostModes(Device.OrganizationID)).GetValueOrDefault(Device.ID);
         _selected = null;
         _loaded = true;
@@ -255,6 +260,8 @@
         {
         }
     }
+
+    private Task SaveEnableService() => Locations.SetEnableWindowsLocation(Device.ID, _enableService);
 
     private void Select(DeviceLocation item)
     {

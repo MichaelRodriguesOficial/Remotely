@@ -12,6 +12,9 @@ public interface ISessionIndicatorWindowViewModel : IBrandedViewModelBase
     string TechnicianName { get; }
     string Initials { get; }
     string StatusText { get; }
+    /// <summary>Contato do suporte (personalização), mostrado no painel.</summary>
+    string SupportContact { get; }
+    bool HasSupportContact { get; }
     string ElapsedText { get; }
     bool IsExpanded { get; }
     bool IsCollapsed { get; }
@@ -97,6 +100,10 @@ public class SessionIndicatorWindowViewModel : BrandedViewModelBase, ISessionInd
         get => Get<string>() ?? "Conectando...";
         private set => Set(value);
     }
+
+    public string SupportContact => CurrentBranding?.SupportContact?.Trim() ?? string.Empty;
+
+    public bool HasSupportContact => !string.IsNullOrWhiteSpace(SupportContact);
 
     public string ElapsedText
     {
@@ -223,8 +230,8 @@ public class SessionIndicatorWindowViewModel : BrandedViewModelBase, ISessionInd
         StatusText = viewers.Count == 0
             ? "Conectando..."
             : viewers.Any(x => x.HasControl)
-                ? "Controlando este computador"
-                : "Vendo a tela deste computador";
+                ? Remotely.Shared.Models.BrandingTexts.ControlStatus(CurrentBranding)
+                : Remotely.Shared.Models.BrandingTexts.ViewStatus(CurrentBranding);
 
         var elapsed = DateTimeOffset.Now - _startedAt;
         ElapsedText = elapsed.TotalHours >= 1

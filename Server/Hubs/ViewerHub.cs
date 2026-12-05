@@ -93,6 +93,39 @@ public class ViewerHub : Hub<IViewerHubClient>
         _failedAttemptsByIp.Set(ClientIp, count, _failedAttemptsWindow);
     }
 
+    private const string ControlTakenKey = "ControlTaken";
+
+    /// <summary>O técnico abriu em "Somente visualizar" e depois assumiu o controle (só nesta conexão).</summary>
+    private static bool ControlTaken(HubCallerContext context) =>
+        context.Items.TryGetValue(ControlTakenKey, out var value) && value is true;
+
+    /// <summary>Sessão só de visualização agora (aberta assim e ainda sem assumir o controle).</summary>
+    private bool ViewOnlyNow => SessionInfo.ViewOnly && !ControlTaken(Context);
+
+    /// <summary>
+    /// Em "Somente visualizar", passa a controlar o computador (se o perfil permitir teclado e mouse).
+    /// Vale só para esta conexão: convidados que só veem continuam só vendo.
+    /// </summary>
+    public Task<Result> RequestControl()
+    {
+        if (!Permissions.Input)
+        {
+            return Task.FromResult(Result.Fail("Seu perfil de acesso só permite ver a tela."));
+        }
+        if (!SessionInfo.ViewerList.Contains(Context.ConnectionId))
+        {
+            return Task.FromResult(Result.Fail("A sessão ainda não foi iniciada."));
+        }
+        if (ViewOnlyNow)
+        {
+            Context.Items[ControlTakenKey] = true;
+            _logger.LogInformation(
+                "Viewer {name} ({user}) took control of {machine} (session opened as view only).",
+                SessionInfo.RequesterName, Context.User?.Identity?.Name, SessionInfo.MachineName);
+        }
+        return Task.FromResult(Result.Ok());
+    }
+
     private RemoteControlSession SessionInfo
     {
         get
@@ -116,7 +149,7 @@ public class ViewerHub : Hub<IViewerHubClient>
     {
         try
         {
-            if (!Permissions.SystemActions || !Permissions.Input || SessionInfo.ViewOnly)
+            if (!Permissions.SystemActions || !Permissions.Input || ViewOnlyNow)
             {
                 return Result.Fail("Seu perfil não permite trocar a sessão do Windows.");
             }
@@ -299,7 +332,8 @@ public class ViewerHub : Hub<IViewerHubClient>
             GlpiEnabled = Context.User?.Identity?.IsAuthenticated == true &&
                 _audit.GetOpenLogId(Context.ConnectionId) is not null &&
                 _glpi.IsConfigured(settings),
-            AllowInput = permissions.Input && !SessionInfo.ViewOnly,
+            AllowInput = permissions.Input && !ViewOnlyNow,
+            CanTakeControl = permissions.Input && ViewOnlyNow,
             AllowFiles = permissions.Files,
             AllowClipboard = permissions.Clipboard,
             AllowSystemActions = permissions.SystemActions,
@@ -337,7 +371,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             return Result.Fail("A sessão ainda não foi iniciada.");
         }
 
-        if (!Permissions.SystemActions || !Permissions.Input || session.ViewOnly)
+        if (!Permissions.SystemActions || !Permissions.Input || (session.ViewOnly && !ControlTaken(Context)))
         {
             return Result.Fail("Seu perfil não permite reiniciar o computador.");
         }
@@ -407,7 +441,7 @@ public class ViewerHub : Hub<IViewerHubClient>
 
     public async Task InvokeCtrlAltDel()
     {
-        if (!IsDtoAllowed(DtoType.CtrlAltDel, Permissions, SessionInfo.ViewOnly))
+        if (!IsDtoAllowed(DtoType.CtrlAltDel, Permissions, ViewOnlyNow))
         {
             return;
         }
@@ -440,7 +474,8 @@ public class ViewerHub : Hub<IViewerHubClient>
     internal static bool IsViewOnly(HubCallerContext context)
     {
         var viewOnly = context.Items.TryGetValue(nameof(SessionInfo), out var value) &&
-            value is RemoteControlSession { ViewOnly: true };
+            value is RemoteControlSession { ViewOnly: true } &&
+            !ControlTaken(context);
         var noInput = context.Items.TryGetValue(PermissionsKey, out var perms) &&
             perms is RemoteControlPermissions { Input: false };
         return viewOnly || noInput;
@@ -554,7 +589,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             return Task.CompletedTask;
         }
 
-        if (!IsDtoAllowed(dtoType, Permissions, SessionInfo.ViewOnly))
+        if (!IsDtoAllowed(dtoType, Permissions, ViewOnlyNow))
         {
             return Task.CompletedTask;
         }

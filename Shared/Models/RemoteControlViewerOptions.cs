@@ -12,6 +12,9 @@ public class RemoteControlViewerOptions
     [DataMember]
     public bool AllowInput { get; init; } = true;
 
+    /// <summary>Aberta em "Somente visualizar" e o perfil permite controlar: mostra "Assumir controle".</summary>
+    public bool CanTakeControl { get; init; }
+
     [DataMember]
     public bool AllowFiles { get; init; } = true;
 

@@ -10,9 +10,7 @@ public static class ReportKinds
     public const string Compliance = "compliance";
     public const string Sessions = "sessions";
     public const string Incidents = "incidents";
-    public const string Terms = "terms";
-
-    public static readonly string[] All = [Inventory, Compliance, Sessions, Incidents, Terms];
+    public static readonly string[] All = [Inventory, Compliance, Sessions, Incidents];
 
     public static string Label(string? kind) => kind switch
     {
@@ -20,7 +18,6 @@ public static class ReportKinds
         Compliance => "Conformidade de segurança",
         Sessions => "Auditoria de acessos remotos",
         Incidents => "Incidentes do monitoramento",
-        Terms => "Aceites do termo de uso",
         _ => kind ?? string.Empty
     };
 
@@ -30,7 +27,6 @@ public static class ReportKinds
         Compliance => "Nota de segurança de cada computador e o que está fora do padrão.",
         Sessions => "Quem acessou qual computador, quando e por quanto tempo, no período.",
         Incidents => "Incidentes abertos no período (offline, disco, serviço, software...).",
-        Terms => "Quem aceitou o termo de uso no período.",
         _ => string.Empty
     };
 
@@ -40,12 +36,11 @@ public static class ReportKinds
         Compliance => "fa-solid fa-clipboard-check",
         Sessions => "fa-solid fa-user-clock",
         Incidents => "fa-solid fa-heart-pulse",
-        Terms => "fa-solid fa-file-signature",
         _ => "fa-solid fa-file-lines"
     };
 
     /// <summary>O relatório é de um período (desde o envio anterior); os outros são uma foto do momento.</summary>
-    public static bool UsesPeriod(string? kind) => kind is Sessions or Incidents or Terms;
+    public static bool UsesPeriod(string? kind) => kind is Sessions or Incidents;
 }
 
 public static class ReportFrequencies

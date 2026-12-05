@@ -8,7 +8,7 @@
 @using System.ComponentModel.DataAnnotations
 
 <PageHeader Title="Personalização"
-            Subtitle="Nome e ícone exibidos no cliente de suporte instantâneo."
+            Subtitle="Nome, ícone, cor e os textos que o usuário vê no computador dele: o pedido de acesso e o painel da sessão."
             Icon="fa-solid fa-palette" />
 
 <AlertBanner Message="@_alertMessage" />
@@ -48,6 +48,101 @@
         </div>
     </section>
 
+    <div class="br-layout mt-3">
+        <section class="panel">
+            <h2 class="panel-title"><i class="fa-solid fa-hand"></i> Pedido de acesso</h2>
+            <p class="panel-description">A janela que aparece para o usuário aceitar ou recusar o acesso. Deixe em branco para usar o texto padrão.</p>
+
+            <label class="form-label" for="br-title">Título</label>
+            <InputText id="br-title" class="form-control" maxlength="120" @bind-Value="_texts.PromptTitle"
+                       placeholder="@BrandingTexts.DefaultPromptTitle" />
+
+            <label class="form-label mt-3" for="br-message">Mensagem</label>
+            <InputTextArea id="br-message" class="form-control" rows="4" maxlength="600" @bind-Value="_texts.PromptMessage"
+                           placeholder="@BrandingTexts.DefaultPromptMessage" />
+            <small class="d-block st-muted">
+                Use <code>{tecnico}</code> (quem pede), <code>{empresa}</code> (nome da organização) e <code>{computador}</code> (nome do computador).
+            </small>
+
+            <div class="br-two mt-3">
+                <div>
+                    <label class="form-label" for="br-allow">Botão de aceitar</label>
+                    <InputText id="br-allow" class="form-control" maxlength="30" @bind-Value="_texts.PromptAllowText" placeholder="@BrandingTexts.DefaultAllowText" />
+                </div>
+                <div>
+                    <label class="form-label" for="br-deny">Botão de recusar</label>
+                    <InputText id="br-deny" class="form-control" maxlength="30" @bind-Value="_texts.PromptDenyText" placeholder="@BrandingTexts.DefaultDenyText" />
+                </div>
+            </div>
+
+            <label class="form-label mt-3" for="br-contact">Contato do suporte</label>
+            <InputText id="br-contact" class="form-control" maxlength="200" @bind-Value="_texts.SupportContact"
+                       placeholder="Ex.: Dúvidas? Ramal 2020 ou ti@empresa.com.br" />
+            <small class="d-block st-muted">Aparece no pedido de acesso e no painel da sessão, para o usuário saber quem chamar.</small>
+
+            <h2 class="panel-title mt-4"><i class="fa-solid fa-display"></i> Painel durante a sessão</h2>
+            <p class="panel-description">O painel no canto da tela do usuário enquanto o técnico está conectado.</p>
+            <div class="br-two">
+                <div>
+                    <label class="form-label" for="br-control">Quando o técnico controla</label>
+                    <InputText id="br-control" class="form-control" maxlength="120" @bind-Value="_texts.ControlStatusText" placeholder="@BrandingTexts.DefaultControlStatus" />
+                </div>
+                <div>
+                    <label class="form-label" for="br-view">Quando o técnico só vê</label>
+                    <InputText id="br-view" class="form-control" maxlength="120" @bind-Value="_texts.ViewStatusText" placeholder="@BrandingTexts.DefaultViewStatus" />
+                </div>
+            </div>
+
+            <label class="form-label mt-3" for="br-color">Cor de destaque</label>
+            <div class="br-color">
+                <input id="br-color" type="color" value="@BrandingTexts.AccentColor(_texts)" @onchange="SetColor" />
+                <code>@BrandingTexts.AccentColor(_texts)</code>
+                @if (!string.IsNullOrEmpty(_texts.AccentColor))
+                {
+                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _texts.AccentColor = null">Usar a padrão</button>
+                }
+            </div>
+        </section>
+
+        <section class="panel br-preview-panel" aria-label="Prévia">
+            <h2 class="panel-title"><i class="fa-solid fa-eye"></i> Prévia</h2>
+            <div class="br-desktop">
+                <div class="br-prompt" style="--accent: @BrandingTexts.AccentColor(_texts)">
+                    <div class="br-prompt-head">
+                        <span class="br-prompt-icon"><i class="fa-solid fa-shield-halved"></i></span>
+                        <div>
+                            <small>PEDIDO DE ACESSO REMOTO</small>
+                            <strong>@BrandingTexts.PromptTitle(_texts)</strong>
+                            <p>@BrandingTexts.PromptMessage(_texts, "Ana Souza", _organizationName, "NOTEBOOK-022")</p>
+                            @if (!string.IsNullOrWhiteSpace(_texts.SupportContact))
+                            {
+                                <p class="br-contact">@_texts.SupportContact</p>
+                            }
+                        </div>
+                    </div>
+                    <div class="br-prompt-buttons">
+                        <span class="br-btn-ghost">@BrandingTexts.DenyText(_texts)</span>
+                        <span class="br-btn-primary">@BrandingTexts.AllowText(_texts)</span>
+                    </div>
+                </div>
+
+                <div class="br-indicator">
+                    <span class="br-avatar">AS</span>
+                    <div>
+                        <strong>Ana Souza</strong>
+                        <small>@BrandingTexts.ControlStatus(_texts)</small>
+                        <small>Conectado há 3 min</small>
+                        @if (!string.IsNullOrWhiteSpace(_texts.SupportContact))
+                        {
+                            <small>@_texts.SupportContact</small>
+                        }
+                    </div>
+                </div>
+            </div>
+            <p class="small st-muted mt-2 mb-0">Vale para os computadores a partir da próxima sessão (o cliente lê a personalização ao abrir).</p>
+        </section>
+    </div>
+
     <div class="save-bar">
         <button class="btn btn-ghost" type="button" @onclick="ResetBranding"><i class="fa-solid fa-rotate-left"></i> Restaurar padrão</button>
         <button class="btn btn-primary" type="submit"><i class="fa-solid fa-check"></i> Salvar</button>
@@ -58,6 +153,8 @@
     private string? _alertMessage;
     private string? _base64Icon;
     private InputModel _inputModel = new();
+    private BrandingInfo _texts = new();
+    private string _organizationName = "Empresa";
 
     private class InputModel
     {
@@ -80,10 +177,17 @@
     {
         EnsureUserSet();
 
+        if (BrandingTexts.Validate(_texts) is { } error)
+        {
+            ToastService.ShowToast2(error, ToastType.Warning);
+            return;
+        }
+
         await DataService.UpdateBrandingInfo(
             User.OrganizationID,
             _inputModel.ProductName,
             _inputModel.IconBytes);
+        await DataService.UpdateBrandingTexts(User.OrganizationID, _texts);
 
         if (_inputModel?.IconBytes?.Any() == true)
         {
@@ -132,6 +236,18 @@
         var brandingInfo = brandingResult.Value;
 
         _inputModel.ProductName = brandingInfo.Product;
+        _organizationName = string.IsNullOrWhiteSpace(orgResult.Value.OrganizationName) ? "Empresa" : orgResult.Value.OrganizationName;
+        _texts = new BrandingInfo
+        {
+            PromptTitle = brandingInfo.PromptTitle,
+            PromptMessage = brandingInfo.PromptMessage,
+            PromptAllowText = brandingInfo.PromptAllowText,
+            PromptDenyText = brandingInfo.PromptDenyText,
+            SupportContact = brandingInfo.SupportContact,
+            ControlStatusText = brandingInfo.ControlStatusText,
+            ViewStatusText = brandingInfo.ViewStatusText,
+            AccentColor = brandingInfo.AccentColor
+        };
 
         if (brandingResult.Value?.Icon?.Any() == true)
         {
@@ -139,10 +255,13 @@
         }
     }
 
+    private void SetColor(ChangeEventArgs e) =>
+        _texts.AccentColor = e.Value is string color && BrandingTexts.IsColor(color) ? color.ToUpperInvariant() : null;
+
     private async Task ResetBranding()
     {
         EnsureUserSet();
-        var result = await JsInterop.Confirm(new ConfirmOptions("Restaurar personalização", "O nome, as cores e o logotipo voltam ao padrão do Remotely.", "Restaurar", Icon: "fa-solid fa-rotate-left"));
+        var result = await JsInterop.Confirm(new ConfirmOptions("Restaurar personalização", "O nome, o ícone, a cor e os textos do pedido de acesso voltam ao padrão do Remotely.", "Restaurar", Icon: "fa-solid fa-rotate-left"));
         if (result)
         {
             await DataService.ResetBranding(User.OrganizationID);

@@ -33,15 +33,16 @@
           BoxShadow="0 16 40 0 #4D111827">
     <StackPanel Spacing="14">
       <Grid ColumnDefinitions="Auto,14,*">
-        <Border Grid.Column="0" Width="44" Height="44" CornerRadius="22" Background="#E0E7FF" VerticalAlignment="Top">
+        <Border Grid.Column="0" Width="44" Height="44" CornerRadius="22" Background="{Binding AccentSoftBrush}" VerticalAlignment="Top">
           <Path Data="M 10,1 L 18,4 L 18,10 C 18,15 14.5,18.5 10,20 C 5.5,18.5 2,15 2,10 L 2,4 Z"
-                Fill="#4F46E5" Width="20" Height="21" Stretch="Uniform"
+                Fill="{Binding AccentBrush}" Width="20" Height="21" Stretch="Uniform"
                 HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
         <StackPanel Grid.Column="2" Spacing="6">
-          <TextBlock Text="PEDIDO DE ACESSO REMOTO" FontSize="11" FontWeight="SemiBold" Foreground="#6366F1" />
-          <TextBlock Text="O suporte de TI quer acessar este computador" FontSize="17" FontWeight="SemiBold" Foreground="#111827" TextWrapping="Wrap" />
+          <TextBlock Text="PEDIDO DE ACESSO REMOTO" FontSize="11" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" />
+          <TextBlock Text="{Binding PromptTitle}" FontSize="17" FontWeight="SemiBold" Foreground="#111827" TextWrapping="Wrap" />
           <TextBlock Text="{Binding RequestMessage}" FontSize="13" Foreground="#374151" TextWrapping="Wrap" LineHeight="19" />
+          <TextBlock Text="{Binding SupportContact}" IsVisible="{Binding HasSupportContact}" FontSize="12" Foreground="#6B7280" TextWrapping="Wrap" />
         </StackPanel>
       </Grid>
 
@@ -50,10 +51,10 @@
       </Border>
 
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Classes="Ghost" Content="Recusar" MinWidth="100"
+        <Button Classes="Ghost" Content="{Binding DenyText}" MinWidth="100"
                 Command="{Binding SetResultNo}"
                 CommandParameter="{Binding #PromptForAccessWindowRef}" />
-        <Button Classes="Primary" Content="Permitir acesso" MinWidth="120"
+        <Button Classes="Primary" Content="{Binding AllowText}" MinWidth="120" Background="{Binding AccentBrush}"
                 Command="{Binding SetResultYes}"
                 CommandParameter="{Binding #PromptForAccessWindowRef}" />
       </StackPanel>

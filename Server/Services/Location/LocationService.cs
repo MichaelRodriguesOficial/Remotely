@@ -25,6 +25,10 @@ public interface ILocationService
     Task<Result<LocationOutcome>> Record(Device device, DeviceLocationReading? reading, string? requestedBy);
 
     Task<Dictionary<string, DeviceLostMode>> GetLostModes(string organizationId);
+
+    /// <summary>Opção "Ligar a localização do Windows" guardada por computador.</summary>
+    Task<bool> GetEnableWindowsLocation(string deviceId);
+    Task SetEnableWindowsLocation(string deviceId, bool enabled);
     Task SaveLostMode(Device device, LostModeRequest request, string? user);
 
     /// <summary>Localiza de novo os computadores em modo perdido (o LostModeWorker chama).</summary>
@@ -151,6 +155,42 @@ public class LocationService : ILocationService
 
         _logger.LogInformation("Location of {device} recorded ({source}) by {user}.", device.DeviceName, location.Source, requestedBy ?? "modo perdido");
         return Result.Ok(new LocationOutcome(location, note));
+    }
+
+    /// <summary>Chave fixa (derivada do ID do computador) na tabela KeyValueRecords.</summary>
+    private static Guid EnableLocationKey(string deviceId) =>
+        new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes("enable-windows-location:" + deviceId)));
+
+    public async Task<bool> GetEnableWindowsLocation(string deviceId)
+    {
+        using var db = _dbFactory.GetContext();
+        var key = EnableLocationKey(deviceId);
+        var record = await db.KeyValueRecords.AsNoTracking().FirstOrDefaultAsync(x => x.Key == key);
+        return record?.Value == "1";
+    }
+
+    public async Task SetEnableWindowsLocation(string deviceId, bool enabled)
+    {
+        using var db = _dbFactory.GetContext();
+        var key = EnableLocationKey(deviceId);
+        var record = await db.KeyValueRecords.FirstOrDefaultAsync(x => x.Key == key);
+        if (record is null)
+        {
+            if (!enabled)
+            {
+                return;
+            }
+            db.KeyValueRecords.Add(new KeyValueRecord { Key = key, Value = "1" });
+        }
+        else if (enabled)
+        {
+            record.Value = "1";
+        }
+        else
+        {
+            db.KeyValueRecords.Remove(record);
+        }
+        await db.SaveChangesAsync();
     }
 
     public async Task<Dictionary<string, DeviceLostMode>> GetLostModes(string organizationId)

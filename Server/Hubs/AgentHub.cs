@@ -24,7 +24,6 @@ public class AgentHub : Hub<IAgentHubClient>
     private readonly Remotely.Server.Services.Deploy.IDeployService? _deployService;
     private readonly Remotely.Server.Services.Deploy.IDeployDispatcher? _deployDispatcher;
     private readonly IEmailSenderEx? _emailSender;
-    private readonly Remotely.Server.Services.Terms.ITermsService? _termsService;
     private readonly ICircuitManager _circuitManager;
     private readonly IExpiringTokenService _expiringTokenService;
     private readonly ILogger<AgentHub> _logger;
@@ -47,11 +46,9 @@ public class AgentHub : Hub<IAgentHubClient>
         IPciIdsDatabase? pciIds = null,
         Remotely.Server.Services.Deploy.IDeployService? deployService = null,
         Remotely.Server.Services.Deploy.IDeployDispatcher? deployDispatcher = null,
-        IEmailSenderEx? emailSender = null,
-        Remotely.Server.Services.Terms.ITermsService? termsService = null)
+        IEmailSenderEx? emailSender = null)
     {
         _emailSender = emailSender;
-        _termsService = termsService;
         _pciIds = pciIds;
         _deployService = deployService;
         _deployDispatcher = deployDispatcher;
@@ -228,16 +225,6 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
         await _deployService.ApplyProgress(Device.ID, progress);
-    }
-
-    /// <summary>Entradas de usuários depois do termo de uso (aceites). Verdadeiro = o agente pode tirar da fila.</summary>
-    public async Task<bool> TermsLogons(List<TermsLogon> logons)
-    {
-        if (Device is null || _termsService is null || logons is null)
-        {
-            return false;
-        }
-        return await _termsService.RecordLogons(Device, logons);
     }
 
     /// <summary>Resultado final de um pacote. Verdadeiro = o agente pode apagar a cópia local.</summary>

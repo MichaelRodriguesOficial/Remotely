@@ -22,4 +22,37 @@ public class BrandingInfo
 
     [StringLength(25)]
     public string Product { get; set; } = "Remote Control";
+
+    // Textos e cor do pedido de acesso e do painel no computador do usuário.
+    // Vazio = texto padrão. Ver Remotely.Shared.Models.BrandingTexts.
+
+    /// <summary>Título do pedido de acesso.</summary>
+    [StringLength(120)]
+    public string? PromptTitle { get; set; }
+
+    /// <summary>Mensagem do pedido de acesso. Aceita {tecnico}, {empresa} e {computador}.</summary>
+    [StringLength(600)]
+    public string? PromptMessage { get; set; }
+
+    [StringLength(30)]
+    public string? PromptAllowText { get; set; }
+
+    [StringLength(30)]
+    public string? PromptDenyText { get; set; }
+
+    /// <summary>Contato do suporte (ramal, e-mail), mostrado no pedido de acesso e no painel da sessão.</summary>
+    [StringLength(200)]
+    public string? SupportContact { get; set; }
+
+    /// <summary>Texto do painel da sessão quando o técnico controla.</summary>
+    [StringLength(120)]
+    public string? ControlStatusText { get; set; }
+
+    /// <summary>Texto do painel da sessão quando o técnico só vê.</summary>
+    [StringLength(120)]
+    public string? ViewStatusText { get; set; }
+
+    /// <summary>Cor de destaque (#RRGGBB) do pedido de acesso e do painel.</summary>
+    [StringLength(9)]
+    public string? AccentColor { get; set; }
 }

@@ -182,9 +182,6 @@ public interface IAgentHubClient
     /// <summary>Relatório de conformidade (e, se pedido, as senhas de recuperação do BitLocker).</summary>
     Task<DeviceComplianceReport> GetCompliance(bool includeRecoveryKeys, CancellationToken cancellationToken);
 
-    /// <summary>Aplica (ou tira) o termo de uso da tela de entrada.</summary>
-    Task<DeviceCommandResult> ApplyTerms(TermsNotice notice, CancellationToken cancellationToken);
-
     /// <summary>Apaga dados (pastas ou restaurar de fábrica). Irreversível.</summary>
     Task<RemoteWipeResult> WipeDevice(RemoteWipeRequest request, CancellationToken cancellationToken);
 

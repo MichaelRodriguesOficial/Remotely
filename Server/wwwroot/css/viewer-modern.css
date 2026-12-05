@@ -1390,3 +1390,13 @@ body {
         z-index: 7;
     }
 }
+
+/* Assumir controle (sessão aberta em "Somente visualizar"). */
+#menuFrame .rc-btn.rc-btn-accent {
+    background: #4f46e5;
+    color: #fff;
+}
+    #menuFrame .rc-btn.rc-btn-accent:hover {
+        background: #4338ca;
+        color: #fff;
+    }

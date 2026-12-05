@@ -5,6 +5,8 @@ internal class FakeSessionIndicatorWindowViewModel : FakeBrandedViewModelBase, I
     public string Initials => "MR";
     public string StatusText => "Controlando este computador";
     public string ElapsedText => "Conectado há 12 min";
+    public string SupportContact => "Dúvidas: ramal 2020";
+    public bool HasSupportContact => true;
     public bool IsExpanded => true;
     public bool IsCollapsed => false;
     public bool IsConfirming => false;

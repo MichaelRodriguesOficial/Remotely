@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.38.0 — 2026-12-05
+
+### Personalização: textos e cor do que o usuário vê
+A página **Personalização** ganhou o que aparece no computador do usuário, com **prévia ao vivo**. Campos em branco usam o texto padrão.
+- **Pedido de acesso:**
+  - título e mensagem, que aceitam `{tecnico}`, `{empresa}` e `{computador}`;
+  - os textos dos botões de aceitar e de recusar.
+- **Contato do suporte** (ex.: "Dúvidas? Ramal 2020"): aparece no pedido de acesso e no painel da sessão.
+- **Painel durante a sessão:** o texto de quando o técnico controla e de quando só vê.
+- **Cor de destaque** do pedido de acesso.
+- "Restaurar padrão" volta tudo ao original. Antes, ele podia falhar ao tentar zerar a chave do registro.
+
+### Acesso remoto: **Assumir controle**
+- Ao abrir em **Somente visualizar**, aparece o botão **Assumir controle**, que passa a usar o mouse e o teclado sem reconectar.
+- Só aparece quando o perfil de acesso permite controlar.
+- Vale só para a sua conexão: convidados que só veem continuam só vendo.
+
+### Correções
+- **Vídeo H.264:** corrigido o erro *"Type library is not registered (0x80131165)"* logo depois de ligar.
+  - O codificador do Windows agora roda numa única thread própria. Antes, os objetos eram criados numa thread e usados em outra.
+- **Localização:** a opção "Ligar a localização do Windows" agora fica guardada para cada computador. Antes, voltava desmarcada ao reabrir.
+
+### Retirado: termo de uso na tela de entrada
+- Saem a página e o relatório de aceites, porque isso é feito por GPO.
+- Nos computadores que receberam o termo, o agente tira o aviso da tela de entrada uma vez. Avisos que vêm da GPO não são tocados.
+- As tabelas do termo de uso são apagadas do banco.
+
 ## v1.37.0 — 2026-12-05
 
 ### Novo (experimental): **vídeo H.264** no acesso remoto

@@ -45,7 +45,7 @@ public class ReportScheduleTests
         using (var db = _dbFactory.GetContext())
         {
             db.ReportSchedules.RemoveRange(db.ReportSchedules);
-            db.TermsAcceptances.RemoveRange(db.TermsAcceptances);
+            db.RemoteControlSessionLogs.RemoveRange(db.RemoteControlSessionLogs);
             await db.SaveChangesAsync();
         }
         _handler = new StubHandler();
@@ -87,20 +87,21 @@ public class ReportScheduleTests
     [TestMethod]
     public async Task RunDue_SendsAndSchedulesNext()
     {
-        var schedule = NewSchedule(ReportKinds.Terms);
+        var schedule = NewSchedule(ReportKinds.Sessions);
         schedule.EmailTo = null;
         schedule.WebhookUrl = "https://automacao.empresa.com.br/webhook/relatorios";
         var saved = (await _service.Save(_testData.Org1Id, schedule, "admin")).Value!;
         using (var db = _dbFactory.GetContext())
         {
-            db.TermsAcceptances.Add(new TermsAcceptance
+            db.RemoteControlSessionLogs.Add(new RemoteControlSessionLog
             {
                 OrganizationID = _testData.Org1Id,
                 DeviceID = _testData.Org1Device1.ID,
                 DeviceName = _testData.Org1Device1.DeviceName,
-                UserName = "EMPRESA\\ana",
-                Version = 1,
-                AcceptedAt = DateTimeOffset.Now.AddHours(-2)
+                RequesterName = "EMPRESA\\ana",
+                Mode = "Unattended",
+                StartedAt = DateTimeOffset.Now.AddHours(-2),
+                EndedAt = DateTimeOffset.Now.AddHours(-1)
             });
             var row = db.ReportSchedules.Single(x => x.ID == saved.ID);
             row.NextRunAt = DateTimeOffset.Now.AddMinutes(-1);

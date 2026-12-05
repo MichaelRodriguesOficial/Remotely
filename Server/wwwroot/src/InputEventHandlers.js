@@ -1,4 +1,4 @@
-import { AudioButton, VideoCodecButton, ChangeScreenButton, ScreenSelectMenu, ClipboardTransferButton, ClipboardTransferMenu, TypeClipboardButton, ConnectButton, CtrlAltDelButton, DisconnectButton, FileTransferButton, FileTransferInput, FitToScreenButton, ScreenViewer, BlockInputButton, InviteButton, KeyboardButton, TouchKeyboardInput, MenuFrame, MenuButton, ScreenViewerWrapper, WindowsSessionSelect, FileTransferMenu, FileUploadButtton, FileDownloadButton, ViewOnlyButton, FullScreenButton, RequesterNameInput, SessionIDInput, ConnectForm, CloseAllPopupMenus, ExtrasMenu, ExtrasMenuButton, WindowsSessionMenuButton, WindowsSessionMenu, MetricsButton, MetricsFrame, SetStatusMessage, PanelButton, SidePanel, SidePanelClose, RestartButton, ClipboardSyncButton, SendClipboardButton, WaitOverlayCancel, Confirm, PromptText, ShortcutsButton, ShortcutsMenu, RestartSafeButton, SessionEndedClose, ShowWaitOverlay, HideWaitOverlay, PrivacyScreenButton, PromptSessionNote, } from "./UI.js";
+import { AudioButton, VideoCodecButton, TakeControlButton, ChangeScreenButton, ScreenSelectMenu, ClipboardTransferButton, ClipboardTransferMenu, TypeClipboardButton, ConnectButton, CtrlAltDelButton, DisconnectButton, FileTransferButton, FileTransferInput, FitToScreenButton, ScreenViewer, BlockInputButton, InviteButton, KeyboardButton, TouchKeyboardInput, MenuFrame, MenuButton, ScreenViewerWrapper, WindowsSessionSelect, FileTransferMenu, FileUploadButtton, FileDownloadButton, ViewOnlyButton, FullScreenButton, RequesterNameInput, SessionIDInput, ConnectForm, CloseAllPopupMenus, ExtrasMenu, ExtrasMenuButton, WindowsSessionMenuButton, WindowsSessionMenu, MetricsButton, MetricsFrame, SetStatusMessage, PanelButton, SidePanel, SidePanelClose, RestartButton, ClipboardSyncButton, SendClipboardButton, WaitOverlayCancel, Confirm, PromptText, ShortcutsButton, ShortcutsMenu, RestartSafeButton, SessionEndedClose, ShowWaitOverlay, HideWaitOverlay, PrivacyScreenButton, PromptSessionNote, } from "./UI.js";
 import { SetSettings } from "./SettingsService.js";
 import { Sound } from "./Sound.js";
 import { ViewerApp } from "./App.js";
@@ -45,6 +45,9 @@ var pointerMoveTimeout = -1;
 export function ApplyInputHandlers() {
     var _a, _b;
     InitChatPanel();
+    TakeControlButton === null || TakeControlButton === void 0 ? void 0 : TakeControlButton.addEventListener("click", async () => {
+        await ViewerApp.ViewerHubConnection.TakeControl();
+    });
     VideoCodecButton === null || VideoCodecButton === void 0 ? void 0 : VideoCodecButton.addEventListener("click", async () => {
         await VideoStream.Toggle();
     });

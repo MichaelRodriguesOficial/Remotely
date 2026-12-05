@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Remotely.Desktop.Shared.Abstractions;
 using SkiaSharp;
+using System.Collections.Concurrent;
 using System.Runtime.Versioning;
 
 namespace Remotely.Desktop.Win.Services.Video;
@@ -17,7 +18,8 @@ public sealed class VideoEncoderFactoryWin : IVideoEncoderFactory
         _logger = logger;
         _supported = new Lazy<bool>(() =>
         {
-            var available = MfH264Encoder.IsAvailable();
+            using var thread = new MtaThread("H.264 probe");
+            var available = thread.Run(MfH264Encoder.IsAvailable);
             _logger.LogInformation("H.264 encoder available: {available}.", available);
             return available;
         });
@@ -27,15 +29,17 @@ public sealed class VideoEncoderFactoryWin : IVideoEncoderFactory
 
     public IVideoEncoder? Create(int width, int height, int bitrate, int frameRate, out string? error)
     {
+        var thread = new MtaThread("H.264 encoder");
         try
         {
-            var encoder = new MfH264Encoder(width, height, bitrate, frameRate);
+            var encoder = thread.Run(() => new MfH264Encoder(width, height, bitrate, frameRate));
             error = null;
             _logger.LogInformation("H.264 encoder: {name} ({width}x{height}, {bitrate} bps).", encoder.Name, width, height, bitrate);
-            return new VideoEncoderWin(encoder);
+            return new VideoEncoderWin(encoder, thread);
         }
         catch (Exception ex)
         {
+            thread.Dispose();
             _logger.LogWarning(ex, "Could not open an H.264 encoder.");
             error = "Não foi possível abrir o codificador H.264: " + ex.Message;
             return null;
@@ -43,14 +47,73 @@ public sealed class VideoEncoderFactoryWin : IVideoEncoderFactory
     }
 }
 
+/// <summary>
+/// Todo acesso ao codificador acontece numa única thread MTA: os objetos COM do Media Foundation
+/// não podem ser usados de outra thread (o fluxo da tela troca de thread a cada await, e a thread
+/// da interface é STA, o que fazia o Windows tentar empacotar as chamadas e falhar).
+/// </summary>
+[SupportedOSPlatform("windows")]
+internal sealed class MtaThread : IDisposable
+{
+    private readonly BlockingCollection<Action> _work = new();
+    private readonly Thread _thread;
+
+    public MtaThread(string name)
+    {
+        _thread = new Thread(() =>
+        {
+            foreach (var item in _work.GetConsumingEnumerable())
+            {
+                item();
+            }
+        })
+        {
+            IsBackground = true,
+            Name = name
+        };
+        _thread.SetApartmentState(ApartmentState.MTA);
+        _thread.Start();
+    }
+
+    public T Run<T>(Func<T> func, int timeoutMs = 10_000)
+    {
+        var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _work.Add(() =>
+        {
+            try
+            {
+                done.SetResult(func());
+            }
+            catch (Exception ex)
+            {
+                done.SetException(ex);
+            }
+        });
+        if (!done.Task.Wait(timeoutMs))
+        {
+            throw new TimeoutException("O codificador H.264 não respondeu a tempo.");
+        }
+        return done.Task.GetAwaiter().GetResult();
+    }
+
+    public void Dispose()
+    {
+        _work.CompleteAdding();
+        _thread.Join(2000);
+        _work.Dispose();
+    }
+}
+
 [SupportedOSPlatform("windows")]
 internal sealed class VideoEncoderWin : IVideoEncoder
 {
     private readonly MfH264Encoder _encoder;
+    private readonly MtaThread _thread;
 
-    public VideoEncoderWin(MfH264Encoder encoder)
+    public VideoEncoderWin(MfH264Encoder encoder, MtaThread thread)
     {
         _encoder = encoder;
+        _thread = thread;
     }
 
     public int Width => _encoder.Width;
@@ -64,15 +127,47 @@ internal sealed class VideoEncoderWin : IVideoEncoder
             throw new InvalidOperationException("A tela mudou de tamanho.");
         }
 
-        if (frame.ColorType == SKColorType.Bgra8888)
+        SKBitmap? converted = null;
+        try
         {
-            return _encoder.Encode(frame.GetPixels(), frame.RowBytes, forceKeyFrame, out isKeyFrame);
-        }
+            var source = frame;
+            if (frame.ColorType != SKColorType.Bgra8888)
+            {
+                converted = frame.Copy(SKColorType.Bgra8888)
+                    ?? throw new InvalidOperationException("Formato de imagem não suportado: " + frame.ColorType);
+                source = converted;
+            }
 
-        using var converted = frame.Copy(SKColorType.Bgra8888)
-            ?? throw new InvalidOperationException("Formato de imagem não suportado: " + frame.ColorType);
-        return _encoder.Encode(converted.GetPixels(), converted.RowBytes, forceKeyFrame, out isKeyFrame);
+            var pixels = source.GetPixels();
+            var stride = source.RowBytes;
+            var (data, key) = _thread.Run(() =>
+            {
+                var bytes = _encoder.Encode(pixels, stride, forceKeyFrame, out var isKey);
+                return (bytes, isKey);
+            });
+            isKeyFrame = key;
+            return data;
+        }
+        finally
+        {
+            converted?.Dispose();
+        }
     }
 
-    public void Dispose() => _encoder.Dispose();
+    public void Dispose()
+    {
+        try
+        {
+            _thread.Run(() =>
+            {
+                _encoder.Dispose();
+                return true;
+            });
+        }
+        catch
+        {
+            // Sem resposta: a thread é de fundo e morre com o processo.
+        }
+        _thread.Dispose();
+    }
 }

@@ -192,6 +192,8 @@ export class MouseWheelDto {
 export interface RemoteControlViewerOptions {
     ShouldRecordSession: boolean;
     AllowInput?: boolean;
+    /** Aberta em "Somente visualizar" e o perfil permite controlar. */
+    CanTakeControl?: boolean;
     AllowFiles?: boolean;
     AllowClipboard?: boolean;
     AllowSystemActions?: boolean;

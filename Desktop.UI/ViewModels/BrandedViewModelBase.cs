@@ -35,6 +35,9 @@ public class BrandedViewModelBase : ObservableObject, IBrandedViewModelBase
         ApplyBrandingImpl();
     }
 
+    /// <summary>Personalização da organização (textos e cor do pedido de acesso e do painel).</summary>
+    protected static BrandingInfo? CurrentBranding => _brandingInfo;
+
     public Bitmap? Icon
     {
         get => Get<Bitmap?>();
