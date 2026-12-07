@@ -9,6 +9,8 @@ namespace Remotely.Server.API;
 /// is to provide a healthcheck endpoint for Docker that exercises
 /// the database connection.
 /// </summary>
+// Uso interno (agente, cliente de suporte): fora da documentação da API.
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("api/[controller]")]
 [ApiController]
 [ServiceFilter(typeof(LocalOnlyFilter))]

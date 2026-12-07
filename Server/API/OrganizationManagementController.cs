@@ -37,6 +37,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpPost("ChangeIsAdmin/{userID}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> ChangeIsAdmin(string userId, [FromBody] bool isAdmin)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -59,6 +60,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpDelete("DeleteInvite/{inviteID}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> DeleteInvite(string inviteID)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -79,6 +81,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpDelete("DeleteUser/{userID}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> DeleteUser(string userId)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -108,6 +111,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpGet("DeviceGroup")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public IActionResult DeviceGroup()
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -120,6 +124,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpDelete("DeviceGroup")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> DeviceGroup([FromBody] string deviceGroupId)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -138,6 +143,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpPost("DeviceGroup")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> DeviceGroup([FromBody] DeviceGroup deviceGroup)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -160,6 +166,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpDelete("DeviceGroup/{groupID}/Users/")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> DeviceGroupRemoveUser([FromBody] string userID, string groupID)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -181,6 +188,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpPost("DeviceGroup/{groupID}/Users/")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public IActionResult DeviceGroupAddUser([FromBody] string userID, string groupID)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -204,6 +212,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpGet("GenerateResetUrl/{userID}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> GenerateResetUrl(string userId)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -235,6 +244,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpPut("Name")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> Name([FromBody] string organizationName)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -258,6 +268,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpPut("SetDefault")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> SetDefault([FromBody] bool isDefault)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -271,6 +282,7 @@ public class OrganizationManagementController : ControllerBase
 
     [HttpPost("SendInvite")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.OrganizationManage)]
     public async Task<IActionResult> SendInvite([FromBody] InviteViewModel invite)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))

@@ -11,6 +11,7 @@ namespace Remotely.Server.API;
 [Route("api/[controller]")]
 [ApiController]
 [ServiceFilter(typeof(ApiAuthorizationFilter))]
+[ApiScope(Remotely.Shared.Models.ApiScopes.AlertsManage)]
 public class AlertsController : ControllerBase
 {
     private readonly IDataService _dataService;

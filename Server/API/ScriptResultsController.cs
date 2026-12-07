@@ -30,6 +30,7 @@ public class ScriptResultsController : ControllerBase
 
     [HttpGet]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.ReportsRead)]
     public ActionResult DownloadAll()
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -44,6 +45,7 @@ public class ScriptResultsController : ControllerBase
 
     [HttpGet("{scriptId}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.ReportsRead)]
     public async Task<ActionResult> DownloadResults(string scriptId)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -64,6 +66,7 @@ public class ScriptResultsController : ControllerBase
 
 
     [HttpPost]
+    [ApiExplorerSettings(IgnoreApi = true)]
     [ServiceFilter(typeof(ExpiringTokenFilter))]
     public async Task<ActionResult<ScriptResultResponse>> Post([FromBody] ScriptResultDto result)
     {

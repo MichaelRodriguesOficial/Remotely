@@ -12,6 +12,16 @@ namespace Remotely.Server.Auth;
 public static class ApiCaller
 {
     private static readonly object _itemKey = new();
+    private static readonly object _tokenKey = new();
+
+    /// <summary>A chave de API usada nesta requisição (vazio quando é a sessão do painel).</summary>
+    public static bool TryGetApiToken(
+        this HttpContext context,
+        [NotNullWhen(true)] out Remotely.Shared.Entities.ApiToken? token)
+    {
+        token = context.Items[_tokenKey] as Remotely.Shared.Entities.ApiToken;
+        return token is not null;
+    }
 
     public static void SetOrganizationId(this HttpContext context, string organizationId)
     {
@@ -56,6 +66,11 @@ public static class ApiCaller
         }
 
         var keyResult = await dataService.GetApiKey(keyId);
-        return keyResult.IsSuccess ? keyResult.Value.OrganizationID : null;
+        if (!keyResult.IsSuccess)
+        {
+            return null;
+        }
+        context.Items[_tokenKey] = keyResult.Value;
+        return keyResult.Value.OrganizationID;
     }
 }

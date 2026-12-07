@@ -88,7 +88,10 @@ public interface IDataService
 
     Task CleanupOldRecords();
 
-    Task<Result<ApiToken>> CreateApiToken(string userName, string tokenName, string secretHash);
+    Task<Result<ApiToken>> CreateApiToken(string userName, string tokenName, string secretHash, string? scopes = null, DateTimeOffset? expiresAt = null);
+
+    /// <summary>Muda permissões, validade e se a chave está ativa.</summary>
+    Task<Result> UpdateApiToken(string userName, string tokenId, string? scopes, DateTimeOffset? expiresAt, bool disabled);
 
     Task<Result<Device>> CreateDevice(DeviceSetupOptions options);
 
@@ -1207,7 +1210,7 @@ public class DataService : IDataService
         await dbContext.SaveChangesAsync();
     }
 
-    public async Task<Result<ApiToken>> CreateApiToken(string userName, string tokenName, string secretHash)
+    public async Task<Result<ApiToken>> CreateApiToken(string userName, string tokenName, string secretHash, string? scopes = null, DateTimeOffset? expiresAt = null)
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -1222,7 +1225,11 @@ public class DataService : IDataService
         {
             Name = tokenName,
             OrganizationID = user.OrganizationID,
-            Secret = secretHash
+            Secret = secretHash,
+            Scopes = scopes,
+            ExpiresAt = expiresAt,
+            CreatedAt = DateTimeOffset.Now,
+            CreatedBy = user.UserName
         };
         dbContext.ApiTokens.Add(newToken);
         await dbContext.SaveChangesAsync();
@@ -1344,6 +1351,26 @@ public class DataService : IDataService
 
         dbContext.Alerts.RemoveRange(alerts);
         await dbContext.SaveChangesAsync();
+    }
+
+    public async Task<Result> UpdateApiToken(string userName, string tokenId, string? scopes, DateTimeOffset? expiresAt, bool disabled)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        var user = dbContext.Users.FirstOrDefault(x => x.UserName == userName);
+        if (user is null)
+        {
+            return Result.Fail("Usuário não encontrado.");
+        }
+        var token = dbContext.ApiTokens.FirstOrDefault(x => x.OrganizationID == user.OrganizationID && x.ID == tokenId);
+        if (token is null)
+        {
+            return Result.Fail("Chave não encontrada.");
+        }
+        token.Scopes = scopes;
+        token.ExpiresAt = expiresAt;
+        token.Disabled = disabled;
+        await dbContext.SaveChangesAsync();
+        return Result.Ok();
     }
 
     public async Task<Result> DeleteApiToken(string userName, string tokenId)
@@ -2747,13 +2774,17 @@ public class DataService : IDataService
         var hasher = new PasswordHasher<string>();
         var token = await dbContext.ApiTokens.FirstOrDefaultAsync(x => x.ID == keyId);
 
-        var isValid = 
+        var secretOk =
             !string.IsNullOrWhiteSpace(token?.Secret) &&
             hasher.VerifyHashedPassword(string.Empty, token.Secret, apiSecret) == PasswordVerificationResult.Success;
+        // Chave desativada ou vencida não entra, mesmo com o segredo certo.
+        var isValid = secretOk && !token!.Disabled && (token.ExpiresAt is null || token.ExpiresAt > DateTimeOffset.Now);
 
-        if (token is not null)
+        if (token is not null && secretOk)
         {
             token.LastUsed = DateTimeOffset.Now;
+            token.LastUsedIp = remoteIP.Length > 64 ? remoteIP[..64] : remoteIP;
+            token.UseCount++;
             await dbContext.SaveChangesAsync();
         }
 

@@ -7,6 +7,8 @@ using Remotely.Shared.Services;
 
 namespace Remotely.Server.API;
 
+// Uso interno (agente, cliente de suporte): fora da documentação da API.
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("api/custom-binaries")]
 [ApiController]
 // O arquivo leva o endereço do servidor; sem isso o navegador pode

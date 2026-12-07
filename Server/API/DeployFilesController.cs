@@ -5,6 +5,8 @@ using Remotely.Server.Services.Deploy;
 namespace Remotely.Server.API;
 
 /// <summary>Instaladores dos pacotes, baixados pelos agentes (com retomada).</summary>
+// Uso interno (agente, cliente de suporte): fora da documentação da API.
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("api/deploy/files")]
 [ApiController]
 [ServiceFilter(typeof(ExpiringTokenFilter))]

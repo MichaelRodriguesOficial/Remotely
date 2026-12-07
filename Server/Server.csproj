@@ -8,6 +8,9 @@
     <AssemblyName>Remotely_Server</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Resumos dos controllers na documentação da API (Swagger). Sem aviso para o que não tem comentário. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591;1573;1572;1574;1584;1587;1658;1711;1734;0419</NoWarn>
     <DockerComposeProjectPath>..\docker-compose.dcproj</DockerComposeProjectPath>
   </PropertyGroup>
 

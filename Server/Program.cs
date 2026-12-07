@@ -382,9 +382,13 @@ builder.Services.AddSwaggerGen(options =>
         Title = "Remotely API",
         Version = AppVersionHelper.GetAppVersion(),
         Description =
-            "API do Remotely. Autentique com uma chave criada em **Chaves de API** no painel, " +
-            "enviando o cabeçalho `X-Api-Key: {id-da-chave}:{segredo}`. " +
-            "Chamadas feitas a partir desta página com a sessão do navegador também são aceitas.",
+            "API do Remotely para integrar com GLPI, n8n, scripts e outras ferramentas.\n\n" +
+            "**Autenticação:** crie uma chave em **Administração → Chaves de API** e envie o cabeçalho " +
+            "`X-Api-Key: {id-da-chave}:{segredo}`. Nesta página, as chamadas também funcionam com a sua sessão do painel.\n\n" +
+            "**Permissões:** cada chave só chama o que foi liberado para ela (ex.: `devices.read` para ler computadores, " +
+            "`scripts.run` para distribuir pacotes). Sem a permissão, a resposta é **403** com a permissão que faltou. " +
+            "Chaves criadas antes da v1.43 podem tudo.\n\n" +
+            "**Erros:** respostas 400, 403, 404 e 409 trazem `{ \"error\": \"motivo\" }`.",
         Contact = new OpenApiContact
         {
             Name = "Michael Rodrigues",
@@ -419,6 +423,17 @@ builder.Services.AddSwaggerGen(options =>
             Array.Empty<string>()
         }
     });
+
+    // Comentários dos controllers (resumos e parâmetros) na documentação.
+    var xmlDocs = Path.Combine(AppContext.BaseDirectory, "Remotely_Server.xml");
+    if (File.Exists(xmlDocs))
+    {
+        options.IncludeXmlComments(xmlDocs, includeControllerXmlComments: true);
+    }
+
+    // Seções em português, na ordem do menu.
+    options.TagActionsBy(api => [Remotely.Server.API.ApiDocTags.For(api.ActionDescriptor.RouteValues["controller"])]);
+    options.OrderActionsBy(api => $"{Remotely.Server.API.ApiDocTags.Order(api.ActionDescriptor.RouteValues["controller"]):D2}_{api.RelativePath}");
 
     // Tipos com o mesmo nome em namespaces diferentes não podem colidir no documento.
     options.CustomSchemaIds(type => type.FullName?.Replace("+", "."));

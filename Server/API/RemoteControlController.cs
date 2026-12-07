@@ -20,6 +20,7 @@ public class RemoteControlController(
 
     [HttpGet("{deviceID}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.RemoteControl)]
     public async Task<IActionResult> Get(string deviceID)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))

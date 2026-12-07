@@ -6,26 +6,20 @@
 
 @inject IDataService DataService
 @inject IJsInterop JsInterop
-@inject IModalService ModalService
 @inject IToastService ToastService
+@inject NavigationManager NavManager
+@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
 
 <PageHeader Title="Chaves de API"
-            Subtitle="Integre o Remotely com scripts, n8n, GLPI e outras ferramentas."
+            Subtitle="Integre o Remotely com GLPI, n8n, scripts e outras ferramentas. Cada chave só faz o que você liberar."
             Icon="fa-solid fa-key">
     <Actions>
-        <button class="btn btn-secondary" @onclick="ShowApiKeyHelp">
-            <i class="fa-regular fa-circle-question"></i> Como usar
-        </button>
         <a class="btn btn-secondary" href="/swagger" target="_blank" rel="noopener">
-            <i class="fa-solid fa-code"></i> Documentação (Swagger)
+            <i class="fa-solid fa-book"></i> Documentação da API
         </a>
+        <button class="btn btn-primary" type="button" @onclick="StartNew"><i class="fa-solid fa-plus"></i> Nova chave</button>
     </Actions>
 </PageHeader>
-
-@if (!string.IsNullOrWhiteSpace(_alertMessage))
-{
-    <AlertBanner Message="@_alertMessage" />
-}
 
 @if (_isLoading)
 {
@@ -33,69 +27,178 @@
 }
 else if (User is not null)
 {
-    if (!string.IsNullOrWhiteSpace(_newKeySecret))
+    @if (_created is not null)
     {
-        <div class="alert alert-warning">
-            <div class="fw-600 mb-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Copie o segredo agora: ele não será exibido de novo.</div>
-            <div class="code-block">@_newKeySecret<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="CopySecret"><i class="fa-regular fa-copy"></i></button></div>
-        </div>
+        <section class="panel ak-created">
+            <div class="ak-created-head">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <div>
+                    <strong>Chave "@_created.Name" criada. Copie agora: o segredo não aparece de novo.</strong>
+                    <span>Use no cabeçalho <code>X-Api-Key</code>, no formato <code>id:segredo</code>.</span>
+                </div>
+            </div>
+            <div class="code-block ak-secret">@HeaderValue<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="() => Copy(HeaderValue)"><i class="fa-regular fa-copy"></i></button></div>
+            <button type="button" class="btn btn-ghost btn-sm mt-2" @onclick="() => _created = null">Já copiei</button>
+        </section>
     }
 
-    <div class="panel mb-3">
-        <form class="d-flex flex-wrap gap-2 align-items-end" @onsubmit="CreateNewKey" @onsubmit:preventDefault>
-            <div class="flex-grow-1" style="min-width: 220px">
-                <label class="form-label" for="newKeyName">Nome da nova chave</label>
-                <input id="newKeyName" @bind="_createKeyName" @bind:event="oninput" class="form-control" placeholder="Ex.: Integração GLPI" />
+    @if (_editing is not null)
+    {
+        <section class="panel ak-editor">
+            <h2 class="panel-title">@(_editing.IsNew ? "Nova chave" : $"Editar \"{_editing.Name}\"")</h2>
+            <div class="ak-editor-grid">
+                <div>
+                    <label class="form-label" for="ak-name">Nome</label>
+                    <input id="ak-name" class="form-control" maxlength="200" @bind="_editing.Name" @bind:event="oninput" placeholder="Ex.: n8n — chamados GLPI" />
+                    <label class="form-label mt-3" for="ak-expires">Validade</label>
+                    <select id="ak-expires" class="form-select" @bind="_editing.Expiry">
+                        <option value="never">Não expira</option>
+                        <option value="30">30 dias</option>
+                        <option value="90">90 dias</option>
+                        <option value="365">1 ano</option>
+                        @if (!_editing.IsNew && _editing.ExpiresAt is not null)
+                        {
+                            <option value="keep">Manter (@_editing.ExpiresAt.Value.ToLocalTime().ToString("dd/MM/yyyy"))</option>
+                        }
+                    </select>
+                    @if (!_editing.IsNew)
+                    {
+                        <label class="form-check mt-3">
+                            <input type="checkbox" class="form-check-input" @bind="_editing.Disabled" />
+                            <span class="form-check-label">Desativada (para de funcionar sem apagar)</span>
+                        </label>
+                    }
+                </div>
+                <div>
+                    <p class="form-label mb-1">Permissões</p>
+                    <div class="ak-scopes">
+                        @foreach (var (key, label, description) in ApiScopes.All)
+                        {
+                            <label class="ak-scope @(_editing.Scopes.Contains(key) ? "on" : "")">
+                                <input type="checkbox" class="form-check-input" checked="@_editing.Scopes.Contains(key)" @onchange="e => ToggleScope(key, e)" />
+                                <span>
+                                    <strong>@label</strong>
+                                    <small>@description</small>
+                                </span>
+                            </label>
+                        }
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SetScopes(ApiScopes.DevicesRead, ApiScopes.ReportsRead)">Só leitura</button>
+                        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => SetScopes(ApiScopes.All.Select(x => x.Key).ToArray())">Todas</button>
+                    </div>
+                </div>
             </div>
-            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> Criar chave</button>
-        </form>
-    </div>
+            <div class="d-flex gap-2 justify-content-end mt-3">
+                <button type="button" class="btn btn-ghost" @onclick="() => _editing = null">Cancelar</button>
+                <button type="button" class="btn btn-primary" @onclick="SaveEditing"><i class="fa-solid fa-check"></i> @(_editing.IsNew ? "Criar chave" : "Salvar")</button>
+            </div>
+        </section>
+    }
 
-    @if (_apiTokens.Count == 0)
+    @if (_apiTokens.Count == 0 && _editing is null)
     {
         <div class="empty-state">
             <div class="empty-icon"><i class="fa-solid fa-key"></i></div>
             <h3>Nenhuma chave criada</h3>
-            <p>Crie uma chave para chamar a API do Remotely com o cabeçalho <code>X-Api-Key</code>.</p>
+            <p>Crie uma chave para o GLPI, o n8n ou um script chamar a API do Remotely.</p>
+            <button class="btn btn-primary" type="button" @onclick="StartNew"><i class="fa-solid fa-plus"></i> Nova chave</button>
         </div>
     }
-    else
+    else if (_apiTokens.Count > 0)
     {
-        <div class="table-wrap">
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th>Nome</th>
-                        <th>ID</th>
-                        <th>Último uso</th>
-                        <th class="text-end">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var apiToken in _apiTokens)
-                    {
-                        <tr @key="apiToken.ID">
-                            <td class="fw-600">@apiToken.Name</td>
-                            <td class="mono small">@apiToken.ID</td>
-                            <td>@(apiToken.LastUsed?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")</td>
-                            <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-sm btn-secondary" @onclick="() => RenameKey(apiToken.ID)"><i class="fa-solid fa-pen"></i> Renomear</button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => DeleteKey(apiToken.ID)"><i class="fa-solid fa-trash-can"></i> Excluir</button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="ak-list">
+            @foreach (var token in _apiTokens)
+            {
+                var status = Status(token);
+                <article class="panel ak-item" @key="token.ID">
+                    <div class="ak-item-head">
+                        <div class="min-w-0">
+                            <h3>@token.Name <span class="ak-status ak-@status.Css">@status.Label</span></h3>
+                            <code class="ak-id" title="ID da chave">@token.ID</code>
+                        </div>
+                        <div class="ak-actions">
+                            <button type="button" class="btn btn-sm btn-secondary" @onclick="() => Edit(token)"><i class="fa-solid fa-pen"></i> Editar</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" title="Excluir" @onclick="() => DeleteKey(token)"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                    <div class="ak-chips">
+                        @if (ApiScopes.Parse(token.Scopes) is { } scopes)
+                        {
+                            @if (scopes.Count == 0)
+                            {
+                                <span class="ak-chip warn">Sem permissões</span>
+                            }
+                            @foreach (var scope in scopes.OrderBy(x => x))
+                            {
+                                <span class="ak-chip">@ApiScopes.Label(scope)</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="ak-chip warn" title="Criada antes das permissões: pode tudo. Edite para limitar.">Acesso total (chave antiga)</span>
+                        }
+                    </div>
+                    <dl class="ak-facts">
+                        <div><dt>Último uso</dt><dd>@(token.LastUsed?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Nunca")@(string.IsNullOrEmpty(token.LastUsedIp) ? "" : $" · {token.LastUsedIp}")</dd></div>
+                        <div><dt>Usos</dt><dd>@token.UseCount.ToString("N0")</dd></div>
+                        <div><dt>Validade</dt><dd>@(token.ExpiresAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "Não expira")</dd></div>
+                        <div><dt>Criada</dt><dd>@(token.CreatedAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "—")@(string.IsNullOrEmpty(token.CreatedBy) ? "" : $" por {token.CreatedBy}")</dd></div>
+                    </dl>
+                </article>
+            }
         </div>
     }
+
+    <section class="panel mt-3">
+        <h2 class="panel-title"><i class="fa-solid fa-terminal"></i> Como chamar</h2>
+        <p class="panel-description">Troque <code>ID:SEGREDO</code> pela sua chave. A lista completa de chamadas está na <a href="/swagger" target="_blank" rel="noopener">documentação da API</a>.</p>
+        <div class="br2-tabs ak-example-tabs" role="tablist">
+            @foreach (var (key, label) in Examples)
+            {
+                <button type="button" role="tab" class="br2-tab @(key == _example ? "active" : "")" aria-selected="@(key == _example)" @onclick="() => _example = key">@label</button>
+            }
+        </div>
+        <div class="code-block ak-example">@Example<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="() => Copy(Example)"><i class="fa-regular fa-copy"></i></button></div>
+    </section>
 }
 
 @code {
-    private readonly List<ApiToken> _apiTokens = new();
-    private string _alertMessage = string.Empty;
-    private string _createKeyName = string.Empty;
-    private string _newKeySecret = string.Empty;
+    private sealed class KeyEditor
+    {
+        public string? Id { get; init; }
+        public bool IsNew => Id is null;
+        public string Name { get; set; } = string.Empty;
+        public HashSet<string> Scopes { get; set; } = [];
+        public string Expiry { get; set; } = "never";
+        public DateTimeOffset? ExpiresAt { get; init; }
+        public bool Disabled { get; set; }
+    }
+
+    private static readonly (string Key, string Label)[] Examples =
+    [
+        ("curl", "curl"),
+        ("powershell", "PowerShell"),
+        ("n8n", "n8n (HTTP Request)")
+    ];
+
+    private readonly List<ApiToken> _apiTokens = [];
     private bool _isLoading = true;
+    private KeyEditor? _editing;
+    private ApiToken? _created;
+    private string _createdSecret = string.Empty;
+    private string _example = "curl";
+
+    private string HeaderValue => _created is null ? string.Empty : $"{_created.ID}:{_createdSecret}";
+
+    private string BaseUrl => NavManager.BaseUri.TrimEnd('/');
+
+    private string Example => _example switch
+    {
+        "powershell" => $"$headers = @{{ \"X-Api-Key\" = \"ID:SEGREDO\" }}\nInvoke-RestMethod -Uri \"{BaseUrl}/api/inventory?search=notebook\" -Headers $headers",
+        "n8n" => $"Método: GET\nURL: {BaseUrl}/api/monitoring/incidents?openOnly=true\nAutenticação: Generic Credential Type → Header Auth\n  Name:  X-Api-Key\n  Value: ID:SEGREDO",
+        _ => $"curl -H \"X-Api-Key: ID:SEGREDO\" \"{BaseUrl}/api/inventory?search=notebook\""
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -104,86 +207,160 @@ else if (User is not null)
         _isLoading = false;
     }
 
-    private async Task CopySecret()
+    private void RefreshData()
     {
-        if (await JsInterop.SetClipboardText(_newKeySecret))
+        EnsureUserSet();
+        _apiTokens.Clear();
+        _apiTokens.AddRange(DataService.GetAllApiTokens(User.Id).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static (string Label, string Css) Status(ApiToken token) =>
+        token.Disabled ? ("Desativada", "off") :
+        token.ExpiresAt is { } expires && expires <= DateTimeOffset.Now ? ("Vencida", "expired") :
+        token.ExpiresAt is { } soon && soon <= DateTimeOffset.Now.AddDays(7) ? ("Vence em breve", "soon") :
+        ("Ativa", "on");
+
+    private void StartNew()
+    {
+        _created = null;
+        _editing = new KeyEditor { Scopes = [ApiScopes.DevicesRead] };
+    }
+
+    private void Edit(ApiToken token)
+    {
+        _created = null;
+        _editing = new KeyEditor
         {
-            ToastService.ShowToast2("Segredo copiado", ToastType.Success);
+            Id = token.ID,
+            Name = token.Name ?? string.Empty,
+            Scopes = ApiScopes.Parse(token.Scopes) ?? ApiScopes.All.Select(x => x.Key).ToHashSet(),
+            Expiry = token.ExpiresAt is null ? "never" : "keep",
+            ExpiresAt = token.ExpiresAt,
+            Disabled = token.Disabled
+        };
+    }
+
+    private void ToggleScope(string scope, ChangeEventArgs e)
+    {
+        if (_editing is null)
+        {
+            return;
+        }
+        if (e.Value is true)
+        {
+            _editing.Scopes.Add(scope);
+        }
+        else
+        {
+            _editing.Scopes.Remove(scope);
         }
     }
 
-    private async Task CreateNewKey()
+    private void SetScopes(params string[] scopes)
+    {
+        if (_editing is not null)
+        {
+            _editing.Scopes = scopes.ToHashSet();
+        }
+    }
+
+    private DateTimeOffset? ExpiryDate(KeyEditor editor) => editor.Expiry switch
+    {
+        "keep" => editor.ExpiresAt,
+        "never" => null,
+        var days when int.TryParse(days, out var value) => DateTimeOffset.Now.Date.AddDays(value + 1).AddSeconds(-1),
+        _ => null
+    };
+
+    private async Task SaveEditing()
     {
         EnsureUserSet();
-
-        if (string.IsNullOrWhiteSpace(_createKeyName))
+        if (_editing is null)
         {
-            ToastService.ShowToast2("Informe um nome para a chave", ToastType.Warning);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_editing.Name))
+        {
+            ToastService.ShowToast2("Dê um nome para a chave (ex.: para que integração ela serve).", ToastType.Warning);
+            return;
+        }
+        if (_editing.Scopes.Count == 0)
+        {
+            ToastService.ShowToast2("Marque pelo menos uma permissão.", ToastType.Warning);
             return;
         }
 
-        var secret = RandomGenerator.GenerateString(48);
-        var secretHash = new PasswordHasher<string>().HashPassword(string.Empty, secret);
+        var scopes = ApiScopes.Format(_editing.Scopes);
+        var expires = ExpiryDate(_editing);
+        var summary = string.Join(", ", _editing.Scopes.Select(ApiScopes.Label)) +
+            (expires is null ? "" : $"; vale até {expires.Value.ToLocalTime():dd/MM/yyyy}");
 
-        var result = await DataService.CreateApiToken(UserName, _createKeyName, secretHash);
+        if (_editing.IsNew)
+        {
+            var secret = RandomGenerator.GenerateString(48);
+            var secretHash = new PasswordHasher<string>().HashPassword(string.Empty, secret);
+            var result = await DataService.CreateApiToken($"{UserName}", _editing.Name.Trim(), secretHash, scopes, expires);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, ToastType.Error);
+                return;
+            }
+            _created = result.Value;
+            _createdSecret = secret;
+            await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.ApiKeys, "Criou a chave de API", result.Value.Name, summary);
+        }
+        else
+        {
+            if (_editing.Name.Trim() != _apiTokens.FirstOrDefault(x => x.ID == _editing.Id)?.Name)
+            {
+                await DataService.RenameApiToken($"{UserName}", _editing.Id!, _editing.Name.Trim());
+            }
+            var result = await DataService.UpdateApiToken($"{UserName}", _editing.Id!, scopes, expires, _editing.Disabled);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, ToastType.Error);
+                return;
+            }
+            await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.ApiKeys,
+                _editing.Disabled ? "Desativou a chave de API" : "Alterou a chave de API", _editing.Name.Trim(), summary);
+            ToastService.ShowToast2("Chave salva.", ToastType.Success);
+        }
+
+        _editing = null;
+        RefreshData();
+    }
+
+    private async Task DeleteKey(ApiToken token)
+    {
+        EnsureUserSet();
+        var confirmed = await JsInterop.Confirm(new ConfirmOptions("Excluir chave de API",
+            $"Integrações que usam \"{token.Name}\" deixam de funcionar na hora. Para pausar sem apagar, use Editar → Desativada.",
+            "Excluir", Danger: true, Icon: "fa-solid fa-key"));
+        if (!confirmed)
+        {
+            return;
+        }
+
+        var result = await DataService.DeleteApiToken($"{UserName}", token.ID);
         if (!result.IsSuccess)
         {
             ToastService.ShowToast2(result.Reason, ToastType.Error);
             return;
         }
-        RefreshData();
-        _alertMessage = "Chave criada.";
-        _newKeySecret = secret;
-    }
-
-    private async Task DeleteKey(string keyId)
-    {
-        EnsureUserSet();
-
-        var result = await JsInterop.Confirm(new ConfirmOptions("Excluir chave de API", "Integrações que usam esta chave deixam de funcionar imediatamente.", "Excluir", Danger: true, Icon: "fa-solid fa-key"));
-        if (!result)
+        await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.ApiKeys, "Excluiu a chave de API", token.Name);
+        if (_created?.ID == token.ID)
         {
-            return;
-        }
-
-        var deleteResult = await DataService.DeleteApiToken(UserName, keyId);
-        if (!deleteResult.IsSuccess)
-        {
-            ToastService.ShowToast2(deleteResult.Reason, ToastType.Error);
-            return;
+            _created = null;
         }
         RefreshData();
-        _alertMessage = "Chave excluída.";
+        ToastService.ShowToast2("Chave excluída.", ToastType.Success);
     }
 
-    private void RefreshData()
+    private async Task Copy(string text)
     {
-        EnsureUserSet();
-        _apiTokens.Clear();
-        _apiTokens.AddRange(DataService.GetAllApiTokens(User.Id));
-        _createKeyName = string.Empty;
-        _alertMessage = string.Empty;
-        _newKeySecret = string.Empty;
-    }
-
-    private async Task RenameKey(string keyId)
-    {
-        EnsureUserSet();
-        var newName = await JsInterop.Prompt("Novo nome da chave");
-        if (!string.IsNullOrWhiteSpace(newName))
+        if (await JsInterop.SetClipboardText(text))
         {
-            await DataService.RenameApiToken(UserName, keyId, newName);
-            RefreshData();
-            _alertMessage = "Chave renomeada.";
+            ToastService.ShowToast2("Copiado.", ToastType.Success);
         }
-    }
-
-    private void ShowApiKeyHelp()
-    {
-        ModalService.ShowModal("Como usar chaves de API", new[]
-        {
-            "Envie a chave de API no cabeçalho das requisições. O nome do cabeçalho é \"X-Api-Key\" e o valor é \"{id-da-chave}:{segredo}\", separados por dois-pontos.",
-            "Exemplo: X-Api-Key=e5da1c09-e851-4bd4-a8c1-532144b3f894:7uY6h5zBYm4+90pZVek4lD6ewbQ83nKcDpghBfG00hhZu6Ew"
-        });
     }
 }

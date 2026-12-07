@@ -28,6 +28,7 @@ public class DevicesController : ControllerBase
 
     [HttpGet]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.DevicesRead)]
     public IEnumerable<Device> Get()
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -45,6 +46,7 @@ public class DevicesController : ControllerBase
     }
 
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.DevicesRead)]
     [HttpGet("{id}")]
     public async Task<ActionResult<Device>> Get(string id)
     {
@@ -84,6 +86,7 @@ public class DevicesController : ControllerBase
     /// Inventário completo de hardware e software do dispositivo (o mesmo da aba Inventário).
     /// </summary>
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.DevicesRead)]
     [HttpGet("{id}/inventory")]
     public async Task<ActionResult<DeviceInventory>> GetInventory(string id)
     {
@@ -115,6 +118,7 @@ public class DevicesController : ControllerBase
 
     [HttpPut]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.DevicesWrite)]
     public async Task<IActionResult> Update([FromBody] DeviceSetupOptions deviceOptions)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))

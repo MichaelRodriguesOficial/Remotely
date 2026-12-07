@@ -22,6 +22,25 @@ public class ApiAuthorizationFilter(
                 return;
             }
             context.HttpContext.SetOrganizationId(organizationId);
+
+            // Chave de API: confere as permissões pedidas pelo endpoint. A sessão do painel (administrador) pode tudo.
+            if (context.HttpContext.TryGetApiToken(out var token))
+            {
+                // O do método vale mais que o da classe (vem depois nos metadados).
+                var required = context.ActionDescriptor.EndpointMetadata
+                    .OfType<ApiScopeAttribute>()
+                    .LastOrDefault()?.Scopes ?? [];
+                if (!Remotely.Shared.Models.ApiScopes.Allows(token.Scopes, required))
+                {
+                    _logger.LogWarning("API key {keyId} lacks scope {scopes} for {path}.", token.ID, string.Join("|", required), context.HttpContext.Request.Path);
+                    context.Result = new ObjectResult(new
+                    {
+                        error = "A chave não tem permissão para esta operação.",
+                        requiredScopes = required
+                    })
+                    { StatusCode = StatusCodes.Status403Forbidden };
+                }
+            }
         }
         catch (Exception ex)
         {

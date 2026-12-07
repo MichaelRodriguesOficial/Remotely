@@ -40,6 +40,7 @@ public class ScriptingController : ControllerBase
     }
 
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.ScriptsRun)]
     [HttpPost("[action]/{mode}/{deviceID}")]
     public async Task<ActionResult<ScriptResult>> ExecuteCommand(string mode, string deviceID)
     {

@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.43.0 — 2026-12-07
+
+### API: as funções novas
+Novas chamadas, todas autenticadas com a chave de API:
+- **Inventário** (`GET /api/inventory`): uma linha por computador, com fabricante, modelo, série, patrimônio, sistema, processador, memória, disco e usuário. Aceita busca e filtro por grupo.
+- **Programas instalados** (`GET /api/inventory/software?name=`): em quais computadores um programa está instalado.
+- **Conformidade** (`GET /api/compliance`, `GET /api/compliance/{id}`): nota, situação e itens fora do padrão. Nunca devolve as senhas de recuperação do BitLocker.
+- **Monitoramento** (`GET /api/monitoring/incidents`): incidentes abertos e resolvidos; dá para reconhecer um incidente pela API.
+- **Deploy** (`/api/deploy`):
+  - pacotes da biblioteca;
+  - distribuições e a situação em cada computador;
+  - **mandar** um pacote ou script para computadores ou grupos;
+  - **cancelar** uma distribuição.
+- **Relatórios** (`GET /api/reports/{tipo}`): inventário, conformidade, acessos remotos e incidentes, em JSON ou CSV.
+- **Atividade** (`GET /api/reports/activity`): quem mudou o quê na organização.
+
+### Chaves de API com permissões
+- Cada chave tem **permissões**:
+  - ler computadores;
+  - alterar computadores;
+  - executar e distribuir;
+  - acesso remoto;
+  - gerenciar a organização;
+  - relatórios e atividade;
+  - alertas.
+  
+  Sem a permissão, a API responde **403** e informa qual permissão faltou.
+- **Validade** (30 dias, 90 dias, 1 ano ou sem prazo) e opção de **desativar** a chave sem apagar.
+- A página mostra quem criou a chave, o último uso (com o IP), quantas vezes foi usada e a situação: ativa, desativada, vencida ou vence em breve.
+- Exemplos prontos para **curl**, **PowerShell** e **n8n**, já com o endereço do servidor.
+- Chaves criadas antes desta versão continuam podendo tudo e aparecem marcadas como "acesso total". Edite para limitar.
+- Criar, alterar e excluir chaves entra na **Atividade** da organização.
+- Scripts mandados pela API rodam em nome de quem criou a chave.
+
+### Documentação da API
+- Seções em português, na ordem do menu: Computadores, Inventário, Conformidade, Monitoramento, Deploy, Comandos, Acesso remoto, Relatórios, Organização...
+- Descrição de cada chamada e de cada parâmetro, e uma explicação sobre autenticação, permissões e erros.
+- As chamadas de uso interno do agente e do cliente de suporte saíram da documentação.
+
 ## v1.42.0 — 2026-12-07
 
 ### Menu lateral por categorias

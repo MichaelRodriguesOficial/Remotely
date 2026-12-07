@@ -6,6 +6,8 @@ using Remotely.Shared.Entities;
 
 namespace Remotely.Server.API;
 
+// Uso interno (agente, cliente de suporte): fora da documentação da API.
+[ApiExplorerSettings(IgnoreApi = true)]
 [Route("api/[controller]")]
 [ApiController]
 public class SavedScriptsController : ControllerBase

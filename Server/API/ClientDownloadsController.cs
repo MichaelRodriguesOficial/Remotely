@@ -116,6 +116,7 @@ public class ClientDownloadsController : ControllerBase
     }
 
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
+    [ApiScope(Remotely.Shared.Models.ApiScopes.DevicesRead)]
     [HttpGet("{platformID}")]
     public async Task<IActionResult> GetInstaller(string platformID)
     {
