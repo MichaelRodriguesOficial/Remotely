@@ -3936,7 +3936,8 @@ p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-mute
 .org-activity-text { min-width: 0; font-size: 0.875rem; color: var(--rm-text); }
     .org-activity-text strong { color: var(--rm-text-strong); }
     .org-activity-text small { display: block; color: var(--rm-text-muted); font-size: 0.8rem; overflow-wrap: anywhere; }
-.org-activity-target { font-weight: 600; color: var(--rm-text-strong); }
+.org-activity-target { font-weight: 600; color: var(--rm-text-strong); margin-left: 0.3em; }
+.org-activity-fail { margin-left: 0.3em; }
 .org-activity-fail { color: #ef4444; font-size: 0.8rem; }
 .org-activity-item time { font-size: 0.8rem; color: var(--rm-text-muted); font-family: var(--rm-font-mono); }
 .org-activity-empty { display: grid; justify-items: center; gap: 0.3rem; padding: 2rem 1rem; color: var(--rm-text-muted); text-align: center; }
