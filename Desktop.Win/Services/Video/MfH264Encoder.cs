@@ -10,9 +10,11 @@ namespace Remotely.Desktop.Win.Services.Video;
 /// Codificador H.264 pelo Media Foundation do Windows (o mesmo das chamadas de vídeo do Windows).
 /// Tenta primeiro o da placa de vídeo (NVIDIA, Intel, AMD) e, se não der, o de software da Microsoft.
 /// Entrada BGRA, saída H.264 Annex B com baixa latência e sem quadros B.
+/// As chamadas COM vão direto pela tabela de métodos (sem a camada de COM do .NET, que exigia
+/// biblioteca de tipos registrada e falhava com 0x80131165). Usar sempre da mesma thread MTA.
 /// </summary>
 [SupportedOSPlatform("windows")]
-internal sealed class MfH264Encoder : IDisposable
+internal sealed unsafe class MfH264Encoder : IDisposable
 {
     // Categorias, tipos e atributos (mfapi.h / codecapi.h).
     private static readonly Guid MFT_CATEGORY_VIDEO_ENCODER = new("f79eac7d-e545-4387-bdee-d647d7bde42a");
@@ -38,7 +40,6 @@ internal sealed class MfH264Encoder : IDisposable
     private static readonly Guid CODECAPI_AVLowLatencyMode = new("9c27891a-ed7a-40e1-88e8-b22727a024ee");
     private static readonly Guid CODECAPI_AVEncCommonRateControlMode = new("1c0608e9-370c-4710-8a58-cb6181c42423");
     private static readonly Guid CODECAPI_AVEncMPVDefaultBPictureCount = new("8d390aac-dc5c-4200-b57f-814d04babab2");
-    private static readonly Guid IID_IMFTransform = new("bf94c121-5b05-4e6f-8000-ba598961414d");
 
     private const uint MF_VERSION = 0x00020070;
     private const uint MFT_ENUM_FLAG_SYNCMFT = 0x1;
@@ -59,6 +60,7 @@ internal sealed class MfH264Encoder : IDisposable
     private const int MF_E_TRANSFORM_STREAM_CHANGE = unchecked((int)0xC00D6D61);
     private const int MF_E_NO_EVENTS_AVAILABLE = unchecked((int)0xC00D3E80);
     private const int MF_E_NOTACCEPTING = unchecked((int)0xC00D36B5);
+    private const int MF_E_INVALIDMEDIATYPE = unchecked((int)0xC00D36B4);
     private const uint eAVEncH264VProfile_Base = 66;
     private const uint eAVEncCommonRateControlMode_LowDelayVBR = 4;
 
@@ -70,10 +72,10 @@ internal sealed class MfH264Encoder : IDisposable
     private readonly bool _allowHardware;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
-    private IMFActivate? _activate;
-    private IMFTransform? _transform;
-    private IMFMediaEventGenerator? _events;
-    private ICodecAPI? _codecApi;
+    private IntPtr _activate;
+    private IntPtr _transform;
+    private IntPtr _events;
+    private IntPtr _codecApi;
     private bool _async;
     private bool _providesSamples;
     private int _outputBufferSize;
@@ -95,13 +97,19 @@ internal sealed class MfH264Encoder : IDisposable
     public string Name { get; private set; } = string.Empty;
     public bool IsHardware { get; private set; }
 
+    /// <summary>Codificadores H.264 instalados (placa de vídeo primeiro), para diagnóstico e testes.</summary>
+    public static List<string> ListEncoders(bool allowHardware = true)
+    {
+        EnsureStarted();
+        using var candidates = new Candidates(allowHardware);
+        return candidates.List.Select(x => (x.Hardware ? "hardware: " : "software: ") + x.Name).ToList();
+    }
+
     public static bool IsAvailable()
     {
         try
         {
-            EnsureStarted();
-            using var candidates = new Candidates(true);
-            return candidates.List.Count > 0;
+            return ListEncoders().Count > 0;
         }
         catch
         {
@@ -109,20 +117,17 @@ internal sealed class MfH264Encoder : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        Close();
-    }
+    public void Dispose() => Close();
 
     /// <summary>Codifica a tela (BGRA) e devolve o H.264 produzido (pode vir vazio).</summary>
     public byte[] Encode(IntPtr bgra, int stride, bool forceKeyFrame, out bool isKeyFrame)
     {
-        if (_transform is null)
+        if (_transform == IntPtr.Zero)
         {
             throw new ObjectDisposedException(nameof(MfH264Encoder));
         }
 
-        if (forceKeyFrame && !RequestKeyFrame())
+        if (forceKeyFrame && !SetCodecValue(CODECAPI_AVEncVideoForceKeyFrame, VARIANT.UInt32(1)))
         {
             // Sem suporte a pedir quadro-chave: recomeça o fluxo (o primeiro quadro é sempre chave).
             Close();
@@ -144,7 +149,7 @@ internal sealed class MfH264Encoder : IDisposable
         }
         finally
         {
-            Marshal.ReleaseComObject(sample);
+            Release(ref sample);
         }
 
         var data = Concat(output);
@@ -175,21 +180,22 @@ internal sealed class MfH264Encoder : IDisposable
         EnsureStarted();
         var errors = new List<string>();
         using var candidates = new Candidates(_allowHardware);
-        foreach (var (activate, friendly, hardware) in candidates.List)
+        foreach (var candidate in candidates.List)
         {
             try
             {
-                Configure(activate, hardware);
-                _activate = activate;
-                candidates.Keep(activate);
-                IsHardware = hardware;
-                Name = hardware ? $"H.264 por hardware ({friendly})" : "H.264 por software (Windows)";
+                Configure(candidate.Activate);
+                _activate = candidates.Keep(candidate.Activate);
+                IsHardware = candidate.Hardware;
+                Name = candidate.Hardware ? $"H.264 por hardware ({candidate.Name})" : "H.264 por software (Windows)";
                 return;
             }
             catch (Exception ex)
             {
-                errors.Add($"{friendly}: {ex.Message}");
+                errors.Add($"{candidate.Name}: {ex.Message}");
                 Close();
+                // O Close não libera o "activate" que ainda é da lista; só desliga o objeto criado.
+                Call(candidate.Activate, Activate_ShutdownObject);
             }
         }
         throw new InvalidOperationException(errors.Count == 0
@@ -197,42 +203,40 @@ internal sealed class MfH264Encoder : IDisposable
             : "Nenhum codificador H.264 aceitou a tela: " + string.Join("; ", errors));
     }
 
-    private void Configure(IMFActivate activate, bool hardware)
+    private void Configure(IntPtr activate)
     {
         var iid = IID_IMFTransform;
-        Check(activate.ActivateObject(ref iid, out var pointer), "ActivateObject");
-        try
+        var transform = IntPtr.Zero;
+        Check(Call(activate, Activate_ActivateObject, (IntPtr)(&iid), (IntPtr)(&transform)), "ActivateObject");
+        _transform = transform;
+
+        var attributes = IntPtr.Zero;
+        if (Call(_transform, Transform_GetAttributes, (IntPtr)(&attributes)) == 0 && attributes != IntPtr.Zero)
         {
-            _transform = (IMFTransform)Marshal.GetObjectForIUnknown(pointer);
-        }
-        finally
-        {
-            Marshal.Release(pointer);
+            try
+            {
+                if (GetUInt32(attributes, MF_TRANSFORM_ASYNC, out var isAsync) == 0 && isAsync == 1)
+                {
+                    Check(SetUInt32(attributes, MF_TRANSFORM_ASYNC_UNLOCK, 1), "MF_TRANSFORM_ASYNC_UNLOCK");
+                    _async = true;
+                }
+                SetUInt32(attributes, MF_LOW_LATENCY, 1);
+            }
+            finally
+            {
+                Release(ref attributes);
+            }
         }
 
-        if (_transform.GetAttributes(out var attributes) == 0 && attributes is not null)
+        _codecApi = QueryInterface(_transform, IID_ICodecAPI);
+        if (_codecApi != IntPtr.Zero)
         {
-            var asyncKey = MF_TRANSFORM_ASYNC;
-            if (attributes.GetUINT32(ref asyncKey, out var isAsync) == 0 && isAsync == 1)
+            SetCodecValue(CODECAPI_AVLowLatencyMode, VARIANT.Bool(true));
+            if (!SetCodecValue(CODECAPI_AVEncCommonRateControlMode, VARIANT.UInt32(eAVEncCommonRateControlMode_LowDelayVBR)))
             {
-                var unlock = MF_TRANSFORM_ASYNC_UNLOCK;
-                Check(attributes.SetUINT32(ref unlock, 1), "MF_TRANSFORM_ASYNC_UNLOCK");
-                _async = true;
+                SetCodecValue(CODECAPI_AVEncCommonRateControlMode, VARIANT.UInt32(0)); // CBR
             }
-            var lowLatency = MF_LOW_LATENCY;
-            attributes.SetUINT32(ref lowLatency, 1);
-            Marshal.ReleaseComObject(attributes);
-        }
-
-        _codecApi = _transform as ICodecAPI;
-        if (_codecApi is not null)
-        {
-            SetCodecValue(CODECAPI_AVLowLatencyMode, true);
-            if (!SetCodecValue(CODECAPI_AVEncCommonRateControlMode, eAVEncCommonRateControlMode_LowDelayVBR))
-            {
-                SetCodecValue(CODECAPI_AVEncCommonRateControlMode, 0u); // CBR
-            }
-            SetCodecValue(CODECAPI_AVEncMPVDefaultBPictureCount, 0u);
+            SetCodecValue(CODECAPI_AVEncMPVDefaultBPictureCount, VARIANT.UInt32(0));
         }
 
         // Saída antes da entrada (exigência dos codificadores). Perfil Baseline primeiro; se recusar, o padrão dele.
@@ -244,18 +248,33 @@ internal sealed class MfH264Encoder : IDisposable
 
         if (_async)
         {
-            _events = (IMFMediaEventGenerator)_transform;
+            _events = QueryInterface(_transform, IID_IMFMediaEventGenerator);
+            if (_events == IntPtr.Zero)
+            {
+                throw new InvalidOperationException("O codificador assíncrono não tem fila de eventos.");
+            }
         }
 
-        Check(_transform.GetOutputStreamInfo(0, out var info), "GetOutputStreamInfo");
+        MFT_OUTPUT_STREAM_INFO info = default;
+        Check(Call(_transform, Transform_GetOutputStreamInfo, 0u, (IntPtr)(&info)), "GetOutputStreamInfo");
         _providesSamples = (info.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES)) != 0;
         _outputBufferSize = (int)Math.Max(info.cbSize, (uint)(Width * Height * 2));
         ReadSequenceHeader();
 
-        Check(_transform.ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, IntPtr.Zero), "Flush");
-        Check(_transform.ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, IntPtr.Zero), "BeginStreaming");
-        Check(_transform.ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, IntPtr.Zero), "StartOfStream");
+        Check(Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_COMMAND_FLUSH, IntPtr.Zero), "Flush");
+        Check(Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, IntPtr.Zero), "BeginStreaming");
+        Check(Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_NOTIFY_START_OF_STREAM, IntPtr.Zero), "StartOfStream");
         _pendingNeedInput = 0;
+    }
+
+    private void FillVideoType(IntPtr type, Guid subtype)
+    {
+        Check(SetGuid(type, MF_MT_MAJOR_TYPE, MFMediaType_Video), "MF_MT_MAJOR_TYPE");
+        Check(SetGuid(type, MF_MT_SUBTYPE, subtype), "MF_MT_SUBTYPE");
+        Check(SetUInt64(type, MF_MT_FRAME_SIZE, ((ulong)Width << 32) | (uint)Height), "MF_MT_FRAME_SIZE");
+        Check(SetUInt64(type, MF_MT_FRAME_RATE, ((ulong)_frameRate << 32) | 1), "MF_MT_FRAME_RATE");
+        Check(SetUInt64(type, MF_MT_PIXEL_ASPECT_RATIO, (1UL << 32) | 1), "MF_MT_PIXEL_ASPECT_RATIO");
+        Check(SetUInt32(type, MF_MT_INTERLACE_MODE, 2), "MF_MT_INTERLACE_MODE");
     }
 
     private int SetOutputType(bool withProfile)
@@ -263,23 +282,18 @@ internal sealed class MfH264Encoder : IDisposable
         Check(MFCreateMediaType(out var type), "MFCreateMediaType");
         try
         {
-            SetGuid(type, MF_MT_MAJOR_TYPE, MFMediaType_Video);
-            SetGuid(type, MF_MT_SUBTYPE, MFVideoFormat_H264);
-            SetUInt64(type, MF_MT_FRAME_SIZE, ((ulong)Width << 32) | (uint)Height);
-            SetUInt64(type, MF_MT_FRAME_RATE, ((ulong)_frameRate << 32) | 1);
-            SetUInt64(type, MF_MT_PIXEL_ASPECT_RATIO, (1UL << 32) | 1);
-            SetUInt32(type, MF_MT_INTERLACE_MODE, 2);
-            SetUInt32(type, MF_MT_AVG_BITRATE, (uint)_bitrate);
+            FillVideoType(type, MFVideoFormat_H264);
+            Check(SetUInt32(type, MF_MT_AVG_BITRATE, (uint)_bitrate), "MF_MT_AVG_BITRATE");
             SetUInt32(type, MF_MT_MAX_KEYFRAME_SPACING, (uint)(_frameRate * 10));
             if (withProfile)
             {
                 SetUInt32(type, MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_Base);
             }
-            return _transform!.SetOutputType(0, type, 0);
+            return Call(_transform, Transform_SetOutputType, 0u, type, 0u);
         }
         finally
         {
-            Marshal.ReleaseComObject(type);
+            Release(ref type);
         }
     }
 
@@ -288,97 +302,78 @@ internal sealed class MfH264Encoder : IDisposable
         Check(MFCreateMediaType(out var type), "MFCreateMediaType");
         try
         {
-            SetGuid(type, MF_MT_MAJOR_TYPE, MFMediaType_Video);
-            SetGuid(type, MF_MT_SUBTYPE, MFVideoFormat_NV12);
-            SetUInt64(type, MF_MT_FRAME_SIZE, ((ulong)Width << 32) | (uint)Height);
-            SetUInt64(type, MF_MT_FRAME_RATE, ((ulong)_frameRate << 32) | 1);
-            SetUInt64(type, MF_MT_PIXEL_ASPECT_RATIO, (1UL << 32) | 1);
-            SetUInt32(type, MF_MT_INTERLACE_MODE, 2);
+            FillVideoType(type, MFVideoFormat_NV12);
             SetUInt32(type, MF_MT_DEFAULT_STRIDE, (uint)Width);
-            var hr = _transform!.SetInputType(0, type, 0);
-            if (hr == 0)
+            if (Call(_transform, Transform_SetInputType, 0u, type, 0u) == 0)
             {
                 return 0;
             }
         }
         finally
         {
-            Marshal.ReleaseComObject(type);
+            Release(ref type);
         }
 
         // Alguns codificadores só aceitam um dos tipos que eles mesmos oferecem: procura o NV12 da lista.
         for (uint index = 0; index < 64; index++)
         {
-            if (_transform!.GetInputAvailableType(0, index, out var available) != 0 || available is null)
+            var available = IntPtr.Zero;
+            if (Call(_transform, Transform_GetInputAvailableType, 0u, index, (IntPtr)(&available)) != 0 || available == IntPtr.Zero)
             {
                 break;
             }
             try
             {
-                var subtypeKey = MF_MT_SUBTYPE;
-                if (available.GetGUID(ref subtypeKey, out var subtype) == 0 && subtype == MFVideoFormat_NV12)
+                if (GetGuid(available, MF_MT_SUBTYPE, out var subtype) == 0 && subtype == MFVideoFormat_NV12)
                 {
                     SetUInt64(available, MF_MT_FRAME_SIZE, ((ulong)Width << 32) | (uint)Height);
                     SetUInt64(available, MF_MT_FRAME_RATE, ((ulong)_frameRate << 32) | 1);
-                    return _transform.SetInputType(0, available, 0);
+                    return Call(_transform, Transform_SetInputType, 0u, available, 0u);
                 }
             }
             finally
             {
-                Marshal.ReleaseComObject(available);
+                Release(ref available);
             }
         }
-        return unchecked((int)0xC00D36B4); // MF_E_INVALIDMEDIATYPE
+        return MF_E_INVALIDMEDIATYPE;
     }
 
     private void ReadSequenceHeader()
     {
         _sequenceHeader = [];
-        if (_transform!.GetOutputCurrentType(0, out var type) != 0 || type is null)
+        var type = IntPtr.Zero;
+        if (Call(_transform, Transform_GetOutputCurrentType, 0u, (IntPtr)(&type)) != 0 || type == IntPtr.Zero)
         {
             return;
         }
         try
         {
-            var key = MF_MT_MPEG_SEQUENCE_HEADER;
-            if (type.GetBlobSize(ref key, out var size) == 0 && size > 0 && size < 4096)
-            {
-                var blob = new byte[size];
-                if (type.GetBlob(ref key, blob, size, out var written) == 0)
-                {
-                    _sequenceHeader = blob[..(int)written];
-                }
-            }
+            _sequenceHeader = GetBlob(type, MF_MT_MPEG_SEQUENCE_HEADER);
         }
         finally
         {
-            Marshal.ReleaseComObject(type);
+            Release(ref type);
         }
     }
 
-    private bool RequestKeyFrame() => _codecApi is not null && SetCodecValue(CODECAPI_AVEncVideoForceKeyFrame, 1u);
-
-    private bool SetCodecValue(Guid api, object value)
+    private bool SetCodecValue(Guid api, VARIANT value)
     {
-        try
-        {
-            var key = api;
-            var boxed = value;
-            return _codecApi!.SetValue(ref key, ref boxed) == 0;
-        }
-        catch
+        if (_codecApi == IntPtr.Zero)
         {
             return false;
         }
+        return Call(_codecApi, CodecApi_SetValue, (IntPtr)(&api), (IntPtr)(&value)) == 0;
     }
 
-    private unsafe IMFSample CreateInputSample(IntPtr bgra, int stride)
+    private IntPtr CreateInputSample(IntPtr bgra, int stride)
     {
         var size = Width * Height * 3 / 2;
         Check(MFCreateMemoryBuffer((uint)size, out var buffer), "MFCreateMemoryBuffer");
         try
         {
-            Check(buffer.Lock(out var pointer, out _, out _), "Lock");
+            var pointer = IntPtr.Zero;
+            Check(Call(buffer, Buffer_Lock, (IntPtr)(&pointer), IntPtr.Zero, IntPtr.Zero), "Lock");
             try
             {
                 var source = new ReadOnlySpan<byte>((void*)bgra, stride * Height);
@@ -387,29 +382,37 @@ internal sealed class MfH264Encoder : IDisposable
             }
             finally
             {
-                buffer.Unlock();
+                Call(buffer, Buffer_Unlock);
             }
-            Check(buffer.SetCurrentLength((uint)size), "SetCurrentLength");
+            Check(Call(buffer, Buffer_SetCurrentLength, (uint)size), "SetCurrentLength");
 
             Check(MFCreateSample(out var sample), "MFCreateSample");
-            Check(sample.AddBuffer(buffer), "AddBuffer");
-            sample.SetSampleTime(_clock.Elapsed.Ticks);
-            sample.SetSampleDuration(TimeSpan.TicksPerSecond / _frameRate);
-            return sample;
+            try
+            {
+                Check(Call(sample, Sample_AddBuffer, buffer), "AddBuffer");
+                Call(sample, Sample_SetSampleTime, _clock.Elapsed.Ticks);
+                Call(sample, Sample_SetSampleDuration, TimeSpan.TicksPerSecond / _frameRate);
+                return sample;
+            }
+            catch
+            {
+                Release(ref sample);
+                throw;
+            }
         }
         finally
         {
-            Marshal.ReleaseComObject(buffer);
+            Release(ref buffer);
         }
     }
 
-    private void EncodeSync(IMFSample sample, List<byte[]> output)
+    private void EncodeSync(IntPtr sample, List<byte[]> output)
     {
-        var hr = _transform!.ProcessInput(0, sample, 0);
+        var hr = Call(_transform, Transform_ProcessInput, 0u, sample, 0u);
         if (hr == MF_E_NOTACCEPTING)
         {
             DrainSync(output);
-            hr = _transform.ProcessInput(0, sample, 0);
+            hr = Call(_transform, Transform_ProcessInput, 0u, sample, 0u);
         }
         Check(hr, "ProcessInput");
         DrainSync(output);
@@ -432,7 +435,7 @@ internal sealed class MfH264Encoder : IDisposable
     /// Codificadores de placa de vídeo são assíncronos: avisam por evento quando aceitam entrada
     /// e quando têm saída. Aqui os eventos são lidos sem bloquear, com espera curta.
     /// </summary>
-    private void EncodeAsync(IMFSample sample, List<byte[]> output)
+    private void EncodeAsync(IntPtr sample, List<byte[]> output)
     {
         var deadline = _clock.ElapsedMilliseconds + 250;
         while (_pendingNeedInput == 0)
@@ -449,7 +452,7 @@ internal sealed class MfH264Encoder : IDisposable
         }
 
         _pendingNeedInput--;
-        Check(_transform!.ProcessInput(0, sample, 0), "ProcessInput");
+        Check(Call(_transform, Transform_ProcessInput, 0u, sample, 0u), "ProcessInput");
 
         // Espera a saída deste quadro um pouco (baixa latência costuma devolver em poucos ms).
         var before = output.Count;
@@ -469,15 +472,17 @@ internal sealed class MfH264Encoder : IDisposable
         var handled = false;
         while (true)
         {
-            var hr = _events!.GetEvent(MF_EVENT_FLAG_NO_WAIT, out var mediaEvent);
-            if (hr == MF_E_NO_EVENTS_AVAILABLE || mediaEvent is null)
+            var mediaEvent = IntPtr.Zero;
+            var hr = Call(_events, EventGen_GetEvent, MF_EVENT_FLAG_NO_WAIT, (IntPtr)(&mediaEvent));
+            if (hr == MF_E_NO_EVENTS_AVAILABLE || (hr >= 0 && mediaEvent == IntPtr.Zero))
             {
                 return handled;
             }
             Check(hr, "GetEvent");
             try
             {
-                mediaEvent.GetEventType(out var type);
+                uint type = 0;
+                Call(mediaEvent, Event_GetType, (IntPtr)(&type));
                 if (type == METransformNeedInput)
                 {
                     _pendingNeedInput++;
@@ -494,34 +499,36 @@ internal sealed class MfH264Encoder : IDisposable
             }
             finally
             {
-                Marshal.ReleaseComObject(mediaEvent);
+                Release(ref mediaEvent);
             }
         }
     }
 
     private int ProcessOutput(List<byte[]> output)
     {
-        IMFSample? ownSample = null;
-        var buffers = new MFT_OUTPUT_DATA_BUFFER[1];
+        var ownSample = IntPtr.Zero;
+        var buffer = new MFT_OUTPUT_DATA_BUFFER();
         if (!_providesSamples)
         {
             Check(MFCreateSample(out ownSample), "MFCreateSample");
-            Check(MFCreateMemoryBuffer((uint)_outputBufferSize, out var buffer), "MFCreateMemoryBuffer");
-            ownSample.AddBuffer(buffer);
-            Marshal.ReleaseComObject(buffer);
-            buffers[0].pSample = Marshal.GetIUnknownForObject(ownSample);
+            Check(MFCreateMemoryBuffer((uint)_outputBufferSize, out var memory), "MFCreateMemoryBuffer");
+            Call(ownSample, Sample_AddBuffer, memory);
+            Release(ref memory);
+            buffer.pSample = ownSample;
         }
 
         try
         {
-            var hr = _transform!.ProcessOutput(0, 1, buffers, out _);
+            uint status = 0;
+            var hr = Call(_transform, Transform_ProcessOutput, 0u, 1u, (IntPtr)(&buffer), (IntPtr)(&status));
             if (hr == MF_E_TRANSFORM_STREAM_CHANGE)
             {
                 // O codificador mudou o formato de saída (ex.: definiu o nível): aceita o novo e segue.
-                if (_transform.GetOutputAvailableType(0, 0, out var type) == 0 && type is not null)
+                var type = IntPtr.Zero;
+                if (Call(_transform, Transform_GetOutputAvailableType, 0u, 0u, (IntPtr)(&type)) == 0 && type != IntPtr.Zero)
                 {
-                    _transform.SetOutputType(0, type, 0);
-                    Marshal.ReleaseComObject(type);
+                    Call(_transform, Transform_SetOutputType, 0u, type, 0u);
+                    Release(ref type);
                 }
                 ReadSequenceHeader();
                 return 0;
@@ -530,47 +537,34 @@ internal sealed class MfH264Encoder : IDisposable
             {
                 return hr;
             }
-
-            if (buffers[0].pSample != IntPtr.Zero)
+            if (buffer.pSample != IntPtr.Zero)
             {
-                var sample = ownSample ?? (IMFSample)Marshal.GetObjectForIUnknown(buffers[0].pSample);
-                try
-                {
-                    output.Add(ReadSample(sample));
-                }
-                finally
-                {
-                    if (ownSample is null)
-                    {
-                        Marshal.ReleaseComObject(sample);
-                    }
-                }
+                output.Add(ReadSample(buffer.pSample));
             }
             return 0;
         }
         finally
         {
-            if (buffers[0].pSample != IntPtr.Zero)
+            // Amostra nossa: liberada uma vez (a referência do MFCreateSample).
+            // Amostra do codificador: a referência que ele nos entregou.
+            if (buffer.pSample != IntPtr.Zero && buffer.pSample != ownSample)
             {
-                Marshal.Release(buffers[0].pSample);
+                Marshal.Release(buffer.pSample);
             }
-            if (buffers[0].pEvents != IntPtr.Zero)
-            {
-                Marshal.Release(buffers[0].pEvents);
-            }
-            if (ownSample is not null)
-            {
-                Marshal.ReleaseComObject(ownSample);
-            }
+            Release(ref ownSample);
+            Release(ref buffer.pEvents);
         }
     }
 
-    private static byte[] ReadSample(IMFSample sample)
+    private static byte[] ReadSample(IntPtr sample)
     {
-        Check(sample.ConvertToContiguousBuffer(out var buffer), "ConvertToContiguousBuffer");
+        var buffer = IntPtr.Zero;
+        Check(Call(sample, Sample_ConvertToContiguousBuffer, (IntPtr)(&buffer)), "ConvertToContiguousBuffer");
         try
         {
-            Check(buffer.Lock(out var pointer, out _, out var length), "Lock");
+            var pointer = IntPtr.Zero;
+            uint length = 0;
+            Check(Call(buffer, Buffer_Lock, (IntPtr)(&pointer), IntPtr.Zero, (IntPtr)(&length)), "Lock");
             try
             {
                 var data = new byte[length];
@@ -579,53 +573,31 @@ internal sealed class MfH264Encoder : IDisposable
             }
             finally
             {
-                buffer.Unlock();
+                Call(buffer, Buffer_Unlock);
             }
         }
         finally
         {
-            Marshal.ReleaseComObject(buffer);
+            Release(ref buffer);
         }
     }
 
     private void Close()
     {
-        try
+        if (_transform != IntPtr.Zero)
         {
-            _transform?.ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING, IntPtr.Zero);
+            Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_NOTIFY_END_STREAMING, IntPtr.Zero);
         }
-        catch
+        if (_activate != IntPtr.Zero)
         {
-            // Já fechado.
+            Call(_activate, Activate_ShutdownObject);
         }
-        try
-        {
-            _activate?.ShutdownObject();
-        }
-        catch
-        {
-        }
-        ReleaseIfComObject(_transform);
-        ReleaseIfComObject(_activate);
-        _transform = null;
-        _events = null;
-        _codecApi = null;
-        _activate = null;
+        Release(ref _events);
+        Release(ref _codecApi);
+        Release(ref _transform);
+        Release(ref _activate);
         _async = false;
-    }
-
-    private static void ReleaseIfComObject(object? value)
-    {
-        if (value is not null && Marshal.IsComObject(value))
-        {
-            try
-            {
-                Marshal.FinalReleaseComObject(value);
-            }
-            catch
-            {
-            }
-        }
+        _pendingNeedInput = 0;
     }
 
     private static byte[] Concat(List<byte[]> parts)
@@ -644,12 +616,6 @@ internal sealed class MfH264Encoder : IDisposable
         return result;
     }
 
-    private static void SetGuid(IMFMediaType type, Guid key, Guid value) => Check(type.SetGUID(ref key, ref value), "SetGUID");
-
-    private static void SetUInt32(IMFMediaType type, Guid key, uint value) => Check(type.SetUINT32(ref key, value), "SetUINT32");
-
-    private static void SetUInt64(IMFMediaType type, Guid key, ulong value) => Check(type.SetUINT64(ref key, value), "SetUINT64");
-
     private static void Check(int hr, string what)
     {
         if (hr < 0)
@@ -658,10 +624,12 @@ internal sealed class MfH264Encoder : IDisposable
         }
     }
 
+    private readonly record struct Candidate(IntPtr Activate, string Name, bool Hardware);
+
     /// <summary>Codificadores H.264 instalados, na ordem de preferência (placa de vídeo primeiro).</summary>
     private sealed class Candidates : IDisposable
     {
-        private readonly HashSet<IMFActivate> _kept = [];
+        private readonly HashSet<IntPtr> _kept = [];
 
         public Candidates(bool allowHardware)
         {
@@ -673,19 +641,25 @@ internal sealed class MfH264Encoder : IDisposable
             Add(MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER, false, ref output);
         }
 
-        public List<(IMFActivate Activate, string Name, bool Hardware)> List { get; } = [];
+        public List<Candidate> List { get; } = [];
 
-        public void Keep(IMFActivate activate) => _kept.Add(activate);
+        /// <summary>Fica com este: não é liberado no Dispose.</summary>
+        public IntPtr Keep(IntPtr activate)
+        {
+            _kept.Add(activate);
+            return activate;
+        }
 
         public void Dispose()
         {
-            foreach (var (activate, _, _) in List)
+            foreach (var candidate in List)
             {
-                if (!_kept.Contains(activate))
+                if (!_kept.Contains(candidate.Activate))
                 {
-                    ReleaseIfComObject(activate);
+                    Marshal.Release(candidate.Activate);
                 }
             }
+            List.Clear();
         }
 
         private void Add(uint flags, bool hardware, ref MFT_REGISTER_TYPE_INFO output)
@@ -698,36 +672,18 @@ internal sealed class MfH264Encoder : IDisposable
             {
                 for (var i = 0; i < count; i++)
                 {
-                    var pointer = Marshal.ReadIntPtr(array, i * IntPtr.Size);
-                    if (pointer == IntPtr.Zero)
+                    var activate = Marshal.ReadIntPtr(array, i * IntPtr.Size);
+                    if (activate == IntPtr.Zero)
                     {
                         continue;
                     }
-                    var activate = (IMFActivate)Marshal.GetObjectForIUnknown(pointer);
-                    Marshal.Release(pointer);
-                    List.Add((activate, FriendlyName(activate) ?? (hardware ? "placa de vídeo" : "Microsoft"), hardware));
+                    var name = GetString(activate, MFT_FRIENDLY_NAME_Attribute) ?? (hardware ? "placa de vídeo" : "Microsoft");
+                    List.Add(new Candidate(activate, name, hardware));
                 }
             }
             finally
             {
                 Marshal.FreeCoTaskMem(array);
-            }
-        }
-
-        private static string? FriendlyName(IMFActivate activate)
-        {
-            var key = MFT_FRIENDLY_NAME_Attribute;
-            if (activate.GetAllocatedString(ref key, out var pointer, out _) != 0 || pointer == IntPtr.Zero)
-            {
-                return null;
-            }
-            try
-            {
-                return Marshal.PtrToStringUni(pointer);
-            }
-            finally
-            {
-                Marshal.FreeCoTaskMem(pointer);
             }
         }
     }

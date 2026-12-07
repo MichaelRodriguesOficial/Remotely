@@ -52,6 +52,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Desktop.UI", "Desktop.UI\De
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Desktop.Native", "Desktop.Native\Desktop.Native.csproj", "{DB48AE81-BFD4-4005-8693-365B045C8D18}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Windows.Tests", "Tests\Windows.Tests\Windows.Tests.csproj", "{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -62,6 +64,18 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Debug|x64.Build.0 = Debug|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Debug|x86.Build.0 = Debug|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Release|x64.ActiveCfg = Release|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Release|x64.Build.0 = Release|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Release|x86.ActiveCfg = Release|Any CPU
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17}.Release|x86.Build.0 = Release|Any CPU
 		{98A8DF30-0993-4B49-822E-244A70AB8C4D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{98A8DF30-0993-4B49-822E-244A70AB8C4D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{98A8DF30-0993-4B49-822E-244A70AB8C4D}.Debug|x64.ActiveCfg = Debug|x64
@@ -214,6 +228,7 @@ Global
 		{48D9D0E6-5781-44A9-84C0-56F56C2A1193} = {0754E195-7080-4AAC-B5A3-A9923B1283CE}
 		{6C25240C-613D-4A86-A04E-784BA6726094} = {0754E195-7080-4AAC-B5A3-A9923B1283CE}
 		{B6C1030D-1F74-4143-BB70-FC79C0274653} = {0754E195-7080-4AAC-B5A3-A9923B1283CE}
+		{A3E5F1C2-7B4D-4E8A-9C61-2D5F0B8E4A17} = {0754E195-7080-4AAC-B5A3-A9923B1283CE}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {EAE10B28-119B-437C-9E68-06F0EE3F968A}
