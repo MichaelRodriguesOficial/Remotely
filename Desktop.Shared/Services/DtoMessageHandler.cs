@@ -112,7 +112,7 @@ public class DtoMessageHandler : IDtoMessageHandler
                     CtrlAltDel();
                     break;
                 case DtoType.ToggleAudio:
-                    ToggleAudio(wrapper);
+                    ToggleAudio(wrapper, viewer);
                     break;
                 case DtoType.ToggleBlockInput:
                     ToggleBlockInput(wrapper);
@@ -386,14 +386,14 @@ public class DtoMessageHandler : IDtoMessageHandler
         _keyboardMouseInput.SendMouseButtonAction(0, ButtonAction.Up, dto.PercentX, dto.PercentY, viewer);
     }
 
-    private void ToggleAudio(DtoWrapper wrapper)
+    private void ToggleAudio(DtoWrapper wrapper, IViewer viewer)
     {
         if (!DtoChunker.TryComplete<ToggleAudioDto>(wrapper, out var dto))
         {
             return;
         }
 
-        _audioCapturer.ToggleAudio(dto!.ToggleOn);
+        _audioCapturer.SetEnabled(viewer.ViewerConnectionId, dto!.ToggleOn);
     }
 
     /// <summary>O visualizador pede JPEG ou H.264 (experimental). Sem codificador, responde que ficou no JPEG.</summary>

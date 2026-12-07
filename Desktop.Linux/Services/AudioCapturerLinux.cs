@@ -8,8 +8,10 @@ public class AudioCapturerLinux : IAudioCapturer
     public event EventHandler<byte[]>? AudioSampleReady;
 #pragma warning restore
 
-    public void ToggleAudio(bool toggleOn)
+    // Som do computador ainda não existe no Linux.
+    public bool IsEnabled(string viewerId) => false;
+
+    public void SetEnabled(string viewerId, bool enabled)
     {
-        // Not implemented.
     }
 }

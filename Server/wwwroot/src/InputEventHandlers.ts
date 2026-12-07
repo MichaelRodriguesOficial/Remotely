@@ -117,6 +117,9 @@ export function ApplyInputHandlers() {
         if (toggleOn) {
             Sound.Init();
         }
+        else {
+            Sound.Reset();
+        }
         await ViewerApp.MessageSender.SendToggleAudio(toggleOn);
     });
     ChangeScreenButton.addEventListener("click", (ev) => {

@@ -141,6 +141,8 @@ public class Viewer : IViewer
     public void Dispose()
     {
         DisconnectRequested = true;
+        _audioCapturer.AudioSampleReady -= AudioCapturer_AudioSampleReady;
+        _audioCapturer.SetEnabled(ViewerConnectionId, false);
         Disposer.TryDisposeAll(Capturer);
         GC.SuppressFinalize(this);
     }
@@ -312,7 +314,19 @@ public class Viewer : IViewer
 
     private async void AudioCapturer_AudioSampleReady(object? sender, byte[] sample)
     {
-        await SendAudioSample(sample);
+        // A captura é uma só para todos: cada visualizador só recebe se ele mesmo ligou o áudio.
+        if (DisconnectRequested || !_audioCapturer.IsEnabled(ViewerConnectionId))
+        {
+            return;
+        }
+        try
+        {
+            await SendAudioSample(sample);
+        }
+        catch
+        {
+            // Som é opcional: falha de envio não derruba a sessão.
+        }
     }
 
     private void CalculateFps()

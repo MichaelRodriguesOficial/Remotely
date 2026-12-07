@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.41.0 — 2026-12-07
+
+### Som do computador no acesso remoto
+O botão **Áudio** (menu Mais, só Windows) foi refeito. Antes o som picotava, estalava e tinha qualidade de telefone antigo.
+- **Qualidade:**
+  - antes: 8 bits, 16 kHz, mono;
+  - agora: 16 bits compactados, 24 kHz e estéreo, em cerca de 200 kbps.
+- **Sem picotar:** o navegador toca os pedaços numa fila contínua, um emendado no outro. Antes, cada pedaço tocava na hora em que chegava.
+- **Sem estalos:** a conversão do som é contínua. Antes, cada pedaço era convertido separadamente.
+- **Atraso controlado:**
+  - começa com 0,12 s de folga para a variação da rede;
+  - se o atraso passar de 0,6 s, descarta e volta a ficar perto do tempo real.
+- **Silêncio não gasta rede.** Cada pacote pode ser tocado sozinho, então um pacote perdido não estraga os seguintes.
+- **Cada técnico liga o seu.** Antes, com dois técnicos na sessão, um desligar o áudio desligava para os dois, e quem não tinha ligado recebia o som mesmo assim.
+- **Fone ou saída de som trocada no meio da sessão:** a captura recomeça sozinha.
+- Clientes antigos continuam funcionando no visualizador novo.
+
 ## v1.40.0 — 2026-12-07
 
 ### Personalização reorganizada
