@@ -11,6 +11,7 @@ using Remotely.Shared.Entities;
 using Remotely.Shared.ViewModels;
 using System.Text;
 using System.Text.Encodings.Web;
+using AuditAreas = Remotely.Shared.Models.AuditAreas;
 
 namespace Remotely.Server.Components.Pages;
 
@@ -28,11 +29,38 @@ public partial class ManageOrganization : AuthComponentBase
     private readonly List<AccessProfile> _profiles = new();
     private AccessProfile? _editingProfile;
     private bool _isNewProfile;
+    private static readonly (string Key, string Label, string Icon)[] OrgTabs =
+    [
+        ("overview", "Visão geral", "fa-solid fa-building"),
+        ("groups", "Grupos", "fa-solid fa-layer-group"),
+        ("users", "Usuários", "fa-solid fa-users"),
+        ("profiles", "Perfis de acesso", "fa-solid fa-id-badge"),
+        ("invites", "Convites", "fa-solid fa-envelope-open-text"),
+        ("activity", "Atividade", "fa-solid fa-clock-rotate-left")
+    ];
+
+    private string _tab = "overview";
+
+    [SupplyParameterFromQuery(Name = "aba")]
+    public string? TabFromQuery { get; set; }
+
+    private int? TabCount(string key) => key switch
+    {
+        "groups" => _deviceGroups.Count,
+        "users" => _orgUsers.Count,
+        "profiles" => _profiles.Count,
+        "invites" => _invites.Count > 0 ? _invites.Count : null,
+        _ => null
+    };
+
     private string _serverConsentMode = ConsentModes.AutoAccept;
     private int _serverAutoAcceptSeconds = 30;
 
     [Inject]
     private IDataService DataService { get; set; } = null!;
+
+    [Inject]
+    private Remotely.Server.Services.Audit.IAuditLog AuditLog { get; set; } = null!;
 
     [Inject]
     private IEmailSenderEx EmailSender { get; set; } = null!;
@@ -61,6 +89,10 @@ public partial class ManageOrganization : AuthComponentBase
         _serverAutoAcceptSeconds = settings.RemoteControlConsentSeconds;
 
         await RefreshData();
+        if (OrgTabs.Any(x => x.Key == TabFromQuery))
+        {
+            _tab = TabFromQuery!;
+        }
 
         _isLoading = false;
     }
@@ -92,6 +124,7 @@ public partial class ManageOrganization : AuthComponentBase
         }
 
         ToastService.ShowToast("Grupo de dispositivos criado.");
+        await Audit(AuditAreas.Groups, "Criou o grupo", deviceGroup.Name);
         _deviceGroups.Add(deviceGroup);
         _newDeviceGroupName = string.Empty;
     }
@@ -117,6 +150,7 @@ public partial class ManageOrganization : AuthComponentBase
 
         DataService.SetIsDefaultOrganization(_organization.ID, isDefault);
         ToastService.ShowToast("Organização padrão definida.");
+        _ = Audit(AuditAreas.Organization, isDefault ? "Definiu como organização padrão do servidor" : "Deixou de ser a organização padrão", _organization.OrganizationName);
     }
 
     private async Task DeleteInvite(InviteLink invite)
@@ -135,6 +169,7 @@ public partial class ManageOrganization : AuthComponentBase
         }
 
         await DataService.DeleteInvite(User.OrganizationID, invite.ID);
+        await Audit(AuditAreas.Invites, "Excluiu o convite", invite.InvitedUser);
         _invites.RemoveAll(x => x.ID == invite.ID);
         ToastService.ShowToast("Convite excluído.");
     }
@@ -165,6 +200,8 @@ public partial class ManageOrganization : AuthComponentBase
         group.RemoteControlConsentSeconds = Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(seconds);
         var wait = group.RemoteControlConsentSeconds is { } groupSeconds ? $" em {groupSeconds} s" : "";
         ToastService.ShowToast2($"Grupo {group.Name}: aceite \"{RemoteControlPolicy.Describe(group.RemoteControlConsent).ToLowerInvariant()}\"{wait}{(notify ? ", com aviso de sessões" : "")}.", ToastType.Success);
+        await Audit(AuditAreas.Groups, "Mudou o aceite do controle remoto", group.Name,
+            $"{RemoteControlPolicy.Describe(group.RemoteControlConsent)}{wait}; aviso de sessões: {(notify ? "sim" : "não")}");
     }
 
     private async Task UpdateGroupSession(DeviceGroup group, string? privacy, bool record)
@@ -182,6 +219,7 @@ public partial class ManageOrganization : AuthComponentBase
         group.RecordSessions = record;
         var label = RemoteControlPolicy.PrivacyOptions.First(x => x.Value == normalized).Label.ToLowerInvariant();
         ToastService.ShowToast2($"Grupo {group.Name}: tela preta \"{label}\"{(record ? ", sessões gravadas" : "")}.", ToastType.Success);
+        await Audit(AuditAreas.Groups, "Mudou a tela preta e a gravação", group.Name, $"tela preta: {label}; gravar sessões: {(record ? "sim" : "não")}");
     }
 
     private async Task DeleteDeviceGroup(string deviceGroupId)
@@ -210,7 +248,9 @@ public partial class ManageOrganization : AuthComponentBase
             return;
         }
 
+        var deletedName = _deviceGroups.FirstOrDefault(x => x.ID == _selectedDeviceGroupId)?.Name;
         await DataService.DeleteDeviceGroup(User.OrganizationID, _selectedDeviceGroupId);
+        await Audit(AuditAreas.Groups, "Excluiu o grupo", deletedName);
         _deviceGroups.RemoveAll(x => x.ID == _selectedDeviceGroupId);
         _selectedDeviceGroupId = string.Empty;
     }
@@ -237,6 +277,7 @@ public partial class ManageOrganization : AuthComponentBase
         }
 
         await DataService.DeleteUser(User.OrganizationID, user.Id);
+        await Audit(AuditAreas.Users, "Excluiu o usuário", user.UserName);
         _orgUsers.RemoveAll(x => x.Id == user.Id);
         ToastService.ShowToast("Usuário excluído.");
     }
@@ -301,8 +342,10 @@ public partial class ManageOrganization : AuthComponentBase
             return;
         }
 
+        var oldName = _organization.OrganizationName;
         DataService.UpdateOrganizationName(_organization.ID, newName);
         _organization.OrganizationName = newName;
+        _ = Audit(AuditAreas.Organization, "Mudou o nome da organização", newName, $"antes: {oldName}");
         ToastService.ShowToast("Nome da organização alterado.");
     }
 
@@ -418,6 +461,7 @@ public partial class ManageOrganization : AuthComponentBase
         }
 
         ToastService.ShowToast2(_isNewProfile ? "Perfil criado." : "Perfil salvo.", Enums.ToastType.Success);
+        await Audit(AuditAreas.Profiles, _isNewProfile ? "Criou o perfil de acesso" : "Alterou o perfil de acesso", _editingProfile?.Name);
         _editingProfile = null;
         await RefreshData();
     }
@@ -451,6 +495,7 @@ public partial class ManageOrganization : AuthComponentBase
             _editingProfile = null;
         }
         ToastService.ShowToast2("Perfil excluído.", Enums.ToastType.Success);
+        await Audit(AuditAreas.Profiles, "Excluiu o perfil de acesso", profile.Name);
         LoadProfiles();
     }
 
@@ -480,6 +525,7 @@ public partial class ManageOrganization : AuthComponentBase
                 ? $"{orgUser.UserName} agora não tem perfil (acesso total aos seus grupos)."
                 : $"{orgUser.UserName} agora usa o perfil {profileName}.",
             Enums.ToastType.Success);
+        await Audit(AuditAreas.Users, "Mudou o perfil de acesso", orgUser.UserName, profileName ?? "sem perfil (acesso total aos grupos)");
 
         await RefreshData();
     }
@@ -496,11 +542,12 @@ public partial class ManageOrganization : AuthComponentBase
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
         var resetUrl = $"{NavManager.BaseUri}Account/ResetPassword?code={code}";
 
+        await Audit(AuditAreas.Users, "Gerou um link de redefinição de senha", user.UserName);
         await ModalService.ShowModal("Redefinição de senha", builder =>
         {
-            builder.AddMarkupContent(0, $@"<div class=""mb-3"">Password Reset URL:</div>
-                    <input readonly value=""{resetUrl}"" class=""form-control"" /> 
-                    <div class=""mt-3"">NOTE: Give this URL to the user.  They must be logged out completely for it to work.</div>");
+            builder.AddMarkupContent(0, $@"<div class=""mb-3"">Link para criar uma senha nova:</div>
+                    <input readonly value=""{HtmlEncoder.Default.Encode(resetUrl)}"" class=""form-control"" />
+                    <div class=""mt-3"">Envie este link ao usuário. Ele precisa abrir com a sessão do painel encerrada (deslogado).</div>");
         });
     }
 
@@ -531,6 +578,7 @@ public partial class ManageOrganization : AuthComponentBase
 
                 _orgUsers.Add(user);
 
+                await Audit(AuditAreas.Users, "Criou a conta", user.UserName, _inviteAsAdmin ? "administrador" : null);
                 _inviteAsAdmin = false;
                 _inviteEmail = string.Empty;
                 ToastService.ShowToast("Conta de usuário criada.");
@@ -559,15 +607,18 @@ public partial class ManageOrganization : AuthComponentBase
             }
 
             var inviteURL = $"{NavManager.BaseUri}Invite/{newInvite.Value.ID}";
-            var emailResult = await EmailSender.SendEmailAsync(invite.InvitedUser, "Invitation to Organization in Remotely",
+            var orgName = HtmlEncoder.Default.Encode(_organization?.OrganizationName ?? "Remotely");
+            var emailResult = await EmailSender.SendEmailAsync(invite.InvitedUser, $"Convite para a organização {_organization?.OrganizationName} no Remotely",
                     $@"<img src='{NavManager.BaseUri}images/Remotely_Logo.png'/>
                             <br><br>
-                            Hello!
+                            Olá!
                             <br><br>
-                            You've been invited to join an organization in Remotely.
+                            Você foi convidado para a organização <strong>{orgName}</strong> no Remotely.
                             <br><br>
-                            You can join the organization by <a href='{HtmlEncoder.Default.Encode(inviteURL)}'>clicking here</a>.",
+                            Para entrar, <a href='{HtmlEncoder.Default.Encode(inviteURL)}'>clique aqui</a>.",
                     User.OrganizationID);
+            await Audit(AuditAreas.Invites, emailResult ? "Enviou o convite" : "Criou o convite (o e-mail falhou)", invite.InvitedUser,
+                invite.IsAdmin ? "administrador" : null, emailResult);
             if (emailResult)
             {
                 ToastService.ShowToast("Convite enviado.");
@@ -599,7 +650,11 @@ public partial class ManageOrganization : AuthComponentBase
 
         await DataService.ChangeUserIsAdmin(User.OrganizationID, orgUser.Id, isAdmin);
         ToastService.ShowToast("Permissão de administrador atualizada.");
+        await Audit(AuditAreas.Users, isAdmin ? "Tornou administrador" : "Tirou de administrador", orgUser.UserName);
     }
+
+    private Task Audit(string area, string action, string? target = null, string? details = null, bool success = true) =>
+        User is null ? Task.CompletedTask : AuditLog.Record(User.OrganizationID, User.UserName, area, action, target, details, success);
 
     private void ShowDefaultOrgHelp()
     {

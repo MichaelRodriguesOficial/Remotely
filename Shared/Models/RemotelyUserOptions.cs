@@ -33,4 +33,7 @@ public class RemotelyUserOptions
 
     /// <summary>Visualização do modo Cartões em Dispositivos: "grid" (padrão), "compact" ou "list".</summary>
     public string? DeviceCardLayout { get; set; }
+
+    /// <summary>Grupos do menu lateral recolhidos pelo usuário (null = todos abertos).</summary>
+    public List<string>? CollapsedNavGroups { get; set; }
 }

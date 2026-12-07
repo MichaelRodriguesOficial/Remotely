@@ -27,138 +27,44 @@
             </NavLink>
         </li>
 
-        <AuthorizeView>
-            <Authorized>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="devices">
-                        <i class="fa-solid fa-display" aria-hidden="true"></i> <span>Dispositivos</span>
-                    </NavLink>
-                </li>
-            </Authorized>
-        </AuthorizeView>
-
-        <AuthorizeView>
-            <Authorized>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="inventory">
-                        <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> <span>Inventário</span>
-                    </NavLink>
-                </li>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="diagnostics">
-                        <i class="fa-solid fa-stethoscope" aria-hidden="true"></i> <span>Diagnóstico</span>
-                    </NavLink>
-                </li>
-            </Authorized>
-        </AuthorizeView>
-
-        <li class="nav-item">
-            <NavLink class="nav-link" href="/Viewer" target="_blank">
-                <i class="fa-solid fa-desktop" aria-hidden="true"></i> <span>Controle remoto</span>
-                <i class="fa-solid fa-arrow-up-right-from-square nav-external" aria-hidden="true"></i>
-            </NavLink>
-        </li>
-
-        <AuthorizeView>
-            <Authorized>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="remote-sessions">
-                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> <span>Sessões remotas</span>
-                    </NavLink>
-                </li>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="monitoring">
-                        <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> <span>Monitoramento</span>
-                    </NavLink>
-                </li>
-            </Authorized>
-        </AuthorizeView>
-
-        <AuthorizeView>
-            <Authorized>
-                @if (AccessProfiles.GetPermissions(_user).Scripts)
-                {
-                    <li class="nav-item">
-                        <NavLink class="nav-link" href="scripts">
-                            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> <span>Deploy</span>
-                        </NavLink>
-                    </li>
-                    <li class="nav-item">
-                        <NavLink class="nav-link" href="policies">
-                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>Políticas</span>
-                        </NavLink>
-                    </li>
-                }
-                @if (_user?.IsAdministrator == true)
-                {
-                    <li class="nav-item">
-                        <NavLink class="nav-link" href="reports">
-                            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> <span>Relatórios</span>
-                        </NavLink>
-                    </li>
-                }
-            </Authorized>
-        </AuthorizeView>
-
-        <li class="nav-section">Instalação</li>
-
-        <li class="nav-item">
-            <NavLink class="nav-link" href="downloads">
-                <i class="fa-solid fa-download" aria-hidden="true"></i> <span>Downloads</span>
-            </NavLink>
-        </li>
-
-        <AuthorizeView>
-            <Authorized>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="deploy">
-                        <i class="fa-solid fa-rocket" aria-hidden="true"></i> <span>Instalar agente</span>
-                    </NavLink>
-                </li>
-            </Authorized>
-        </AuthorizeView>
-
-        @if (_user?.IsAdministrator == true)
+        @foreach (var group in VisibleGroups())
         {
-            <li class="nav-section">Administração</li>
-
-            <li class="nav-item">
-                <NavLink class="nav-link" href="manage-organization">
-                    <i class="fa-solid fa-building" aria-hidden="true"></i> <span>Organização</span>
-                </NavLink>
+            var open = IsOpen(group);
+            <li class="nav-group @(open ? "open" : "")">
+                <button type="button" class="nav-group-toggle" aria-expanded="@(open ? "true" : "false")"
+                        aria-controls="nav-group-@group.Key"
+                        @onclick="() => ToggleGroup(group)" @onclick:stopPropagation="true">
+                    <span>@group.Title</span>
+                    @if (!open && ContainsCurrent(group))
+                    {
+                        <span class="nav-group-dot" title="A página aberta está neste grupo"></span>
+                    }
+                    <i class="fa-solid fa-chevron-down nav-group-chevron" aria-hidden="true"></i>
+                </button>
+                @if (open)
+                {
+                    <ul class="nav flex-column" id="nav-group-@group.Key">
+                        @foreach (var item in group.Items)
+                        {
+                            <li class="nav-item">
+                                @if (item.External)
+                                {
+                                    <a class="nav-link" href="@item.Href" target="_blank" rel="noopener">
+                                        <i class="@item.Icon" aria-hidden="true"></i> <span>@item.Label</span>
+                                        <i class="fa-solid fa-arrow-up-right-from-square nav-external" aria-hidden="true"></i>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <NavLink class="nav-link" href="@item.Href">
+                                        <i class="@item.Icon" aria-hidden="true"></i> <span>@item.Label</span>
+                                    </NavLink>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
             </li>
-            <li class="nav-item">
-                <NavLink class="nav-link" href="branding">
-                    <i class="fa-solid fa-palette" aria-hidden="true"></i> <span>Personalização</span>
-                </NavLink>
-            </li>
-            <li class="nav-item">
-                <NavLink class="nav-link" href="api-keys">
-                    <i class="fa-solid fa-key" aria-hidden="true"></i> <span>Chaves de API</span>
-                </NavLink>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="/swagger" target="_blank" rel="noopener">
-                    <i class="fa-solid fa-code" aria-hidden="true"></i> <span>API (Swagger)</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square nav-external" aria-hidden="true"></i>
-                </a>
-            </li>
-
-            @if (_user?.IsServerAdmin == true)
-            {
-                <li class="nav-section">Servidor</li>
-
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="server-config">
-                        <i class="fa-solid fa-sliders" aria-hidden="true"></i> <span>Configuração</span>
-                    </NavLink>
-                </li>
-                <li class="nav-item">
-                    <NavLink class="nav-link" href="server-logs">
-                        <i class="fa-solid fa-file-lines" aria-hidden="true"></i> <span>Logs</span>
-                    </NavLink>
-                </li>
-            }
         }
 
         <li class="nav-spacer" aria-hidden="true"></li>
@@ -270,6 +176,95 @@
     }
 
     private string NavMenuCssClass => collapseNavMenu ? "collapse" : "";
+
+    private sealed record NavItem(string Href, string Label, string Icon, bool External = false);
+
+    private sealed record NavGroup(string Key, string Title, IReadOnlyList<NavItem> Items);
+
+    private HashSet<string>? _collapsed;
+
+    /// <summary>Grupos do menu com o que este usuário pode ver (grupo vazio não aparece).</summary>
+    private IEnumerable<NavGroup> VisibleGroups()
+    {
+        var signedIn = _user is not null;
+        var admin = _user?.IsAdministrator == true;
+        var scripts = signedIn && AccessProfiles.GetPermissions(_user).Scripts;
+
+        var groups = new List<NavGroup>
+        {
+            new("computers", "Computadores", signedIn
+                ? [
+                    new("devices", "Dispositivos", "fa-solid fa-display"),
+                    new("inventory", "Inventário", "fa-solid fa-boxes-stacked"),
+                    new("diagnostics", "Diagnóstico", "fa-solid fa-stethoscope"),
+                    new("monitoring", "Monitoramento", "fa-solid fa-heart-pulse")
+                ]
+                : []),
+            new("remote", "Acesso remoto",
+            [
+                new("/Viewer", "Controle remoto", "fa-solid fa-desktop", External: true),
+                .. signedIn ? new NavItem[] { new("remote-sessions", "Sessões remotas", "fa-solid fa-clock-rotate-left") } : []
+            ]),
+            new("automation", "Automação",
+            [
+                .. scripts ? new NavItem[]
+                {
+                    new("scripts", "Deploy", "fa-solid fa-paper-plane"),
+                    new("policies", "Políticas", "fa-solid fa-shield-halved")
+                } : [],
+                .. admin ? new NavItem[] { new("reports", "Relatórios", "fa-solid fa-calendar-check") } : []
+            ]),
+            new("install", "Instalação",
+            [
+                new("downloads", "Downloads", "fa-solid fa-download"),
+                .. signedIn ? new NavItem[] { new("deploy", "Instalar agente", "fa-solid fa-rocket") } : []
+            ]),
+            new("admin", "Administração", admin
+                ? [
+                    new("manage-organization", "Organização", "fa-solid fa-building"),
+                    new("branding", "Personalização", "fa-solid fa-palette"),
+                    new("api-keys", "Chaves de API", "fa-solid fa-key"),
+                    new("/swagger", "Documentação da API", "fa-solid fa-code", External: true)
+                ]
+                : []),
+            new("server", "Servidor", admin && _user?.IsServerAdmin == true
+                ? [
+                    new("server-config", "Configuração", "fa-solid fa-sliders"),
+                    new("server-logs", "Logs", "fa-solid fa-file-lines")
+                ]
+                : [])
+        };
+        return groups.Where(x => x.Items.Count > 0);
+    }
+
+    private HashSet<string> Collapsed => _collapsed ??= new(_user?.UserOptions?.CollapsedNavGroups ?? [], StringComparer.Ordinal);
+
+    /// <summary>Aberto se o usuário não recolheu, ou se a página aberta está nele.</summary>
+    private bool IsOpen(NavGroup group) => !Collapsed.Contains(group.Key) || ContainsCurrent(group);
+
+    private bool ContainsCurrent(NavGroup group)
+    {
+        var path = (_currentUrl ?? string.Empty).Split('?', '#')[0].Trim('/');
+        return group.Items.Any(x => !x.External && path.Length > 0 &&
+            (path.Equals(x.Href, StringComparison.OrdinalIgnoreCase) ||
+             path.StartsWith(x.Href + "/", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private async Task ToggleGroup(NavGroup group)
+    {
+        // Recolher o grupo da página aberta não esconde o link dela: ele continua aberto até sair da página.
+        if (!Collapsed.Remove(group.Key))
+        {
+            Collapsed.Add(group.Key);
+        }
+        if (_user is null)
+        {
+            return;
+        }
+        _user.UserOptions ??= new Remotely.Shared.Models.RemotelyUserOptions();
+        _user.UserOptions.CollapsedNavGroups = Collapsed.Count == 0 ? null : Collapsed.OrderBy(x => x).ToList();
+        await DataService.UpdateUserOptions($"{_user.UserName}", _user.UserOptions);
+    }
 
     private static string GetInitial(string? userName)
     {

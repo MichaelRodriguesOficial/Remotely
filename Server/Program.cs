@@ -341,6 +341,7 @@ services.AddScoped<IModalService, ModalService>();
 services.AddScoped<IConfirmService, ConfirmService>();
 services.AddScoped<IJsInterop, JsInterop>();
 services.AddScoped<IPanelBrandingNotifier, PanelBrandingNotifier>();
+services.AddScoped<Remotely.Server.Services.Audit.IAuditLog, Remotely.Server.Services.Audit.AuditLog>();
 services.AddScoped<ICircuitConnection, CircuitConnection>();
 services.AddScoped<ILoaderService, LoaderService>();
 services.AddScoped(x => (CircuitHandler)x.GetRequiredService<ICircuitConnection>());

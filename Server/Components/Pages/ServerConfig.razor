@@ -3,29 +3,35 @@
 @inherits AuthComponentBase
 
 <PageHeader Title="Configuração do servidor"
-            Subtitle="Segurança, e-mail, rede e manutenção do servidor Remotely."
+            Subtitle="Vale para todo o servidor. Escolha uma seção ao lado ou busque pelo nome da opção."
             Icon="fa-solid fa-sliders" />
 
 <AlertBanner Message="@_alertMessage" />
 
 <div class="settings-layout">
     <nav class="settings-nav" aria-label="Seções">
-        <a href="server-config#visao-geral"><i class="fa-solid fa-gauge"></i> Visão geral</a>
-        <a href="server-config#geral"><i class="fa-solid fa-sliders"></i> Geral</a>
-        <a href="server-config#seguranca"><i class="fa-solid fa-shield-halved"></i> Segurança</a>
-        <a href="server-config#acesso-remoto"><i class="fa-solid fa-desktop"></i> Acesso remoto</a>
-        <a href="server-config#glpi"><i class="fa-solid fa-ticket"></i> GLPI</a>
-        <a href="server-config#conformidade"><i class="fa-solid fa-clipboard-check"></i> Conformidade</a>
-        <a href="server-config#localizacao"><i class="fa-solid fa-location-dot"></i> Localização</a>
-        <a href="server-config#diagnostico"><i class="fa-solid fa-stethoscope"></i> Diagnóstico agendado</a>
-        <a href="server-config#email"><i class="fa-solid fa-envelope"></i> E-mail (SMTP)</a>
-        <a href="server-config#rede"><i class="fa-solid fa-network-wired"></i> Rede e registros</a>
-        <a href="server-config#banidos"><i class="fa-solid fa-ban"></i> Dispositivos banidos</a>
-        <a href="server-config#administradores"><i class="fa-solid fa-user-gear"></i> Administradores</a>
+        <div class="settings-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" class="form-control form-control-sm" placeholder="Buscar opção..." aria-label="Buscar opção"
+                   @bind="_search" @bind:event="oninput" />
+        </div>
+        @foreach (var group in Sections.GroupBy(x => x.Group))
+        {
+            <span class="settings-nav-group">@group.Key</span>
+            @foreach (var section in group)
+            {
+                var matches = Matches(section);
+                <button type="button" class="@(IsSearching ? (matches ? "match" : "dim") : section.Id == _section ? "active" : "")"
+                        aria-current="@(section.Id == _section && !IsSearching ? "page" : null)"
+                        @onclick="() => SelectSection(section.Id)">
+                    <i class="@section.Icon"></i> @section.Title
+                </button>
+            }
+        }
     </nav>
 
     <div class="min-w-0">
-    <section id="visao-geral" class="settings-section">
+    <section id="visao-geral" class="settings-section @(IsVisible("visao-geral") ? "" : "d-none")">
         <div class="stat-grid">
             <div class="stat-tile">
                 <span class="stat-icon success"><i class="fa-solid fa-signal"></i></span>
@@ -53,11 +59,16 @@
         </div>
     </section>
 
+    @if (IsSearching && !Sections.Any(Matches))
+    {
+        <div class="panel settings-section"><p class="mb-0 st-muted">Nenhuma opção com "@_search".</p></div>
+    }
+
     <EditForm Model="Input" OnValidSubmit="HandleValidSubmit" autocomplete="off">
         <DataAnnotationsValidator />
         <ValidationSummary Model="Input" />
 
-    <section id="geral" class="panel settings-section">
+    <section id="geral" class="panel settings-section @(IsVisible("geral") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-sliders"></i> Geral</h2>
@@ -148,7 +159,7 @@
         </div>
     </section>
 
-    <section id="seguranca" class="panel settings-section">
+    <section id="seguranca" class="panel settings-section @(IsVisible("seguranca") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-shield-halved"></i> Segurança</h2>
@@ -245,7 +256,7 @@
         </div>
     </section>
 
-    <section id="acesso-remoto" class="panel settings-section">
+    <section id="acesso-remoto" class="panel settings-section @(IsVisible("acesso-remoto") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-desktop"></i> Acesso remoto</h2>
@@ -325,7 +336,7 @@
         </div>
     </section>
 
-    <section id="glpi" class="panel settings-section">
+    <section id="glpi" class="panel settings-section @(IsVisible("glpi") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-ticket"></i> GLPI</h2>
@@ -361,7 +372,7 @@
         </div>
     </section>
 
-    <section id="conformidade" class="panel settings-section">
+    <section id="conformidade" class="panel settings-section @(IsVisible("conformidade") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-clipboard-check"></i> Conformidade</h2>
@@ -384,7 +395,7 @@
         </div>
     </section>
 
-    <section id="localizacao" class="panel settings-section">
+    <section id="localizacao" class="panel settings-section @(IsVisible("localizacao") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-location-dot"></i> Localização</h2>
@@ -408,7 +419,7 @@
         </div>
     </section>
 
-    <section id="diagnostico" class="panel settings-section">
+    <section id="diagnostico" class="panel settings-section @(IsVisible("diagnostico") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-stethoscope"></i> Diagnóstico agendado</h2>
@@ -448,7 +459,7 @@
         </div>
     </section>
 
-    <section id="email" class="panel settings-section">
+    <section id="email" class="panel settings-section @(IsVisible("email") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-envelope"></i> E-mail (SMTP)</h2>
@@ -543,7 +554,7 @@
         </div>
     </section>
 
-    <section id="rede" class="panel settings-section">
+    <section id="rede" class="panel settings-section @(IsVisible("rede") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-network-wired"></i> Rede e registros</h2>
@@ -634,7 +645,7 @@
         </div>
     </section>
 
-    <section id="banidos" class="panel settings-section">
+    <section id="banidos" class="panel settings-section @(IsVisible("banidos") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-ban"></i> Dispositivos banidos</h2>
@@ -674,13 +685,23 @@
     </section>
 
 
-        <div class="save-bar">
-            <span><i class="fa-solid fa-circle-info me-1"></i> As configurações são gravadas no banco de dados e valem para todo o servidor.</span>
-            <button id="saveButton" type="button" class="btn btn-primary" @onclick="Save"><i class="fa-solid fa-floppy-disk"></i> Salvar alterações</button>
+        <div class="save-bar @(ShowsForm ? "" : "d-none")">
+            @if (IsDirty)
+            {
+                <span class="cfg-dirty"><i class="fa-solid fa-circle"></i> Alterações não salvas</span>
+            }
+            else
+            {
+                <span><i class="fa-solid fa-circle-info me-1"></i> Vale para todo o servidor.</span>
+            }
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-ghost" disabled="@(!IsDirty)" @onclick="Discard">Descartar</button>
+                <button id="saveButton" type="button" class="btn btn-primary" @onclick="Save"><i class="fa-solid fa-floppy-disk"></i> Salvar alterações</button>
+            </div>
         </div>
     </EditForm>
 
-    <section id="administradores" class="panel settings-section">
+    <section id="administradores" class="panel settings-section @(IsVisible("administradores") ? "" : "d-none")">
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-user-gear"></i> Administradores do servidor</h2>

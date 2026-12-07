@@ -1,160 +1,329 @@
-﻿@page "/server-logs"
-@using System.Collections.ObjectModel;
+﻿﻿@page "/server-logs"
 @attribute [Authorize(Policy = PolicyNames.ServerAdminRequired)]
 @inherits AuthComponentBase
 
 @inject IToastService ToastService
 @inject IJsInterop JsInterop
 @inject ILogsManager LogsManager
-@inject ILoaderService LoaderService
 
 <PageHeader Title="Logs do servidor"
-            Subtitle="Eventos registrados pelo servidor, com filtros por nível, texto e período."
+            Subtitle="O que o servidor registrou: erros, avisos e eventos. Clique numa linha para ver os detalhes."
             Icon="fa-solid fa-file-lines">
     <Actions>
-        <button class="btn btn-secondary" onclick="window.open('/API/ScriptResults', '_blank')">
-            <i class="fa-solid fa-file-csv"></i> Histórico de scripts
+        <button class="btn btn-secondary" type="button" disabled="@_loading" @onclick="Reload">
+            <i class="fa-solid fa-rotate @(_loading ? "fa-spin" : "")"></i> Atualizar
         </button>
-        <button class="btn btn-secondary" onclick="window.open('/API/ServerLogs/Download', '_blank')">
-            <i class="fa-solid fa-download"></i> Baixar logs
-        </button>
-        <button class="btn btn-outline-danger" type="button" @onclick="ClearAllLogs">
-            <i class="fa-solid fa-trash-can"></i> Excluir logs
-        </button>
+        <div class="dropdown-wrap">
+            <button class="btn btn-secondary" type="button" @onclick="() => _menuOpen = !_menuOpen" aria-expanded="@(_menuOpen ? "true" : "false")">
+                <i class="fa-solid fa-ellipsis"></i> Mais
+            </button>
+            @if (_menuOpen)
+            {
+                <div class="lg-menu" @onclick="() => _menuOpen = false">
+                    <button type="button" @onclick="DownloadFiltered"><i class="fa-solid fa-file-arrow-down"></i> Baixar o que está na tela (.txt)</button>
+                    <button type="button" onclick="window.open('/API/ServerLogs/Download', '_blank')"><i class="fa-solid fa-file-zipper"></i> Baixar todos os arquivos (.zip)</button>
+                    <button type="button" onclick="window.open('/API/ScriptResults', '_blank')"><i class="fa-solid fa-file-csv"></i> Histórico de scripts (.csv)</button>
+                    <button type="button" class="danger" @onclick="ClearAllLogs"><i class="fa-solid fa-trash-can"></i> Excluir logs antigos</button>
+                </div>
+            }
+        </div>
     </Actions>
 </PageHeader>
 
+<div class="lg-levels" role="group" aria-label="Níveis">
+    @foreach (var (level, _, label) in LogEntryParser.Levels.Where(x => x.Level >= LogLevel.Debug))
+    {
+        var count = _all.Count(x => x.Level == level);
+        <button type="button" class="lg-level lg-@level.ToString().ToLowerInvariant() @(_levels.Contains(level) ? "on" : "")"
+                aria-pressed="@(_levels.Contains(level) ? "true" : "false")" @onclick="() => ToggleLevel(level)">
+            <strong>@count</strong>
+            <span>@label</span>
+        </button>
+    }
+</div>
+
 <div class="toolbar">
+    <div class="grow input-icon">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="form-control" type="search" placeholder="Buscar na mensagem, origem ou detalhes" @bind="_search" @bind:event="oninput" />
+    </div>
     <div class="toolbar-group">
-        <select class="form-select" aria-label="Nível" @bind="LogLevel">
-            <option value="">Todos os níveis</option>
-            @foreach (var eventType in Enum.GetValues(typeof(LogLevel)))
+        <select class="form-select" aria-label="Origem" @bind="_source">
+            <option value="">Todas as origens</option>
+            @foreach (var source in _all.Where(x => x.Source.Length > 0).GroupBy(x => x.Source).OrderByDescending(x => x.Count()).Take(40))
             {
-                <option @key="eventType" value="@eventType">@eventType</option>
+                <option value="@source.Key">@source.Key (@source.Count())</option>
+            }
+        </select>
+        <select class="form-select" aria-label="Período" value="@_period" @onchange="SetPeriod">
+            @foreach (var (key, label) in Periods)
+            {
+                <option value="@key">@label</option>
             }
         </select>
     </div>
-    <div class="grow input-icon">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <input class="form-control" type="search" placeholder="Filtrar pelo texto da mensagem" @bind="MessageFilter" @bind:event="oninput" />
-    </div>
-    <div class="toolbar-group">
-        <span class="text-muted small">De</span>
-        <input class="form-control" type="date" @bind="FromDate" />
-        <span class="text-muted small">até</span>
-        <input class="form-control" type="date" @bind="ToDate" />
-    </div>
+    @if (_period == "custom")
+    {
+        <div class="toolbar-group">
+            <input class="form-control" type="date" aria-label="De" value="@_from.ToString("yyyy-MM-dd")" @onchange="e => SetCustom(e, true)" />
+            <span class="text-muted small">até</span>
+            <input class="form-control" type="date" aria-label="Até" value="@_to.ToString("yyyy-MM-dd")" @onchange="e => SetCustom(e, false)" />
+        </div>
+    }
+    <label class="check-chip" title="Busca eventos novos a cada 10 segundos">
+        <input class="form-check-input" type="checkbox" checked="@_live" @onchange="ToggleLive" /> Ao vivo
+    </label>
 </div>
 
-<textarea readonly class="logs-content" spellcheck="false">@(string.Join(Environment.NewLine, _filteredLogs))</textarea>
+@{
+    var filtered = Filtered().ToList();
+}
+<div class="lg-list" role="table" aria-label="Eventos">
+    @if (_loading && _all.Count == 0)
+    {
+        <div class="lg-empty">Carregando...</div>
+    }
+    else if (filtered.Count == 0)
+    {
+        <div class="lg-empty">
+            <i class="fa-regular fa-circle-check"></i>
+            <span>Nenhum evento @(_all.Count == 0 ? "neste período" : "com esses filtros").</span>
+        </div>
+    }
+    else
+    {
+        @foreach (var entry in filtered.Take(_shown))
+        {
+            var open = _open.Contains(entry);
+            <div class="lg-row lg-@entry.Level.ToString().ToLowerInvariant() @(open ? "open" : "")" role="row" @key="entry">
+                <button type="button" class="lg-line" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleOpen(entry)">
+                    <time datetime="@entry.Timestamp.ToString("o")" title="@entry.Timestamp.ToString("dd/MM/yyyy HH:mm:ss.fff")">@FormatTime(entry.Timestamp)</time>
+                    <span class="lg-badge">@LogEntryParser.Label(entry.Level)</span>
+                    <span class="lg-source" title="@entry.Source">@entry.Source</span>
+                    <span class="lg-message">@entry.Message</span>
+                    @if (entry.Details.Count > 0)
+                    {
+                        <i class="fa-solid fa-layer-group lg-has-details" title="Tem detalhes (ex.: erro com pilha)"></i>
+                    }
+                </button>
+                @if (open)
+                {
+                    <div class="lg-details">
+                        <div class="lg-details-actions">
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => Copy(entry)"><i class="fa-regular fa-copy"></i> Copiar</button>
+                            @if (entry.Source.Length > 0)
+                            {
+                                <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _source = entry.Source"><i class="fa-solid fa-filter"></i> Só desta origem</button>
+                            }
+                        </div>
+                        <pre>@entry.Message</pre>
+                        @if (entry.Details.Count > 0)
+                        {
+                            <pre class="lg-stack">@string.Join(Environment.NewLine, entry.Details)</pre>
+                        }
+                        @if (entry.Properties.Length > 0)
+                        {
+                            <pre class="lg-props">@entry.Properties</pre>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        @if (filtered.Count > _shown)
+        {
+            <button type="button" class="btn btn-ghost lg-more" @onclick="() => _shown += PageSize">
+                Mostrar mais (@(filtered.Count - _shown) restantes)
+            </button>
+        }
+    }
+</div>
+<p class="small st-muted mt-2">@filtered.Count evento(s) de @_all.Count no período, do mais novo para o mais antigo.</p>
 
 @code {
-    private readonly string _messageDebounceKey = Guid.NewGuid().ToString();
-    private readonly List<string> _filteredLogs = new();
-    private LogLevel? _logLevel;
-    private string _messageFilter = string.Empty;
+    private const int PageSize = 300;
 
-    private DateTimeOffset _fromDate = DateTimeOffset.Now.AddDays(-1);
-    private DateTimeOffset _toDate = DateTimeOffset.Now;
+    private static readonly (string Key, string Label)[] Periods =
+    [
+        ("1h", "Última hora"),
+        ("today", "Hoje"),
+        ("24h", "Últimas 24 horas"),
+        ("7d", "Últimos 7 dias"),
+        ("30d", "Últimos 30 dias"),
+        ("custom", "Escolher datas")
+    ];
 
-    private DateTimeOffset FromDate
-    {
-        get => _fromDate;
-        set
-        {
-            if (value > _toDate)
-            {
-                ToastService.ShowToast("Intervalo de datas inválido.", classString: "bg-warning");
-                return;
-            }
-            _fromDate = value;
-            _ = RefreshLogs();
-        }
-    }
-
-    private LogLevel? LogLevel
-    {
-        get => _logLevel;
-        set
-        {
-            _logLevel = value;
-            _ = RefreshLogs();
-        }
-    }
-
-    private string MessageFilter
-    {
-        get => _messageFilter;
-        set
-        {
-            _messageFilter = value;
-
-            Debouncer.Debounce(
-                TimeSpan.FromSeconds(1),
-                () => _ = RefreshLogs(),
-                _messageDebounceKey);
-        }
-    }
-
-    private DateTimeOffset ToDate
-    {
-        get => _toDate;
-        set
-        {
-            if (value < _fromDate)
-            {
-                ToastService.ShowToast("Intervalo de datas inválido.", classString: "bg-warning");
-                return;
-            }
-            _toDate = value;
-            _ = RefreshLogs();
-        }
-    }
+    private readonly HashSet<LogLevel> _levels = [LogLevel.Critical, LogLevel.Error, LogLevel.Warning, LogLevel.Information];
+    private readonly HashSet<LogEntry> _open = [];
+    private List<LogEntry> _all = [];
+    private string _period = "24h";
+    private DateTimeOffset _from = DateTimeOffset.Now.AddDays(-1);
+    private DateTimeOffset _to = DateTimeOffset.Now;
+    private string? _search;
+    private string _source = string.Empty;
+    private int _shown = PageSize;
+    private bool _loading;
+    private bool _menuOpen;
+    private bool _live;
+    private Timer? _liveTimer;
+    private CancellationTokenSource? _loadCts;
 
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
+        await Reload();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private IEnumerable<LogEntry> Filtered()
     {
-        await base.OnAfterRenderAsync(firstRender);
-        if (firstRender)
+        var term = _search?.Trim();
+        return Enumerable.Reverse(_all).Where(x =>
+            _levels.Contains(x.Level == LogLevel.Trace ? LogLevel.Debug : x.Level) &&
+            (_source.Length == 0 || x.Source == _source) &&
+            (string.IsNullOrEmpty(term) ||
+             x.Message.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             x.Source.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             x.Properties.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+             x.Details.Any(d => d.Contains(term, StringComparison.OrdinalIgnoreCase))));
+    }
+
+    private async Task Reload()
+    {
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        var token = _loadCts.Token;
+        _loading = true;
+        try
         {
-            await RefreshLogs();
+            var (from, to) = Range();
+            var entries = await Task.Run(() => LogsManager.GetEntries(from, to, token), token);
+            if (!token.IsCancellationRequested)
+            {
+                _all = entries;
+                _open.RemoveWhere(x => !entries.Contains(x));
+            }
         }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowToast2("Não foi possível ler os logs: " + ex.Message, ToastType.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private (DateTimeOffset From, DateTimeOffset To) Range()
+    {
+        var now = DateTimeOffset.Now;
+        return _period switch
+        {
+            "1h" => (now.AddHours(-1), now),
+            "today" => (new DateTimeOffset(now.Date, now.Offset), now),
+            "7d" => (now.AddDays(-7), now),
+            "30d" => (now.AddDays(-30), now),
+            "custom" => (new DateTimeOffset(_from.Date, now.Offset), new DateTimeOffset(_to.Date.AddDays(1).AddTicks(-1), now.Offset)),
+            _ => (now.AddDays(-1), now)
+        };
+    }
+
+    private async Task SetPeriod(ChangeEventArgs e)
+    {
+        _period = e.Value?.ToString() ?? "24h";
+        _shown = PageSize;
+        await Reload();
+    }
+
+    private async Task SetCustom(ChangeEventArgs e, bool isFrom)
+    {
+        if (!DateTime.TryParse(e.Value?.ToString(), out var date))
+        {
+            return;
+        }
+        if (isFrom)
+        {
+            _from = date;
+        }
+        else
+        {
+            _to = date;
+        }
+        if (_from > _to)
+        {
+            (_from, _to) = (_to, _from);
+        }
+        await Reload();
+    }
+
+    private void ToggleLevel(LogLevel level)
+    {
+        if (!_levels.Remove(level))
+        {
+            _levels.Add(level);
+        }
+        _shown = PageSize;
+    }
+
+    private void ToggleOpen(LogEntry entry)
+    {
+        if (!_open.Remove(entry))
+        {
+            _open.Add(entry);
+        }
+    }
+
+    private void ToggleLive(ChangeEventArgs e)
+    {
+        _live = e.Value is true;
+        _liveTimer?.Dispose();
+        _liveTimer = null;
+        if (_live)
+        {
+            _liveTimer = new Timer(_ => InvokeAsync(async () =>
+            {
+                if (_loading)
+                {
+                    return;
+                }
+                await Reload();
+                StateHasChanged();
+            }), null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+            // Some com a página (a base libera os registros ao fechar).
+            _registrations.Enqueue(_liveTimer);
+        }
+    }
+
+    private static string FormatTime(DateTimeOffset timestamp) =>
+        timestamp.Date == DateTime.Today
+            ? timestamp.ToString("HH:mm:ss")
+            : timestamp.ToString("dd/MM HH:mm:ss");
+
+    private async Task Copy(LogEntry entry)
+    {
+        if (await JsInterop.SetClipboardText(entry.Raw))
+        {
+            ToastService.ShowToast2("Evento copiado.", ToastType.Success);
+        }
+    }
+
+    private async Task DownloadFiltered()
+    {
+        var text = string.Join(Environment.NewLine, Filtered().Reverse().Select(x => x.Raw));
+        await JsInterop.DownloadFile($"Remotely_Logs-{DateTime.Now:yyyy-MM-dd-HH-mm}.txt", "text/plain", System.Text.Encoding.UTF8.GetBytes(text));
     }
 
     private async Task ClearAllLogs()
     {
         var result = await JsInterop.Confirm(new ConfirmOptions("Excluir logs antigos", "Os logs de dias anteriores serão apagados. Os de hoje são mantidos.", "Excluir", Danger: true, Icon: "fa-solid fa-trash-can"));
-        if (result)
+        if (!result)
         {
-            using (var _ = LoaderService.ShowLoader("Deleting logs"))
-            {
-                await LogsManager.DeleteLogs();
-            }
-            await RefreshLogs();
-            ToastService.ShowToast("Logs excluídos.");
+            return;
         }
+        await LogsManager.DeleteLogs();
+        await Reload();
+        ToastService.ShowToast2("Logs antigos excluídos.", ToastType.Success);
     }
 
-    private async Task RefreshLogs()
-    {
-        using var _ = await LoaderService.ShowLoader("Refreshing logs");
-        _filteredLogs.Clear();
-
-        var logsAsync = LogsManager.GetLogs(
-               _fromDate,
-               _toDate,
-               _messageFilter,
-               _logLevel);
-
-        await foreach (var line in logsAsync)
-        {
-            _filteredLogs.Add(line);
-        }
-
-        await InvokeAsync(StateHasChanged);
-    }
 }

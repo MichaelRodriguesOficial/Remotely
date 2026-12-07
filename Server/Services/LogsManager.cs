@@ -16,6 +16,9 @@ public interface ILogsManager
         string messageFilter,
         LogLevel? logLevelFilter);
 
+    /// <summary>Eventos entre as duas datas, já separados (nível, origem, mensagem, exceção), do mais antigo ao mais novo.</summary>
+    Task<List<LogEntry>> GetEntries(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);
+
     string GetLogsDirectory();
     Task<FileInfo> ZipAllLogs();
 }
@@ -100,6 +103,34 @@ public class LogsManager : ILogsManager
             }
 
         }
+    }
+
+    public async Task<List<LogEntry>> GetEntries(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default)
+    {
+        // Um arquivo por dia; o último evento de um dia pode ser gravado depois da meia-noite, por isso a folga.
+        var files = Directory
+            .GetFiles(GetLogsDirectory())
+            .Select(x => new FileInfo(x))
+            .Where(x => x.LastWriteTimeUtc >= from.UtcDateTime.AddDays(-1) && x.CreationTimeUtc <= to.UtcDateTime.AddDays(1))
+            .OrderBy(x => x.Name, StringComparer.Ordinal)
+            .ToList();
+
+        var entries = new List<LogEntry>();
+        foreach (var file in files)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var lines = new List<string>();
+            using (var stream = File.Open(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (var reader = new StreamReader(stream))
+            {
+                while (await reader.ReadLineAsync(cancellationToken) is { } line)
+                {
+                    lines.Add(line);
+                }
+            }
+            entries.AddRange(LogEntryParser.Parse(lines).Where(x => x.Timestamp >= from && x.Timestamp <= to));
+        }
+        return entries.OrderBy(x => x.Timestamp).ToList();
     }
 
     public string GetLogsDirectory()

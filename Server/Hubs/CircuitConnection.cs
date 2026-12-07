@@ -133,6 +133,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private RemotelyUser? _user;
 
     private readonly Remotely.Server.Services.Location.ILocationService? _locationService;
+    private readonly Remotely.Server.Services.Audit.IAuditLog? _auditLog;
 
     public CircuitConnection(
         IAuthService authService,
@@ -149,9 +150,11 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         IAgentUpdater agentUpdater,
         IAgentScriptRunner scriptRunner,
         ILogger<CircuitConnection> logger,
-        Remotely.Server.Services.Location.ILocationService? locationService = null)
+        Remotely.Server.Services.Location.ILocationService? locationService = null,
+        Remotely.Server.Services.Audit.IAuditLog? auditLog = null)
     {
         _locationService = locationService;
+        _auditLog = auditLog;
         _scriptRunner = scriptRunner;
         _launcher = launcher;
         _agentUpdater = agentUpdater;
@@ -1104,6 +1107,11 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private void LogSystemToolAction(string deviceId, string action, Result<DeviceCommandResult> result)
     {
         _agentSessionCache.TryGetByDeviceId(deviceId, out var device);
+        if (_auditLog is not null && device is not null)
+        {
+            _ = _auditLog.Record(device.OrganizationID, User.UserName, AuditAreas.Devices, action, device.DeviceName,
+                result.IsSuccess ? result.Value.Message : result.Reason, result.IsSuccess && result.Value.Success);
+        }
         _logger.LogInformation(
             "User {userName} requested {action} on device {deviceName} ({deviceId}). Success: {success}. {message}",
             User.UserName,

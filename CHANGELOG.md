@@ -1,5 +1,39 @@
 # Changelog
 
+## v1.42.0 — 2026-12-07
+
+### Menu lateral por categorias
+- Os itens ficam em grupos: **Computadores**, **Acesso remoto**, **Automação**, **Instalação**, **Administração** e **Servidor**.
+- Cada grupo abre e fecha pelo título. A escolha fica guardada na sua conta.
+- O grupo da página aberta sempre aparece aberto. Recolhido, ele mostra um ponto.
+
+### Organização em abas
+- Abas **Visão geral**, **Grupos**, **Usuários**, **Perfis de acesso**, **Convites** e **Atividade**. A Visão geral mostra os dados da organização e um resumo com atalhos.
+- Nova aba **Atividade**: registra quem mudou o quê, com busca, filtro por área e período, e exportação em CSV. O registro começa nesta versão e fica guardado por um ano. Entram:
+  - grupos;
+  - usuários e administradores;
+  - perfis de acesso;
+  - convites;
+  - personalização;
+  - configuração do servidor (só o nome das opções alteradas, nunca senhas ou tokens);
+  - ações nos computadores (processos, serviços, registro, contas, modo perdido...).
+- O link de redefinição de senha e o e-mail de convite agora estão em português.
+
+### Configuração do servidor
+- Uma seção por vez, escolhida no menu ao lado e agrupada em Servidor, Segurança, Acesso remoto, Integrações e Recursos. Antes era uma página única e longa.
+- **Busca** pelo nome da opção. Funciona sem acento: "seguranca" acha "Segurança".
+- Aviso de **alterações não salvas** e botão **Descartar**.
+- Dá para abrir direto numa seção pelo endereço: `server-config?secao=email`.
+
+### Logs do servidor
+- Os logs agora aparecem como uma lista de eventos, no lugar do bloco de texto. Cada evento mostra hora, nível, origem e mensagem.
+- Clique num evento para ver os detalhes, a pilha do erro e as propriedades, e para copiar.
+- Contadores por nível que também servem de filtro.
+- Filtros por origem e por período (última hora, hoje, 24 horas, 7 ou 30 dias, ou datas escolhidas), e busca também nos detalhes.
+- Modo **Ao vivo**: busca eventos novos a cada 10 segundos.
+- **Baixar o que está na tela** (.txt), além do .zip com todos os arquivos.
+- O período agora vale pela hora de cada evento. Antes valia pela data do arquivo.
+
 ## v1.41.0 — 2026-12-07
 
 ### Som do computador no acesso remoto

@@ -67,6 +67,61 @@
     list-style: none;
 }
 
+.nav-group {
+    list-style: none;
+    margin-top: 0.35rem;
+}
+
+    .nav-group > .nav {
+        flex-wrap: nowrap;
+        padding: 0;
+    }
+
+.nav-group-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.6rem 0.7rem 0.35rem 0.75rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #64748b;
+    cursor: pointer;
+    transition: color 150ms ease;
+}
+
+    .nav-group-toggle:hover {
+        color: #cbd5e1;
+    }
+
+    .nav-group-toggle:focus-visible {
+        outline: 2px solid rgba(99, 102, 241, 0.6);
+        outline-offset: 1px;
+    }
+
+.nav-group-chevron {
+    margin-left: auto;
+    font-size: 0.6rem;
+    transition: transform 150ms ease;
+    transform: rotate(-90deg);
+}
+
+.nav-group.open .nav-group-chevron {
+    transform: rotate(0deg);
+}
+
+.nav-group-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: #818cf8;
+}
+
 .nav-spacer {
     list-style: none;
     height: 1rem;
@@ -230,7 +285,62 @@
             flex: 1 1 auto;
         }
 
-    .nav-spacer {
+    .nav-group {
+    list-style: none;
+    margin-top: 0.35rem;
+}
+
+    .nav-group > .nav {
+        flex-wrap: nowrap;
+        padding: 0;
+    }
+
+.nav-group-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.6rem 0.7rem 0.35rem 0.75rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #64748b;
+    cursor: pointer;
+    transition: color 150ms ease;
+}
+
+    .nav-group-toggle:hover {
+        color: #cbd5e1;
+    }
+
+    .nav-group-toggle:focus-visible {
+        outline: 2px solid rgba(99, 102, 241, 0.6);
+        outline-offset: 1px;
+    }
+
+.nav-group-chevron {
+    margin-left: auto;
+    font-size: 0.6rem;
+    transition: transform 150ms ease;
+    transform: rotate(-90deg);
+}
+
+.nav-group.open .nav-group-chevron {
+    transform: rotate(0deg);
+}
+
+.nav-group-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: #818cf8;
+}
+
+.nav-spacer {
         flex: 1 1 auto;
         min-height: 1rem;
     }

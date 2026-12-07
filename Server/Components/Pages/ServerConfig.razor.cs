@@ -50,6 +50,94 @@ public partial class ServerConfig : AuthComponentBase
     [Inject]
     public required ILogger<ServerConfig> Logger { get; init; }
 
+    [Inject]
+    public required Remotely.Server.Services.Audit.IAuditLog AuditLog { get; init; }
+
+    private sealed record SettingsSection(string Id, string Title, string Icon, string Group, string Keywords, bool IsForm = true);
+
+    /// <summary>Seções da página, na ordem do menu. As palavras ajudam a busca a achar a opção pelo nome.</summary>
+    private static readonly SettingsSection[] Sections =
+    [
+        new("visao-geral", "Visão geral", "fa-solid fa-gauge", "Servidor", "dispositivos online agentes desatualizados atualizar usuários conectados", IsForm: false),
+        new("geral", "Geral", "fa-solid fa-sliders", "Servidor", "mensagem do dia tema nome do usuário organizações retenção dados atualizar agentes sozinho simultâneas"),
+        new("administradores", "Administradores", "fa-solid fa-user-gear", "Servidor", "administradores do servidor usuários", IsForm: false),
+        new("seguranca", "Segurança", "fa-solid fa-shield-halved", "Segurança", "duas etapas 2fa login controle remoto api https hsts chave agentes"),
+        new("banidos", "Dispositivos banidos", "fa-solid fa-ban", "Segurança", "banir bloquear id nome ip"),
+        new("rede", "Rede e registros", "fa-solid fa-network-wired", "Segurança", "proxies cors origens http requisições log eventos windows"),
+        new("acesso-remoto", "Acesso remoto", "fa-solid fa-desktop", "Acesso remoto", "aceite usuário segundos sessão parada minutos avisar e-mail webhook gravar sessões"),
+        new("glpi", "GLPI", "fa-solid fa-ticket", "Integrações", "glpi endereço app-token token usuário chamado"),
+        new("email", "E-mail (SMTP)", "fa-solid fa-envelope", "Integrações", "smtp e-mail remetente servidor porta domínio usuário senha certificado testar"),
+        new("conformidade", "Conformidade", "fa-solid fa-clipboard-check", "Recursos", "bitlocker chaves recuperação"),
+        new("localizacao", "Localização", "fa-solid fa-location-dot", "Recursos", "endereço posição ip mapa"),
+        new("diagnostico", "Diagnóstico agendado", "fa-solid fa-stethoscope", "Recursos", "diagnóstico agendado repetir dias horário comercial")
+    ];
+
+    private string _section = "visao-geral";
+    private string? _search;
+    private string _snapshot = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "secao")]
+    public string? SectionFromQuery { get; set; }
+
+    private bool IsSearching => !string.IsNullOrWhiteSpace(_search);
+
+    private bool Matches(SettingsSection section)
+    {
+        if (!IsSearching)
+        {
+            return true;
+        }
+        var term = Fold(_search!.Trim());
+        return Fold(section.Title).Contains(term) || Fold(section.Keywords).Contains(term);
+    }
+
+    private bool IsVisible(string id)
+    {
+        var section = Sections.First(x => x.Id == id);
+        return IsSearching ? Matches(section) : id == _section;
+    }
+
+    /// <summary>A barra de salvar só aparece quando há opções do formulário na tela.</summary>
+    private bool ShowsForm => Sections.Any(x => x.IsForm && IsVisible(x.Id));
+
+    private bool IsDirty => _snapshot.Length > 0 && System.Text.Json.JsonSerializer.Serialize(Input) != _snapshot;
+
+    private void SelectSection(string id)
+    {
+        _section = id;
+        _search = null;
+    }
+
+    private async Task Discard()
+    {
+        Input = await DataService.GetSettings();
+        TakeSnapshot();
+    }
+
+    private static List<string> ChangedSettings(string before, string after)
+    {
+        if (string.IsNullOrEmpty(before))
+        {
+            return [];
+        }
+        using var a = System.Text.Json.JsonDocument.Parse(before);
+        using var b = System.Text.Json.JsonDocument.Parse(after);
+        var old = a.RootElement.EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetRawText());
+        return b.RootElement.EnumerateObject()
+            .Where(x => !old.TryGetValue(x.Name, out var value) || value != x.Value.GetRawText())
+            .Select(x => x.Name)
+            .ToList();
+    }
+
+    private void TakeSnapshot() => _snapshot = System.Text.Json.JsonSerializer.Serialize(Input);
+
+    /// <summary>Sem acento e em minúsculas, para "seguranca" achar "Segurança".</summary>
+    private static string Fold(string text)
+    {
+        var normalized = text.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        return new string(normalized.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
+    }
+
     private SettingsModel Input { get; set; } = new();
     private IReadOnlyList<string> OutdatedDevices => AgentUpdater.GetOutdatedOnlineDeviceIds();
     private int TotalDevices => DataService.GetTotalDevices();
@@ -81,6 +169,11 @@ public partial class ServerConfig : AuthComponentBase
         }
 
         Input = await DataService.GetSettings();
+        TakeSnapshot();
+        if (Sections.Any(x => x.Id == SectionFromQuery))
+        {
+            _section = SectionFromQuery!;
+        }
 
         _userList.AddRange(DataService.GetAllUsersForServer().OrderBy(x => x.UserName));
         _devicesWithoutKey = await DataService.CountDevicesWithoutAgentKey();
@@ -215,8 +308,17 @@ public partial class ServerConfig : AuthComponentBase
     {
         try
         {
+            var before = _snapshot;
             await DataService.SaveSettings(Input);
             Input = await DataService.GetSettings();
+            TakeSnapshot();
+            var changed = ChangedSettings(before, _snapshot);
+            if (changed.Count > 0)
+            {
+                // Só os nomes das opções: valores podem ter senha ou token.
+                await AuditLog.Record(null, User?.UserName, Remotely.Shared.Models.AuditAreas.Server, "Alterou a configuração do servidor",
+                    null, string.Join(", ", changed));
+            }
             return true;
         }
         catch (Exception ex)
@@ -266,6 +368,8 @@ public partial class ServerConfig : AuthComponentBase
 
         DataService.SetIsServerAdmin(user.Id, isAdmin, User.Id);
         ToastService.ShowToast("Administradores do servidor atualizados.");
+        _ = AuditLog.Record(null, User.UserName, Remotely.Shared.Models.AuditAreas.Server,
+            isAdmin ? "Tornou administrador do servidor" : "Tirou de administrador do servidor", user.UserName);
     }
 
     private void ShowOutdatedDevices()

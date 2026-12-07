@@ -1,0 +1,140 @@
+@* Aba Atividade da Organização: quem mudou o quê (grupos, usuários, perfis, convites, personalização, servidor, computadores). *@
+@using Remotely.Server.Services.Audit
+@inject IAuditLog AuditLog
+@inject IJsInterop JsInterop
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title"><i class="fa-solid fa-clock-rotate-left"></i> Atividade</h2>
+            <p class="panel-description">Quem mudou o quê. Fica guardado por um ano.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" disabled="@(_entries.Count == 0)" @onclick="DownloadCsv">
+            <i class="fa-solid fa-file-csv"></i> Baixar (.csv)
+        </button>
+    </div>
+
+    <div class="toolbar">
+        <div class="grow input-icon">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input class="form-control" type="search" placeholder="Buscar por pessoa, ação ou alvo" @bind="_search" @bind:event="oninput" @bind:after="Reload" />
+        </div>
+        <div class="toolbar-group">
+            <select class="form-select" aria-label="Área" @bind="_area" @bind:after="Reload">
+                <option value="">Todas as áreas</option>
+                @foreach (var (key, label, _) in AuditAreas.All)
+                {
+                    <option value="@key">@label</option>
+                }
+            </select>
+            <select class="form-select" aria-label="Período" @bind="_days" @bind:after="Reload">
+                <option value="1">Último dia</option>
+                <option value="7">Últimos 7 dias</option>
+                <option value="30">Últimos 30 dias</option>
+                <option value="365">Último ano</option>
+            </select>
+        </div>
+    </div>
+
+    @if (_loading && _entries.Count == 0)
+    {
+        <p class="st-muted mb-0">Carregando...</p>
+    }
+    else if (_entries.Count == 0)
+    {
+        <div class="org-activity-empty">
+            <i class="fa-regular fa-folder-open"></i>
+            <span>Nada registrado @(string.IsNullOrWhiteSpace(_search) && _area.Length == 0 ? "neste período" : "com esses filtros").</span>
+            <small>O registro começa nesta versão: mudanças anteriores não aparecem.</small>
+        </div>
+    }
+    else
+    {
+        <ol class="org-activity">
+            @foreach (var day in _entries.GroupBy(x => x.Timestamp.ToLocalTime().Date))
+            {
+                <li class="org-activity-day">@DayLabel(day.Key)</li>
+                @foreach (var entry in day)
+                {
+                    <li class="org-activity-item @(entry.Success ? "" : "failed")" @key="entry.ID">
+                        <span class="org-activity-icon" title="@AuditAreas.Label(entry.Area)"><i class="@AuditAreas.Icon(entry.Area)"></i></span>
+                        <div class="org-activity-text">
+                            <div>
+                                <strong>@entry.UserName</strong>
+                                <span>@LowerFirst(entry.Action)</span>
+                                @if (!string.IsNullOrWhiteSpace(entry.Target))
+                                {
+                                    <span class="org-activity-target">@entry.Target</span>
+                                }
+                                @if (!entry.Success)
+                                {
+                                    <span class="org-activity-fail">não deu certo</span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(entry.Details))
+                            {
+                                <small>@entry.Details</small>
+                            }
+                        </div>
+                        <time datetime="@entry.Timestamp.ToString("o")" title="@entry.Timestamp.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")">@entry.Timestamp.ToLocalTime().ToString("HH:mm")</time>
+                    </li>
+                }
+            }
+        </ol>
+        @if (_entries.Count >= Limit)
+        {
+            <p class="small st-muted mt-2 mb-0">Mostrando os @Limit mais recentes. Use a busca ou o filtro de área para achar os anteriores.</p>
+        }
+    }
+</section>
+
+@code {
+    private const int Limit = 500;
+
+    private List<OrganizationAuditEntry> _entries = [];
+    private string? _search;
+    private string _area = string.Empty;
+    private int _days = 30;
+    private bool _loading;
+
+    [Parameter, EditorRequired]
+    public string OrganizationId { get; set; } = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _loading = true;
+        try
+        {
+            _entries = await AuditLog.Query(OrganizationId, _area.Length == 0 ? null : _area, _search, DateTimeOffset.Now.AddDays(-_days), Limit);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string DayLabel(DateTime day) =>
+        day == DateTime.Today ? "Hoje" :
+        day == DateTime.Today.AddDays(-1) ? "Ontem" :
+        day.ToString("dddd, dd/MM/yyyy", new System.Globalization.CultureInfo("pt-BR"));
+
+    private static string LowerFirst(string text) =>
+        text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
+
+    private async Task DownloadCsv()
+    {
+        static string Cell(string? value) => "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
+        var lines = new List<string> { "Data;Pessoa;Área;Ação;Alvo;Detalhes;Deu certo" };
+        lines.AddRange(_entries.Select(x => string.Join(';',
+            Cell(x.Timestamp.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")), Cell(x.UserName), Cell(AuditAreas.Label(x.Area)),
+            Cell(x.Action), Cell(x.Target), Cell(x.Details), Cell(x.Success ? "sim" : "não"))));
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(string.Join("\r\n", lines))).ToArray();
+        await JsInterop.DownloadFile($"Atividade-{DateTime.Now:yyyy-MM-dd}.csv", "text/csv", bytes);
+    }
+}
