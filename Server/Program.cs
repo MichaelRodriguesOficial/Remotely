@@ -574,7 +574,7 @@ app.MapPost("/api/viewer/closed", async (HttpContext http, IHubContext<DesktopHu
 
     await ViewerHub.CloseByToken(token, desktopHub, audit);
     return Results.NoContent();
-}).DisableAntiforgery();
+}).DisableAntiforgery().ExcludeFromDescription();
 // "Reconectar" do visualizador: abre uma sessão nova no mesmo computador (com as regras de
 // aceite e o perfil de quem pede) e devolve o endereço do visualizador quando o app está pronto.
 app.MapPost("/api/viewer/reconnect", async (HttpContext http, ViewerReconnectRequest request, IDataService dataService, IRemoteControlLauncher launcher) =>
@@ -606,7 +606,7 @@ app.MapPost("/api/viewer/reconnect", async (HttpContext http, ViewerReconnectReq
     {
         url = ViewerUrl.Unattended(session.UnattendedSessionId, session.AccessKey, request.ViewOnly)
     });
-}).RequireAuthorization(PolicyNames.TwoFactorRequired).DisableAntiforgery();
+}).RequireAuthorization(PolicyNames.TwoFactorRequired).DisableAntiforgery().ExcludeFromDescription();
 
 // Anexos do chat avulso (enviados pelo técnico ou pelo usuário), só para quem é da organização do arquivo.
 app.MapGet("/api/chat-files/{id}", async (HttpContext http, string id, IDataService dataService) =>
@@ -632,7 +632,7 @@ app.MapGet("/api/chat-files/{id}", async (HttpContext http, string id, IDataServ
     return inline
         ? Results.File(file.FileContents, contentType)
         : Results.File(file.FileContents, "application/octet-stream", name);
-}).RequireAuthorization(PolicyNames.TwoFactorRequired);
+}).RequireAuthorization(PolicyNames.TwoFactorRequired).ExcludeFromDescription();
 
 // Gravação de uma sessão remota (histórico de sessões). Só administradores da organização da sessão.
 app.MapGet("/api/recordings/{logId}", async (HttpContext http, string logId, IDataService dataService, IRemoteControlAuditService audit) =>
@@ -662,7 +662,7 @@ app.MapGet("/api/recordings/{logId}", async (HttpContext http, string logId, IDa
 
     var download = http.Request.Query.ContainsKey("download");
     return Results.File(path, "video/webm", download ? Path.GetFileName(path) : null, enableRangeProcessing: true);
-}).RequireAuthorization(PolicyNames.TwoFactorRequired);
+}).RequireAuthorization(PolicyNames.TwoFactorRequired).ExcludeFromDescription();
 
 app.MapHub<AgentHub>("/hubs/service");
 app.MapControllers();
