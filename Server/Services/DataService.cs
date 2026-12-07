@@ -103,7 +103,7 @@ public interface IDataService
     Task<Result> DeleteDeviceGroup(string orgId, string deviceGroupId);
 
     /// <summary>Aceite do usuário (null = padrão do servidor) e aviso de sessões do grupo.</summary>
-    Task<Result> UpdateDeviceGroupRemoteSettings(string orgId, string deviceGroupId, string? consent, bool notifyRemoteSessions);
+    Task<Result> UpdateDeviceGroupRemoteSettings(string orgId, string deviceGroupId, string? consent, bool notifyRemoteSessions, int? autoAcceptSeconds = null);
 
     Task<Result> UpdateDeviceGroupSessionSettings(string orgId, string deviceGroupId, string? privacyScreen, bool recordSessions);
 
@@ -1368,7 +1368,7 @@ public class DataService : IDataService
         return Result.Ok();
     }
 
-    public async Task<Result> UpdateDeviceGroupRemoteSettings(string orgId, string deviceGroupId, string? consent, bool notifyRemoteSessions)
+    public async Task<Result> UpdateDeviceGroupRemoteSettings(string orgId, string deviceGroupId, string? consent, bool notifyRemoteSessions, int? autoAcceptSeconds = null)
     {
         using var dbContext = _appDbFactory.GetContext();
         var group = await dbContext.DeviceGroups.FirstOrDefaultAsync(x =>
@@ -1382,6 +1382,7 @@ public class DataService : IDataService
 
         group.RemoteControlConsent = string.IsNullOrWhiteSpace(consent) ? null : RemoteControlPolicy.Normalize(consent);
         group.NotifyRemoteSessions = notifyRemoteSessions;
+        group.RemoteControlConsentSeconds = Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(autoAcceptSeconds);
         await dbContext.SaveChangesAsync();
         return Result.Ok();
     }
@@ -2434,6 +2435,12 @@ public class DataService : IDataService
         branding.ControlStatusText = null;
         branding.ViewStatusText = null;
         branding.AccentColor = null;
+        branding.ChatWelcomeMessage = null;
+        branding.LostModeMessage = null;
+        branding.LostModePhone = null;
+        branding.PanelName = null;
+        branding.PanelTagline = null;
+        branding.PanelShowLogo = false;
 
         await dbContext.SaveChangesAsync();
     }
@@ -2570,6 +2577,12 @@ public class DataService : IDataService
         branding.ControlStatusText = Clean(texts.ControlStatusText, 120);
         branding.ViewStatusText = Clean(texts.ViewStatusText, 120);
         branding.AccentColor = Remotely.Shared.Models.BrandingTexts.IsColor(texts.AccentColor) ? texts.AccentColor!.ToUpperInvariant() : null;
+        branding.ChatWelcomeMessage = Clean(texts.ChatWelcomeMessage, 600);
+        branding.LostModeMessage = Clean(texts.LostModeMessage, Remotely.Shared.Models.LocationRules.MaxMessageLength);
+        branding.LostModePhone = Clean(texts.LostModePhone, 60);
+        branding.PanelName = Clean(texts.PanelName, 60);
+        branding.PanelTagline = Clean(texts.PanelTagline, 160);
+        branding.PanelShowLogo = texts.PanelShowLogo;
 
         await dbContext.SaveChangesAsync();
     }

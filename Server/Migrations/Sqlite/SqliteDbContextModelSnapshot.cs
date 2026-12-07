@@ -354,6 +354,10 @@ namespace Remotely.Server.Migrations.Sqlite
                         .HasMaxLength(9)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ChatWelcomeMessage")
+                        .HasMaxLength(600)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ControlStatusText")
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
@@ -362,7 +366,26 @@ namespace Remotely.Server.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("BLOB");
 
+                    b.Property<string>("LostModeMessage")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LostModePhone")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("OrganizationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PanelName")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PanelShowLogo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PanelTagline")
+                        .HasMaxLength(160)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Product")
@@ -969,15 +992,18 @@ namespace Remotely.Server.Migrations.Sqlite
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("RemoteControlConsent")
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("PrivacyScreen")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("RecordSessions")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RemoteControlConsent")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("RemoteControlConsentSeconds")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("ID");

@@ -28,6 +28,8 @@ public partial class ManageOrganization : AuthComponentBase
     private readonly List<AccessProfile> _profiles = new();
     private AccessProfile? _editingProfile;
     private bool _isNewProfile;
+    private string _serverConsentMode = ConsentModes.AutoAccept;
+    private int _serverAutoAcceptSeconds = 30;
 
     [Inject]
     private IDataService DataService { get; set; } = null!;
@@ -53,6 +55,10 @@ public partial class ManageOrganization : AuthComponentBase
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
+
+        var settings = await DataService.GetSettings();
+        _serverConsentMode = RemoteControlPolicy.ServerMode(settings);
+        _serverAutoAcceptSeconds = settings.RemoteControlConsentSeconds;
 
         await RefreshData();
 
@@ -133,10 +139,21 @@ public partial class ManageOrganization : AuthComponentBase
         ToastService.ShowToast("Convite excluído.");
     }
 
-    private async Task UpdateGroupRemote(DeviceGroup group, string? consent, bool notify)
+    private Task UpdateGroupRemote(DeviceGroup group, string? consent, bool notify) =>
+        UpdateGroupRemote(group, consent, notify, group.RemoteControlConsentSeconds);
+
+    /// <summary>O grupo aceita sozinho (o dele ou, sem modo próprio, o do servidor).</summary>
+    private bool IsAutoAccept(DeviceGroup group) =>
+        (string.IsNullOrWhiteSpace(group.RemoteControlConsent) ? _serverConsentMode : group.RemoteControlConsent) == ConsentModes.AutoAccept;
+
+    private Task UpdateGroupSeconds(DeviceGroup group, object? value) =>
+        UpdateGroupRemote(group, group.RemoteControlConsent, group.NotifyRemoteSessions,
+            int.TryParse(value?.ToString(), out var seconds) ? seconds : null);
+
+    private async Task UpdateGroupRemote(DeviceGroup group, string? consent, bool notify, int? seconds)
     {
         EnsureUserSet();
-        var result = await DataService.UpdateDeviceGroupRemoteSettings(User.OrganizationID, group.ID, consent, notify);
+        var result = await DataService.UpdateDeviceGroupRemoteSettings(User.OrganizationID, group.ID, consent, notify, seconds);
         if (!result.IsSuccess)
         {
             ToastService.ShowToast2(result.Reason, ToastType.Warning);
@@ -145,7 +162,9 @@ public partial class ManageOrganization : AuthComponentBase
 
         group.RemoteControlConsent = string.IsNullOrWhiteSpace(consent) ? null : consent;
         group.NotifyRemoteSessions = notify;
-        ToastService.ShowToast2($"Grupo {group.Name}: aceite \"{RemoteControlPolicy.Describe(group.RemoteControlConsent).ToLowerInvariant()}\"{(notify ? ", com aviso de sessões" : "")}.", ToastType.Success);
+        group.RemoteControlConsentSeconds = Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(seconds);
+        var wait = group.RemoteControlConsentSeconds is { } groupSeconds ? $" em {groupSeconds} s" : "";
+        ToastService.ShowToast2($"Grupo {group.Name}: aceite \"{RemoteControlPolicy.Describe(group.RemoteControlConsent).ToLowerInvariant()}\"{wait}{(notify ? ", com aviso de sessões" : "")}.", ToastType.Success);
     }
 
     private async Task UpdateGroupSession(DeviceGroup group, string? privacy, bool record)

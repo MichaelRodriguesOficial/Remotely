@@ -35,6 +35,9 @@ let lastTypingSent = 0;
 let typingTimer = 0;
 let initialized = false;
 const ownMessages = new Map<string, HTMLElement>();
+// Boas-vindas da Personalização: uma vez por página (reconectar depois de reiniciar não repete).
+let welcomeText: string | null = null;
+let welcomeSent = false;
 
 export function InitChatPanel() {
     if (initialized) {
@@ -266,6 +269,33 @@ function RenderPending() {
     });
 }
 
+/** Guarda a mensagem de boas-vindas; vai no chat quando a tela do computador chegar. */
+export function QueueWelcome(text: string | null | undefined) {
+    if (!welcomeSent && text && text.trim()) {
+        welcomeText = text.trim().slice(0, ChatMaxTextLength);
+        if (ViewerApp.ScreenReady) {
+            OnSessionReady();
+        }
+    }
+}
+
+/** A tela chegou: o computador já recebe mensagens do chat. */
+export async function OnSessionReady() {
+    if (welcomeSent || !welcomeText) {
+        return;
+    }
+    welcomeSent = true;
+    const text = welcomeText;
+    welcomeText = null;
+    await Deliver({
+        Id: CreateGUID(),
+        SenderName: ViewerApp.RequesterName || "",
+        Text: text,
+        Timestamp: new Date().toISOString(),
+        Attachments: []
+    }, false);
+}
+
 async function SendCurrent() {
     const text = input.value.trim().slice(0, ChatMaxTextLength);
     if (!text && pending.length == 0) {
@@ -292,12 +322,6 @@ async function SendCurrent() {
         Attachments: attachments
     };
 
-    const element = RenderMessage(dto, true);
-    list.querySelector(".chat-empty")?.remove();
-    list.appendChild(element);
-    ownMessages.set(dto.Id, element);
-    ScrollToEnd();
-
     input.value = "";
     AutoGrow();
     pending.forEach(x => x.url && URL.revokeObjectURL(x.url));
@@ -305,7 +329,21 @@ async function SendCurrent() {
     RenderPending();
     picker.classList.add("d-none");
 
-    const status = element.querySelector(".chat-status");
+    await Deliver(dto, true);
+}
+
+/** Mostra a mensagem como enviada pelo técnico e manda ao computador. */
+async function Deliver(dto: ChatMessageDto, warnOnFailure: boolean) {
+    InitChatPanel();
+    let status: Element | null = null;
+    if (initialized) {
+        const element = RenderMessage(dto, true);
+        list.querySelector(".chat-empty")?.remove();
+        list.appendChild(element);
+        ownMessages.set(dto.Id, element);
+        ScrollToEnd();
+        status = element.querySelector(".chat-status");
+    }
     try {
         status?.classList.add("sending");
         await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.ChatMessage);
@@ -315,7 +353,9 @@ async function SendCurrent() {
         console.error(e);
         status?.classList.add("failed");
         status?.setAttribute("title", "Não enviada");
-        ShowToast("Não foi possível enviar a mensagem.");
+        if (warnOnFailure) {
+            ShowToast("Não foi possível enviar a mensagem.");
+        }
     }
 }
 

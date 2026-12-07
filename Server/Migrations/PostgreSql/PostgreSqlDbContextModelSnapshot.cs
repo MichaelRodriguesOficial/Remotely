@@ -362,6 +362,10 @@ namespace Remotely.Server.Migrations.PostgreSql
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)");
 
+                    b.Property<string>("ChatWelcomeMessage")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
                     b.Property<string>("ControlStatusText")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
@@ -370,8 +374,27 @@ namespace Remotely.Server.Migrations.PostgreSql
                         .IsRequired()
                         .HasColumnType("bytea");
 
+                    b.Property<string>("LostModeMessage")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("LostModePhone")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("OrganizationId")
                         .HasColumnType("text");
+
+                    b.Property<string>("PanelName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<bool>("PanelShowLogo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PanelTagline")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
 
                     b.Property<string>("Product")
                         .IsRequired()
@@ -967,16 +990,19 @@ namespace Remotely.Server.Migrations.PostgreSql
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("RemoteControlConsent")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
                     b.Property<string>("PrivacyScreen")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
                     b.Property<bool>("RecordSessions")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("RemoteControlConsent")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("RemoteControlConsentSeconds")
+                        .HasColumnType("integer");
 
                     b.HasKey("ID");
 

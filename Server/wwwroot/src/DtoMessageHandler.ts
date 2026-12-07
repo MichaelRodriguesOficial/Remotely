@@ -22,7 +22,7 @@ import { ReceiveFile, HandleFileSaved, HandleClipboardFiles } from "./FileTransf
 import { HandleFolderList } from "./FolderPicker.js";
 import { TryComplete } from "./DtoChunker.js";
 import { MessagePack } from "./Interfaces/MessagePack.js";
-import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead } from "./ChatPanel.js";
+import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead, OnSessionReady } from "./ChatPanel.js";
 import { ChatMessageDto, ChatSignalDto } from "./Interfaces/Dtos.js";
 import { PrivacyScreenModes } from "./Contracts.js";
 import { VideoCodecDto } from "./Interfaces/Dtos.js";
@@ -186,6 +186,7 @@ export class DtoMessageHandler {
         ViewerApp.ScreenReady = true;
         RequestAutoPrivacy();
         VideoStream.OnScreenReady();
+        OnSessionReady();
     }
 
     HandlePrivacyScreenState(wrapper: DtoWrapper) {

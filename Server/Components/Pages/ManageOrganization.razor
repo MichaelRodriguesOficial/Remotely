@@ -87,6 +87,16 @@ else if (User is not null)
                                     <option value="@option.Value">Aceite: @option.Label.ToLowerInvariant()</option>
                                 }
                             </select>
+                            @if (IsAutoAccept(deviceGroup))
+                            {
+                                <input type="number" class="form-control form-control-sm group-item-seconds"
+                                       min="@Remotely.Shared.Models.BrandingTexts.MinAutoAcceptSeconds" max="@Remotely.Shared.Models.BrandingTexts.MaxAutoAcceptSeconds" step="5"
+                                       title="Segundos até aceitar sozinho (vazio = tempo do servidor)"
+                                       aria-label="Segundos até aceitar sozinho em @deviceGroup.Name"
+                                       placeholder="@($"{_serverAutoAcceptSeconds} s")"
+                                       value="@deviceGroup.RemoteControlConsentSeconds"
+                                       @onchange="e => UpdateGroupSeconds(deviceGroup, e.Value)" />
+                            }
                             <select class="form-select form-select-sm group-item-privacy" title="Tela preta no computador durante o acesso"
                                     aria-label="Tela preta em @deviceGroup.Name"
                                     value="@RemoteControlPolicy.NormalizePrivacy(deviceGroup.PrivacyScreen)"

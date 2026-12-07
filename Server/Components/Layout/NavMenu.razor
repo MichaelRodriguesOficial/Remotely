@@ -6,20 +6,9 @@
 
 <div class="sidebar-brand">
     <a class="sidebar-logo" href="">
-        <span class="brand-mark" aria-hidden="true">
-            <i class="fa-solid fa-display"></i>
-        </span>
+        <BrandMark Branding="_branding" />
         <span class="brand-text">
-            <span class="logo-title">
-                @if (!string.IsNullOrWhiteSpace(_organization?.OrganizationName))
-                {
-                    @_organization.OrganizationName
-                }
-                else
-                {
-                    <span>Remotely</span>
-                }
-            </span>
+            <span class="logo-title">@_branding.Name</span>
             <span class="logo-subtitle">Acesso remoto</span>
         </span>
     </a>
@@ -211,6 +200,7 @@
     private bool collapseNavMenu = true;
     private RemotelyUser? _user;
     private Organization? _organization;
+    private PanelBranding _branding = PanelBranding.Default;
     private string? _currentUrl;
 
     public void Dispose()
@@ -234,6 +224,7 @@
             {
                 _organization = defaultOrg.Value;
             }
+            await LoadBranding();
             return;
         }
 
@@ -255,6 +246,17 @@
                 _organization = orgResult.Value;
             }
         }
+        await LoadBranding();
+    }
+
+    private async Task LoadBranding()
+    {
+        if (_organization is null)
+        {
+            return;
+        }
+        var branding = await DataService.GetBrandingInfo(_organization.ID);
+        _branding = PanelBranding.From(branding.IsSuccess ? branding.Value : null, _organization.ID, _organization.OrganizationName);
     }
 
     private string NavMenuCssClass => collapseNavMenu ? "collapse" : "";

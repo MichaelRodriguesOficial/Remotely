@@ -194,6 +194,7 @@ export interface RemoteControlViewerOptions {
     AllowInput?: boolean;
     /** Aberta em "Somente visualizar" e o perfil permite controlar. */
     CanTakeControl?: boolean;
+    WelcomeMessage?: string | null;
     AllowFiles?: boolean;
     AllowClipboard?: boolean;
     AllowSystemActions?: boolean;

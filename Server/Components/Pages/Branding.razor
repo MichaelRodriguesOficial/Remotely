@@ -8,7 +8,7 @@
 @using System.ComponentModel.DataAnnotations
 
 <PageHeader Title="Personalização"
-            Subtitle="Nome, ícone, cor e os textos que o usuário vê no computador dele: o pedido de acesso e o painel da sessão."
+            Subtitle="Nome, ícone, cor e os textos que o usuário vê: o pedido de acesso, o painel da sessão, o chat, o modo perdido e a tela de entrada do painel."
             Icon="fa-solid fa-palette" />
 
 <AlertBanner Message="@_alertMessage" />
@@ -44,6 +44,41 @@
                     }
                 </div>
                 <InputFile type="file" accept="image/png" class="form-control" OnChange="IconUploadInputChanged" />
+            </div>
+        </div>
+    </section>
+
+    <section class="panel mt-3">
+        <h2 class="panel-title"><i class="fa-solid fa-right-to-bracket"></i> Tela de entrada do painel</h2>
+        <p class="panel-description">O nome e o logotipo aparecem na tela de entrada e no menu do painel. Em branco, usa o nome da organização.</p>
+        <div class="br-two">
+            <div>
+                <label class="form-label" for="br-panel-name">Nome</label>
+                <InputText id="br-panel-name" class="form-control" maxlength="60" @bind-Value="_texts.PanelName" placeholder="@_organizationName" />
+            </div>
+            <div>
+                <label class="form-label" for="br-panel-tagline">Frase de destaque</label>
+                <InputText id="br-panel-tagline" class="form-control" maxlength="160" @bind-Value="_texts.PanelTagline" placeholder="@BrandingTexts.DefaultPanelTagline" />
+            </div>
+        </div>
+        <label class="form-check mt-3">
+            <InputCheckbox class="form-check-input" @bind-Value="_texts.PanelShowLogo" />
+            <span class="form-check-label">Usar o ícone acima como logotipo do painel</span>
+        </label>
+        <div class="br-login-preview mt-3" aria-label="Prévia da tela de entrada">
+            <span class="brand-mark @(_texts.PanelShowLogo ? "brand-mark-logo" : "")">
+                @if (_texts.PanelShowLogo)
+                {
+                    <img alt="" src="@(string.IsNullOrWhiteSpace(_base64Icon) ? "/images/Remotely_Icon.png" : $"data:image/png;base64,{_base64Icon}")" />
+                }
+                else
+                {
+                    <i class="fa-solid fa-display"></i>
+                }
+            </span>
+            <div>
+                <strong>@BrandingTexts.PanelName(_texts, _organizationName)</strong>
+                <small>@BrandingTexts.PanelTagline(_texts)</small>
             </div>
         </div>
     </section>
@@ -102,6 +137,22 @@
                     <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _texts.AccentColor = null">Usar a padrão</button>
                 }
             </div>
+
+            <h2 class="panel-title mt-4"><i class="fa-solid fa-comments"></i> Chat da sessão</h2>
+            <p class="panel-description">Mensagem que o técnico manda sozinho no chat quando a sessão começa. Em branco, não manda nada.</p>
+            <InputTextArea id="br-welcome" class="form-control" rows="3" maxlength="600" @bind-Value="_texts.ChatWelcomeMessage"
+                           placeholder="Ex.: Olá! Aqui é {tecnico}, do suporte. Já estou vendo a sua tela; me conte o que está acontecendo." />
+            <small class="d-block st-muted">
+                Aceita <code>{tecnico}</code>, <code>{empresa}</code> e <code>{computador}</code>. Não vai em sessões sem acompanhamento com o aviso ao usuário desligado.
+            </small>
+
+            <h2 class="panel-title mt-4"><i class="fa-solid fa-triangle-exclamation"></i> Modo perdido</h2>
+            <p class="panel-description">Já vêm preenchidos ao ligar o modo perdido (dá para mudar na hora).</p>
+            <label class="form-label" for="br-lost">Mensagem na tela de entrada</label>
+            <InputTextArea id="br-lost" class="form-control" rows="3" maxlength="@LocationRules.MaxMessageLength" @bind-Value="_texts.LostModeMessage"
+                           placeholder="@BrandingTexts.DefaultLostModeMessage" />
+            <label class="form-label mt-3" for="br-lost-phone">Telefone ou e-mail de contato</label>
+            <InputText id="br-lost-phone" class="form-control" maxlength="60" @bind-Value="_texts.LostModePhone" placeholder="(11) 0000-0000" />
         </section>
 
         <section class="panel br-preview-panel" aria-label="Prévia">
@@ -139,6 +190,13 @@
                     </div>
                 </div>
             </div>
+            @if (BrandingTexts.ChatWelcome(_texts, "Ana Souza", _organizationName, "NOTEBOOK-022") is { } welcome)
+            {
+                <div class="br-chat" style="--accent: @BrandingTexts.AccentColor(_texts)">
+                    <small>Ana Souza</small>
+                    <p>@welcome</p>
+                </div>
+            }
             <p class="small st-muted mt-2 mb-0">Vale para os computadores a partir da próxima sessão (o cliente lê a personalização ao abrir).</p>
         </section>
     </div>
@@ -246,7 +304,13 @@
             SupportContact = brandingInfo.SupportContact,
             ControlStatusText = brandingInfo.ControlStatusText,
             ViewStatusText = brandingInfo.ViewStatusText,
-            AccentColor = brandingInfo.AccentColor
+            AccentColor = brandingInfo.AccentColor,
+            ChatWelcomeMessage = brandingInfo.ChatWelcomeMessage,
+            LostModeMessage = brandingInfo.LostModeMessage,
+            LostModePhone = brandingInfo.LostModePhone,
+            PanelName = brandingInfo.PanelName,
+            PanelTagline = brandingInfo.PanelTagline,
+            PanelShowLogo = brandingInfo.PanelShowLogo
         };
 
         if (brandingResult.Value?.Icon?.Any() == true)
@@ -261,7 +325,7 @@
     private async Task ResetBranding()
     {
         EnsureUserSet();
-        var result = await JsInterop.Confirm(new ConfirmOptions("Restaurar personalização", "O nome, o ícone, a cor e os textos do pedido de acesso voltam ao padrão do Remotely.", "Restaurar", Icon: "fa-solid fa-rotate-left"));
+        var result = await JsInterop.Confirm(new ConfirmOptions("Restaurar personalização", "O nome, o ícone, a cor e todos os textos (pedido de acesso, chat, modo perdido e tela de entrada) voltam ao padrão do Remotely.", "Restaurar", Icon: "fa-solid fa-rotate-left"));
         if (result)
         {
             await DataService.ResetBranding(User.OrganizationID);

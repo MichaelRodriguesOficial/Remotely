@@ -5,6 +5,7 @@
 @inject ILocationService Locations
 @inject IJSRuntime JsRuntime
 @inject IJsInterop JsInterop
+@inject IDataService DataService
 
 @* Aba Localização: mapa (OpenStreetMap), histórico, bloquear e modo perdido. *@
 <section class="panel st-panel">
@@ -111,7 +112,7 @@
                 {
                     @if (!_showLost)
                     {
-                        <button type="button" class="btn btn-outline-danger w-100 mt-2" disabled="@(!Device.IsOnline || _busy)" @onclick="() => _showLost = true">
+                        <button type="button" class="btn btn-outline-danger w-100 mt-2" disabled="@(!Device.IsOnline || _busy)" @onclick="OpenLost">
                             <i class="fa-solid fa-triangle-exclamation"></i> Modo perdido...
                         </button>
                     }
@@ -120,7 +121,7 @@
                         <div class="lo-lost-form mt-2">
                             <label class="form-label" for="lo-msg">Mensagem na tela de entrada</label>
                             <textarea id="lo-msg" class="form-control form-control-sm" rows="3" maxlength="@LocationRules.MaxMessageLength"
-                                      placeholder="Este computador pertence à empresa. Se você o encontrou, por favor entre em contato." @bind="_lostMessage"></textarea>
+                                      placeholder="@BrandingTexts.DefaultLostModeMessage" @bind="_lostMessage"></textarea>
                             <label class="form-label mt-2" for="lo-phone">Telefone ou e-mail de contato</label>
                             <input id="lo-phone" class="form-control form-control-sm" maxlength="60" placeholder="(11) 0000-0000" @bind="_lostPhone" />
                             @if (IsWindows)
@@ -302,6 +303,28 @@
             return;
         }
         await Run(() => CircuitConnection.LockDevice(Device.ID));
+    }
+
+    /// <summary>Abre o formulário com a mensagem e o telefone padrão da Personalização.</summary>
+    private async Task OpenLost()
+    {
+        _showLost = true;
+        if (!string.IsNullOrWhiteSpace(_lostMessage) && !string.IsNullOrWhiteSpace(_lostPhone))
+        {
+            return;
+        }
+        var branding = await DataService.GetBrandingInfo(Device.OrganizationID);
+        if (branding.IsSuccess)
+        {
+            if (string.IsNullOrWhiteSpace(_lostMessage))
+            {
+                _lostMessage = BrandingTexts.LostModeMessage(branding.Value);
+            }
+            if (string.IsNullOrWhiteSpace(_lostPhone))
+            {
+                _lostPhone = branding.Value.LostModePhone;
+            }
+        }
     }
 
     private async Task EnableLost()

@@ -15,6 +15,10 @@ public class RemoteControlViewerOptions
     /// <summary>Aberta em "Somente visualizar" e o perfil permite controlar: mostra "Assumir controle".</summary>
     public bool CanTakeControl { get; init; }
 
+    /// <summary>Mensagem de boas-vindas (Personalização) que o visualizador manda no chat ao começar. Null = nenhuma.</summary>
+    [DataMember]
+    public string? WelcomeMessage { get; init; }
+
     [DataMember]
     public bool AllowFiles { get; init; } = true;
 

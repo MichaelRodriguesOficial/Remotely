@@ -312,6 +312,30 @@ public class ViewerHub : Hub<IViewerHubClient>
         return ports.Any(x => x.Type == "Wi-Fi") && !ports.Any(x => x.Type == "Ethernet");
     }
 
+    /// <summary>
+    /// Boas-vindas do chat (Personalização), só quando o usuário sabe da sessão (assistida, ou sem acompanhamento
+    /// com aviso ligado): numa sessão silenciosa, o chat abriria na tela dele. O visualizador manda depois do aceite.
+    /// </summary>
+    private async Task<string?> GetWelcomeMessage()
+    {
+        var session = SessionInfo;
+        if (string.IsNullOrWhiteSpace(session.OrganizationId) ||
+            (session.Mode == RemoteControlMode.Unattended && !session.NotifyUserOnStart))
+        {
+            return null;
+        }
+        var branding = await _dataService.GetBrandingInfo(session.OrganizationId);
+        if (!branding.IsSuccess)
+        {
+            return null;
+        }
+        return Remotely.Shared.Models.BrandingTexts.ChatWelcome(
+            branding.Value,
+            string.IsNullOrWhiteSpace(session.RequesterName) ? "Suporte de TI" : session.RequesterName,
+            string.IsNullOrWhiteSpace(session.OrganizationName) ? "a empresa" : session.OrganizationName,
+            string.IsNullOrWhiteSpace(session.MachineName) ? "este computador" : session.MachineName);
+    }
+
     public async Task<RemoteControlViewerOptions> GetViewerOptions()
     {
         var settings = await _dataService.GetSettings();
@@ -322,8 +346,10 @@ public class ViewerHub : Hub<IViewerHubClient>
             onWifi = IsOnlyOnWifi(Remotely.Shared.Models.Inventory.InventorySerializer.FromJson(record?.Data));
         }
         var permissions = Permissions;
+        var welcome = await GetWelcomeMessage();
         return new RemoteControlViewerOptions()
         {
+            WelcomeMessage = welcome,
             ShouldRecordSession = settings.EnableRemoteControlRecording || SessionInfo.RecordSession,
             PrivacyScreen = RemoteControlPolicy.NormalizePrivacy(SessionInfo.PrivacyScreen),
             DeviceOnWifi = onWifi,

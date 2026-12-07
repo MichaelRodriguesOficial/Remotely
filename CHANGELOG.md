@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.39.0 — 2026-12-07
+
+### Personalização: chat, modo perdido e tela de entrada
+- **Boas-vindas no chat:** uma mensagem que o técnico manda sozinho no chat quando a sessão começa.
+  - Aceita `{tecnico}`, `{empresa}` e `{computador}`. Em branco, não manda nada.
+  - Não vai em sessões sem acompanhamento com o aviso ao usuário desligado, para o chat não abrir numa sessão silenciosa.
+- **Modo perdido:** mensagem e telefone que já vêm preenchidos ao ligar o modo perdido. Dá para mudar na hora; se ficarem em branco, o servidor usa os da Personalização.
+- **Tela de entrada do painel:** nome e frase de destaque próprios e, se quiser, o ícone enviado como logotipo. Vale também para o menu do painel.
+
+### Aceite automático com tempo por grupo
+- Em **Organização → Grupos**, no modo "Perguntar e aceitar sozinho", cada grupo pode ter o seu tempo (de 5 a 300 segundos).
+- Em branco, vale o tempo do servidor.
+
+### Vídeo H.264
+- O codificador agora chama o Media Foundation do Windows diretamente, sem a camada de COM do .NET.
+  - Era essa camada que gerava o erro *"Type library is not registered (0x80131165)"*, que continuava aparecendo na v1.38.0.
+- O codificador de software da Microsoft recusava o primeiro aviso de início (E_FAIL). Agora esse aviso é opcional.
+
+### Testes em Windows de verdade
+- Novo conjunto de testes que roda nas máquinas Windows do GitHub a cada atualização:
+  - codificação H.264 real;
+  - registro (criar, editar, renomear, exportar e apagar);
+  - contas locais;
+  - conformidade;
+  - apagar pastas sem seguir links;
+  - limpeza do termo de uso antigo.
+
 ## v1.38.0 — 2026-12-05
 
 ### Personalização: textos e cor do que o usuário vê

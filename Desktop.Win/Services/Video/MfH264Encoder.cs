@@ -47,7 +47,6 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     private const uint MFT_ENUM_FLAG_HARDWARE = 0x4;
     private const uint MFT_ENUM_FLAG_LOCALMFT = 0x10;
     private const uint MFT_ENUM_FLAG_SORTANDFILTER = 0x40;
-    private const uint MFT_MESSAGE_COMMAND_FLUSH = 0;
     private const uint MFT_MESSAGE_NOTIFY_BEGIN_STREAMING = 0x10000000;
     private const uint MFT_MESSAGE_NOTIFY_END_STREAMING = 0x10000001;
     private const uint MFT_MESSAGE_NOTIFY_START_OF_STREAM = 0x10000003;
@@ -261,9 +260,14 @@ internal sealed unsafe class MfH264Encoder : IDisposable
         _outputBufferSize = (int)Math.Max(info.cbSize, (uint)(Width * Height * 2));
         ReadSequenceHeader();
 
-        Check(Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_COMMAND_FLUSH, IntPtr.Zero), "Flush");
-        Check(Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, IntPtr.Zero), "BeginStreaming");
-        Check(Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_NOTIFY_START_OF_STREAM, IntPtr.Zero), "StartOfStream");
+        // Avisos de início: opcionais nos síncronos (o de software da Microsoft recusa o "flush" antes do
+        // primeiro quadro, com E_FAIL), obrigatórios nos assíncronos para começarem a pedir entrada.
+        Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, IntPtr.Zero);
+        var started = Call(_transform, Transform_ProcessMessage, MFT_MESSAGE_NOTIFY_START_OF_STREAM, IntPtr.Zero);
+        if (_async)
+        {
+            Check(started, "StartOfStream");
+        }
         _pendingNeedInput = 0;
     }
 

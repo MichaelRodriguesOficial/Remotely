@@ -6,7 +6,7 @@ import { Sound } from "./Sound.js";
 import { ReceiveFile, HandleFileSaved, HandleClipboardFiles } from "./FileTransferService.js";
 import { HandleFolderList } from "./FolderPicker.js";
 import { TryComplete } from "./DtoChunker.js";
-import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead } from "./ChatPanel.js";
+import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead, OnSessionReady } from "./ChatPanel.js";
 import { PrivacyScreenModes } from "./Contracts.js";
 import * as VideoStream from "./VideoStream.js";
 const MsgPack = window["MessagePack"];
@@ -151,6 +151,7 @@ export class DtoMessageHandler {
         ViewerApp.ScreenReady = true;
         RequestAutoPrivacy();
         VideoStream.OnScreenReady();
+        OnSessionReady();
     }
     HandlePrivacyScreenState(wrapper) {
         var _a, _b;

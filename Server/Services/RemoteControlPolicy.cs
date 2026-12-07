@@ -36,9 +36,13 @@ public static class RemoteControlPolicy
         {
             ConsentModes.Never => (false, 0, mode),
             ConsentModes.Ask => (true, 0, mode),
-            _ => (true, settings.RemoteControlConsentSeconds, mode)
+            _ => (true, AutoAcceptSeconds(settings, group), mode)
         };
     }
+
+    /// <summary>Segundos do aceite automático: o do grupo, se definido, senão o do servidor.</summary>
+    public static int AutoAcceptSeconds(SettingsModel settings, DeviceGroup? group) =>
+        Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(group?.RemoteControlConsentSeconds) ?? settings.RemoteControlConsentSeconds;
 
     public static string Describe(string? mode) =>
         ConsentOptions.FirstOrDefault(x => x.Value == mode).Label ?? "Padrão do servidor";

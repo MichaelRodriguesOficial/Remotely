@@ -55,4 +55,27 @@ public class BrandingInfo
     /// <summary>Cor de destaque (#RRGGBB) do pedido de acesso e do painel.</summary>
     [StringLength(9)]
     public string? AccentColor { get; set; }
+
+    /// <summary>Mensagem que o técnico manda sozinho no chat quando a sessão começa. Aceita {tecnico}, {empresa} e {computador}.</summary>
+    [StringLength(600)]
+    public string? ChatWelcomeMessage { get; set; }
+
+    /// <summary>Mensagem já preenchida ao ligar o modo perdido.</summary>
+    [StringLength(300)]
+    public string? LostModeMessage { get; set; }
+
+    /// <summary>Telefone já preenchido ao ligar o modo perdido.</summary>
+    [StringLength(60)]
+    public string? LostModePhone { get; set; }
+
+    /// <summary>Nome na tela de entrada e no menu do painel (vazio = nome da organização).</summary>
+    [StringLength(60)]
+    public string? PanelName { get; set; }
+
+    /// <summary>Frase de destaque da tela de entrada do painel.</summary>
+    [StringLength(160)]
+    public string? PanelTagline { get; set; }
+
+    /// <summary>Usa o ícone enviado como logotipo na tela de entrada e no menu do painel.</summary>
+    public bool PanelShowLogo { get; set; }
 }

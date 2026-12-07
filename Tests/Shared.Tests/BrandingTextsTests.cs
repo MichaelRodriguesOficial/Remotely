@@ -30,4 +30,52 @@ public class BrandingTextsTests
         Assert.IsNull(BrandingTexts.Validate(branding));
         Assert.IsNotNull(BrandingTexts.Validate(new BrandingInfo { AccentColor = "#12" }));
     }
+
+    [TestMethod]
+    public void ChatWelcome_EmptyMeansNoMessage()
+    {
+        Assert.IsNull(BrandingTexts.ChatWelcome(null, "Ana", "CAV SUL", "PC-01"));
+        Assert.IsNull(BrandingTexts.ChatWelcome(new BrandingInfo { ChatWelcomeMessage = "   " }, "Ana", "CAV SUL", "PC-01"));
+        Assert.AreEqual("Olá! Aqui é Ana, da CAV SUL, no PC-01.",
+            BrandingTexts.ChatWelcome(new BrandingInfo { ChatWelcomeMessage = " Olá! Aqui é {tecnico}, da {empresa}, no {computador}. " }, "Ana", "CAV SUL", "PC-01"));
+    }
+
+    [TestMethod]
+    public void LostModeAndPanel_Defaults()
+    {
+        Assert.AreEqual(BrandingTexts.DefaultLostModeMessage, BrandingTexts.LostModeMessage(new BrandingInfo()));
+        Assert.AreEqual("Devolver à TI", BrandingTexts.LostModeMessage(new BrandingInfo { LostModeMessage = "Devolver à TI" }));
+
+        Assert.AreEqual("CAV SUL", BrandingTexts.PanelName(new BrandingInfo(), "CAV SUL"));
+        Assert.AreEqual("Remotely", BrandingTexts.PanelName(null, " "));
+        Assert.AreEqual("Suporte TI", BrandingTexts.PanelName(new BrandingInfo { PanelName = "Suporte TI" }, "CAV SUL"));
+        Assert.AreEqual(BrandingTexts.DefaultPanelTagline, BrandingTexts.PanelTagline(null));
+    }
+
+    [TestMethod]
+    public void PanelLogo_NeedsIconAndOption()
+    {
+        Assert.IsFalse(BrandingTexts.HasPanelLogo(new BrandingInfo { PanelShowLogo = true }));
+        Assert.IsFalse(BrandingTexts.HasPanelLogo(new BrandingInfo { Icon = [1, 2, 3] }));
+        Assert.IsTrue(BrandingTexts.HasPanelLogo(new BrandingInfo { Icon = [1, 2, 3], PanelShowLogo = true }));
+    }
+
+    [TestMethod]
+    [DataRow(null, null)]
+    [DataRow(0, null)]
+    [DataRow(-5, null)]
+    [DataRow(2, 5)]
+    [DataRow(45, 45)]
+    [DataRow(1000, 300)]
+    public void AutoAcceptSeconds_Normalized(int? value, int? expected)
+    {
+        Assert.AreEqual(expected, BrandingTexts.NormalizeAutoAcceptSeconds(value));
+    }
+
+    [TestMethod]
+    public void Validate_RejectsLongTexts()
+    {
+        Assert.IsNotNull(BrandingTexts.Validate(new BrandingInfo { ChatWelcomeMessage = new string('a', 601) }));
+        Assert.IsNotNull(BrandingTexts.Validate(new BrandingInfo { LostModeMessage = new string('a', LocationRules.MaxMessageLength + 1) }));
+    }
 }

@@ -25,6 +25,9 @@ let lastTypingSent = 0;
 let typingTimer = 0;
 let initialized = false;
 const ownMessages = new Map();
+// Boas-vindas da Personalização: uma vez por página (reconectar depois de reiniciar não repete).
+let welcomeText = null;
+let welcomeSent = false;
 export function InitChatPanel() {
     var _a, _b, _c, _d;
     if (initialized) {
@@ -249,8 +252,32 @@ function RenderPending() {
         pendingStrip.appendChild(chip);
     });
 }
+/** Guarda a mensagem de boas-vindas; vai no chat quando a tela do computador chegar. */
+export function QueueWelcome(text) {
+    if (!welcomeSent && text && text.trim()) {
+        welcomeText = text.trim().slice(0, ChatMaxTextLength);
+        if (ViewerApp.ScreenReady) {
+            OnSessionReady();
+        }
+    }
+}
+/** A tela chegou: o computador já recebe mensagens do chat. */
+export async function OnSessionReady() {
+    if (welcomeSent || !welcomeText) {
+        return;
+    }
+    welcomeSent = true;
+    const text = welcomeText;
+    welcomeText = null;
+    await Deliver({
+        Id: CreateGUID(),
+        SenderName: ViewerApp.RequesterName || "",
+        Text: text,
+        Timestamp: new Date().toISOString(),
+        Attachments: []
+    }, false);
+}
 async function SendCurrent() {
-    var _a;
     const text = input.value.trim().slice(0, ChatMaxTextLength);
     if (!text && pending.length == 0) {
         return;
@@ -273,18 +300,27 @@ async function SendCurrent() {
         Timestamp: new Date().toISOString(),
         Attachments: attachments
     };
-    const element = RenderMessage(dto, true);
-    (_a = list.querySelector(".chat-empty")) === null || _a === void 0 ? void 0 : _a.remove();
-    list.appendChild(element);
-    ownMessages.set(dto.Id, element);
-    ScrollToEnd();
     input.value = "";
     AutoGrow();
     pending.forEach(x => x.url && URL.revokeObjectURL(x.url));
     pending = [];
     RenderPending();
     picker.classList.add("d-none");
-    const status = element.querySelector(".chat-status");
+    await Deliver(dto, true);
+}
+/** Mostra a mensagem como enviada pelo técnico e manda ao computador. */
+async function Deliver(dto, warnOnFailure) {
+    var _a;
+    InitChatPanel();
+    let status = null;
+    if (initialized) {
+        const element = RenderMessage(dto, true);
+        (_a = list.querySelector(".chat-empty")) === null || _a === void 0 ? void 0 : _a.remove();
+        list.appendChild(element);
+        ownMessages.set(dto.Id, element);
+        ScrollToEnd();
+        status = element.querySelector(".chat-status");
+    }
     try {
         status === null || status === void 0 ? void 0 : status.classList.add("sending");
         await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.ChatMessage);
@@ -294,7 +330,9 @@ async function SendCurrent() {
         console.error(e);
         status === null || status === void 0 ? void 0 : status.classList.add("failed");
         status === null || status === void 0 ? void 0 : status.setAttribute("title", "Não enviada");
-        ShowToast("Não foi possível enviar a mensagem.");
+        if (warnOnFailure) {
+            ShowToast("Não foi possível enviar a mensagem.");
+        }
     }
 }
 function SendTyping() {

@@ -34,6 +34,9 @@ public class DeviceGroup
     [StringLength(20)]
     public string? RemoteControlConsent { get; set; }
 
+    /// <summary>No modo "pergunta e aceita sozinho": segundos até aceitar (null = o tempo do servidor).</summary>
+    public int? RemoteControlConsentSeconds { get; set; }
+
     /// <summary>Avisa por e-mail/webhook quando alguém abre uma sessão num computador do grupo.</summary>
     public bool NotifyRemoteSessions { get; set; }
 

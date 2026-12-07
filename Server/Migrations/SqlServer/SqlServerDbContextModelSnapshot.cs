@@ -364,6 +364,10 @@ namespace Remotely.Server.Migrations.SqlServer
                         .HasMaxLength(9)
                         .HasColumnType("nvarchar(9)");
 
+                    b.Property<string>("ChatWelcomeMessage")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
                     b.Property<string>("ControlStatusText")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
@@ -372,8 +376,27 @@ namespace Remotely.Server.Migrations.SqlServer
                         .IsRequired()
                         .HasColumnType("varbinary(max)");
 
+                    b.Property<string>("LostModeMessage")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("LostModePhone")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<string>("OrganizationId")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("PanelName")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<bool>("PanelShowLogo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PanelTagline")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
 
                     b.Property<string>("Product")
                         .IsRequired()
@@ -970,16 +993,19 @@ namespace Remotely.Server.Migrations.SqlServer
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("RemoteControlConsent")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
                     b.Property<string>("PrivacyScreen")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<bool>("RecordSessions")
                         .HasColumnType("bit");
+
+                    b.Property<string>("RemoteControlConsent")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("RemoteControlConsentSeconds")
+                        .HasColumnType("int");
 
                     b.HasKey("ID");
 

@@ -33,6 +33,30 @@ public class BrandingController : ControllerBase
         return result.Value;
     }
 
+    /// <summary>Logotipo do painel (o ícone da Personalização, quando ligado). Público: aparece na tela de entrada.</summary>
+    [HttpGet("logo")]
+    [HttpGet("{organizationId}/logo")]
+    [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
+    public async Task<IActionResult> GetLogo(string? organizationId = null)
+    {
+        if (string.IsNullOrWhiteSpace(organizationId))
+        {
+            var orgResult = await _dataService.GetDefaultOrganization();
+            if (!orgResult.IsSuccess)
+            {
+                return NotFound();
+            }
+            organizationId = orgResult.Value.ID;
+        }
+
+        var brandingResult = await _dataService.GetBrandingInfo(organizationId);
+        if (!brandingResult.IsSuccess || !Remotely.Shared.Models.BrandingTexts.HasPanelLogo(brandingResult.Value))
+        {
+            return NotFound();
+        }
+        return File(brandingResult.Value.Icon, "image/png");
+    }
+
     [HttpGet]
     public async Task<BrandingInfo> GetDefault()
     {

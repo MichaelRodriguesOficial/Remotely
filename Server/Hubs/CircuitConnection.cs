@@ -893,6 +893,23 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return Result.Fail<DeviceCommandResult>("O computador está offline. O modo perdido é aplicado na hora, então ele precisa estar online.");
         }
 
+        if (request.Enabled && (string.IsNullOrWhiteSpace(request.Message) || string.IsNullOrWhiteSpace(request.Phone)))
+        {
+            // Campos em branco: usa a mensagem e o telefone padrão da Personalização.
+            var branding = await _dataService.GetBrandingInfo(device.OrganizationID);
+            if (branding.IsSuccess)
+            {
+                if (string.IsNullOrWhiteSpace(request.Message))
+                {
+                    request.Message = BrandingTexts.LostModeMessage(branding.Value);
+                }
+                if (string.IsNullOrWhiteSpace(request.Phone) && !string.IsNullOrWhiteSpace(branding.Value.LostModePhone))
+                {
+                    request.Phone = branding.Value.LostModePhone;
+                }
+            }
+        }
+
         var result = await CallAgentTool(deviceId, TimeSpan.FromSeconds(60), AgentCapabilities.Mdm, (agent, ct) => agent.SetLostMode(request, ct));
         if (result.IsSuccess && result.Value.Success)
         {

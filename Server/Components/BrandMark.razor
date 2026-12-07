@@ -1,0 +1,16 @@
+@* Marca do painel: o logotipo da Personalização (quando ligado) ou o ícone padrão. *@
+<span class="brand-mark @(Branding.LogoUrl is null ? "" : "brand-mark-logo")" aria-hidden="true">
+    @if (Branding.LogoUrl is not null)
+    {
+        <img src="@Branding.LogoUrl" alt="" />
+    }
+    else
+    {
+        <i class="fa-solid fa-display"></i>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public PanelBranding Branding { get; set; } = PanelBranding.Default;
+}

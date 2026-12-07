@@ -7,6 +7,7 @@ import { ProcessStream } from "./CaptureProcessor.js";
 import { HubConnectionState } from "./Enums/HubConnectionState.js";
 import { StreamingState } from "./Models/StreamingState.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
+import { QueueWelcome } from "./ChatPanel.js";
 import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
 const MsgPack = window["MessagePack"];
 var signalR = window["signalR"];
@@ -257,6 +258,7 @@ export class ViewerHubConnection {
         const sessionOptions = await this.GetRemoteControlViewerOptions();
         if (sessionOptions) {
             this.ApplyPermissions(sessionOptions);
+            QueueWelcome(sessionOptions.WelcomeMessage);
         }
         const streamingState = new StreamingState();
         ProcessStream(streamingState);

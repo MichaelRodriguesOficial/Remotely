@@ -51,6 +51,30 @@ public class RemoteControlPolicyTests
     }
 
     [TestMethod]
+    public void Resolve_GroupSeconds_OverrideServerSeconds()
+    {
+        var settings = new SettingsModel { RemoteControlConsentSeconds = 30 };
+        var group = new DeviceGroup { Name = "Loja", RemoteControlConsentSeconds = 10 };
+        Assert.AreEqual(10, RemoteControlPolicy.Resolve(settings, group).AutoAcceptSeconds);
+
+        // Grupo no modo do servidor (aceitar sozinho) também usa o tempo dele.
+        group.RemoteControlConsent = null;
+        Assert.AreEqual(10, RemoteControlPolicy.Resolve(settings, group).AutoAcceptSeconds);
+
+        // Sem tempo próprio: o do servidor. Fora dos limites: ajustado.
+        Assert.AreEqual(30, RemoteControlPolicy.Resolve(settings, new DeviceGroup { Name = "X" }).AutoAcceptSeconds);
+        Assert.AreEqual(300, RemoteControlPolicy.Resolve(settings, new DeviceGroup { Name = "X", RemoteControlConsentSeconds = 9999 }).AutoAcceptSeconds);
+    }
+
+    [TestMethod]
+    public void Resolve_GroupSeconds_IgnoredWhenAsking()
+    {
+        var settings = new SettingsModel();
+        var group = new DeviceGroup { Name = "Diretoria", RemoteControlConsent = ConsentModes.Ask, RemoteControlConsentSeconds = 10 };
+        Assert.AreEqual(0, RemoteControlPolicy.Resolve(settings, group).AutoAcceptSeconds);
+    }
+
+    [TestMethod]
     public void Normalize_UnknownValue_IsAutoAccept()
     {
         Assert.AreEqual(ConsentModes.AutoAccept, RemoteControlPolicy.Normalize("qualquer"));

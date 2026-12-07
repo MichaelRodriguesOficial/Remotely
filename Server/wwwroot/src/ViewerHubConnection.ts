@@ -12,6 +12,7 @@ import { StreamingState } from "./Models/StreamingState.js";
 import { Result } from "./Models/Result.js";
 import { RemoteControlViewerOptions } from "./Interfaces/Dtos.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
+import { QueueWelcome } from "./ChatPanel.js";
 import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
 
 const MsgPack: MessagePack = window["MessagePack"];
@@ -298,6 +299,7 @@ export class ViewerHubConnection {
         const sessionOptions = await this.GetRemoteControlViewerOptions();
         if (sessionOptions) {
             this.ApplyPermissions(sessionOptions);
+            QueueWelcome(sessionOptions.WelcomeMessage);
         }
 
         const streamingState = new StreamingState();

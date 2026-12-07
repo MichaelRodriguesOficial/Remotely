@@ -16,12 +16,12 @@ else
     <div class="auth-shell">
         <section class="auth-aside">
             <div class="auth-brand">
-                <span class="brand-mark"><i class="fa-solid fa-display"></i></span>
-                <span>@_brandName</span>
+                <BrandMark Branding="_branding" />
+                <span>@_branding.Name</span>
             </div>
 
             <div class="auth-hero">
-                <h2>Suporte remoto rápido, seguro e no seu servidor.</h2>
+                <h2>@_branding.Tagline</h2>
                 <p>Acesse os computadores da sua equipe, execute scripts e acompanhe tudo em um só lugar.</p>
 
                 <div class="auth-downloads">
@@ -57,8 +57,8 @@ else
             <div class="auth-card">
                 <div class="auth-mobile-brand">
                     <div class="auth-brand">
-                        <span class="brand-mark"><i class="fa-solid fa-display"></i></span>
-                        <span>@_brandName</span>
+                        <BrandMark Branding="_branding" />
+                        <span>@_branding.Name</span>
                     </div>
                 </div>
                 @Body
@@ -68,7 +68,7 @@ else
 }
 
 @code {
-    private string _brandName = "Remotely";
+    private PanelBranding _branding = PanelBranding.Default;
     private string? _organizationId;
 
     [CascadingParameter]
@@ -87,10 +87,8 @@ else
         if (orgResult.IsSuccess)
         {
             _organizationId = orgResult.Value.ID;
-            if (!string.IsNullOrWhiteSpace(orgResult.Value.OrganizationName))
-            {
-                _brandName = orgResult.Value.OrganizationName;
-            }
+            var branding = await DataService.GetBrandingInfo(orgResult.Value.ID);
+            _branding = PanelBranding.From(branding.IsSuccess ? branding.Value : null, orgResult.Value.ID, orgResult.Value.OrganizationName);
         }
         await base.OnInitializedAsync();
     }
