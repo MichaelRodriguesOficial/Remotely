@@ -3893,6 +3893,5 @@ p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-mute
     .br2-preview { position: static; }
     .br2-tabs { width: 100%; }
     .br2-tab { flex: 1 1 auto; justify-content: center; }
-    .br2-dirty span, .br2-save .btn-ghost .fa-rotate-left + * { display: none; }
     .br2-save { flex-wrap: wrap; }
 }
