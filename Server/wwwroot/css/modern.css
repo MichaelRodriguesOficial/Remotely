@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Remotely — design system
  * Carregado depois do tema Bootswatch (darkly/yeti). O <body> recebe
  * "theme-dark" ou "theme-light"; os componentes usam só os tokens abaixo.
@@ -2421,7 +2421,8 @@ label, .form-label {
 .list-editor .list-item.group-item { font-family: inherit; justify-content: flex-start; flex-wrap: wrap; gap: 0.35rem; }
 .group-item-name { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group-item-consent, .group-item-privacy { width: auto; max-width: 15rem; font-size: 0.8rem; }
-.group-item-seconds { width: 5.5rem; flex: 0 0 auto; font-size: 0.8rem; }
+.group-item-seconds { width: 6.5rem; flex: 0 0 auto; }
+    .group-item-seconds .form-control, .group-item-seconds .input-group-text { font-size: 0.8rem; }
 .list-editor:has(.group-item) { max-height: 24rem; }
 .profile-remote-perms {
     display: flex;

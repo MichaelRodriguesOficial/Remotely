@@ -107,7 +107,7 @@ internal sealed class MtaThread : IDisposable
 [SupportedOSPlatform("windows")]
 internal sealed class VideoEncoderWin : IVideoEncoder
 {
-    private readonly MfH264Encoder _encoder;
+    private MfH264Encoder _encoder;
     private readonly MtaThread _thread;
 
     public VideoEncoderWin(MfH264Encoder encoder, MtaThread thread)
@@ -142,8 +142,21 @@ internal sealed class VideoEncoderWin : IVideoEncoder
             var stride = source.RowBytes;
             var (data, key) = _thread.Run(() =>
             {
-                var bytes = _encoder.Encode(pixels, stride, forceKeyFrame, out var isKey);
-                return (bytes, isKey);
+                try
+                {
+                    var bytes = _encoder.Encode(pixels, stride, forceKeyFrame, out var isKey);
+                    return (bytes, isKey);
+                }
+                catch when (_encoder.IsHardware)
+                {
+                    // A placa de vídeo falhou no meio: tenta o de software da Microsoft antes de voltar ao JPEG.
+                    var software = new MfH264Encoder(_encoder.Width, _encoder.Height, _encoder.Bitrate, _encoder.FrameRate, allowHardware: false);
+                    var failed = _encoder;
+                    _encoder = software;
+                    failed.Dispose();
+                    var bytes = _encoder.Encode(pixels, stride, forceKeyFrame: true, out var isKey);
+                    return (bytes, isKey);
+                }
             });
             isKeyFrame = key;
             return data;

@@ -93,6 +93,8 @@ internal sealed unsafe class MfH264Encoder : IDisposable
 
     public int Width { get; }
     public int Height { get; }
+    public int Bitrate => _bitrate;
+    public int FrameRate => _frameRate;
     public string Name { get; private set; } = string.Empty;
     public bool IsHardware { get; private set; }
 

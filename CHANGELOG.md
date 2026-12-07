@@ -17,6 +17,7 @@
 - O codificador agora chama o Media Foundation do Windows diretamente, sem a camada de COM do .NET.
   - Era essa camada que gerava o erro *"Type library is not registered (0x80131165)"*, que continuava aparecendo na v1.38.0.
 - O codificador de software da Microsoft recusava o primeiro aviso de início (E_FAIL). Agora esse aviso é opcional.
+- Se o codificador da placa de vídeo falhar no meio da sessão, tenta o de software da Microsoft antes de voltar ao JPEG.
 
 ### Testes em Windows de verdade
 - Novo conjunto de testes que roda nas máquinas Windows do GitHub a cada atualização:

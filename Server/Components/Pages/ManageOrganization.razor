@@ -89,13 +89,16 @@ else if (User is not null)
                             </select>
                             @if (IsAutoAccept(deviceGroup))
                             {
-                                <input type="number" class="form-control form-control-sm group-item-seconds"
+                                <div class="input-group input-group-sm group-item-seconds">
+                                <input type="number" class="form-control"
                                        min="@Remotely.Shared.Models.BrandingTexts.MinAutoAcceptSeconds" max="@Remotely.Shared.Models.BrandingTexts.MaxAutoAcceptSeconds" step="5"
                                        title="Segundos até aceitar sozinho (vazio = tempo do servidor)"
                                        aria-label="Segundos até aceitar sozinho em @deviceGroup.Name"
-                                       placeholder="@($"{_serverAutoAcceptSeconds} s")"
+                                       placeholder="@_serverAutoAcceptSeconds"
                                        value="@deviceGroup.RemoteControlConsentSeconds"
                                        @onchange="e => UpdateGroupSeconds(deviceGroup, e.Value)" />
+                                <span class="input-group-text">s</span>
+                                </div>
                             }
                             <select class="form-select form-select-sm group-item-privacy" title="Tela preta no computador durante o acesso"
                                     aria-label="Tela preta em @deviceGroup.Name"
