@@ -1,0 +1,16 @@
+@* Marca do painel na prévia da Personalização: o logotipo escolhido ou o ícone padrão. *@
+<span class="brand-mark @(Src is null ? "" : "brand-mark-logo")" aria-hidden="true">
+    @if (Src is not null)
+    {
+        <img src="@Src" alt="" />
+    }
+    else
+    {
+        <i class="fa-solid fa-display"></i>
+    }
+</span>
+
+@code {
+    [Parameter]
+    public string? Src { get; set; }
+}

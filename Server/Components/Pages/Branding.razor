@@ -4,280 +4,341 @@
 @inject IDataService DataService
 @inject IToastService ToastService
 @inject IJsInterop JsInterop
+@inject IPanelBrandingNotifier BrandingNotifier
 @using Remotely.Server.Models
-@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
 
 <PageHeader Title="Personalização"
-            Subtitle="Nome, ícone, cor e os textos que o usuário vê: o pedido de acesso, o painel da sessão, o chat, o modo perdido e a tela de entrada do painel."
+            Subtitle="O que o usuário e a equipe veem: identidade, pedido de acesso, sessão, chat e modo perdido. Campos em branco usam o texto padrão."
             Icon="fa-solid fa-palette" />
 
-<AlertBanner Message="@_alertMessage" />
+@if (_loading)
+{
+    <div class="panel"><p class="st-muted mb-0">Carregando...</p></div>
+}
+else
+{
+    <div class="br2">
+        <nav class="br2-tabs" role="tablist" aria-label="Partes da personalização">
+            @foreach (var tab in Tabs)
+            {
+                <button type="button" role="tab" class="br2-tab @(tab.Key == _tab ? "active" : "")"
+                        aria-selected="@(tab.Key == _tab)" @onclick="() => _tab = tab.Key">
+                    <i class="@tab.Icon"></i>
+                    <span>@tab.Label</span>
+                </button>
+            }
+        </nav>
 
-<EditForm OnValidSubmit="HandleValidSubmit" Model="_inputModel" style="max-width: 880px">
-    <DataAnnotationsValidator />
-
-    <section class="panel">
-        <div class="setting-row">
-            <div>
-                <p class="setting-label">Nome do produto</p>
-                <p class="setting-desc">Aparece na janela do cliente de suporte. Até 25 caracteres.</p>
-            </div>
-            <div class="setting-control flex-column align-items-stretch">
-                <InputText class="form-control" @bind-Value="_inputModel.ProductName" placeholder="Ex.: Suporte de TI" />
-                <ValidationMessage For="() => _inputModel.ProductName" />
-            </div>
-        </div>
-        <div class="setting-row">
-            <div>
-                <p class="setting-label">Ícone</p>
-                <p class="setting-desc">Imagem PNG quadrada. Recomendado 256 × 256 px.</p>
-            </div>
-            <div class="setting-control">
-                <div class="branding-preview">
-                    @if (!string.IsNullOrWhiteSpace(_base64Icon))
-                    {
-                        <img class="branding-icon" alt="Ícone atual" src="data:image/png;base64,@_base64Icon" />
-                    }
-                    else
-                    {
-                        <img class="branding-icon" alt="Ícone padrão" src="/images/Remotely_Icon.png" />
-                    }
-                </div>
-                <InputFile type="file" accept="image/png" class="form-control" OnChange="IconUploadInputChanged" />
-            </div>
-        </div>
-    </section>
-
-    <section class="panel mt-3">
-        <h2 class="panel-title"><i class="fa-solid fa-right-to-bracket"></i> Tela de entrada do painel</h2>
-        <p class="panel-description">O nome e o logotipo aparecem na tela de entrada e no menu do painel. Em branco, usa o nome da organização.</p>
-        <div class="br-two">
-            <div>
-                <label class="form-label" for="br-panel-name">Nome</label>
-                <InputText id="br-panel-name" class="form-control" maxlength="60" @bind-Value="_texts.PanelName" placeholder="@_organizationName" />
-            </div>
-            <div>
-                <label class="form-label" for="br-panel-tagline">Frase de destaque</label>
-                <InputText id="br-panel-tagline" class="form-control" maxlength="160" @bind-Value="_texts.PanelTagline" placeholder="@BrandingTexts.DefaultPanelTagline" />
-            </div>
-        </div>
-        <label class="form-check mt-3">
-            <InputCheckbox class="form-check-input" @bind-Value="_texts.PanelShowLogo" />
-            <span class="form-check-label">Usar o ícone acima como logotipo do painel</span>
-        </label>
-        <div class="br-login-preview mt-3" aria-label="Prévia da tela de entrada">
-            <span class="brand-mark @(_texts.PanelShowLogo ? "brand-mark-logo" : "")">
-                @if (_texts.PanelShowLogo)
+        <div class="br2-body">
+            <section class="panel br2-form">
+                @switch (_tab)
                 {
-                    <img alt="" src="@(string.IsNullOrWhiteSpace(_base64Icon) ? "/images/Remotely_Icon.png" : $"data:image/png;base64,{_base64Icon}")" />
+                    case "identity":
+                        <h2 class="panel-title">Identidade</h2>
+                        <p class="panel-description">Nome e ícone do cliente de suporte e da tela de entrada do painel.</p>
+
+                        <div class="br2-field">
+                            <label class="form-label" for="br-icon">Ícone</label>
+                            <div class="br2-icon">
+                                <img class="br2-icon-img" alt="Ícone" src="@IconSrc" />
+                                <div class="br2-icon-info">
+                                    <strong>@(HasCustomIcon ? "Ícone próprio" : "Ícone padrão do Remotely")</strong>
+                                    @if (!string.IsNullOrEmpty(_iconInfo))
+                                    {
+                                        <small>@_iconInfo</small>
+                                    }
+                                    @if (!string.IsNullOrEmpty(_iconWarning))
+                                    {
+                                        <small class="text-warning">@_iconWarning</small>
+                                    }
+                                    <div class="br2-icon-actions">
+                                        <label class="btn btn-sm btn-outline-primary mb-0">
+                                            <i class="fa-solid fa-upload"></i> Escolher imagem
+                                            <InputFile id="br-icon" class="d-none" accept="image/png" OnChange="IconSelected" />
+                                        </label>
+                                        @if (HasCustomIcon)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-ghost" @onclick="RemoveIcon">
+                                                <i class="fa-solid fa-trash-can"></i> Voltar ao padrão
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <small class="d-block st-muted">PNG quadrado, de preferência 256 × 256 px, até 1 MB. A prévia muda na hora; vale ao salvar.</small>
+                        </div>
+
+                        <div class="br2-field">
+                            <label class="form-label" for="br-product">Nome do produto</label>
+                            <input id="br-product" class="form-control" maxlength="25" @bind="_productName" @bind:event="oninput" placeholder="Ex.: Suporte de TI" />
+                            <small class="d-block st-muted">Título da janela do cliente de suporte. Até 25 caracteres.</small>
+                        </div>
+
+                        <h3 class="br2-sub">Tela de entrada e menu do painel</h3>
+                        <div class="br-two">
+                            <div>
+                                <label class="form-label" for="br-panel-name">Nome</label>
+                                <input id="br-panel-name" class="form-control" maxlength="60" @bind="_texts.PanelName" @bind:event="oninput" placeholder="@_organizationName" />
+                            </div>
+                            <div>
+                                <label class="form-label" for="br-panel-tagline">Frase de destaque</label>
+                                <input id="br-panel-tagline" class="form-control" maxlength="160" @bind="_texts.PanelTagline" @bind:event="oninput" placeholder="@BrandingTexts.DefaultPanelTagline" />
+                            </div>
+                        </div>
+                        <label class="form-check mt-3 @(HasCustomIcon ? "" : "br2-disabled")">
+                            <input type="checkbox" class="form-check-input" id="br-panel-logo" disabled="@(!HasCustomIcon)"
+                                   checked="@(_texts.PanelShowLogo && HasCustomIcon)"
+                                   @onchange="e => _texts.PanelShowLogo = e.Value is true" />
+                            <span class="form-check-label">Usar o ícone como logotipo do painel</span>
+                        </label>
+                        @if (!HasCustomIcon)
+                        {
+                            <small class="d-block st-muted">Envie um ícone próprio acima para usar como logotipo.</small>
+                        }
+                        break;
+
+                    case "prompt":
+                        <h2 class="panel-title">Pedido de acesso</h2>
+                        <p class="panel-description">A janela em que o usuário aceita ou recusa o acesso.</p>
+
+                        <div class="br2-field">
+                            <label class="form-label" for="br-title">Título</label>
+                            <input id="br-title" class="form-control" maxlength="120" @bind="_texts.PromptTitle" @bind:event="oninput" placeholder="@BrandingTexts.DefaultPromptTitle" />
+                        </div>
+                        <div class="br2-field">
+                            <label class="form-label" for="br-message">Mensagem</label>
+                            <textarea id="br-message" class="form-control" rows="4" maxlength="600" @bind="_texts.PromptMessage" @bind:event="oninput" placeholder="@BrandingTexts.DefaultPromptMessage"></textarea>
+                            <PlaceholderChips OnInsert="v => _texts.PromptMessage = Append(_texts.PromptMessage, v)" />
+                        </div>
+                        <div class="br-two br2-field">
+                            <div>
+                                <label class="form-label" for="br-allow">Botão de aceitar</label>
+                                <input id="br-allow" class="form-control" maxlength="30" @bind="_texts.PromptAllowText" @bind:event="oninput" placeholder="@BrandingTexts.DefaultAllowText" />
+                            </div>
+                            <div>
+                                <label class="form-label" for="br-deny">Botão de recusar</label>
+                                <input id="br-deny" class="form-control" maxlength="30" @bind="_texts.PromptDenyText" @bind:event="oninput" placeholder="@BrandingTexts.DefaultDenyText" />
+                            </div>
+                        </div>
+                        <div class="br2-field">
+                            <label class="form-label" for="br-contact">Contato do suporte</label>
+                            <input id="br-contact" class="form-control" maxlength="200" @bind="_texts.SupportContact" @bind:event="oninput" placeholder="Ex.: Dúvidas? Ramal 2020 ou ti@empresa.com.br" />
+                            <small class="d-block st-muted">Aparece no pedido de acesso e no painel da sessão.</small>
+                        </div>
+                        <div class="br2-field">
+                            <label class="form-label" for="br-color">Cor de destaque</label>
+                            <div class="br-color">
+                                <input id="br-color" type="color" value="@BrandingTexts.AccentColor(_texts)" @oninput="SetColor" />
+                                <code>@BrandingTexts.AccentColor(_texts)</code>
+                                @if (!string.IsNullOrEmpty(_texts.AccentColor))
+                                {
+                                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _texts.AccentColor = null">Usar a padrão</button>
+                                }
+                            </div>
+                        </div>
+                        break;
+
+                    case "session":
+                        <h2 class="panel-title">Durante a sessão</h2>
+                        <p class="panel-description">O painel no canto da tela do usuário e o chat com o técnico.</p>
+
+                        <div class="br-two br2-field">
+                            <div>
+                                <label class="form-label" for="br-control">Quando o técnico controla</label>
+                                <input id="br-control" class="form-control" maxlength="120" @bind="_texts.ControlStatusText" @bind:event="oninput" placeholder="@BrandingTexts.DefaultControlStatus" />
+                            </div>
+                            <div>
+                                <label class="form-label" for="br-view">Quando o técnico só vê</label>
+                                <input id="br-view" class="form-control" maxlength="120" @bind="_texts.ViewStatusText" @bind:event="oninput" placeholder="@BrandingTexts.DefaultViewStatus" />
+                            </div>
+                        </div>
+                        <div class="br2-field">
+                            <label class="form-label" for="br-welcome">Boas-vindas no chat</label>
+                            <textarea id="br-welcome" class="form-control" rows="3" maxlength="600" @bind="_texts.ChatWelcomeMessage" @bind:event="oninput"
+                                      placeholder="Ex.: Olá! Aqui é {tecnico}, do suporte. Já estou vendo a sua tela; me conte o que está acontecendo."></textarea>
+                            <PlaceholderChips OnInsert="v => _texts.ChatWelcomeMessage = Append(_texts.ChatWelcomeMessage, v)" />
+                            <small class="d-block st-muted">
+                                O técnico manda sozinho ao começar a sessão. Em branco, não manda nada. Não vai em sessões sem acompanhamento com o aviso ao usuário desligado.
+                            </small>
+                        </div>
+                        break;
+
+                    case "lost":
+                        <h2 class="panel-title">Modo perdido</h2>
+                        <p class="panel-description">Já vêm preenchidos ao ligar o modo perdido num computador (dá para mudar na hora).</p>
+
+                        <div class="br2-field">
+                            <label class="form-label" for="br-lost">Mensagem na tela de entrada</label>
+                            <textarea id="br-lost" class="form-control" rows="3" maxlength="@LocationRules.MaxMessageLength" @bind="_texts.LostModeMessage" @bind:event="oninput"
+                                      placeholder="@BrandingTexts.DefaultLostModeMessage"></textarea>
+                            <small class="d-block st-muted">@((_texts.LostModeMessage?.Length ?? 0))/@LocationRules.MaxMessageLength caracteres.</small>
+                        </div>
+                        <div class="br2-field">
+                            <label class="form-label" for="br-lost-phone">Telefone ou e-mail de contato</label>
+                            <input id="br-lost-phone" class="form-control" maxlength="60" @bind="_texts.LostModePhone" @bind:event="oninput" placeholder="(11) 0000-0000" />
+                        </div>
+                        break;
                 }
-                else
+            </section>
+
+            <aside class="panel br2-preview" aria-label="Prévia">
+                <h2 class="panel-title"><i class="fa-solid fa-eye"></i> Prévia</h2>
+                @switch (_tab)
                 {
-                    <i class="fa-solid fa-display"></i>
-                }
-            </span>
-            <div>
-                <strong>@BrandingTexts.PanelName(_texts, _organizationName)</strong>
-                <small>@BrandingTexts.PanelTagline(_texts)</small>
-            </div>
-        </div>
-    </section>
+                    case "identity":
+                        <p class="br2-caption">Tela de entrada do painel</p>
+                        <div class="br2-login">
+                            <div class="br2-login-brand">
+                                <PreviewMark Src="@(PanelLogo ? IconSrc : null)" />
+                                <span>@BrandingTexts.PanelName(_texts, _organizationName)</span>
+                            </div>
+                            <strong>@BrandingTexts.PanelTagline(_texts)</strong>
+                            <div class="br2-login-card">
+                                <span>Bem-vindo de volta</span>
+                                <i></i><i></i><b></b>
+                            </div>
+                        </div>
+                        <p class="br2-caption">Menu do painel</p>
+                        <div class="br2-sidebar">
+                            <PreviewMark Src="@(PanelLogo ? IconSrc : null)" />
+                            <div>
+                                <strong>@BrandingTexts.PanelName(_texts, _organizationName)</strong>
+                                <small>Acesso remoto</small>
+                            </div>
+                        </div>
+                        <p class="br2-caption">Cliente de suporte (no computador do usuário)</p>
+                        <div class="br2-window">
+                            <div class="br2-window-bar">
+                                <img alt="" src="@IconSrc" />
+                                <span>@(string.IsNullOrWhiteSpace(_productName) ? "Remote Control" : _productName)</span>
+                            </div>
+                            <div class="br2-window-body">
+                                <small>Seu código de acesso</small>
+                                <strong>482 913</strong>
+                            </div>
+                        </div>
+                        break;
 
-    <div class="br-layout mt-3">
-        <section class="panel">
-            <h2 class="panel-title"><i class="fa-solid fa-hand"></i> Pedido de acesso</h2>
-            <p class="panel-description">A janela que aparece para o usuário aceitar ou recusar o acesso. Deixe em branco para usar o texto padrão.</p>
+                    case "prompt":
+                        <div class="br-desktop">
+                            <div class="br-prompt" style="--accent: @BrandingTexts.AccentColor(_texts)">
+                                <div class="br-prompt-head">
+                                    <span class="br-prompt-icon"><i class="fa-solid fa-shield-halved"></i></span>
+                                    <div>
+                                        <small>PEDIDO DE ACESSO REMOTO</small>
+                                        <strong>@BrandingTexts.PromptTitle(_texts)</strong>
+                                        <p>@BrandingTexts.PromptMessage(_texts, "Ana Souza", _organizationName, "NOTEBOOK-022")</p>
+                                        @if (!string.IsNullOrWhiteSpace(_texts.SupportContact))
+                                        {
+                                            <p class="br-contact">@_texts.SupportContact</p>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="br-prompt-buttons">
+                                    <span class="br-btn-ghost">@BrandingTexts.DenyText(_texts)</span>
+                                    <span class="br-btn-primary">@BrandingTexts.AllowText(_texts)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="br2-caption mt-2">Exemplo com o técnico "Ana Souza" e o computador "NOTEBOOK-022".</p>
+                        break;
 
-            <label class="form-label" for="br-title">Título</label>
-            <InputText id="br-title" class="form-control" maxlength="120" @bind-Value="_texts.PromptTitle"
-                       placeholder="@BrandingTexts.DefaultPromptTitle" />
+                    case "session":
+                        <div class="br-desktop">
+                            <div class="br-indicator">
+                                <span class="br-avatar">AS</span>
+                                <div>
+                                    <strong>Ana Souza</strong>
+                                    <small>@BrandingTexts.ControlStatus(_texts)</small>
+                                    <small>Conectado há 3 min</small>
+                                    @if (!string.IsNullOrWhiteSpace(_texts.SupportContact))
+                                    {
+                                        <small>@_texts.SupportContact</small>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <p class="br2-caption mt-3">Chat no computador do usuário</p>
+                        @if (BrandingTexts.ChatWelcome(_texts, "Ana Souza", _organizationName, "NOTEBOOK-022") is { } welcome)
+                        {
+                            <div class="br-chat" style="--accent: @BrandingTexts.AccentColor(_texts)">
+                                <small>Ana Souza</small>
+                                <p>@welcome</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="br2-empty">Sem mensagem de boas-vindas: o chat começa vazio.</p>
+                        }
+                        break;
 
-            <label class="form-label mt-3" for="br-message">Mensagem</label>
-            <InputTextArea id="br-message" class="form-control" rows="4" maxlength="600" @bind-Value="_texts.PromptMessage"
-                           placeholder="@BrandingTexts.DefaultPromptMessage" />
-            <small class="d-block st-muted">
-                Use <code>{tecnico}</code> (quem pede), <code>{empresa}</code> (nome da organização) e <code>{computador}</code> (nome do computador).
-            </small>
-
-            <div class="br-two mt-3">
-                <div>
-                    <label class="form-label" for="br-allow">Botão de aceitar</label>
-                    <InputText id="br-allow" class="form-control" maxlength="30" @bind-Value="_texts.PromptAllowText" placeholder="@BrandingTexts.DefaultAllowText" />
-                </div>
-                <div>
-                    <label class="form-label" for="br-deny">Botão de recusar</label>
-                    <InputText id="br-deny" class="form-control" maxlength="30" @bind-Value="_texts.PromptDenyText" placeholder="@BrandingTexts.DefaultDenyText" />
-                </div>
-            </div>
-
-            <label class="form-label mt-3" for="br-contact">Contato do suporte</label>
-            <InputText id="br-contact" class="form-control" maxlength="200" @bind-Value="_texts.SupportContact"
-                       placeholder="Ex.: Dúvidas? Ramal 2020 ou ti@empresa.com.br" />
-            <small class="d-block st-muted">Aparece no pedido de acesso e no painel da sessão, para o usuário saber quem chamar.</small>
-
-            <h2 class="panel-title mt-4"><i class="fa-solid fa-display"></i> Painel durante a sessão</h2>
-            <p class="panel-description">O painel no canto da tela do usuário enquanto o técnico está conectado.</p>
-            <div class="br-two">
-                <div>
-                    <label class="form-label" for="br-control">Quando o técnico controla</label>
-                    <InputText id="br-control" class="form-control" maxlength="120" @bind-Value="_texts.ControlStatusText" placeholder="@BrandingTexts.DefaultControlStatus" />
-                </div>
-                <div>
-                    <label class="form-label" for="br-view">Quando o técnico só vê</label>
-                    <InputText id="br-view" class="form-control" maxlength="120" @bind-Value="_texts.ViewStatusText" placeholder="@BrandingTexts.DefaultViewStatus" />
-                </div>
-            </div>
-
-            <label class="form-label mt-3" for="br-color">Cor de destaque</label>
-            <div class="br-color">
-                <input id="br-color" type="color" value="@BrandingTexts.AccentColor(_texts)" @onchange="SetColor" />
-                <code>@BrandingTexts.AccentColor(_texts)</code>
-                @if (!string.IsNullOrEmpty(_texts.AccentColor))
-                {
-                    <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _texts.AccentColor = null">Usar a padrão</button>
-                }
-            </div>
-
-            <h2 class="panel-title mt-4"><i class="fa-solid fa-comments"></i> Chat da sessão</h2>
-            <p class="panel-description">Mensagem que o técnico manda sozinho no chat quando a sessão começa. Em branco, não manda nada.</p>
-            <InputTextArea id="br-welcome" class="form-control" rows="3" maxlength="600" @bind-Value="_texts.ChatWelcomeMessage"
-                           placeholder="Ex.: Olá! Aqui é {tecnico}, do suporte. Já estou vendo a sua tela; me conte o que está acontecendo." />
-            <small class="d-block st-muted">
-                Aceita <code>{tecnico}</code>, <code>{empresa}</code> e <code>{computador}</code>. Não vai em sessões sem acompanhamento com o aviso ao usuário desligado.
-            </small>
-
-            <h2 class="panel-title mt-4"><i class="fa-solid fa-triangle-exclamation"></i> Modo perdido</h2>
-            <p class="panel-description">Já vêm preenchidos ao ligar o modo perdido (dá para mudar na hora).</p>
-            <label class="form-label" for="br-lost">Mensagem na tela de entrada</label>
-            <InputTextArea id="br-lost" class="form-control" rows="3" maxlength="@LocationRules.MaxMessageLength" @bind-Value="_texts.LostModeMessage"
-                           placeholder="@BrandingTexts.DefaultLostModeMessage" />
-            <label class="form-label mt-3" for="br-lost-phone">Telefone ou e-mail de contato</label>
-            <InputText id="br-lost-phone" class="form-control" maxlength="60" @bind-Value="_texts.LostModePhone" placeholder="(11) 0000-0000" />
-        </section>
-
-        <section class="panel br-preview-panel" aria-label="Prévia">
-            <h2 class="panel-title"><i class="fa-solid fa-eye"></i> Prévia</h2>
-            <div class="br-desktop">
-                <div class="br-prompt" style="--accent: @BrandingTexts.AccentColor(_texts)">
-                    <div class="br-prompt-head">
-                        <span class="br-prompt-icon"><i class="fa-solid fa-shield-halved"></i></span>
-                        <div>
-                            <small>PEDIDO DE ACESSO REMOTO</small>
-                            <strong>@BrandingTexts.PromptTitle(_texts)</strong>
-                            <p>@BrandingTexts.PromptMessage(_texts, "Ana Souza", _organizationName, "NOTEBOOK-022")</p>
-                            @if (!string.IsNullOrWhiteSpace(_texts.SupportContact))
+                    case "lost":
+                        <div class="br2-lock">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <strong>Computador perdido</strong>
+                            <p>@BrandingTexts.LostModeMessage(_texts)</p>
+                            @if (!string.IsNullOrWhiteSpace(_texts.LostModePhone))
                             {
-                                <p class="br-contact">@_texts.SupportContact</p>
+                                <span>@_texts.LostModePhone</span>
                             }
                         </div>
-                    </div>
-                    <div class="br-prompt-buttons">
-                        <span class="br-btn-ghost">@BrandingTexts.DenyText(_texts)</span>
-                        <span class="br-btn-primary">@BrandingTexts.AllowText(_texts)</span>
-                    </div>
-                </div>
+                        <p class="br2-caption mt-2">Aparece na tela de entrada do Windows enquanto o modo perdido estiver ligado.</p>
+                        break;
+                }
+            </aside>
+        </div>
 
-                <div class="br-indicator">
-                    <span class="br-avatar">AS</span>
-                    <div>
-                        <strong>Ana Souza</strong>
-                        <small>@BrandingTexts.ControlStatus(_texts)</small>
-                        <small>Conectado há 3 min</small>
-                        @if (!string.IsNullOrWhiteSpace(_texts.SupportContact))
-                        {
-                            <small>@_texts.SupportContact</small>
-                        }
-                    </div>
-                </div>
-            </div>
-            @if (BrandingTexts.ChatWelcome(_texts, "Ana Souza", _organizationName, "NOTEBOOK-022") is { } welcome)
-            {
-                <div class="br-chat" style="--accent: @BrandingTexts.AccentColor(_texts)">
-                    <small>Ana Souza</small>
-                    <p>@welcome</p>
-                </div>
-            }
-            <p class="small st-muted mt-2 mb-0">Vale para os computadores a partir da próxima sessão (o cliente lê a personalização ao abrir).</p>
-        </section>
+        <div class="save-bar br2-save">
+            <span class="br2-dirty @(IsDirty ? "" : "invisible")"><i class="fa-solid fa-circle"></i> Alterações não salvas</span>
+            <button class="btn btn-ghost" type="button" @onclick="ResetBranding"><i class="fa-solid fa-rotate-left"></i> Restaurar padrão</button>
+            <button class="btn btn-ghost" type="button" disabled="@(!IsDirty || _saving)" @onclick="Discard">Descartar</button>
+            <button class="btn btn-primary" type="button" disabled="@_saving" @onclick="Save"><i class="fa-solid fa-check"></i> Salvar</button>
+        </div>
     </div>
-
-    <div class="save-bar">
-        <button class="btn btn-ghost" type="button" @onclick="ResetBranding"><i class="fa-solid fa-rotate-left"></i> Restaurar padrão</button>
-        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-check"></i> Salvar</button>
-    </div>
-</EditForm>
+}
 
 @code {
-    private string? _alertMessage;
-    private string? _base64Icon;
-    private InputModel _inputModel = new();
-    private BrandingInfo _texts = new();
+    private static readonly (string Key, string Label, string Icon)[] Tabs =
+    [
+        ("identity", "Identidade", "fa-solid fa-id-badge"),
+        ("prompt", "Pedido de acesso", "fa-solid fa-hand"),
+        ("session", "Durante a sessão", "fa-solid fa-comments"),
+        ("lost", "Modo perdido", "fa-solid fa-triangle-exclamation")
+    ];
+
+    private bool _loading = true;
+    private bool _saving;
+    private string _tab = "identity";
+    private string _organizationId = string.Empty;
     private string _organizationName = "Empresa";
+    private string _productName = string.Empty;
+    private BrandingInfo _texts = new();
 
-    private class InputModel
-    {
-        [StringLength(25)]
-        [Required]
-        [Display(Name = "Nome do produto")]
-        public string ProductName { get; set; } = string.Empty;
+    // Ícone: o salvo, o escolhido (ainda não salvo) e "voltar ao padrão" pendente.
+    private byte[] _savedIcon = [];
+    private byte[]? _newIcon;
+    private bool _removeIcon;
+    private string? _iconInfo;
+    private string? _iconWarning;
+    private string _snapshot = string.Empty;
 
-        public byte[] IconBytes { get; set; } = Array.Empty<byte>();
-    }
+    private byte[] CurrentIcon => _removeIcon ? [] : _newIcon ?? _savedIcon;
+    private bool HasCustomIcon => CurrentIcon.Length > 0;
+    private bool PanelLogo => _texts.PanelShowLogo && HasCustomIcon;
+    private string IconSrc => HasCustomIcon ? $"data:image/png;base64,{Convert.ToBase64String(CurrentIcon)}" : "/images/Remotely_Icon.png";
+    private bool IsDirty => _newIcon is not null || _removeIcon || Snapshot() != _snapshot;
 
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
-
         await LoadBrandingInfo();
-    }
-
-    private async Task HandleValidSubmit(EditContext context)
-    {
-        EnsureUserSet();
-
-        if (BrandingTexts.Validate(_texts) is { } error)
-        {
-            ToastService.ShowToast2(error, ToastType.Warning);
-            return;
-        }
-
-        await DataService.UpdateBrandingInfo(
-            User.OrganizationID,
-            _inputModel.ProductName,
-            _inputModel.IconBytes);
-        await DataService.UpdateBrandingTexts(User.OrganizationID, _texts);
-
-        if (_inputModel?.IconBytes?.Any() == true)
-        {
-            _base64Icon = Convert.ToBase64String(_inputModel.IconBytes);
-        }
-
-        _alertMessage = "Personalização salva.";
-        ToastService.ShowToast("Personalização salva.");
-    }
-
-    private async Task IconUploadInputChanged(InputFileChangeEventArgs args)
-    {
-        if (args.File is null)
-        {
-            return;
-        }
-
-        if (args.File.Size > 1_024_000)
-        {
-            ToastService.ShowToast("O arquivo deve ter menos de 1 MB.", classString: "bg-warning");
-            return;
-        }
-
-        using var rs = args.File.OpenReadStream(1_024_000);
-        _inputModel.IconBytes = new byte[args.File.Size];
-        await rs.ReadAsync(_inputModel.IconBytes, 0, (int)args.File.Size);
+        _loading = false;
     }
 
     private async Task LoadBrandingInfo()
     {
         var orgResult = await DataService.GetOrganizationByUserName($"{UserName}");
-
         if (!orgResult.IsSuccess)
         {
             ToastService.ShowToast2(orgResult.Reason, ToastType.Warning);
@@ -285,53 +346,164 @@
         }
 
         var brandingResult = await DataService.GetBrandingInfo(orgResult.Value.ID);
-
         if (!brandingResult.IsSuccess)
         {
             ToastService.ShowToast2(brandingResult.Reason, ToastType.Warning);
             return;
         }
-        var brandingInfo = brandingResult.Value;
 
-        _inputModel.ProductName = brandingInfo.Product;
+        var branding = brandingResult.Value;
+        _organizationId = orgResult.Value.ID;
         _organizationName = string.IsNullOrWhiteSpace(orgResult.Value.OrganizationName) ? "Empresa" : orgResult.Value.OrganizationName;
+        _productName = branding.Product;
+        _savedIcon = branding.Icon ?? [];
+        _newIcon = null;
+        _removeIcon = false;
+        _iconWarning = null;
+        _iconInfo = DescribeIcon(_savedIcon);
         _texts = new BrandingInfo
         {
-            PromptTitle = brandingInfo.PromptTitle,
-            PromptMessage = brandingInfo.PromptMessage,
-            PromptAllowText = brandingInfo.PromptAllowText,
-            PromptDenyText = brandingInfo.PromptDenyText,
-            SupportContact = brandingInfo.SupportContact,
-            ControlStatusText = brandingInfo.ControlStatusText,
-            ViewStatusText = brandingInfo.ViewStatusText,
-            AccentColor = brandingInfo.AccentColor,
-            ChatWelcomeMessage = brandingInfo.ChatWelcomeMessage,
-            LostModeMessage = brandingInfo.LostModeMessage,
-            LostModePhone = brandingInfo.LostModePhone,
-            PanelName = brandingInfo.PanelName,
-            PanelTagline = brandingInfo.PanelTagline,
-            PanelShowLogo = brandingInfo.PanelShowLogo
+            PromptTitle = branding.PromptTitle,
+            PromptMessage = branding.PromptMessage,
+            PromptAllowText = branding.PromptAllowText,
+            PromptDenyText = branding.PromptDenyText,
+            SupportContact = branding.SupportContact,
+            ControlStatusText = branding.ControlStatusText,
+            ViewStatusText = branding.ViewStatusText,
+            AccentColor = branding.AccentColor,
+            ChatWelcomeMessage = branding.ChatWelcomeMessage,
+            LostModeMessage = branding.LostModeMessage,
+            LostModePhone = branding.LostModePhone,
+            PanelName = branding.PanelName,
+            PanelTagline = branding.PanelTagline,
+            PanelShowLogo = branding.PanelShowLogo
         };
+        _snapshot = Snapshot();
+    }
 
-        if (brandingResult.Value?.Icon?.Any() == true)
+    private string Snapshot() => JsonSerializer.Serialize(new
+    {
+        _productName,
+        _texts.PromptTitle, _texts.PromptMessage, _texts.PromptAllowText, _texts.PromptDenyText,
+        _texts.SupportContact, _texts.ControlStatusText, _texts.ViewStatusText, _texts.AccentColor,
+        _texts.ChatWelcomeMessage, _texts.LostModeMessage, _texts.LostModePhone,
+        _texts.PanelName, _texts.PanelTagline, _texts.PanelShowLogo
+    });
+
+    private async Task IconSelected(InputFileChangeEventArgs args)
+    {
+        if (args.File is null)
         {
-            _base64Icon = Convert.ToBase64String(brandingInfo.Icon);
+            return;
         }
+        if (args.File.Size > BrandingIcon.MaxBytes)
+        {
+            ToastService.ShowToast2("O ícone deve ter menos de 1 MB.", ToastType.Warning);
+            return;
+        }
+
+        // O navegador entrega o arquivo em pedaços: copia tudo (uma leitura só cortava o ícone).
+        using var stream = args.File.OpenReadStream(BrandingIcon.MaxBytes);
+        using var memory = new MemoryStream();
+        await stream.CopyToAsync(memory);
+        var bytes = memory.ToArray();
+
+        if (BrandingIcon.Validate(bytes, out var width, out var height) is { } error)
+        {
+            ToastService.ShowToast2(error, ToastType.Warning);
+            return;
+        }
+
+        var firstCustom = !HasCustomIcon;
+        _newIcon = bytes;
+        _removeIcon = false;
+        _iconInfo = DescribeIcon(bytes);
+        _iconWarning = width != height
+            ? "A imagem não é quadrada: pode aparecer achatada no cliente de suporte."
+            : width < 64 ? "Imagem pequena: pode ficar borrada." : null;
+        if (firstCustom)
+        {
+            // Quem envia o primeiro ícone quase sempre quer vê-lo no painel também.
+            _texts.PanelShowLogo = true;
+        }
+    }
+
+    private void RemoveIcon()
+    {
+        _newIcon = null;
+        _removeIcon = _savedIcon.Length > 0;
+        _iconInfo = null;
+        _iconWarning = null;
+        _texts.PanelShowLogo = false;
+    }
+
+    private static string? DescribeIcon(byte[] bytes)
+    {
+        if (bytes.Length == 0 || BrandingIcon.Validate(bytes, out var width, out var height) is not null)
+        {
+            return null;
+        }
+        return $"{width} × {height} px · {Math.Max(1, bytes.Length / 1024)} KB";
+    }
+
+    private async Task Save()
+    {
+        EnsureUserSet();
+        if (string.IsNullOrWhiteSpace(_productName))
+        {
+            _tab = "identity";
+            ToastService.ShowToast2("Informe o nome do produto.", ToastType.Warning);
+            return;
+        }
+        if (BrandingTexts.Validate(_texts) is { } error)
+        {
+            ToastService.ShowToast2(error, ToastType.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            if (_removeIcon)
+            {
+                await DataService.RemoveBrandingIcon(User.OrganizationID);
+            }
+            await DataService.UpdateBrandingInfo(User.OrganizationID, _productName.Trim(), _newIcon ?? []);
+            _texts.PanelShowLogo = PanelLogo;
+            await DataService.UpdateBrandingTexts(User.OrganizationID, _texts);
+            await LoadBrandingInfo();
+            BrandingNotifier.NotifyChanged();
+            ToastService.ShowToast2("Personalização salva.", ToastType.Success);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task Discard()
+    {
+        await LoadBrandingInfo();
     }
 
     private void SetColor(ChangeEventArgs e) =>
         _texts.AccentColor = e.Value is string color && BrandingTexts.IsColor(color) ? color.ToUpperInvariant() : null;
 
+    private static string Append(string? text, string value) =>
+        string.IsNullOrEmpty(text) ? value : text.EndsWith(' ') ? text + value : text + " " + value;
+
     private async Task ResetBranding()
     {
         EnsureUserSet();
-        var result = await JsInterop.Confirm(new ConfirmOptions("Restaurar personalização", "O nome, o ícone, a cor e todos os textos (pedido de acesso, chat, modo perdido e tela de entrada) voltam ao padrão do Remotely.", "Restaurar", Icon: "fa-solid fa-rotate-left"));
+        var result = await JsInterop.Confirm(new ConfirmOptions("Restaurar personalização",
+            "O nome, o ícone, a cor e todos os textos (pedido de acesso, sessão, chat, modo perdido e tela de entrada) voltam ao padrão do Remotely.",
+            "Restaurar", Icon: "fa-solid fa-rotate-left"));
         if (result)
         {
             await DataService.ResetBranding(User.OrganizationID);
-            _base64Icon = string.Empty;
             await LoadBrandingInfo();
-            ToastService.ShowToast("Personalização restaurada.");
+            BrandingNotifier.NotifyChanged();
+            ToastService.ShowToast2("Personalização restaurada.", ToastType.Success);
         }
     }
 }

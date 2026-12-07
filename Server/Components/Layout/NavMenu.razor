@@ -3,6 +3,7 @@
 @inject IAuthService AuthService 
 @inject IDataService DataService
 @inject IAccessProfileService AccessProfiles
+@inject IPanelBrandingNotifier BrandingNotifier
 
 <div class="sidebar-brand">
     <a class="sidebar-logo" href="">
@@ -206,7 +207,15 @@
     public void Dispose()
     {
         NavigationManager.LocationChanged -= OnLocationChanged;
+        BrandingNotifier.Changed -= OnBrandingChanged;
     }
+
+    private void OnBrandingChanged(object? sender, EventArgs e) =>
+        _ = InvokeAsync(async () =>
+        {
+            await LoadBranding();
+            StateHasChanged();
+        });
 
     protected override async Task OnInitializedAsync()
     {
@@ -214,6 +223,7 @@
 
         _currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
         NavigationManager.LocationChanged += OnLocationChanged;
+        BrandingNotifier.Changed += OnBrandingChanged;
 
         var userResult = await AuthService.GetUser();
 

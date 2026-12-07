@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.40.0 — 2026-12-07
+
+### Personalização reorganizada
+- A página agora tem quatro abas: **Identidade**, **Pedido de acesso**, **Durante a sessão** e **Modo perdido**. Cada aba tem a sua prévia ao lado.
+- A prévia muda enquanto você digita, sem precisar sair do campo.
+- Novas prévias:
+  - tela de entrada do painel;
+  - menu lateral;
+  - janela do cliente de suporte;
+  - tela do modo perdido.
+- Ícone:
+  - aparece na hora ao escolher a imagem;
+  - mostra o tamanho e avisa se não for quadrado ou se for pequeno demais;
+  - só aceita PNG de verdade;
+  - ganhou o botão "Voltar ao padrão".
+- Botões que inserem `{tecnico}`, `{empresa}` e `{computador}` no texto.
+- Aviso de "Alterações não salvas" e botão **Descartar**.
+
+### Correções
+- **Ícone corrompido:** a imagem enviada era lida de uma vez só, mas o navegador a entrega em pedaços. Ícones acima de ~50 KB ficavam cortados e o logotipo não mudava.
+- **Menu do painel:** o nome e o logotipo agora mudam assim que você salva. Antes, só depois de recarregar a página.
+- **Logotipo sem ícone próprio:** a opção de usar o ícone como logotipo fica desativada até você enviar um ícone. Antes, a prévia mostrava um logotipo que o painel não usava.
+
+### Desempenho
+- As configurações do servidor ficam em memória por 30 segundos e são renovadas na hora ao salvar. Antes, eram lidas do banco a cada uso (em 51 lugares do código).
+
 ## v1.39.0 — 2026-12-07
 
 ### Personalização: chat, modo perdido e tela de entrada

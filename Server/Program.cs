@@ -340,6 +340,7 @@ services.AddScoped<IToastService, ToastService>();
 services.AddScoped<IModalService, ModalService>();
 services.AddScoped<IConfirmService, ConfirmService>();
 services.AddScoped<IJsInterop, JsInterop>();
+services.AddScoped<IPanelBrandingNotifier, PanelBrandingNotifier>();
 services.AddScoped<ICircuitConnection, CircuitConnection>();
 services.AddScoped<ILoaderService, LoaderService>();
 services.AddScoped(x => (CircuitHandler)x.GetRequiredService<ICircuitConnection>());

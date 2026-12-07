@@ -1,0 +1,20 @@
+@* Botões que inserem {tecnico}, {empresa} e {computador} no texto. *@
+<div class="br2-chips" aria-label="Inserir no texto">
+    <span>Inserir:</span>
+    @foreach (var (value, label) in Items)
+    {
+        <button type="button" class="br2-chip" title="@label" @onclick="() => OnInsert.InvokeAsync(value)">@value</button>
+    }
+</div>
+
+@code {
+    private static readonly (string Value, string Label)[] Items =
+    [
+        ("{tecnico}", "Nome do técnico"),
+        ("{empresa}", "Nome da organização"),
+        ("{computador}", "Nome do computador")
+    ];
+
+    [Parameter]
+    public EventCallback<string> OnInsert { get; set; }
+}

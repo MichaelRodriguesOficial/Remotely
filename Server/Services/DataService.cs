@@ -242,6 +242,9 @@ public interface IDataService
         string productName,
         byte[] iconBytes);
 
+    /// <summary>Tira o ícone enviado (volta ao do Remotely) e desliga o logotipo do painel.</summary>
+    Task RemoveBrandingIcon(string organizationId);
+
     Task<Result<Device>> UpdateDevice(DeviceSetupOptions deviceOptions, string organizationId);
 
     Task UpdateDevice(string deviceId, string? tag, string? alias, string? deviceGroupId, string? notes);
@@ -2239,10 +2242,51 @@ public class DataService : IDataService
             .ToList();
     }
 
+    // Configurações do servidor: lidas em todo lugar (51 chamadas), mudam raramente. Ficam em memória por
+    // pouco tempo, uma cópia por banco (a fábrica é única no servidor; nos testes, cada um tem a sua), e são
+    // invalidadas ao salvar. Cada chamada recebe um objeto novo, porque há telas que editam o que recebem.
+    private static readonly TimeSpan _settingsTtl = TimeSpan.FromSeconds(30);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IAppDbFactory, SettingsCacheEntry> _settingsCache = new();
+
+    private sealed class SettingsCacheEntry
+    {
+        public string? Json;
+        public DateTimeOffset ReadAt;
+    }
+
     public async Task<SettingsModel> GetSettings()
     {
+        var entry = _settingsCache.GetValue(_appDbFactory, _ => new SettingsCacheEntry());
+        string? cached;
+        lock (entry)
+        {
+            cached = DateTimeOffset.UtcNow - entry.ReadAt < _settingsTtl ? entry.Json : null;
+        }
+        if (cached is not null)
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<SettingsModel>(cached) ?? new SettingsModel();
+        }
+
         using var dbContext = _appDbFactory.GetContext();
-        return await dbContext.GetAppSettings();
+        var settings = await dbContext.GetAppSettings();
+        lock (entry)
+        {
+            entry.Json = System.Text.Json.JsonSerializer.Serialize(settings);
+            entry.ReadAt = DateTimeOffset.UtcNow;
+        }
+        return settings;
+    }
+
+    private void InvalidateSettings()
+    {
+        if (_settingsCache.TryGetValue(_appDbFactory, out var entry))
+        {
+            lock (entry)
+            {
+                entry.Json = null;
+                entry.ReadAt = default;
+            }
+        }
     }
 
     public async Task<Result<SharedFile>> GetSharedFiled(string fileId)
@@ -2449,6 +2493,7 @@ public class DataService : IDataService
     {
         using var dbContext = _appDbFactory.GetContext();
         await dbContext.SaveAppSettings(settings);
+        InvalidateSettings();
     }
 
     public async Task SetAllDevicesNotOnline()
@@ -2545,6 +2590,19 @@ public class DataService : IDataService
             organization.BrandingInfo.Icon = iconBytes;
         }
 
+        await dbContext.SaveChangesAsync();
+    }
+
+    public async Task RemoveBrandingIcon(string organizationId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        var branding = await dbContext.BrandingInfos.FirstOrDefaultAsync(x => x.OrganizationId == organizationId);
+        if (branding is null)
+        {
+            return;
+        }
+        branding.Icon = BrandingInfo.Default.Icon;
+        branding.PanelShowLogo = false;
         await dbContext.SaveChangesAsync();
     }
 
