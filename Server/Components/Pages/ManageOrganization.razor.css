@@ -1,4 +1,4 @@
-.profile-select {
+﻿.profile-select {
     min-width: 12rem;
 }
 
@@ -158,6 +158,11 @@
     flex-wrap: wrap;
     gap: 0.35rem;
 }
+
+    .us-filters button {
+        white-space: nowrap;
+        flex: none;
+    }
 
 .us-list {
     border: 1px solid var(--rm-border);
