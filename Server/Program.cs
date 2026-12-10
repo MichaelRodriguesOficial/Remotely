@@ -130,17 +130,28 @@ services.ConfigureApplicationCookie(options =>
 services.AddIdentityCore<RemotelyUser>(options =>
 {
     options.Stores.MaxLengthForKeys = 128;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequiredLength = 8;
 
-    // Protect against brute-force/password-spraying attacks.
+    // As regras de senha vêm da política configurável (ConfigurablePasswordValidator);
+    // o validador padrão do Identity fica sem exigências para não duplicar as mensagens.
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireDigit = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequiredLength = 1;
+    options.Password.RequiredUniqueChars = 1;
+
+    // Bloqueio por tentativas erradas: valores reais aplicados da configuração (PasswordPolicy.ApplyLockout).
     options.Lockout.AllowedForNewUsers = true;
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
+    .AddPasswordValidator<ConfigurablePasswordValidator>()
     .AddEntityFrameworkStores<AppDb>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
+
+// Anota quando a senha mudou, para a validade configurável.
+services.AddScoped<IPasswordHasher<RemotelyUser>, TrackingPasswordHasher>();
 
 services.AddScoped<IAuthorizationHandler, TwoFactorRequiredHandler>();
 services.AddScoped<IAuthorizationHandler, OrganizationAdminRequirementHandler>();
@@ -462,6 +473,9 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// Bloqueio por tentativas erradas conforme a política de senha salva.
+PasswordPolicy.ApplyLockout(app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<IdentityOptions>>().Value, settings);
+
 app.UseForwardedHeaders();
 
 app.Use(async (context, next) =>
@@ -535,6 +549,42 @@ app.UseRouting();
 app.UseCors("TrustedOriginPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Senha vencida (política com validade): leva para a troca de senha antes de abrir o painel.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (HttpMethods.IsGet(context.Request.Method) &&
+        context.User.Identity?.IsAuthenticated == true &&
+        !path.StartsWithSegments("/Account") &&
+        !path.StartsWithSegments("/_blazor") &&
+        !path.StartsWithSegments("/_framework") &&
+        !path.StartsWithSegments("/_content") &&
+        !path.StartsWithSegments("/api") &&
+        !path.StartsWithSegments("/hubs") &&
+        !Path.HasExtension(path.Value) &&
+        context.Request.Headers.Accept.ToString().Contains("text/html"))
+    {
+        var dataService = context.RequestServices.GetRequiredService<IDataService>();
+        var policy = await dataService.GetSettings();
+        var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (policy.PasswordMaxAgeDays > 0 && userId is not null)
+        {
+            var user = await dataService.GetUserById(userId);
+            if (user is not null && !string.IsNullOrEmpty(user.PasswordHash) && user.PasswordChangedAt is null)
+            {
+                // Senha anterior à política: o prazo começa a contar agora.
+                await dataService.SetPasswordChangedAt(userId, DateTimeOffset.Now);
+            }
+            else if (user is not null && PasswordPolicy.IsExpired(policy, user, DateTimeOffset.Now))
+            {
+                context.Response.Redirect("/Account/Manage/ChangePassword?vencida=1");
+                return;
+            }
+        }
+    }
+    await next();
+});
 
 if (app.Environment.IsDevelopment() || appOptions?.EnableSwagger != false)
 {

@@ -73,6 +73,28 @@ public class SettingsModel
     /// <summary>Token de API do usuário do GLPI que abre os chamados.</summary>
     public string GlpiUserToken { get; set; } = string.Empty;
     public bool RemoteControlRequiresAuthentication { get; set; } = true;
+
+    // ----- Política de senha (vale para senhas novas; a validade vale para todos) -----
+    // Padrões iguais ao que o servidor já exigia: 8 caracteres com maiúscula, minúscula e número.
+
+    /// <summary>Tamanho mínimo da senha (6 a 128).</summary>
+    public int PasswordMinLength { get; set; } = 8;
+    public bool PasswordRequireUppercase { get; set; } = true;
+    public bool PasswordRequireLowercase { get; set; } = true;
+    public bool PasswordRequireDigit { get; set; } = true;
+    public bool PasswordRequireSymbol { get; set; }
+
+    /// <summary>A senha não pode conter o e-mail nem o nome da pessoa.</summary>
+    public bool PasswordDisallowPersonalInfo { get; set; } = true;
+
+    /// <summary>Dias até a senha vencer e precisar ser trocada (0 = não vence).</summary>
+    public int PasswordMaxAgeDays { get; set; }
+
+    /// <summary>Tentativas erradas seguidas até bloquear a conta (0 = não bloqueia).</summary>
+    public int LockoutMaxFailedAttempts { get; set; } = 5;
+
+    /// <summary>Minutos que a conta fica bloqueada depois das tentativas erradas.</summary>
+    public int LockoutMinutes { get; set; } = 15;
     public bool Require2FA { get; set; }
     public string ServerUrl { get; set; } = string.Empty;
 
@@ -121,6 +143,10 @@ public class SettingsModel
         GlpiUrl = GlpiUrl?.Trim().TrimEnd('/') ?? string.Empty;
         GlpiAppToken = GlpiAppToken?.Trim() ?? string.Empty;
         GlpiUserToken = GlpiUserToken?.Trim() ?? string.Empty;
+        PasswordMinLength = Math.Clamp(PasswordMinLength, 6, 128);
+        PasswordMaxAgeDays = Math.Clamp(PasswordMaxAgeDays, 0, 3650);
+        LockoutMaxFailedAttempts = Math.Clamp(LockoutMaxFailedAttempts, 0, 100);
+        LockoutMinutes = Math.Clamp(LockoutMinutes, 1, 1440);
         return this;
     }
 }

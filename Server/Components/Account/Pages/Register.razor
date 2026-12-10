@@ -40,6 +40,7 @@ else
                     <label for="email">E-mail</label>
                     <ValidationMessage For="() => Input.Email" class="text-danger" />
                 </div>
+                <PasswordRules />
                 <div class="form-floating mb-3">
                     <InputText id="password" type="password" @bind-Value="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="senha" />
                     <label for="password">Senha</label>
@@ -78,7 +79,7 @@ else
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
 
-    private string? Message => identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
+    private string? Message => identityErrors is null ? null : $"Erro: {string.Join(" ", identityErrors.Select(error => error.Description))}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -178,7 +179,7 @@ else
         public string Email { get; set; } = "";
 
         [Required]
-        [StringLength(100, ErrorMessage = "O campo {0} deve ter entre {2} e {1} caracteres.", MinimumLength = 8)]
+        [StringLength(128, ErrorMessage = "O campo {0} pode ter até {1} caracteres.")]
         [DataType(DataType.Password)]
         [Display(Name = "Senha")]
         public string Password { get; set; } = "";

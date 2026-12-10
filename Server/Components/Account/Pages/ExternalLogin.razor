@@ -159,7 +159,7 @@
             }
         }
 
-        message = $"Error: {string.Join(",", result.Errors.Select(error => error.Description))}";
+        message = $"Erro: {string.Join(" ", result.Errors.Select(error => error.Description))}";
     }
 
     private RemotelyUser CreateUser()

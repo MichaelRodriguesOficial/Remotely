@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.46.0 — 2026-12-10
+
+### Política de senha configurável
+- Nova seção **Política de senha** em Configuração do servidor › Segurança. Dá para configurar:
+  - tamanho mínimo;
+  - exigência de letra maiúscula, minúscula, número e símbolo;
+  - proibir o e-mail ou o nome da pessoa na senha;
+  - **validade** em dias;
+  - **bloqueio** após N tentativas erradas, por X minutos.
+- Uma prévia mostra as regras como os usuários vão ver.
+- Os padrões são os mesmos que o servidor já usava: 8 caracteres com maiúscula, minúscula e número; bloqueio de 15 minutos após 5 erros.
+- As telas de cadastro, troca, definição e redefinição de senha mostram as regras em vigor, e os erros aparecem em português.
+- **Senha vencida:** ao abrir o painel, a pessoa é levada para "Alterar senha" com o aviso. Senhas anteriores à política começam a contar a partir do primeiro acesso depois que a validade for ligada.
+- O bloqueio por tentativas passa a valer assim que a configuração é salva, sem reiniciar o servidor.
+
 ## v1.45.0 — 2026-12-10
 
 ### Um padrão só para salvar

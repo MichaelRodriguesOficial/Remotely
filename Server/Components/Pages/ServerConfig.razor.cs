@@ -24,6 +24,9 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
     [Inject]
     public required IJsInterop JsInterop { get; init; }
 
+    [Inject]
+    public required Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions> IdentityOptions { get; init; }
+
     private readonly List<RemotelyUser> _userList = new();
     private string? _alertMessage;
     private string? _bannedDeviceSelected;
@@ -72,7 +75,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
         new("visao-geral", "Visão geral", "fa-solid fa-gauge", "Servidor", "dispositivos online agentes desatualizados atualizar usuários conectados", IsForm: false),
         new("geral", "Geral", "fa-solid fa-sliders", "Servidor", "mensagem do dia tema nome do usuário organizações retenção dados atualizar agentes sozinho simultâneas"),
         new("administradores", "Administradores", "fa-solid fa-user-gear", "Servidor", "administradores do servidor usuários", IsForm: false),
-        new("seguranca", "Segurança", "fa-solid fa-shield-halved", "Segurança", "duas etapas 2fa login controle remoto api https hsts chave agentes"),
+        new("seguranca", "Segurança", "fa-solid fa-shield-halved", "Segurança", "duas etapas 2fa login controle remoto api https hsts chave agentes senha política tamanho maiúscula minúscula número símbolo validade vencer bloqueio tentativas"),
         new("banidos", "Dispositivos banidos", "fa-solid fa-ban", "Segurança", "banir bloquear id nome ip"),
         new("rede", "Rede e registros", "fa-solid fa-network-wired", "Segurança", "proxies cors origens http requisições log eventos windows"),
         new("acesso-remoto", "Acesso remoto", "fa-solid fa-desktop", "Acesso remoto", "aceite usuário segundos sessão parada minutos avisar e-mail webhook gravar sessões"),
@@ -406,6 +409,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             var before = _snapshot;
             var themeBefore = string.IsNullOrEmpty(before) ? Input.Theme : System.Text.Json.JsonSerializer.Deserialize<SettingsModel>(before)?.Theme ?? Input.Theme;
             await DataService.SaveSettings(Input);
+            Remotely.Server.Auth.PasswordPolicy.ApplyLockout(IdentityOptions.Value, Input);
             Input = await DataService.GetSettings();
             TakeSnapshot();
             var changed = ChangedSettings(before, _snapshot);

@@ -262,6 +262,60 @@
                 </div>
             </div>
         </div>
+
+        <h4 class="acc-section mt-4"><i class="fa-solid fa-key"></i> Política de senha</h4>
+        <p class="form-text mt-0 mb-2">As regras valem para senhas novas (cadastro, troca e redefinição). Bloqueio e validade valem para todos.</p>
+        <div class="pw-policy">
+            <div class="pw-policy-grid">
+                <div>
+                    <label class="form-label" for="cfg-PasswordMinLength">Tamanho mínimo</label>
+                    <div class="input-group">
+                        <InputNumber id="cfg-PasswordMinLength" class="form-control" @bind-Value="Input.PasswordMinLength" min="6" max="128" />
+                        <span class="input-group-text">caracteres</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="cfg-PasswordMaxAgeDays">Validade</label>
+                    <div class="input-group">
+                        <InputNumber id="cfg-PasswordMaxAgeDays" class="form-control" @bind-Value="Input.PasswordMaxAgeDays" min="0" max="3650" />
+                        <span class="input-group-text">dias</span>
+                    </div>
+                    <div class="form-text">0 = não vence. Vencida, a pessoa troca a senha ao entrar.</div>
+                </div>
+                <div>
+                    <label class="form-label" for="cfg-LockoutMaxFailedAttempts">Bloquear após</label>
+                    <div class="input-group">
+                        <InputNumber id="cfg-LockoutMaxFailedAttempts" class="form-control" @bind-Value="Input.LockoutMaxFailedAttempts" min="0" max="100" />
+                        <span class="input-group-text">tentativas erradas</span>
+                    </div>
+                    <div class="form-text">0 = não bloqueia (não recomendado).</div>
+                </div>
+                <div>
+                    <label class="form-label" for="cfg-LockoutMinutes">Tempo de bloqueio</label>
+                    <div class="input-group">
+                        <InputNumber id="cfg-LockoutMinutes" class="form-control" @bind-Value="Input.LockoutMinutes" min="1" max="1440" />
+                        <span class="input-group-text">minutos</span>
+                    </div>
+                </div>
+            </div>
+            <div class="pw-policy-checks">
+                <label class="check-chip @(Input.PasswordRequireUppercase ? "on" : "")"><InputCheckbox class="form-check-input" @bind-Value="Input.PasswordRequireUppercase" /> Letra maiúscula</label>
+                <label class="check-chip @(Input.PasswordRequireLowercase ? "on" : "")"><InputCheckbox class="form-check-input" @bind-Value="Input.PasswordRequireLowercase" /> Letra minúscula</label>
+                <label class="check-chip @(Input.PasswordRequireDigit ? "on" : "")"><InputCheckbox class="form-check-input" @bind-Value="Input.PasswordRequireDigit" /> Número</label>
+                <label class="check-chip @(Input.PasswordRequireSymbol ? "on" : "")"><InputCheckbox class="form-check-input" @bind-Value="Input.PasswordRequireSymbol" /> Símbolo</label>
+                <label class="check-chip @(Input.PasswordDisallowPersonalInfo ? "on" : "")"><InputCheckbox class="form-check-input" @bind-Value="Input.PasswordDisallowPersonalInfo" /> Sem e-mail ou nome</label>
+            </div>
+            <div class="pw-policy-preview">
+                <span><i class="fa-solid fa-eye"></i> Como aparece para os usuários:</span>
+                <ul>
+                    @foreach (var rule in Remotely.Server.Auth.PasswordPolicy.Describe(Input))
+                    {
+                        <li>@rule</li>
+                    }
+                </ul>
+            </div>
+        </div>
+        <h4 class="acc-section mt-4"><i class="fa-solid fa-lock"></i> Acesso</h4>
         <div class="setting-row">
             <div>
                 <label class="setting-label" for="cfg-RemoteControlRequiresAuthentication">Exigir login no controle remoto</label>

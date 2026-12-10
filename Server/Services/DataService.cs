@@ -103,6 +103,12 @@ public interface IDataService
     /// <summary>Marca o último acesso ao painel (chamado ao entrar).</summary>
     Task SetLastLogin(string userId);
 
+    /// <summary>Usuário pelo ID, sem rastreamento (null se não existe).</summary>
+    Task<RemotelyUser?> GetUserById(string userId);
+
+    /// <summary>Marca quando a senha foi definida (início da validade da política de senha).</summary>
+    Task SetPasswordChangedAt(string userId, DateTimeOffset when);
+
     /// <summary>Liga ou desliga "ver computadores sem grupo" para usuários da organização.</summary>
     Task SetSeeUngroupedDevices(string orgId, IReadOnlyCollection<string> userIds, bool value);
 
@@ -2796,6 +2802,24 @@ public class DataService : IDataService
             await dbContext.SaveChangesAsync();
         }
         return Result.Ok(changed);
+    }
+
+    public async Task<RemotelyUser?> GetUserById(string userId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        return await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId);
+    }
+
+    public async Task SetPasswordChangedAt(string userId, DateTimeOffset when)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == userId);
+        if (user is null)
+        {
+            return;
+        }
+        user.PasswordChangedAt = when;
+        await dbContext.SaveChangesAsync();
     }
 
     public async Task SetSeeUngroupedDevices(string orgId, IReadOnlyCollection<string> userIds, bool value)

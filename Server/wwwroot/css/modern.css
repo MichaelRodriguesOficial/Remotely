@@ -4099,3 +4099,19 @@ p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-mute
 @media (max-width: 560px) {
     .theme-choices, .theme-choices.theme-choices-3 { grid-template-columns: 1fr 1fr; }
 }
+
+/* ===== Política de senha (Configuração › Segurança) ===== */
+.pw-policy { display: flex; flex-direction: column; gap: 0.9rem; padding: 1rem; border: 1px solid var(--rm-border); border-radius: var(--rm-radius); background: var(--rm-surface); }
+.pw-policy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; }
+    .pw-policy-grid .form-label { font-size: 0.84rem; margin-bottom: 0.3rem; }
+.pw-policy-checks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .pw-policy-checks .check-chip.on { border-color: rgba(var(--rm-accent-rgb), 0.6); background: rgba(var(--rm-accent-rgb), 0.1); }
+.pw-policy-preview { font-size: 0.84rem; color: var(--rm-text-muted); padding-top: 0.6rem; border-top: 1px dashed var(--rm-border); }
+    .pw-policy-preview ul { margin: 0.35rem 0 0; padding-left: 1.2rem; columns: 2; }
+.pw-rules { font-size: 0.82rem; color: var(--rm-text-muted); margin: -0.25rem 0 1rem; padding: 0.6rem 0.8rem; border-radius: var(--rm-radius-sm); background: var(--rm-surface-2); }
+    .pw-rules strong { display: block; font-weight: 600; color: var(--rm-text-strong); margin-bottom: 0.2rem; }
+    .pw-rules ul { margin: 0; padding-left: 1.1rem; }
+@media (max-width: 720px) {
+    .pw-policy-grid { grid-template-columns: 1fr; }
+    .pw-policy-preview ul { columns: 1; }
+}
