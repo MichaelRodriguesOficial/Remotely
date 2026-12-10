@@ -128,7 +128,7 @@
                 <p class="wz-hint">
                     @if (IsUninstall)
                     {
-                        @(_installedOn.Count > 0 ? $"Os {_installedOn.Count} computador(es) onde o Deploy instalou este pacote aparecem primeiro, com o selo \"instalado aqui\". " : "O Deploy não registrou instalação deste pacote em nenhum computador; escolha onde desfazer. ")
+                        @(_installedOn.Count switch { 0 => "O Deploy não registrou instalação deste pacote em nenhum computador; escolha onde desfazer. ", 1 => "O computador onde o Deploy instalou este pacote aparece primeiro, com o selo \"instalado aqui\". ", _ => $"Os {_installedOn.Count} computadores onde o Deploy instalou este pacote aparecem primeiro, com o selo \"instalado aqui\". " })
                         <span>Quem estiver offline recebe quando ligar.</span>
                     }
                     else
