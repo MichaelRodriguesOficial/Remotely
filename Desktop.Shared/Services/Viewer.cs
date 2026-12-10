@@ -373,7 +373,7 @@ public class Viewer : IViewer
         }
         else if (_sentFrames.Count == 1)
         {
-            CurrentMbps = _sentFrames.First().FrameSize / 1024 / 1024 * 8;
+            CurrentMbps = (double)_sentFrames.First().FrameSize / 1024 / 1024 * 8;
         }
         else
         {
