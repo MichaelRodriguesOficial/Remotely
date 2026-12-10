@@ -84,7 +84,8 @@ public class DataServiceTests
         Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin1.UserName!).Length);
         Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1User1.UserName!).Length);
         Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1User2.UserName!).Length);
-        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org2User1.UserName!).Length);
+        // Org2User1 vê só os 2 computadores (sem grupo) da organização dele.
+        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org2User1.UserName!).Length);
         Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User1));
         Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User1));
         CollectionAssert.AreEquivalent(
@@ -113,7 +114,8 @@ public class DataServiceTests
         Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin1.UserName!).Length);
         Assert.AreEqual(1, _dataService.GetDevicesForUser(_testData.Org1User1.UserName!).Length);
         Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org1User2.UserName!).Length);
-        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org2User1.UserName!).Length);
+        // Org2User1 vê só os 2 computadores (sem grupo) da organização dele.
+        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org2User1.UserName!).Length);
         Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User1));
         Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User2));
 
