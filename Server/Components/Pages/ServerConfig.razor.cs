@@ -459,19 +459,49 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
         }
     }
 
-    private void SetIsServerAdmin(ChangeEventArgs ev, RemotelyUser user)
+    // Administradores do servidor: as mudanças ficam pendentes até "Salvar administradores".
+    private readonly Dictionary<string, bool> _pendingServerAdmins = new();
+
+    private bool IsServerAdminDraft(RemotelyUser user) =>
+        _pendingServerAdmins.TryGetValue(user.Id, out var value) ? value : user.IsServerAdmin;
+
+    private void ToggleServerAdmin(RemotelyUser user, ChangeEventArgs ev)
     {
-        if (ev.Value is not bool isAdmin)
+        var value = ev.Value is true;
+        if (value == user.IsServerAdmin)
+        {
+            _pendingServerAdmins.Remove(user.Id);
+        }
+        else
+        {
+            _pendingServerAdmins[user.Id] = value;
+        }
+    }
+
+    private void DiscardServerAdmins() => _pendingServerAdmins.Clear();
+
+    private async Task SaveServerAdmins()
+    {
+        EnsureUserSet();
+        if (!User.IsServerAdmin || _pendingServerAdmins.Count == 0)
         {
             return;
         }
 
-        EnsureUserSet();
-
-        DataService.SetIsServerAdmin(user.Id, isAdmin, User.Id);
-        ToastService.ShowToast("Administradores do servidor atualizados.");
-        _ = AuditLog.Record(null, User.UserName, Remotely.Shared.Models.AuditAreas.Server,
-            isAdmin ? "Tornou administrador do servidor" : "Tirou de administrador do servidor", user.UserName);
+        foreach (var (userId, isAdmin) in _pendingServerAdmins.ToList())
+        {
+            var target = _userList.FirstOrDefault(x => x.Id == userId);
+            if (target is null || target.Id == User.Id)
+            {
+                continue;
+            }
+            await DataService.SetIsServerAdmin(userId, isAdmin, User.Id);
+            target.IsServerAdmin = isAdmin;
+            await AuditLog.Record(null, User.UserName, Remotely.Shared.Models.AuditAreas.Server,
+                isAdmin ? "Tornou administrador do servidor" : "Tirou de administrador do servidor", target.UserName);
+        }
+        _pendingServerAdmins.Clear();
+        ToastService.ShowToast2("Administradores do servidor salvos.", Enums.ToastType.Success);
     }
 
     private void ShowOutdatedDevices()

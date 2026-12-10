@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.45.0 — 2026-12-10
+
+### Um padrão só para salvar
+- Nas telas de configuração, nada grava sozinho: as mudanças ficam pendentes, aparece **"Alterações não salvas"** e só valem ao clicar em **Salvar** (ou somem em **Descartar**).
+- **Dados da organização**: o nome e a "organização padrão do servidor" ganharam formulário com Salvar e Descartar. Antes gravavam ao sair do campo ou ao clicar no botão.
+- **Grupos de dispositivos**: as regras de aceite, tela preta, gravação e aviso saíram da lista, onde gravavam a cada clique, e foram para um painel com Salvar.
+- **Administradores do servidor**: marque e desmarque, depois **Salvar administradores**.
+- **Ligar/desligar** política ou regra de monitoramento direto da lista agora pede confirmação.
+- **Localização do Windows** no computador: a opção vale ao clicar em "Localizar agora", e não mais ao mexer no botão.
+
+### Computadores sem grupo e alocação
+- Computador recém-instalado (sem grupo) agora **aparece para os técnicos**, para que coloquem o computador no grupo certo. Antes só administradores viam.
+- Nova opção no perfil de acesso: **Ver computadores sem grupo**. Ligada por padrão; desligue para perfis que devem ver só os próprios grupos.
+- Nova ação em lote **Mover para grupo** (Dispositivos › Ações), para quem tem "Gerenciar dispositivos". Quem não é administrador só move para grupos dos quais participa. Isso também passou a ser conferido ao salvar os detalhes do computador.
+- O cartão do computador mostra o selo **Sem grupo**. A aba Grupos avisa quantos computadores estão sem grupo e tem um atalho para vê-los filtrados.
+- Movimentações entre grupos aparecem na aba Atividade.
+
+### Grupos e perfis mais claros
+- **Grupos de dispositivos** em cartões, cada um com:
+  - quantidade de computadores e de técnicos;
+  - resumo das regras de acesso remoto;
+  - atalho **Ver computadores**.
+- O painel de cada grupo edita o nome, os **técnicos que enxergam o grupo** e as regras de acesso remoto, tudo com Salvar.
+- Perfil de acesso: o item "Grupos visíveis" virou **Quais computadores enxerga**, com duas opções claras:
+  - **os grupos de cada pessoa**;
+  - **os grupos deste perfil**, e nesse caso os grupos aparecem travados no cadastro do usuário.
+- Os usuários do perfil aparecem pelo nome.
+- No cadastro do usuário, os grupos definidos pelo perfil aparecem travados, com o nome do perfil. A tela também diz se a pessoa vê os computadores sem grupo.
+
 ## v1.44.0 — 2026-12-10
 
 ### Usuários e acessos (antiga "Organização")

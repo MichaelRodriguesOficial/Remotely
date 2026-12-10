@@ -2056,6 +2056,9 @@ namespace Remotely.Server.Migrations.Sqlite
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("SeeUngroupedDevices")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("State")
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");

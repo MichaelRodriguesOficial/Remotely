@@ -1,4 +1,4 @@
-@inherits AuthComponentBase
+﻿@inherits AuthComponentBase
 @implements IAsyncDisposable
 @using Remotely.Server.Services.Location
 @inject ICircuitConnection CircuitConnection
@@ -20,8 +20,8 @@
             @if (Permissions.ManageDevices)
             {
                 <label class="form-check form-switch mb-0 lo-enable" title="Liga o serviço de localização do Windows e a permissão para aplicativos, se estiverem desligados">
-                    <input class="form-check-input" type="checkbox" role="switch" @bind="_enableService" @bind:after="SaveEnableService" disabled="@(!IsWindows)" />
-                    <span class="form-check-label">Ligar a localização do Windows</span>
+                    <input class="form-check-input" type="checkbox" role="switch" @bind="_enableService" disabled="@(!IsWindows)" />
+                    <span class="form-check-label">Ligar a localização do Windows ao localizar</span>
                 </label>
                 <button type="button" class="btn btn-primary" disabled="@(!Device.IsOnline || _locating)" @onclick="Locate">
                     <i class="fa-solid @(_locating ? "fa-circle-notch fa-spin" : "fa-location-crosshairs")"></i> Localizar agora
@@ -262,7 +262,6 @@
         }
     }
 
-    private Task SaveEnableService() => Locations.SetEnableWindowsLocation(Device.ID, _enableService);
 
     private void Select(DeviceLocation item)
     {
@@ -277,6 +276,8 @@
         StateHasChanged();
         try
         {
+            // A opção vale (e fica guardada) a partir do clique em "Localizar agora".
+            await Locations.SetEnableWindowsLocation(Device.ID, _enableService);
             var result = await CircuitConnection.LocateDevice(Device.ID, _enableService);
             if (result.IsSuccess)
             {

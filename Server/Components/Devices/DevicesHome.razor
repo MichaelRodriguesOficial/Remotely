@@ -1,4 +1,4 @@
-@inherits AuthComponentBase
+﻿@inherits AuthComponentBase
 @using Remotely.Server.Services.Stores
 @using Remotely.Server.Models.Messages
 @inject IDeviceListState ListState
@@ -72,9 +72,18 @@
     [Parameter]
     public string View { get; set; } = DevicesView.Cards;
 
+    /// <summary>?grupo=ID (ou "__none" para sem grupo): abre já filtrado, vindo da tela de grupos.</summary>
+    [SupplyParameterFromQuery(Name = "grupo")]
+    public string? GroupFromQuery { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
+
+        if (!string.IsNullOrWhiteSpace(GroupFromQuery))
+        {
+            ListState.GroupId = GroupFromQuery;
+        }
 
         // Saída dos scripts e avisos do servidor vão para o Terminal, em qualquer modo.
         await Register<DisplayNotificationMessage, string>(CircuitConnection.ConnectionId, HandleDisplayNotification);

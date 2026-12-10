@@ -1,4 +1,4 @@
-@page "/monitoring/{activeTab?}"
+﻿@page "/monitoring/{activeTab?}"
 @attribute [Authorize]
 @inherits AuthComponentBase
 @using Remotely.Server.Services.Monitoring
@@ -536,7 +536,7 @@ else
                             <p class="mo-channels">@ChannelsText(rule)</p>
                         </div>
                         <div class="mo-rule-actions">
-                            <label class="form-check form-switch mb-0" title="@(rule.Enabled ? "Ligada" : "Desligada")">
+                            <label class="form-check form-switch mb-0" title="@(rule.Enabled ? "Ligada" : "Desligada")" @key="@($"{rule.ID}-{_switchRender}")">
                                 <input class="form-check-input" type="checkbox" role="switch" checked="@rule.Enabled" disabled="@(!CanEditRules)"
                                        aria-label="Ligar ou desligar @rule.Name" @onchange="args => Toggle(rule, args.Value is true)" />
                             </label>
@@ -721,8 +721,20 @@ else
         }
     }
 
+    private int _switchRender;
+
     private async Task Toggle(MonitorRule rule, bool enabled)
     {
+        // Ligar/desligar também pede confirmação: nada muda sem um clique explícito.
+        if (!await JsInterop.Confirm(new ConfirmOptions(
+                enabled ? "Ligar regra" : "Desligar regra",
+                enabled ? $"Ligar \"{rule.Name}\"? Ela volta a ser verificada a cada minuto." : $"Desligar \"{rule.Name}\"? Ela para de gerar alertas até ser ligada de novo.",
+                enabled ? "Ligar" : "Desligar",
+                Icon: enabled ? "fa-solid fa-toggle-on" : "fa-solid fa-toggle-off")))
+        {
+            _switchRender++;
+            return;
+        }
         var result = await Monitoring.SetRuleEnabled(User!.OrganizationID, rule.ID, enabled);
         if (!result.IsSuccess)
         {

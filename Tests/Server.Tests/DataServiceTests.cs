@@ -74,26 +74,33 @@ public class DataServiceTests
     }
 
     [TestMethod]
-    public void DeviceGroupPermissions()
+    public async Task DeviceGroupPermissions()
     {
-        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin1.UserName!).Length);
-        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin2.UserName!).Length);
-        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org1User1.UserName!).Length);
-        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org1User2.UserName!).Length);
-        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org2User1.UserName!).Length);
-        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org2User2.UserName!).Length);
-
-        Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1Admin1));
-        Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1Admin2));
-        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User1));
-        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User2));
-        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User1));
-        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User2));
-
-        // Avisos ao vivo e alertas seguem a mesma regra: computador sem grupo só para administradores.
         var everyone = new[] { _testData.Org1Admin1, _testData.Org1Admin2, _testData.Org1User1, _testData.Org1User2, _testData.Org2User1 }
             .Select(x => x.Id)
             .ToArray();
+
+        // Padrão: computador sem grupo aparece para todos da organização (para alocar num grupo).
+        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin1.UserName!).Length);
+        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1User1.UserName!).Length);
+        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1User2.UserName!).Length);
+        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org2User1.UserName!).Length);
+        Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User1));
+        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User1));
+        CollectionAssert.AreEquivalent(
+            new[] { _testData.Org1Admin1.Id, _testData.Org1Admin2.Id, _testData.Org1User1.Id, _testData.Org1User2.Id },
+            _dataService.FilterUsersByDevicePermission(everyone, _testData.Org1Device1.ID));
+
+        // Perfil com "Ver computadores sem grupo" desligado: só os grupos da pessoa.
+        await _dataService.SetSeeUngroupedDevices(_testData.Org1Id, [_testData.Org1User1.Id, _testData.Org1User2.Id], false);
+        _testData.Org1User1.SeeUngroupedDevices = false;
+        _testData.Org1User2.SeeUngroupedDevices = false;
+
+        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin2.UserName!).Length);
+        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org1User1.UserName!).Length);
+        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org1User2.UserName!).Length);
+        Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1Admin1));
+        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User1));
         CollectionAssert.AreEquivalent(
             new[] { _testData.Org1Admin1.Id, _testData.Org1Admin2.Id },
             _dataService.FilterUsersByDevicePermission(everyone, _testData.Org1Device1.ID));
@@ -101,33 +108,32 @@ public class DataServiceTests
         var groupID = _testData.Org1Group1.ID;
         _dataService.AddUserToDeviceGroup(_testData.Org1Id, groupID, _testData.Org1User1.UserName!, out _);
         _testData.Org1Device1.DeviceGroupID = groupID;
-        _dataService.UpdateDevice(_testData.Org1Device1.ID, "", "", groupID, "");
+        await _dataService.UpdateDevice(_testData.Org1Device1.ID, "", "", groupID, "");
 
         Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin1.UserName!).Length);
-        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1Admin2.UserName!).Length);
         Assert.AreEqual(1, _dataService.GetDevicesForUser(_testData.Org1User1.UserName!).Length);
         Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org1User2.UserName!).Length);
         Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org2User1.UserName!).Length);
-        Assert.AreEqual(0, _dataService.GetDevicesForUser(_testData.Org2User2.UserName!).Length);
-
-        Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1Admin1));
-        Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1Admin2));
         Assert.IsTrue(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User1));
         Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org1User2));
-        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User1));
-        Assert.IsFalse(_dataService.DoesUserHaveAccessToDevice(_testData.Org1Device1.ID, _testData.Org2User2));
 
         var allDevices = _dataService.GetAllDevices(_testData.Org1Id).Select(x => x.ID).ToArray();
         Assert.AreEqual(2, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org1Admin1).Length);
-        Assert.AreEqual(2, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org1Admin2).Length);
         Assert.AreEqual(1, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org1User1).Length);
         Assert.AreEqual(0, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org1User2).Length);
         Assert.AreEqual(0, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org2User1).Length);
-        Assert.AreEqual(0, _dataService.FilterDeviceIdsByUserPermission(allDevices, _testData.Org2User2).Length);
 
         CollectionAssert.AreEquivalent(
             new[] { _testData.Org1Admin1.Id, _testData.Org1Admin2.Id, _testData.Org1User1.Id },
             _dataService.FilterUsersByDevicePermission(everyone, _testData.Org1Device1.ID));
+
+        // Mover em lote: quem não é administrador só coloca em grupos dos quais participa.
+        var moveDenied = await _dataService.MoveDevicesToGroup(_testData.Org1User2, [_testData.Org1Device2.ID], groupID);
+        Assert.IsFalse(moveDenied.IsSuccess);
+        var moved = await _dataService.MoveDevicesToGroup(_testData.Org1Admin1, [_testData.Org1Device2.ID], groupID);
+        Assert.IsTrue(moved.IsSuccess);
+        Assert.AreEqual(1, moved.Value);
+        Assert.AreEqual(2, _dataService.GetDevicesForUser(_testData.Org1User1.UserName!).Length);
     }
 
     [TestMethod]

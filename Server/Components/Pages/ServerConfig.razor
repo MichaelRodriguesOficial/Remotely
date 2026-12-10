@@ -790,7 +790,7 @@
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-user-gear"></i> Administradores do servidor</h2>
-                <p class="panel-description">Têm acesso a esta página e aos logs do servidor. A alteração vale na hora.</p>
+                <p class="panel-description">Têm acesso a esta página e aos logs do servidor. Marque quem deve ser administrador e salve.</p>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2 mb-3">
@@ -800,14 +800,39 @@
         <div class="list-editor" style="max-height: 18rem">
             @foreach (var user in UserList)
             {
+                var pending = _pendingServerAdmins.ContainsKey(user.Id);
                 <div class="list-item" @key="user.Id">
-                    <span class="truncate">@user.UserName</span>
+                    <span class="truncate">
+                        @user.FullName
+                        @if (user.FullName != user.UserName)
+                        {
+                            <small class="text-muted ms-1">@user.UserName</small>
+                        }
+                        @if (pending)
+                        {
+                            <span class="pill warning no-dot ms-1">não salvo</span>
+                        }
+                    </span>
                     <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" role="switch" aria-label="Administrador do servidor"
-                               disabled="@(user.Id == User?.Id)" checked="@user.IsServerAdmin" @onchange="ev => SetIsServerAdmin(ev, user)" />
+                        <input class="form-check-input" type="checkbox" role="switch" aria-label="Administrador do servidor: @user.UserName"
+                               disabled="@(user.Id == User?.Id)" checked="@IsServerAdminDraft(user)" @onchange="ev => ToggleServerAdmin(user, ev)" />
                     </div>
                 </div>
             }
+        </div>
+        <div class="save-bar mt-3">
+            @if (_pendingServerAdmins.Count > 0)
+            {
+                <span class="cfg-dirty"><i class="fa-solid fa-circle"></i> @_pendingServerAdmins.Count alteração(ões) não salva(s)</span>
+            }
+            else
+            {
+                <span><i class="fa-solid fa-circle-info me-1"></i> Você não pode tirar a sua própria permissão.</span>
+            }
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-ghost" disabled="@(_pendingServerAdmins.Count == 0)" @onclick="DiscardServerAdmins">Descartar</button>
+                <button type="button" class="btn btn-primary" disabled="@(_pendingServerAdmins.Count == 0)" @onclick="SaveServerAdmins"><i class="fa-solid fa-floppy-disk"></i> Salvar administradores</button>
+            </div>
         </div>
     </section>
     </div>

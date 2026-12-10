@@ -2038,6 +2038,9 @@ namespace Remotely.Server.Migrations.SqlServer
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<bool>("SeeUngroupedDevices")
+                        .HasColumnType("bit");
+
                     b.Property<string>("State")
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");

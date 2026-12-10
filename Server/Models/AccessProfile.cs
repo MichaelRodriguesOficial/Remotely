@@ -1,4 +1,4 @@
-namespace Remotely.Server.Models;
+﻿namespace Remotely.Server.Models;
 
 /// <summary>
 /// Perfil de acesso de uma organização. Define o que os usuários do perfil podem fazer
@@ -47,6 +47,12 @@ public class AccessProfile
     public bool RestrictToGroups { get; set; }
 
     public List<string> DeviceGroupIds { get; set; } = new();
+
+    /// <summary>
+    /// Os usuários do perfil veem os computadores que ainda não estão em nenhum grupo, para colocá-los no
+    /// grupo certo. Ligado por padrão (perfis antigos passam a enxergar os computadores sem grupo).
+    /// </summary>
+    public bool ShowUngroupedDevices { get; set; } = true;
 
     public List<string> UserIds { get; set; } = new();
 

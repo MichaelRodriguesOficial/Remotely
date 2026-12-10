@@ -2035,6 +2035,9 @@ namespace Remotely.Server.Migrations.PostgreSql
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<bool>("SeeUngroupedDevices")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("State")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");

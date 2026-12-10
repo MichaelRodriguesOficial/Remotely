@@ -24,7 +24,6 @@ public partial class ManageOrganization : AuthComponentBase
     private bool _inviteAsAdmin;
     private string _inviteEmail = string.Empty;
     private bool _isLoading = true;
-    private string _newDeviceGroupName = string.Empty;
     private Organization? _organization;
     private string _selectedDeviceGroupId = string.Empty;
     private readonly List<AccessProfile> _profiles = new();
@@ -321,18 +320,23 @@ public partial class ManageOrganization : AuthComponentBase
         var changes = new List<string>();
         var current = isNew ? new HashSet<string>() : GroupsOf(user).Select(x => x.ID).ToHashSet();
 
-        foreach (var groupId in editor.GroupIds.Except(current))
+        // Com perfil que define os grupos, quem manda é o perfil (aplicado logo abaixo).
+        var profileOwnsGroups = !editor.IsAdmin && _profiles.Any(x => x.Id == editor.ProfileId && x.RestrictToGroups);
+        if (!profileOwnsGroups)
         {
-            if (DataService.AddUserToDeviceGroup(User!.OrganizationID, groupId, user.UserName!, out _))
+            foreach (var groupId in editor.GroupIds.Except(current))
             {
-                changes.Add($"entrou no grupo {GetGroupName(groupId)}");
+                if (DataService.AddUserToDeviceGroup(User!.OrganizationID, groupId, user.UserName!, out _))
+                {
+                    changes.Add($"entrou no grupo {GetGroupName(groupId)}");
+                }
             }
-        }
-        foreach (var groupId in current.Except(editor.GroupIds))
-        {
-            if (await DataService.RemoveUserFromDeviceGroup(User!.OrganizationID, groupId, user.Id))
+            foreach (var groupId in current.Except(editor.GroupIds))
             {
-                changes.Add($"saiu do grupo {GetGroupName(groupId)}");
+                if (await DataService.RemoveUserFromDeviceGroup(User!.OrganizationID, groupId, user.Id))
+                {
+                    changes.Add($"saiu do grupo {GetGroupName(groupId)}");
+                }
             }
         }
 
@@ -413,62 +417,6 @@ public partial class ManageOrganization : AuthComponentBase
         _isLoading = false;
     }
 
-    private async Task CreateNewDeviceGroup()
-    {
-        EnsureUserSet();
-
-        if (!User.IsAdministrator)
-        {
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(_newDeviceGroupName))
-        {
-            return;
-        }
-
-        var deviceGroup = new DeviceGroup()
-        {
-            Name = _newDeviceGroupName
-        };
-
-        var result = await DataService.AddDeviceGroup(User.OrganizationID, deviceGroup);
-        if (!result.IsSuccess)
-        {
-            ToastService.ShowToast(result.Reason, classString: "bg-danger");
-            return;
-        }
-
-        ToastService.ShowToast("Grupo de dispositivos criado.");
-        await Audit(AuditAreas.Groups, "Criou o grupo", deviceGroup.Name);
-        _deviceGroups.Add(deviceGroup);
-        _newDeviceGroupName = string.Empty;
-    }
-
-    private void DefaultOrgCheckChanged(ChangeEventArgs args)
-    {
-        if (_organization is null)
-        {
-            return;
-        }
-
-        EnsureUserSet();
-
-        if (!User.IsServerAdmin)
-        {
-            return;
-        }
-
-        if (args.Value is not bool isDefault)
-        {
-            return;
-        }
-
-        DataService.SetIsDefaultOrganization(_organization.ID, isDefault);
-        ToastService.ShowToast("Organização padrão definida.");
-        _ = Audit(AuditAreas.Organization, isDefault ? "Definiu como organização padrão do servidor" : "Deixou de ser a organização padrão", _organization.OrganizationName);
-    }
-
     private async Task DeleteInvite(InviteLink invite)
     {
         EnsureUserSet();
@@ -490,52 +438,244 @@ public partial class ManageOrganization : AuthComponentBase
         ToastService.ShowToast("Convite excluído.");
     }
 
-    private Task UpdateGroupRemote(DeviceGroup group, string? consent, bool notify) =>
-        UpdateGroupRemote(group, consent, notify, group.RemoteControlConsentSeconds);
+    // ===== Grupos de dispositivos: painel lateral com Salvar (nada grava sozinho) =====
 
-    /// <summary>O grupo aceita sozinho (o dele ou, sem modo próprio, o do servidor).</summary>
-    private bool IsAutoAccept(DeviceGroup group) =>
-        (string.IsNullOrWhiteSpace(group.RemoteControlConsent) ? _serverConsentMode : group.RemoteControlConsent) == ConsentModes.AutoAccept;
+    private Dictionary<string, int> _groupDeviceCounts = new();
+    private GroupEditor? _groupEditor;
 
-    private Task UpdateGroupSeconds(DeviceGroup group, object? value) =>
-        UpdateGroupRemote(group, group.RemoteControlConsent, group.NotifyRemoteSessions,
-            int.TryParse(value?.ToString(), out var seconds) ? seconds : null);
-
-    private async Task UpdateGroupRemote(DeviceGroup group, string? consent, bool notify, int? seconds)
+    private sealed class GroupEditor
     {
-        EnsureUserSet();
-        var result = await DataService.UpdateDeviceGroupRemoteSettings(User.OrganizationID, group.ID, consent, notify, seconds);
-        if (!result.IsSuccess)
-        {
-            ToastService.ShowToast2(result.Reason, ToastType.Warning);
-            return;
-        }
-
-        group.RemoteControlConsent = string.IsNullOrWhiteSpace(consent) ? null : consent;
-        group.NotifyRemoteSessions = notify;
-        group.RemoteControlConsentSeconds = Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(seconds);
-        var wait = group.RemoteControlConsentSeconds is { } groupSeconds ? $" em {groupSeconds} s" : "";
-        ToastService.ShowToast2($"Grupo {group.Name}: aceite \"{RemoteControlPolicy.Describe(group.RemoteControlConsent).ToLowerInvariant()}\"{wait}{(notify ? ", com aviso de sessões" : "")}.", ToastType.Success);
-        await Audit(AuditAreas.Groups, "Mudou o aceite do controle remoto", group.Name,
-            $"{RemoteControlPolicy.Describe(group.RemoteControlConsent)}{wait}; aviso de sessões: {(notify ? "sim" : "não")}");
+        public DeviceGroup? Target { get; init; }
+        public bool IsNew => Target is null;
+        public string Name { get; set; } = string.Empty;
+        public string Consent { get; set; } = string.Empty;
+        public int? Seconds { get; set; }
+        public string Privacy { get; set; } = PrivacyScreenModes.Allow;
+        public bool Record { get; set; }
+        public bool Notify { get; set; }
+        public HashSet<string> Members { get; init; } = new();
+        public string? Error { get; set; }
+        public bool Saving { get; set; }
     }
 
-    private async Task UpdateGroupSession(DeviceGroup group, string? privacy, bool record)
+    private int DevicesIn(string? groupId) => _groupDeviceCounts.TryGetValue(groupId ?? "", out var count) ? count : 0;
+
+    /// <summary>O grupo aceita sozinho (o modo dele ou, sem modo próprio, o do servidor).</summary>
+    private bool IsAutoAccept(string? consent) =>
+        (string.IsNullOrWhiteSpace(consent) ? _serverConsentMode : consent) == ConsentModes.AutoAccept;
+
+    /// <summary>Perfil que define os grupos do usuário (opção "grupos do perfil"), se houver.</summary>
+    private AccessProfile? GroupsManagedBy(RemotelyUser user) =>
+        user.IsAdministrator ? null : _profiles.FirstOrDefault(x => x.RestrictToGroups && x.UserIds.Contains(user.Id));
+
+    private void NewGroup()
+    {
+        _groupEditor = new GroupEditor();
+    }
+
+    private void OpenGroup(DeviceGroup group)
+    {
+        _groupEditor = new GroupEditor
+        {
+            Target = group,
+            Name = group.Name,
+            Consent = group.RemoteControlConsent ?? string.Empty,
+            Seconds = group.RemoteControlConsentSeconds,
+            Privacy = RemoteControlPolicy.NormalizePrivacy(group.PrivacyScreen),
+            Record = group.RecordSessions,
+            Notify = group.NotifyRemoteSessions,
+            Members = group.Users?.Where(x => !x.IsAdministrator).Select(x => x.Id).ToHashSet() ?? new()
+        };
+    }
+
+    private void CloseGroupEditor() => _groupEditor = null;
+
+    private void GroupEditorKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CloseGroupEditor();
+        }
+    }
+
+    private void ToggleGroupMember(string userId, ChangeEventArgs args)
+    {
+        if (_groupEditor is null)
+        {
+            return;
+        }
+        if (args.Value is true)
+        {
+            _groupEditor.Members.Add(userId);
+        }
+        else
+        {
+            _groupEditor.Members.Remove(userId);
+        }
+    }
+
+    private async Task SaveGroupEditor()
     {
         EnsureUserSet();
-        var result = await DataService.UpdateDeviceGroupSessionSettings(User.OrganizationID, group.ID, privacy, record);
-        if (!result.IsSuccess)
+        var editor = _groupEditor;
+        if (editor is null || !User.IsAdministrator || editor.Saving)
         {
-            ToastService.ShowToast2(result.Reason, ToastType.Warning);
             return;
         }
 
-        var normalized = RemoteControlPolicy.NormalizePrivacy(privacy);
-        group.PrivacyScreen = normalized == PrivacyScreenModes.Allow ? null : normalized;
-        group.RecordSessions = record;
-        var label = RemoteControlPolicy.PrivacyOptions.First(x => x.Value == normalized).Label.ToLowerInvariant();
-        ToastService.ShowToast2($"Grupo {group.Name}: tela preta \"{label}\"{(record ? ", sessões gravadas" : "")}.", ToastType.Success);
-        await Audit(AuditAreas.Groups, "Mudou a tela preta e a gravação", group.Name, $"tela preta: {label}; gravar sessões: {(record ? "sim" : "não")}");
+        editor.Error = null;
+        var name = editor.Name.Trim();
+        if (name.Length == 0)
+        {
+            editor.Error = "Informe o nome do grupo.";
+            return;
+        }
+
+        editor.Saving = true;
+        try
+        {
+            var group = editor.Target;
+            var changes = new List<string>();
+            if (group is null)
+            {
+                var created = new DeviceGroup { Name = name };
+                var add = await DataService.AddDeviceGroup(User.OrganizationID, created);
+                if (!add.IsSuccess)
+                {
+                    editor.Error = add.Reason;
+                    return;
+                }
+                group = add.Value;
+            }
+            else if (group.Name != name)
+            {
+                changes.Add($"nome: {group.Name} → {name}");
+            }
+
+            var update = await DataService.UpdateDeviceGroup(User.OrganizationID, new DeviceGroup
+            {
+                ID = group.ID,
+                Name = name,
+                RemoteControlConsent = editor.Consent,
+                RemoteControlConsentSeconds = IsAutoAccept(editor.Consent) ? editor.Seconds : group.RemoteControlConsentSeconds,
+                PrivacyScreen = editor.Privacy,
+                RecordSessions = editor.Record,
+                NotifyRemoteSessions = editor.Notify
+            });
+            if (!update.IsSuccess)
+            {
+                editor.Error = update.Reason;
+                return;
+            }
+
+            if (!editor.IsNew)
+            {
+                if ((group.RemoteControlConsent ?? "") != (string.IsNullOrWhiteSpace(editor.Consent) ? "" : editor.Consent) ||
+                    group.RemoteControlConsentSeconds != editor.Seconds)
+                {
+                    changes.Add($"aceite: {RemoteControlPolicy.Describe(string.IsNullOrWhiteSpace(editor.Consent) ? null : editor.Consent).ToLowerInvariant()}");
+                }
+                if (RemoteControlPolicy.NormalizePrivacy(group.PrivacyScreen) != editor.Privacy)
+                {
+                    changes.Add($"tela preta: {RemoteControlPolicy.PrivacyOptions.First(x => x.Value == editor.Privacy).Label.ToLowerInvariant()}");
+                }
+                if (group.RecordSessions != editor.Record)
+                {
+                    changes.Add(editor.Record ? "passou a gravar as sessões" : "parou de gravar as sessões");
+                }
+                if (group.NotifyRemoteSessions != editor.Notify)
+                {
+                    changes.Add(editor.Notify ? "passou a avisar as sessões" : "parou de avisar as sessões");
+                }
+            }
+
+            // Membros (quem não é administrador e não tem os grupos definidos pelo perfil).
+            var current = group.Users?.Where(x => !x.IsAdministrator).Select(x => x.Id).ToHashSet() ?? new HashSet<string>();
+            foreach (var userId in editor.Members.Except(current))
+            {
+                var member = _orgUsers.FirstOrDefault(x => x.Id == userId);
+                if (member is not null && GroupsManagedBy(member) is null &&
+                    DataService.AddUserToDeviceGroup(User.OrganizationID, group.ID, member.UserName!, out _))
+                {
+                    changes.Add($"entrou {member.FullName}");
+                }
+            }
+            foreach (var userId in current.Except(editor.Members))
+            {
+                var member = _orgUsers.FirstOrDefault(x => x.Id == userId);
+                if (member is not null && GroupsManagedBy(member) is null &&
+                    await DataService.RemoveUserFromDeviceGroup(User.OrganizationID, group.ID, userId))
+                {
+                    changes.Add($"saiu {member.FullName}");
+                }
+            }
+
+            if (editor.IsNew)
+            {
+                await Audit(AuditAreas.Groups, "Criou o grupo", name, changes.Count > 0 ? string.Join("; ", changes) : null);
+            }
+            else if (changes.Count > 0)
+            {
+                await Audit(AuditAreas.Groups, "Alterou o grupo", name, string.Join("; ", changes));
+            }
+
+            _groupEditor = null;
+            await RefreshData();
+            ToastService.ShowToast2(editor.IsNew ? "Grupo criado." : changes.Count > 0 ? "Grupo salvo." : "Nada mudou.",
+                editor.IsNew || changes.Count > 0 ? ToastType.Success : ToastType.Info);
+        }
+        finally
+        {
+            editor.Saving = false;
+        }
+    }
+
+    // ===== Dados da organização: formulário com Salvar =====
+
+    private string _orgNameDraft = string.Empty;
+    private bool _orgDefaultDraft;
+
+    private bool OrgDirty => _organization is not null &&
+        (_orgNameDraft.Trim() != _organization.OrganizationName || _orgDefaultDraft != _organization.IsDefaultOrganization);
+
+    private void ResetOrgDraft()
+    {
+        _orgNameDraft = _organization?.OrganizationName ?? string.Empty;
+        _orgDefaultDraft = _organization?.IsDefaultOrganization ?? false;
+    }
+
+    private async Task SaveOrganization()
+    {
+        EnsureUserSet();
+        if (_organization is null || !User.IsAdministrator || !OrgDirty)
+        {
+            return;
+        }
+
+        var name = _orgNameDraft.Trim();
+        if (name.Length == 0 || name.Length > 25)
+        {
+            ToastService.ShowToast2("O nome da organização precisa ter de 1 a 25 caracteres.", ToastType.Warning);
+            return;
+        }
+
+        if (name != _organization.OrganizationName)
+        {
+            var oldName = _organization.OrganizationName;
+            await DataService.UpdateOrganizationName(_organization.ID, name);
+            _organization.OrganizationName = name;
+            await Audit(AuditAreas.Organization, "Mudou o nome da organização", name, $"antes: {oldName}");
+        }
+
+        if (User.IsServerAdmin && _orgDefaultDraft != _organization.IsDefaultOrganization)
+        {
+            await DataService.SetIsDefaultOrganization(_organization.ID, _orgDefaultDraft);
+            _organization.IsDefaultOrganization = _orgDefaultDraft;
+            await Audit(AuditAreas.Organization, _orgDefaultDraft ? "Definiu como organização padrão do servidor" : "Deixou de ser a organização padrão", name);
+        }
+
+        ResetOrgDraft();
+        ToastService.ShowToast2("Dados da organização salvos.", ToastType.Success);
     }
 
     private async Task DeleteDeviceGroup(string deviceGroupId)
@@ -620,51 +760,6 @@ public partial class ManageOrganization : AuthComponentBase
         }
     }
 
-    private async Task EvaluateNewDeviceGroupKeyPress(KeyboardEventArgs args)
-    {
-        if (args.Key.Equals("Enter", StringComparison.OrdinalIgnoreCase))
-        {
-            await CreateNewDeviceGroup();
-        }
-    }
-    private void OrganizationNameChanged(ChangeEventArgs args)
-    {
-        if (_organization is null)
-        {
-            return;
-        }
-
-        EnsureUserSet();
-
-        if (!User.IsAdministrator)
-        {
-            return;
-        }
-
-        if (args.Value is not string newName)
-        {
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(newName))
-        {
-            return;
-        }
-
-        if (newName.Length > 25)
-        {
-            ToastService.ShowToast("Use no máximo 25 caracteres.",
-                classString: "bg-warning");
-            return;
-        }
-
-        var oldName = _organization.OrganizationName;
-        DataService.UpdateOrganizationName(_organization.ID, newName);
-        _organization.OrganizationName = newName;
-        _ = Audit(AuditAreas.Organization, "Mudou o nome da organização", newName, $"antes: {oldName}");
-        ToastService.ShowToast("Nome da organização alterado.");
-    }
-
     private async Task RefreshData()
     {
         EnsureUserSet();
@@ -685,7 +780,9 @@ public partial class ManageOrganization : AuthComponentBase
         _deviceGroups.AddRange(DataService.GetDeviceGroupsForOrganization(User.OrganizationID).OrderBy(x => x.Name));
         var orgUsers = await DataService.GetAllUsersInOrganization(User.OrganizationID);
         _orgUsers.AddRange(orgUsers.OrderBy(x => x.FullName, StringComparer.CurrentCultureIgnoreCase));
+        _groupDeviceCounts = DataService.CountDevicesByGroup(User.OrganizationID);
         LoadProfiles();
+        ResetOrgDraft();
     }
 
     private void LoadProfiles()
@@ -984,10 +1081,10 @@ public partial class ManageOrganization : AuthComponentBase
     {
         ModalService.ShowModal("Grupos de dispositivos", new[]
        {
-            "Grupos de dispositivos servem para restringir permissões de usuários e filtrar " +
-            "computadores na página inicial.",
-            "Todos têm acesso aos dispositivos que não estão em um grupo. Só administradores e " +
-            "usuários de um grupo têm acesso aos dispositivos daquele grupo."
+            "Grupos separam os computadores (por filial, setor, cliente...) e definem quem enxerga cada um e as regras do acesso remoto.",
+            "Administradores veem tudo. Os demais veem os computadores dos grupos dos quais participam — marcados no grupo, no cadastro do usuário ou pelo perfil de acesso.",
+            "Computador recém-instalado fica sem grupo. Ele aparece para quem tem a opção \"Ver computadores sem grupo\" no perfil (ligada por padrão), para ser colocado no grupo certo em Dispositivos › Ações › Mover para grupo.",
+            "Nada muda até você clicar em Salvar no painel do grupo."
         });
     }
 
@@ -1010,7 +1107,7 @@ public partial class ManageOrganization : AuthComponentBase
         {
             "Adicionar usuário cria a conta já dentro desta organização e gera um link para a pessoa criar a própria senha (enviado por e-mail, se o SMTP estiver configurado).",
             "Para quem já tem conta em outra organização do servidor, use a aba Convites.",
-            "Administradores veem todos os computadores e esta tela. Os demais seguem o perfil de acesso e os grupos de dispositivos marcados no cadastro."
+            "Administradores veem todos os computadores e esta tela. Os demais seguem o perfil de acesso e os grupos de dispositivos marcados no cadastro, e (se o perfil permitir) também veem os computadores sem grupo."
         });
     }
 }

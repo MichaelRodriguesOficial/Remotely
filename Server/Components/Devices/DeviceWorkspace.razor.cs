@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Remotely.Server.Hubs;
 using Remotely.Server.Models.Messages;
 using Remotely.Server.Services;
@@ -406,6 +406,15 @@ public partial class DeviceWorkspace : AuthComponentBase
         if (!Permissions.ManageDevices)
         {
             _alertMessage = "Seu perfil não permite editar dispositivos.";
+            return;
+        }
+
+        // Quem não é administrador só coloca o computador em grupos dos quais participa.
+        if (!User.IsAdministrator &&
+            !string.IsNullOrWhiteSpace(_device.DeviceGroupID) &&
+            !_deviceGroups.Any(x => x.ID == _device.DeviceGroupID))
+        {
+            _alertMessage = "Você só pode colocar o computador em grupos dos quais participa.";
             return;
         }
 

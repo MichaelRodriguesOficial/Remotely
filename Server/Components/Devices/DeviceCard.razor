@@ -45,6 +45,10 @@
         {
             <span class="pill success">Online</span>
         }
+        @if (string.IsNullOrWhiteSpace(Device.DeviceGroupID) && Permissions.ManageDevices)
+        {
+            <span class="pill accent no-dot" title="Ainda não está em nenhum grupo. Selecione e use Ações › Mover para grupo."><i class="fa-solid fa-inbox"></i> Sem grupo</span>
+        }
         @if (!string.IsNullOrWhiteSpace(Device.CurrentUser))
         {
             var (userName, fullName) = DeviceDisplay.GetUser(Device, NameFormat);

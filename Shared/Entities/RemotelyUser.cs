@@ -65,6 +65,13 @@ public class RemotelyUser : IdentityUser
 
     public DateTimeOffset? LastLoginAt { get; set; }
 
+    /// <summary>
+    /// Vê os computadores que ainda não estão em nenhum grupo (para colocá-los no grupo certo).
+    /// Mantido pelo perfil de acesso (opção "Ver computadores sem grupo"); sem perfil = sim.
+    /// Administradores veem tudo de qualquer forma.
+    /// </summary>
+    public bool SeeUngroupedDevices { get; set; } = true;
+
     /// <summary>"Nome Sobrenome", ou o e-mail se o nome não foi preenchido.</summary>
     [JsonIgnore]
     public string FullName

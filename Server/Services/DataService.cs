@@ -103,6 +103,21 @@ public interface IDataService
     /// <summary>Marca o último acesso ao painel (chamado ao entrar).</summary>
     Task SetLastLogin(string userId);
 
+    /// <summary>Liga ou desliga "ver computadores sem grupo" para usuários da organização.</summary>
+    Task SetSeeUngroupedDevices(string orgId, IReadOnlyCollection<string> userIds, bool value);
+
+    /// <summary>
+    /// Coloca os computadores num grupo (ou tira de todos, com <paramref name="groupId"/> vazio). Quem não é
+    /// administrador só move computadores que enxerga, para grupos dos quais participa. Retorna quantos mudaram.
+    /// </summary>
+    Task<Result<int>> MoveDevicesToGroup(RemotelyUser user, IReadOnlyCollection<string> deviceIds, string? groupId);
+
+    /// <summary>Salva nome e regras de acesso remoto do grupo de uma vez.</summary>
+    Task<Result> UpdateDeviceGroup(string orgId, DeviceGroup changes);
+
+    /// <summary>Quantos computadores há em cada grupo (chave vazia = sem grupo).</summary>
+    Dictionary<string, int> CountDevicesByGroup(string orgId);
+
     Task DeleteAlert(Alert alert);
 
     Task DeleteAllAlerts(string orgId, string? userName = null);
@@ -2704,7 +2719,7 @@ public class DataService : IDataService
             device.DeviceGroup = null;
             device.DeviceGroupID = null;
         }
-        else
+        else if (await dbContext.DeviceGroups.AnyAsync(x => x.ID == deviceGroupId && x.OrganizationID == device.OrganizationID))
         {
             device.DeviceGroupID = deviceGroupId;
         }
@@ -2781,6 +2796,117 @@ public class DataService : IDataService
             await dbContext.SaveChangesAsync();
         }
         return Result.Ok(changed);
+    }
+
+    public async Task SetSeeUngroupedDevices(string orgId, IReadOnlyCollection<string> userIds, bool value)
+    {
+        if (userIds.Count == 0)
+        {
+            return;
+        }
+        using var dbContext = _appDbFactory.GetContext();
+        var users = await dbContext.Users
+            .Where(x => x.OrganizationID == orgId && userIds.Contains(x.Id))
+            .ToListAsync();
+        foreach (var user in users)
+        {
+            user.SeeUngroupedDevices = value;
+        }
+        await dbContext.SaveChangesAsync();
+    }
+
+    public async Task<Result<int>> MoveDevicesToGroup(RemotelyUser user, IReadOnlyCollection<string> deviceIds, string? groupId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var actor = await dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == user.Id);
+        if (actor is null)
+        {
+            return Result.Fail<int>("Usuário não encontrado.");
+        }
+
+        DeviceGroup? group = null;
+        if (!string.IsNullOrWhiteSpace(groupId))
+        {
+            group = await dbContext.DeviceGroups
+                .Include(x => x.Users)
+                .FirstOrDefaultAsync(x => x.ID == groupId && x.OrganizationID == actor.OrganizationID);
+            if (group is null)
+            {
+                return Result.Fail<int>("Grupo não encontrado.");
+            }
+            if (!actor.IsAdministrator && !group.Users.Any(x => x.Id == actor.Id))
+            {
+                return Result.Fail<int>("Você só pode colocar computadores em grupos dos quais participa.");
+            }
+        }
+        else if (!actor.IsAdministrator && !actor.SeeUngroupedDevices)
+        {
+            return Result.Fail<int>("Seu perfil não enxerga computadores sem grupo; escolha um grupo.");
+        }
+
+        var ids = deviceIds.ToArray();
+        var devices = await dbContext.Devices
+            .Where(x => ids.Contains(x.ID))
+            .Where(DeviceAccess.VisibleTo(actor))
+            .ToListAsync();
+
+        var changed = 0;
+        foreach (var device in devices.Where(x => x.DeviceGroupID != group?.ID))
+        {
+            device.DeviceGroupID = group?.ID;
+            changed++;
+        }
+        await dbContext.SaveChangesAsync();
+        return Result.Ok(changed);
+    }
+
+    public async Task<Result> UpdateDeviceGroup(string orgId, DeviceGroup changes)
+    {
+        var name = changes.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return Result.Fail("Informe o nome do grupo.");
+        }
+        if (name.Length > 200)
+        {
+            return Result.Fail("O nome pode ter até 200 caracteres.");
+        }
+
+        using var dbContext = _appDbFactory.GetContext();
+        var group = await dbContext.DeviceGroups.FirstOrDefaultAsync(x => x.ID == changes.ID && x.OrganizationID == orgId);
+        if (group is null)
+        {
+            return Result.Fail("Grupo não encontrado.");
+        }
+
+        if (!string.Equals(group.Name, name, StringComparison.Ordinal) &&
+            await dbContext.DeviceGroups.AnyAsync(x => x.OrganizationID == orgId && x.ID != group.ID && x.Name.ToLower() == name.ToLower()))
+        {
+            return Result.Fail("Já existe um grupo com esse nome.");
+        }
+
+        group.Name = name;
+        group.RemoteControlConsent = string.IsNullOrWhiteSpace(changes.RemoteControlConsent) ? null : RemoteControlPolicy.Normalize(changes.RemoteControlConsent);
+        group.RemoteControlConsentSeconds = Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(changes.RemoteControlConsentSeconds);
+        group.NotifyRemoteSessions = changes.NotifyRemoteSessions;
+        var privacy = RemoteControlPolicy.NormalizePrivacy(changes.PrivacyScreen);
+        group.PrivacyScreen = privacy == PrivacyScreenModes.Allow ? null : privacy;
+        group.RecordSessions = changes.RecordSessions;
+        await dbContext.SaveChangesAsync();
+        return Result.Ok();
+    }
+
+    public Dictionary<string, int> CountDevicesByGroup(string orgId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        return dbContext.Devices
+            .Where(x => x.OrganizationID == orgId)
+            .GroupBy(x => x.DeviceGroupID ?? "")
+            .Select(x => new { x.Key, Count = x.Count() })
+            .ToDictionary(x => x.Key, x => x.Count);
     }
 
     public async Task SetLastLogin(string userId)

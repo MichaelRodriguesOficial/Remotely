@@ -1,4 +1,4 @@
-@inherits AuthComponentBase
+﻿@inherits AuthComponentBase
 @using Remotely.Shared.Models.Diagnostics
 @using Remotely.Server.Services.Stores
 @inject ICircuitConnection CircuitConnection
@@ -6,6 +6,8 @@
 @inject IJsInterop JsInterop
 @inject IToastService ToastService
 @inject ISelectedCardsStore SelectionStore
+@inject IDeviceListState ListState
+@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
 
 @* Ações nos computadores selecionados, as mesmas nos modos Cartões, Inventário e Diagnóstico. *@
 <div class="dropdown">
@@ -73,6 +75,12 @@
                 </button>
             </li>
             <li>
+                <button type="button" class="dropdown-item" @onclick="OpenMoveDialog">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span><strong>Mover para grupo</strong><small>Organiza os selecionados (inclusive os que estão sem grupo)</small></span>
+                </button>
+            </li>
+            <li>
                 <button type="button" class="dropdown-item" @onclick="UpdateAgents">
                     <i class="fa-solid fa-rotate"></i>
                     <span><strong>Atualizar agente</strong><small>Reinstala a versão deste servidor nos que estão online</small></span>
@@ -102,6 +110,50 @@
                 </li>
             }
         </ul>
+    </div>
+}
+
+@if (_moveDialogOpen)
+{
+    <div class="rm-dialog-backdrop" @onclick="() => _moveDialogOpen = false"></div>
+    <div class="rm-dialog panel" role="dialog" aria-modal="true" aria-labelledby="bulk-move-title">
+        <div class="rm-dialog-head">
+            <span class="diag-tile-icon"><i class="fa-solid fa-folder-open"></i></span>
+            <div class="min-w-0">
+                <h2 id="bulk-move-title">Mover para grupo</h2>
+                <p>@Devices.Count computador(es) selecionado(s).</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar" @onclick="() => _moveDialogOpen = false"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        @if (_moveGroups.Length == 0 && !CanUngroup)
+        {
+            <p class="text-muted mb-0">Você não participa de nenhum grupo. Peça a um administrador para incluir você em um grupo.</p>
+        }
+        else
+        {
+            <label class="form-label" for="bulk-move-group">Grupo</label>
+            <select id="bulk-move-group" class="form-select" @bind="_moveTarget">
+                <option value="">Escolha...</option>
+                @foreach (var group in _moveGroups)
+                {
+                    <option value="@group.ID">@group.Name</option>
+                }
+                @if (CanUngroup)
+                {
+                    <option value="@IDeviceListState.NoGroup">Sem grupo (tirar do grupo atual)</option>
+                }
+            </select>
+            @if (!User!.IsAdministrator)
+            {
+                <p class="form-text">Aparecem só os grupos dos quais você participa. Depois de mover, o computador segue as regras do grupo novo.</p>
+            }
+        }
+        <div class="rm-dialog-actions mt-3">
+            <button type="button" class="btn btn-ghost" @onclick="() => _moveDialogOpen = false">Cancelar</button>
+            <button type="button" class="btn btn-primary" disabled="@(string.IsNullOrEmpty(_moveTarget) || _busy)" @onclick="ConfirmMove">
+                <i class="fa-solid fa-check"></i> Mover @Devices.Count
+            </button>
+        </div>
     </div>
 }
 
@@ -600,6 +652,60 @@
         try
         {
             await PowerActionPrompt.Run(JsInterop, CircuitConnection, ToastService, Devices.ToList(), restart);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ----- Mover para grupo -----
+
+    private bool _moveDialogOpen;
+    private DeviceGroup[] _moveGroups = [];
+    private string _moveTarget = string.Empty;
+
+    private bool CanUngroup => User is not null && (User.IsAdministrator || User.SeeUngroupedDevices);
+
+    private void OpenMoveDialog()
+    {
+        EnsureUserSet();
+        _moveGroups = DataService.GetDeviceGroups(UserName);
+        _moveTarget = string.Empty;
+        _moveDialogOpen = true;
+    }
+
+    private async Task ConfirmMove()
+    {
+        EnsureUserSet();
+        if (string.IsNullOrEmpty(_moveTarget))
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var groupId = _moveTarget == IDeviceListState.NoGroup ? null : _moveTarget;
+            var result = await DataService.MoveDevicesToGroup(User, Devices.Select(x => x.ID).ToArray(), groupId);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, ToastType.Warning);
+                return;
+            }
+
+            var groupName = groupId is null ? "sem grupo" : _moveGroups.FirstOrDefault(x => x.ID == groupId)?.Name ?? "grupo";
+            if (result.Value > 0)
+            {
+                await AuditLog.Record(User.OrganizationID, User.UserName, Remotely.Shared.Models.AuditAreas.Groups,
+                    groupId is null ? "Tirou computadores do grupo" : "Moveu computadores para o grupo", groupName,
+                    string.Join(", ", Devices.Select(x => string.IsNullOrWhiteSpace(x.Alias) ? x.DeviceName : x.Alias).Take(20)), true);
+            }
+            ToastService.ShowToast2(result.Value == 0
+                ? "Nenhum computador mudou (já estavam nesse grupo)."
+                : $"{result.Value} computador(es) agora em: {groupName}.", result.Value == 0 ? ToastType.Info : ToastType.Success);
+            _moveDialogOpen = false;
+            ListState.NotifyDevicesChanged();
         }
         finally
         {

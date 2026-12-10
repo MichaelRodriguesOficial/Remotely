@@ -1,4 +1,4 @@
-using Remotely.Server.Extensions;
+﻿using Remotely.Server.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Remotely.Server.Data;
 using Remotely.Server.Models;
@@ -154,6 +154,7 @@ public class AccessProfileService : IAccessProfileService
                 .Select(x => x.Id)
                 .ToHashSet();
 
+            var previousMembers = profiles.FirstOrDefault(x => x.Id == profile.Id)?.UserIds.ToList() ?? new List<string>();
             var toSave = profile.Clone();
             toSave.DeviceGroupIds = toSave.DeviceGroupIds.Distinct().Where(validGroupIds.Contains).ToList();
             toSave.UserIds = toSave.UserIds.Distinct().Where(validUserIds.Contains).ToList();
@@ -182,6 +183,10 @@ public class AccessProfileService : IAccessProfileService
                 await ApplyGroups(dbContext, organizationId, toSave.UserIds, toSave.DeviceGroupIds);
             }
 
+            await SetUngrouped(dbContext, organizationId, toSave.UserIds, toSave.ShowUngroupedDevices);
+            // Quem saiu do perfil volta ao padrão de quem não tem perfil.
+            await SetUngrouped(dbContext, organizationId, previousMembers.Except(toSave.UserIds), true);
+
             return Result.Ok(toSave.Clone());
         }
         catch (Exception ex)
@@ -201,14 +206,18 @@ public class AccessProfileService : IAccessProfileService
         try
         {
             var all = Load();
-            if (!all.TryGetValue(organizationId, out var profiles) ||
-                profiles.RemoveAll(x => x.Id == profileId) == 0)
+            var removed = all.TryGetValue(organizationId, out var profiles)
+                ? profiles.FirstOrDefault(x => x.Id == profileId)
+                : null;
+            if (removed is null)
             {
                 return Result.Fail("Perfil não encontrado.");
             }
+            profiles!.Remove(removed);
 
             using var dbContext = _appDbFactory.GetContext();
             await Persist(dbContext, all);
+            await SetUngrouped(dbContext, organizationId, removed.UserIds, true);
             return Result.Ok();
         }
         catch (Exception ex)
@@ -261,6 +270,8 @@ public class AccessProfileService : IAccessProfileService
                 await ApplyGroups(dbContext, organizationId, new[] { userId }, target.DeviceGroupIds);
             }
 
+            await SetUngrouped(dbContext, organizationId, new[] { userId }, target?.ShowUngroupedDevices ?? true);
+
             return Result.Ok();
         }
         catch (Exception ex)
@@ -272,6 +283,23 @@ public class AccessProfileService : IAccessProfileService
         {
             _writeLock.Release();
         }
+    }
+
+    private static async Task SetUngrouped(AppDb dbContext, string organizationId, IEnumerable<string> userIds, bool value)
+    {
+        var ids = userIds.ToHashSet();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+        var users = await dbContext.Users
+            .Where(x => x.OrganizationID == organizationId && ids.Contains(x.Id))
+            .ToListAsync();
+        foreach (var user in users.Where(x => x.SeeUngroupedDevices != value))
+        {
+            user.SeeUngroupedDevices = value;
+        }
+        await dbContext.SaveChangesAsync();
     }
 
     private static async Task ApplyGroups(

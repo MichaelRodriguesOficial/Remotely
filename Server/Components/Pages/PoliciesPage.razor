@@ -1,4 +1,4 @@
-@page "/policies"
+﻿@page "/policies"
 @attribute [Authorize]
 @inherits AuthComponentBase
 @using Remotely.Server.Services.Deploy
@@ -73,7 +73,7 @@ else
                             <p>@policy.Description</p>
                         }
                     </div>
-                    <label class="form-check form-switch mb-0" title="@(policy.Enabled ? "Ligada" : "Desligada")">
+                    <label class="form-check form-switch mb-0" title="@(policy.Enabled ? "Ligada" : "Desligada")" @key="@($"{policy.ID}-{_switchRender}")">
                         <input class="form-check-input" type="checkbox" role="switch" checked="@policy.Enabled" disabled="@(!CanEdit || _busy)"
                                aria-label="Ligar ou desligar @policy.Name" @onchange="args => Toggle(policy, args.Value is true)" />
                     </label>
@@ -469,8 +469,20 @@ else
         }
     }
 
+    private int _switchRender;
+
     private async Task Toggle(GroupPolicy policy, bool enabled)
     {
+        // Ligar/desligar também pede confirmação: nada muda sem um clique explícito.
+        if (!await JsInterop.Confirm(new ConfirmOptions(
+                enabled ? "Ligar política" : "Desligar política",
+                enabled ? $"Ligar \"{policy.Name}\"? Os computadores dos grupos começam a receber." : $"Desligar \"{policy.Name}\"? Os computadores deixam de receber a política.",
+                enabled ? "Ligar" : "Desligar",
+                Icon: enabled ? "fa-solid fa-toggle-on" : "fa-solid fa-toggle-off")))
+        {
+            _switchRender++;
+            return;
+        }
         _busy = true;
         try
         {
