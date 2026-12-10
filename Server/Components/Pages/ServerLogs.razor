@@ -13,19 +13,17 @@
         <button class="btn btn-secondary" type="button" disabled="@_loading" @onclick="Reload">
             <i class="fa-solid fa-rotate @(_loading ? "fa-spin" : "")"></i> Atualizar
         </button>
-        <div class="dropdown-wrap">
-            <button class="btn btn-secondary" type="button" @onclick="() => _menuOpen = !_menuOpen" aria-expanded="@(_menuOpen ? "true" : "false")">
+        <div class="dropdown">
+            <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fa-solid fa-ellipsis"></i> Mais
             </button>
-            @if (_menuOpen)
-            {
-                <div class="lg-menu" @onclick="() => _menuOpen = false">
-                    <button type="button" @onclick="DownloadFiltered"><i class="fa-solid fa-file-arrow-down"></i> Baixar o que está na tela (.txt)</button>
-                    <button type="button" onclick="window.open('/API/ServerLogs/Download', '_blank')"><i class="fa-solid fa-file-zipper"></i> Baixar todos os arquivos (.zip)</button>
-                    <button type="button" onclick="window.open('/API/ScriptResults', '_blank')"><i class="fa-solid fa-file-csv"></i> Histórico de scripts (.csv)</button>
-                    <button type="button" class="danger" @onclick="ClearAllLogs"><i class="fa-solid fa-trash-can"></i> Excluir logs antigos</button>
-                </div>
-            }
+            <ul class="dropdown-menu dropdown-menu-end rm-menu">
+                <li><button type="button" class="dropdown-item" @onclick="DownloadFiltered"><i class="fa-solid fa-file-arrow-down"></i><span><strong>Baixar o que está na tela</strong><small>Só as linhas filtradas, em .txt</small></span></button></li>
+                <li><button type="button" class="dropdown-item" onclick="window.open('/API/ServerLogs/Download', '_blank')"><i class="fa-solid fa-file-zipper"></i><span><strong>Baixar todos os arquivos</strong><small>Todos os logs do servidor, em .zip</small></span></button></li>
+                <li><button type="button" class="dropdown-item" onclick="window.open('/API/ScriptResults', '_blank')"><i class="fa-solid fa-file-csv"></i><span><strong>Histórico de scripts</strong><small>Resultados dos scripts, em .csv</small></span></button></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li><button type="button" class="dropdown-item danger" @onclick="ClearAllLogs"><i class="fa-solid fa-trash-can"></i><span><strong>Excluir logs antigos</strong><small>Apaga os arquivos de dias anteriores</small></span></button></li>
+            </ul>
         </div>
     </Actions>
 </PageHeader>
@@ -162,7 +160,6 @@
     private string _source = string.Empty;
     private int _shown = PageSize;
     private bool _loading;
-    private bool _menuOpen;
     private bool _live;
     private Timer? _liveTimer;
     private CancellationTokenSource? _loadCts;

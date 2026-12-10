@@ -114,7 +114,8 @@ else
     <div id="deviceListDiv" class="layout-@_layout">
         @foreach (var device in displayed)
         {
-            <DeviceCard @key="device.ID" Device="device" NameFormat="NameFormat" Sequence="FilteredIds" Layout="@_layout" />
+            <DeviceCard @key="device.ID" Device="device" NameFormat="NameFormat" Sequence="FilteredIds" Layout="@_layout"
+                        GroupName="@GetGroupName(device.DeviceGroupID)" />
         }
     </div>
 }

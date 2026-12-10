@@ -12,15 +12,18 @@
         x:CompileBindings="True"
         Title="{Binding WindowTitle}"
         Icon="{Binding WindowIcon}"
-        Width="380" Height="560"
-        MinWidth="320" MinHeight="400"
-        RequestedThemeVariant="Dark"
-        Background="#0B1020"
-        Foreground="#E2E8F0"
+        Width="376" Height="520"
+        MinWidth="320" MinHeight="300"
+        RequestedThemeVariant="Light"
+        SystemDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        Foreground="#111827"
         WindowStartupLocation="Manual"
         DragDrop.AllowDrop="True">
 
-  <!-- Mesmas cores, medidas e ícones do chat do visualizador (viewer-modern.css, seção "Chat da sessão"). -->
+  <!-- Mesmo visual do painel da sessão (SessionIndicatorWindow): cartão branco, borda índigo clara, cantos de 12.
+       As medidas e os ícones seguem o chat do visualizador (viewer-modern.css, seção "Chat da sessão"). -->
   <Window.Styles>
     <Style Selector="Button.ChatTool">
       <Setter Property="Width" Value="36" />
@@ -29,15 +32,15 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="#94A3B8" />
+      <Setter Property="Foreground" Value="#64748B" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Bottom" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.ChatTool:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#2494A3B8" />
-      <Setter Property="Foreground" Value="#E2E8F0" />
+      <Setter Property="Background" Value="#F1F5F9" />
+      <Setter Property="Foreground" Value="#111827" />
     </Style>
     <Style Selector="Button.ChatSend">
       <Setter Property="Background" Value="#4F46E5" />
@@ -70,7 +73,7 @@
     </Style>
     <Style Selector="Button.EmojiTab.Active">
       <Setter Property="Opacity" Value="1" />
-      <Setter Property="Background" Value="#406366F1" />
+      <Setter Property="Background" Value="#E0E7FF" />
     </Style>
     <Style Selector="Button.Emoji">
       <Setter Property="Width" Value="38" />
@@ -84,12 +87,12 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.Emoji:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#2694A3B8" />
+      <Setter Property="Background" Value="#F1F5F9" />
     </Style>
     <Style Selector="TextBox.ChatInput">
-      <Setter Property="Background" Value="#111827" />
-      <Setter Property="Foreground" Value="#E2E8F0" />
-      <Setter Property="BorderBrush" Value="#3894A3B8" />
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="Foreground" Value="#111827" />
+      <Setter Property="BorderBrush" Value="#CBD5E1" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="18" />
       <Setter Property="Padding" Value="12,8" />
@@ -98,17 +101,17 @@
       <Setter Property="MaxHeight" Value="140" />
     </Style>
     <Style Selector="TextBox.ChatInput:pointerover /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="#111827" />
-      <Setter Property="BorderBrush" Value="#5994A3B8" />
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#94A3B8" />
     </Style>
     <Style Selector="TextBox.ChatInput:focus /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="#111827" />
+      <Setter Property="Background" Value="#FFFFFF" />
       <Setter Property="BorderBrush" Value="#6366F1" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style Selector="FlyoutPresenter.EmojiPicker">
-      <Setter Property="Background" Value="#111827" />
-      <Setter Property="BorderBrush" Value="#3394A3B8" />
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#E5E7EB" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="8" />
@@ -116,35 +119,46 @@
     </Style>
   </Window.Styles>
 
+  <Border Background="#FFFFFF"
+          BorderBrush="#C7D2FE"
+          BorderThickness="1"
+          CornerRadius="12"
+          Margin="8"
+          ClipToBounds="True"
+          BoxShadow="0 8 24 0 #33111827">
   <Panel>
     <Grid RowDefinitions="Auto,*,Auto,Auto">
 
       <!-- Cabeçalho: "Chat", com quem, "digitando..." e ocultar. -->
-      <Border Grid.Row="0" BorderBrush="#2494A3B8" BorderThickness="0,0,0,1" Padding="14,10,10,10">
-        <Grid ColumnDefinitions="*,Auto">
+      <Border x:Name="HeaderBar" Grid.Row="0" Background="#FFFFFF" BorderBrush="#E5E7EB" BorderThickness="0,0,0,1"
+              Padding="14,10,10,10" Cursor="SizeAll" ToolTip.Tip="Arraste para mover">
+        <Grid ColumnDefinitions="*,Auto,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="1">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{x:Static v:ChatIcons.Chat}" Width="14" Height="14" Foreground="#818CF8" />
-              <TextBlock Text="Chat" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding PeerName, StringFormat='· {0}'}" FontSize="13.5" Foreground="#94A3B8"
+              <PathIcon Data="{x:Static v:ChatIcons.Chat}" Width="14" Height="14" Foreground="#4F46E5" />
+              <TextBlock Text="Chat" FontWeight="SemiBold" FontSize="13.5" Foreground="#111827" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding PeerName, StringFormat='· {0}'}" FontSize="13.5" Foreground="#4B5563"
                          TextTrimming="CharacterEllipsis" VerticalAlignment="Center" MaxWidth="230" />
             </StackPanel>
             <TextBlock Text="{Binding StatusText}" FontSize="11.5" FontStyle="{Binding StatusFontStyle}"
                        Foreground="{Binding StatusBrush}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
-          <Button Grid.Column="1" Classes="ChatTool" Width="30" Height="30" VerticalAlignment="Center"
-                  Command="{Binding HideCommand}" IsVisible="{Binding CanHide}"
-                  ToolTip.Tip="Ocultar o chat. A conversa continua e volta pelo botão Chat do painel.">
+          <Button Grid.Column="1" x:Name="MinimizeButton" Classes="ChatTool" Width="30" Height="30"
+                  VerticalAlignment="Center" Cursor="Hand" IsVisible="{Binding !CanHide}" ToolTip.Tip="Minimizar">
+            <Path Data="M 0,0 L 10,0" Stroke="#64748B" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Button>
+          <Button Grid.Column="2" Classes="ChatTool" Width="30" Height="30" VerticalAlignment="Center"
+                  Cursor="Hand" Command="{Binding HideCommand}" ToolTip.Tip="{Binding CloseTip}">
             <PathIcon Data="{x:Static v:ChatIcons.Close}" Width="12" Height="12" />
           </Button>
         </Grid>
       </Border>
 
       <!-- Mensagens -->
-      <Panel Grid.Row="1">
+      <Panel Grid.Row="1" Background="#F8FAFC">
         <StackPanel IsVisible="{Binding HasNoMessages}" VerticalAlignment="Center" HorizontalAlignment="Center"
                     MaxWidth="260" Spacing="8">
-          <PathIcon Data="{x:Static v:ChatIcons.Comments}" Width="40" Height="32" Foreground="#334155" />
+          <PathIcon Data="{x:Static v:ChatIcons.Comments}" Width="40" Height="32" Foreground="#CBD5E1" />
           <TextBlock Text="{Binding EmptyText}" TextWrapping="Wrap" TextAlignment="Center"
                      Foreground="#64748B" FontSize="13" />
         </StackPanel>
@@ -162,10 +176,12 @@
                         CornerRadius="{Binding BubbleCorners}"
                         Padding="10,7,10,5"
                         MaxWidth="290"
-                        BoxShadow="0 1 1 0 #40000000">
+                        BorderBrush="{Binding BubbleBorder}"
+                        BorderThickness="{Binding BubbleBorderThickness}"
+                        BoxShadow="0 1 2 0 #14111827">
                   <StackPanel Spacing="2">
                     <TextBlock IsVisible="{Binding ShowSender}" Text="{Binding Sender}" FontSize="11.5"
-                               FontWeight="SemiBold" Foreground="#A5B4FC" Margin="0,0,0,2" />
+                               FontWeight="SemiBold" Foreground="#4338CA" Margin="0,0,0,2" />
 
                     <ItemsControl ItemsSource="{Binding Attachments}">
                       <ItemsControl.ItemsPanel>
@@ -184,9 +200,9 @@
                             </Button>
                             <Button IsVisible="{Binding ShowFileCard}" Classes="ChatPlain" Command="{Binding OpenCommand}"
                                     ToolTip.Tip="Abrir">
-                              <Border Background="#730F172A" CornerRadius="10" Padding="10,8">
+                              <Border Background="{Binding CardBrush}" CornerRadius="10" Padding="10,8">
                                 <Grid ColumnDefinitions="Auto,10,*,8,Auto">
-                                  <PathIcon Data="{Binding Icon}" Width="18" Height="22" Foreground="#C7D2FE" />
+                                  <PathIcon Data="{Binding Icon}" Width="18" Height="22" Foreground="{Binding IconBrush}" />
                                   <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="12.5"
                                                Foreground="{Binding TextBrush}" TextTrimming="CharacterEllipsis" />
@@ -239,19 +255,19 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:PendingAttachmentViewModel">
-              <Border Background="#1E293B" CornerRadius="8" Padding="6,4,4,4" MaxWidth="170">
+              <Border Background="#EEF2FF" BorderBrush="#C7D2FE" BorderThickness="1" CornerRadius="8" Padding="6,4,4,4" MaxWidth="170">
                 <Grid ColumnDefinitions="Auto,6,*,4,Auto">
                   <Panel Width="34" Height="34">
                     <Border IsVisible="{Binding HasThumbnail}" CornerRadius="6" ClipToBounds="True">
                       <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
                     </Border>
                     <PathIcon IsVisible="{Binding !HasThumbnail}" Data="{Binding Icon}" Width="16" Height="20"
-                              Foreground="#C7D2FE" />
+                              Foreground="#4F46E5" />
                   </Panel>
-                  <TextBlock Grid.Column="2" Text="{Binding FileName}" FontSize="12" VerticalAlignment="Center"
+                  <TextBlock Grid.Column="2" Text="{Binding FileName}" FontSize="12" Foreground="#1E293B" VerticalAlignment="Center"
                              TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
                   <Button Grid.Column="4" Classes="ChatTool" Width="18" Height="18" CornerRadius="9"
-                          VerticalAlignment="Top" Background="#4094A3B8" Foreground="#E2E8F0"
+                          VerticalAlignment="Top" Background="#C7D2FE" Foreground="#312E81"
                           Command="{Binding RemoveCommand}" ToolTip.Tip="Remover">
                     <PathIcon Data="{x:Static v:ChatIcons.Close}" Width="7" Height="7" />
                   </Button>
@@ -263,14 +279,14 @@
       </ScrollViewer>
 
       <!-- Escrever -->
-      <Border Grid.Row="3" BorderBrush="#2494A3B8" BorderThickness="0,1,0,0" Padding="10">
+      <Border Grid.Row="3" Background="#FFFFFF" BorderBrush="#E5E7EB" BorderThickness="0,1,0,0" Padding="10">
         <Grid ColumnDefinitions="Auto,4,Auto,4,*,4,Auto">
           <Button x:Name="EmojiButton" Grid.Column="0" Classes="ChatTool" ToolTip.Tip="Emojis">
             <PathIcon Data="{x:Static v:ChatIcons.Smile}" Width="16" Height="16" />
             <Button.Flyout>
               <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="EmojiPicker">
                 <StackPanel Spacing="6">
-                  <Border BorderBrush="#2494A3B8" BorderThickness="0,0,0,1" Padding="0,0,0,6">
+                  <Border BorderBrush="#E5E7EB" BorderThickness="0,0,0,1" Padding="0,0,0,6">
                     <ItemsControl ItemsSource="{Binding EmojiGroups}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -319,11 +335,16 @@
 
     <!-- Arrastando arquivos para cima da janela -->
     <Panel x:Name="DropHint" IsVisible="False" IsHitTestVisible="False">
-      <Rectangle Stroke="#6366F1" StrokeThickness="2" StrokeDashArray="4,3" Fill="#2E4F46E5" />
+      <Rectangle Stroke="#6366F1" StrokeThickness="2" StrokeDashArray="4,3" Fill="#1A4F46E5" RadiusX="12" RadiusY="12" />
       <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <PathIcon Data="{x:Static v:ChatIcons.Attach}" Width="14" Height="16" Foreground="#E0E7FF" />
-        <TextBlock Text="Solte para anexar" FontWeight="SemiBold" Foreground="#E0E7FF" />
+        <PathIcon Data="{x:Static v:ChatIcons.Attach}" Width="14" Height="16" Foreground="#4338CA" />
+        <TextBlock Text="Solte para anexar" FontWeight="SemiBold" Foreground="#4338CA" />
       </StackPanel>
     </Panel>
+
+    <!-- Borda de cima: puxar para aumentar ou diminuir a altura (a janela fica presa embaixo, no painel). -->
+    <Border x:Name="ResizeGrip" Height="5" VerticalAlignment="Top" Background="Transparent" Cursor="SizeNorthSouth"
+            ToolTip.Tip="Arraste para mudar a altura" />
   </Panel>
+  </Border>
 </Window>

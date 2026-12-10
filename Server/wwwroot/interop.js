@@ -142,3 +142,54 @@ window.remotelyTheme = (() => {
         }
     };
 })();
+
+// Menus suspensos: fecham ao clicar fora e com Esc, sempre.
+// O Bootstrap já faz isso, mas um menu fica "preso" aberto quando o Blazor redesenha o botão
+// que o abriu (a classe "show" sai do botão e o Bootstrap não acha mais o menu aberto).
+// Aqui o clique é visto na fase de captura, antes de qualquer stopPropagation da página.
+(() => {
+    const wrapperSelector = ".dropdown, .btn-group, .dropup, .dropstart, .dropend, .dropdown-center";
+
+    const closeMenu = (menu) => {
+        const wrap = menu.closest(wrapperSelector) || menu.parentElement;
+        const toggle = wrap ? wrap.querySelector('[data-bs-toggle="dropdown"]') : null;
+        const instance = toggle && window.bootstrap ? window.bootstrap.Dropdown.getInstance(toggle) : null;
+        if (instance && toggle.classList.contains("show")) {
+            instance.hide();
+            return;
+        }
+        menu.classList.remove("show");
+        menu.removeAttribute("data-bs-popper");
+        if (toggle) {
+            toggle.classList.remove("show");
+            toggle.setAttribute("aria-expanded", "false");
+        }
+    };
+
+    const autoCloseOf = (menu) => {
+        const wrap = menu.closest(wrapperSelector) || menu.parentElement;
+        const toggle = wrap ? wrap.querySelector('[data-bs-toggle="dropdown"]') : null;
+        return (toggle && toggle.getAttribute("data-bs-auto-close")) || "true";
+    };
+
+    document.addEventListener("pointerdown", (ev) => {
+        document.querySelectorAll(".dropdown-menu.show").forEach((menu) => {
+            const wrap = menu.closest(wrapperSelector) || menu.parentElement;
+            if (wrap && wrap.contains(ev.target)) {
+                return;
+            }
+            const auto = autoCloseOf(menu);
+            if (auto === "false" || auto === "inside") {
+                return;
+            }
+            closeMenu(menu);
+        });
+    }, true);
+
+    document.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Escape") {
+            return;
+        }
+        document.querySelectorAll(".dropdown-menu.show").forEach(closeMenu);
+    }, true);
+})();

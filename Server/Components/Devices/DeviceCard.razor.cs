@@ -28,6 +28,10 @@ public partial class DeviceCard : AuthComponentBase
     [Parameter]
     public string Layout { get; set; } = DeviceCardLayouts.Grid;
 
+    /// <summary>Nome do grupo do computador (vazio quando não está em grupo).</summary>
+    [Parameter]
+    public string? GroupName { get; set; }
+
     [Inject]
     public required ISelectedCardsStore SelectedCards { get; init; }
 

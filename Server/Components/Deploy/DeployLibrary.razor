@@ -34,27 +34,28 @@ else
                 <span class="form-check-label">Só os meus</span>
             </label>
         }
-        <div class="dropdown-lite ms-auto">
-            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => _newOpen = !_newOpen" aria-expanded="@(_newOpen ? "true" : "false")">
-                <i class="fa-solid fa-plus"></i> Adicionar à biblioteca <i class="fa-solid fa-caret-down"></i>
+        <div class="dropdown ms-auto">
+            <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fa-solid fa-plus"></i> Adicionar à biblioteca
             </button>
-            @if (_newOpen)
-            {
-                <div class="dp-add-menu dl-new-menu">
-                    <button type="button" class="dp-add-item" @onclick="NewScript">
+            <ul class="dropdown-menu dropdown-menu-end rm-menu">
+                <li>
+                    <button type="button" class="dropdown-item" @onclick="NewScript">
                         <i class="fa-solid fa-terminal"></i>
                         <span><strong>Script</strong><small>PowerShell, CMD ou Bash para rodar nos computadores.</small></span>
                     </button>
-                    <div class="dl-menu-sep">Pacote de instalação</div>
-                    @foreach (var template in PackageEditor.Templates)
-                    {
-                        <button type="button" class="dp-add-item" @onclick="() => NewPackage(template.Key)">
+                </li>
+                <li><h6 class="dropdown-header rm-menu-section">Pacote de instalação</h6></li>
+                @foreach (var template in PackageEditor.Templates)
+                {
+                    <li>
+                        <button type="button" class="dropdown-item" @onclick="() => NewPackage(template.Key)">
                             <i class="@template.Icon"></i>
                             <span><strong>@template.Title</strong><small>@template.Help</small></span>
                         </button>
-                    }
-                </div>
-            }
+                    </li>
+                }
+            </ul>
         </div>
     </div>
 
@@ -112,9 +113,19 @@ else
                                 <button type="button" class="btn btn-primary btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Instalar ou desinstalar">
                                     <span class="visually-hidden">Escolher ação</span>
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><button type="button" class="dropdown-item" @onclick="() => Send(row)"><i class="fa-solid fa-download me-2"></i>Instalar</button></li>
-                                    <li><button type="button" class="dropdown-item text-danger" @onclick="() => Send(row, DeployOperations.Uninstall)"><i class="fa-solid fa-eraser me-2"></i>Desinstalar</button></li>
+                                <ul class="dropdown-menu dropdown-menu-end rm-menu">
+                                    <li>
+                                        <button type="button" class="dropdown-item" @onclick="() => Send(row)">
+                                            <i class="fa-solid fa-download"></i>
+                                            <span><strong>Instalar</strong><small>Escolher os computadores e quando</small></span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item danger" @onclick="() => Send(row, DeployOperations.Uninstall)">
+                                            <i class="fa-solid fa-eraser"></i>
+                                            <span><strong>Desinstalar</strong><small>Remover dos computadores onde está instalado</small></span>
+                                        </button>
+                                    </li>
                                 </ul>
                             </div>
                         }
@@ -148,7 +159,6 @@ else
     private string _kind = string.Empty;
     private string? _search;
     private bool _onlyMine;
-    private bool _newOpen;
 
     private Guid? _editScript;
     private string? _editPackage;
@@ -245,14 +255,12 @@ else
 
     private void NewScript()
     {
-        _newOpen = false;
         _editPackage = null;
         _editScript = Guid.Empty;
     }
 
     private void NewPackage(string template)
     {
-        _newOpen = false;
         _editScript = null;
         _template = template;
         _editPackage = string.Empty;

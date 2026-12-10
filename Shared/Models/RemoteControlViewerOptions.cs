@@ -39,6 +39,14 @@ public class RemoteControlViewerOptions
     [DataMember]
     public string? DeviceName { get; init; }
 
+    /// <summary>Nome de quem está logado no computador agora ("Michael Silva"), quando se sabe.</summary>
+    [DataMember]
+    public string? RemoteUserName { get; init; }
+
+    /// <summary>Login de quem está logado no computador ("ums112"), quando se sabe.</summary>
+    [DataMember]
+    public string? RemoteUserLogin { get; init; }
+
     /// <summary>Windows, Linux... (o modo de segurança só aparece no Windows).</summary>
     [DataMember]
     public string? DevicePlatform { get; init; }

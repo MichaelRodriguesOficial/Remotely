@@ -2,7 +2,8 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 1rem;
-    align-items: start;
+    /* Todos os cartões de uma linha com a mesma altura (os botões ficam alinhados embaixo). */
+    align-items: stretch;
 }
 
     #deviceListDiv.layout-compact {

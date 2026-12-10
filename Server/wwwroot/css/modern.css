@@ -1951,9 +1951,6 @@ label, .form-label {
     .diag-item-value, .diag-item-action { grid-column: 2; }
 }
 
-.diag-repair-menu { min-width: 300px; max-height: 70vh; overflow-y: auto; }
-.diag-repair-menu .dropdown-item { display: flex; align-items: center; gap: 0.6rem; }
-.diag-repair-menu .dropdown-item i { width: 1.1rem; text-align: center; color: var(--rm-text-muted); }
 
 /* Janela de confirmação (reparos, terminal) */
 .rm-dialog-backdrop {
@@ -2002,7 +1999,6 @@ label, .form-label {
 /* Exportar / enviar relatórios */
 .report-actions-wrap { position: relative; }
 .report-actions { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; }
-.report-actions .dropdown-item i { width: 1.1rem; margin-right: 0.35rem; text-align: center; color: var(--rm-text-muted); }
 .report-email {
     position: absolute;
     right: 0;
@@ -2288,11 +2284,6 @@ label, .form-label {
 .inv-list-summary .ms-auto { margin-left: auto; }
 
 /* Executar / reparos em lote (menu Diagnóstico) */
-.diag-run-menu { min-width: 300px; }
-.diag-run-menu .dropdown-item { display: flex; align-items: flex-start; gap: 0.65rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
-    .diag-run-menu .dropdown-item i { width: 1.1rem; text-align: center; margin-top: 0.2rem; color: var(--rm-accent); }
-    .diag-run-menu .dropdown-item strong { display: block; font-weight: 600; }
-    .diag-run-menu .dropdown-item small { display: block; color: var(--rm-text-muted); font-size: 0.76rem; white-space: normal; }
 .diag-notice-danger { background: rgba(var(--rm-danger-rgb), 0.1); }
     .diag-notice-danger i { color: var(--rm-danger); }
 .rm-dialog .diag-tiles { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
@@ -2603,7 +2594,6 @@ label, .form-label {
     box-shadow: -10px 0 10px -10px rgba(0, 0, 0, 0.45);
 }
 thead .dv-actions-col { background: var(--rm-surface-2) !important; }
-.bulk-section { margin-top: 0.25rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
 
 /* Ações de um computador (cartão, linha, cabeçalho da janela) */
 .da-host { display: contents; }
@@ -2977,16 +2967,6 @@ i.fm-icon-folder { color: #e8a317 !important; }
 .dp-advanced summary { cursor: pointer; font-size: 0.8rem; color: var(--rm-text-muted); }
 .dp-advanced-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
     .dp-advanced-grid label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; color: var(--rm-text-muted); }
-.dropdown-lite { position: relative; display: inline-block; }
-.dp-add-menu {
-    position: absolute; z-index: 20; left: 0; top: calc(100% + 0.25rem); width: min(26rem, 90vw); padding: 0.35rem;
-    background: var(--rm-surface); border: 1px solid var(--rm-border-strong); border-radius: var(--rm-radius-sm); box-shadow: var(--rm-shadow-lg);
-}
-.dp-add-item { all: unset; box-sizing: border-box; cursor: pointer; display: flex; gap: 0.6rem; width: 100%; padding: 0.45rem 0.55rem; border-radius: 6px; }
-    .dp-add-item:hover, .dp-add-item:focus-visible { background: var(--rm-surface-2); }
-    .dp-add-item i { width: 1.1rem; text-align: center; color: var(--rm-accent); margin-top: 0.15rem; }
-    .dp-add-item span { display: flex; flex-direction: column; }
-    .dp-add-item small { color: var(--rm-text-muted); font-size: 0.76rem; }
 .dp-counters { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.6rem; margin-bottom: 0.75rem; }
 .dp-counter { padding: 0.6rem 0.8rem; border: 1px solid var(--rm-border); border-radius: var(--rm-radius-sm); background: var(--rm-surface-2); display: flex; flex-direction: column; }
     .dp-counter strong { font-size: 1.35rem; color: var(--rm-text-strong); line-height: 1.2; }
@@ -3126,8 +3106,6 @@ i.fm-icon-folder { color: #e8a317 !important; }
 
 /* Biblioteca */
 .dl-mine { font-size: 0.82rem; }
-.dl-new-menu { left: auto; right: 0; }
-.dl-menu-sep { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--rm-text-subtle); padding: 0.5rem 0.55rem 0.2rem; border-top: 1px solid var(--rm-border); margin-top: 0.25rem; }
 .dl-row { display: flex; align-items: center; gap: 0.5rem; padding-right: 0.75rem; }
     .dl-row + .dl-row { border-top: 1px solid var(--rm-border); }
     .dl-row:hover { background: var(--rm-surface-2); }
@@ -4127,3 +4105,29 @@ p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-mute
     border-color: var(--rm-border);
     border-top-width: 1px;
 }
+
+/* =========================================================
+   Menus suspensos: um padrão só (Ações, Reparos, Enviar, Adicionar, Exportar, Mais...).
+   Ícone na cor de destaque, título e, quando houver, uma linha de explicação embaixo.
+   ========================================================= */
+.rm-menu { min-width: 17rem; max-width: min(26rem, 92vw); }
+.rm-menu-wide { min-width: 22rem; }
+.rm-menu-scroll { max-height: 70vh; overflow-y: auto; }
+.rm-menu .dropdown-item { align-items: flex-start; gap: 0.65rem; padding: 0.45rem 0.65rem; white-space: normal; }
+    .rm-menu .dropdown-item > i { width: 1.1rem; flex: none; text-align: center; margin-top: 0.2rem; color: var(--rm-accent); }
+    .rm-menu .dropdown-item > span { display: flex; flex-direction: column; min-width: 0; }
+    .rm-menu .dropdown-item strong { font-weight: 600; color: var(--rm-text-strong); }
+    .rm-menu .dropdown-item small { color: var(--rm-text-muted); font-size: 0.76rem; line-height: 1.3; }
+    .rm-menu .dropdown-item:disabled, .rm-menu .dropdown-item.disabled { opacity: 0.5; }
+.dropdown-item.danger, .dropdown-item.danger i, .dropdown-item.danger strong { color: var(--rm-danger) !important; }
+.rm-menu .dropdown-header, .rm-menu-section { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--rm-text-subtle); padding: 0.55rem 0.65rem 0.25rem; }
+    .rm-menu li:first-child > .dropdown-header { padding-top: 0.3rem; }
+    .rm-menu .dropdown-header:not(:first-child), .rm-menu li + li > .rm-menu-section { border-top: 1px solid var(--rm-border); margin-top: 0.25rem; }
+
+/* Número de selecionados dentro do botão (Ações 3, Reparos 3). */
+.btn-count {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem;
+    margin-left: 0.15rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; line-height: 1;
+    background: rgba(var(--rm-accent-rgb), 0.14); color: var(--rm-accent);
+}
+

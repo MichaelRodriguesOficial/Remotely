@@ -22,6 +22,26 @@ public partial class ChatWindow : Window
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
         DataContextChanged += (_, _) => Subscribe();
+
+        // Sem barra de título do sistema: o cabeçalho move a janela e a borda de cima muda a altura.
+        HeaderBar.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || IsInsideButton(e.Source))
+            {
+                return;
+            }
+            UserMoved = true;
+            BeginMoveDrag(e);
+        };
+        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
+        ResizeGrip.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            {
+                UserResized = true;
+                BeginResizeDrag(WindowEdge.North, e);
+            }
+        };
         Opened += (_, _) =>
         {
             ScrollToEnd();
@@ -34,6 +54,24 @@ public partial class ChatWindow : Window
                 Environment.Exit(0);
             }
         };
+    }
+
+    /// <summary>O usuário arrastou o chat: ele deixa de acompanhar o painel até ser ocultado.</summary>
+    public bool UserMoved { get; set; }
+
+    /// <summary>O usuário mudou a altura: a altura escolhida é mantida.</summary>
+    public bool UserResized { get; set; }
+
+    private static bool IsInsideButton(object? source)
+    {
+        for (var element = source as Avalonia.StyledElement; element is not null; element = element.Parent)
+        {
+            if (element is Button)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>Chat avulso: fechar a janela encerra o app (e avisa o técnico).</summary>

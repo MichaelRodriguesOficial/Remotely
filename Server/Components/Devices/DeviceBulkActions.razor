@@ -11,17 +11,20 @@
 
 @* Ações nos computadores selecionados, as mesmas nos modos Cartões, Inventário e Diagnóstico. *@
 <div class="dropdown">
-    <button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+    <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
             disabled="@(Devices.Count == 0 || _busy)"
             title="@(Devices.Count == 0 ? "Selecione os computadores na lista" : "Ações nos selecionados")">
-        <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-bolt")"></i>
-        Ações@(Devices.Count > 0 ? $" ({Devices.Count})" : "")
+        <i class="fa-solid @(_busy ? "fa-circle-notch fa-spin" : "fa-bolt")"></i> Ações
+        @if (Devices.Count > 0)
+        {
+            <span class="btn-count">@Devices.Count</span>
+        }
     </button>
-    <ul class="dropdown-menu dropdown-menu-end diag-run-menu">
+    <ul class="dropdown-menu dropdown-menu-end rm-menu">
         <li><h6 class="dropdown-header">@Devices.Count computador(es) · @Online online</h6></li>
         @if (Permissions.ManageDevices)
         {
-            <li><h6 class="dropdown-header bulk-section">Diagnóstico</h6></li>
+            <li><h6 class="dropdown-header rm-menu-section">Diagnóstico</h6></li>
             <li>
                 <button type="button" class="dropdown-item" @onclick="RunQuickTests">
                     <i class="fa-solid fa-bolt"></i>
@@ -47,7 +50,7 @@
                 </button>
             </li>
         }
-        <li><h6 class="dropdown-header bulk-section">Computador</h6></li>
+        <li><h6 class="dropdown-header rm-menu-section">Computador</h6></li>
         <li>
             <button type="button" class="dropdown-item" @onclick="RefreshInventory">
                 <i class="fa-solid fa-boxes-stacked"></i>
@@ -69,8 +72,8 @@
                 </button>
             </li>
             <li>
-                <button type="button" class="dropdown-item text-danger" @onclick="() => Power(restart: false)">
-                    <i class="fa-solid fa-power-off text-danger"></i>
+                <button type="button" class="dropdown-item danger" @onclick="() => Power(restart: false)">
+                    <i class="fa-solid fa-power-off"></i>
                     <span><strong>Desligar</strong><small>Com aviso ao usuário, em 1 minuto</small></span>
                 </button>
             </li>
@@ -97,8 +100,12 @@
                 disabled="@(Devices.Count == 0 || _busy)"
                 title="@(Devices.Count == 0 ? "Selecione os computadores na lista" : "Executar um reparo nos selecionados")">
             <i class="fa-solid fa-wrench"></i> Reparos
+            @if (Devices.Count > 0)
+            {
+                <span class="btn-count">@Devices.Count</span>
+            }
         </button>
-        <ul class="dropdown-menu dropdown-menu-end diag-repair-menu">
+        <ul class="dropdown-menu dropdown-menu-end rm-menu rm-menu-scroll">
             <li><h6 class="dropdown-header">Reparar @Devices.Count computador(es)</h6></li>
             @foreach (var repair in DiagnosticRepairs.All.Where(x => x.Target != RepairTargetKind.Device))
             {

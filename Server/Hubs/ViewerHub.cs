@@ -347,6 +347,7 @@ public class ViewerHub : Hub<IViewerHubClient>
         }
         var permissions = Permissions;
         var welcome = await GetWelcomeMessage();
+        var (remoteUserLogin, remoteUserName) = await GetRemoteUser(settings);
         return new RemoteControlViewerOptions()
         {
             WelcomeMessage = welcome,
@@ -372,11 +373,45 @@ public class ViewerHub : Hub<IViewerHubClient>
                     ? SessionInfo.DeviceId
                     : null,
             DeviceName = string.IsNullOrWhiteSpace(SessionInfo.MachineName) ? null : SessionInfo.MachineName,
+            RemoteUserName = remoteUserName,
+            RemoteUserLogin = remoteUserLogin,
             DevicePlatform = !string.IsNullOrWhiteSpace(SessionInfo.DeviceId) &&
                 _agentCache.TryGetByDeviceId(SessionInfo.DeviceId, out var sessionDevice)
                     ? sessionDevice.Platform
                     : null
         };
+    }
+
+    /// <summary>
+    /// Quem está logado no computador agora, no mesmo formato dos cartões de dispositivo
+    /// (Configuração › formato do nome). Só para técnico logado em sessão de um computador do painel.
+    /// </summary>
+    private async Task<(string? Login, string? Name)> GetRemoteUser(SettingsModel settings)
+    {
+        if (Context.User?.Identity?.IsAuthenticated != true || string.IsNullOrWhiteSpace(SessionInfo.DeviceId))
+        {
+            return (null, null);
+        }
+
+        Remotely.Shared.Entities.Device? device = null;
+        if (_agentCache.TryGetByDeviceId(SessionInfo.DeviceId, out var cached))
+        {
+            device = cached;
+        }
+        else if (!string.IsNullOrWhiteSpace(SessionInfo.OrganizationId) &&
+            await _dataService.GetDevice(SessionInfo.OrganizationId, SessionInfo.DeviceId) is { IsSuccess: true } stored)
+        {
+            device = stored.Value;
+        }
+
+        if (device is null || string.IsNullOrWhiteSpace(device.CurrentUser))
+        {
+            return (null, null);
+        }
+
+        var (login, fullName) = Remotely.Server.Components.Devices.DeviceDisplay.GetUser(device, settings.UserNameDisplayFormat);
+        login = string.IsNullOrWhiteSpace(login) ? null : login;
+        return (login, string.IsNullOrWhiteSpace(fullName) ? login : fullName);
     }
 
     /// <summary>

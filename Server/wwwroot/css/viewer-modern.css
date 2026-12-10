@@ -112,7 +112,7 @@ body {
     align-items: center;
     gap: 10px;
     min-width: 0;
-    max-width: 240px;
+    max-width: 300px;
     flex-shrink: 1;
 }
 
@@ -145,6 +145,26 @@ body {
         color: #94a3b8;
         font-variant-numeric: tabular-nums;
     }
+
+.rc-identity-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+/* Quem está logado no computador remoto, antes do tempo de sessão. */
+.rc-remote-user {
+    color: #cbd5e1 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+    .rc-remote-user i { color: #818cf8; margin-right: 2px; }
+    .rc-remote-user::after { content: "·"; margin-left: 6px; color: #64748b; }
+    .rc-remote-user.d-none { display: none; }
 
 .rc-groups {
     display: flex;
@@ -1098,6 +1118,32 @@ body {
 }
 
     .chat-head-title strong i { color: #818cf8; margin-right: 4px; }
+
+    .chat-head-title strong {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+.chat-peer {
+    font-weight: 400;
+    color: #94a3b8;
+}
+
+    .chat-peer::before { content: "· "; }
+    .chat-peer.d-none { display: none; }
+
+.chat-subtitle {
+    color: #64748b;
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+    /* "Fulano está digitando..." ocupa o lugar da linha de baixo. */
+    .chat-typing:not(.d-none) ~ .chat-subtitle,
+    .chat-subtitle:has(~ .chat-typing:not(.d-none)) { display: none; }
 
 .chat-typing {
     color: #a5b4fc;

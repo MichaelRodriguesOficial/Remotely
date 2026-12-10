@@ -28,6 +28,7 @@ public partial class DevicesFrame : AuthComponentBase
     /// <summary>Formato do nome do usuário nos cartões (definido na configuração do servidor).</summary>
     public Remotely.Server.Models.UserNameDisplayFormat NameFormat { get; private set; }
     private readonly List<Device> _prependedDevices = new();
+    private Dictionary<string, string> _groupNames = new();
     private readonly List<PropertyInfo> _sortableProperties = new();
     private int _currentPage = 1;
     private int _devicesPerPage = 25;
@@ -272,6 +273,9 @@ public partial class DevicesFrame : AuthComponentBase
             var devices = DataService.GetDevicesForUser(UserName)
                 .OrderByDescending(x => x.IsOnline)
                 .ToList();
+            _groupNames = DataService.GetDeviceGroups(UserName)
+                .GroupBy(x => x.ID)
+                .ToDictionary(x => x.Key, x => x.First().Name);
 
             _allDevices.AddRange(devices);
         }
@@ -280,6 +284,9 @@ public partial class DevicesFrame : AuthComponentBase
             _devicesLock.Release();
         }
     }
+    private string? GetGroupName(string? groupId) =>
+        !string.IsNullOrWhiteSpace(groupId) && _groupNames.TryGetValue(groupId, out var name) ? name : null;
+
     private void PageDown()
     {
         if (_currentPage > 1)

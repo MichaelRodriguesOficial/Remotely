@@ -1,3 +1,4 @@
+﻿using Avalonia.Controls;
 using Microsoft.Extensions.Logging;
 using Remotely.Desktop.Shared.Abstractions;
 using Remotely.Desktop.Shared.Services;
@@ -25,6 +26,7 @@ public class ChatUiService : IChatUiService
     private string? _typingPreview;
     private System.Threading.Timer? _typingTimer;
     private SessionChatState? _lastState;
+    private Window? _followedPanel;
 
     public ChatUiService(
         IUiDispatcher dispatcher,
@@ -112,7 +114,8 @@ public class ChatUiService : IChatUiService
             var sender = string.IsNullOrWhiteSpace(message.SenderName) ? viewerName : message.SenderName;
             _sessionViewModel!.AddIncoming(message, sender);
 
-            if (!window.IsVisible)
+            var wasVisible = window.IsVisible;
+            if (!wasVisible)
             {
                 // Aparece na frente, sem tirar o foco do que o usuário está digitando.
                 ShowSessionWindow(window, activate: false);
@@ -127,7 +130,9 @@ public class ChatUiService : IChatUiService
             window.Topmost = true;
             window.Topmost = false;
             _unread++;
-            _preview = $"{sender}: {Preview(message)}";
+            // Com o chat aberto a mensagem já está à vista: o painel só mostra o número no botão Chat,
+            // sem repetir o texto (e sem crescer por cima do chat).
+            _preview = window.IsVisible ? null : $"{sender}: {Preview(message)}";
             PublishState();
         });
     }
@@ -167,19 +172,31 @@ public class ChatUiService : IChatUiService
         {
             if (_sessionWindow?.IsVisible == true && _unread == 0)
             {
-                _sessionWindow.Hide();
-                PublishState();
+                HideSessionWindow();
                 return;
             }
             ShowSessionWindow(EnsureSessionWindow(_sessionChat.TechnicianName), activate: true);
         });
     }
 
+    private void HideSessionWindow()
+    {
+        if (_sessionWindow is null)
+        {
+            return;
+        }
+        _sessionWindow.Hide();
+        // Ao abrir de novo, o chat volta a ficar junto do painel.
+        _sessionWindow.UserMoved = false;
+        PublishState();
+    }
+
     private void ShowSessionWindow(ChatWindow window, bool activate)
     {
+        FollowPanel();
         if (!window.IsVisible)
         {
-            PlaceAbovePanel(window);
+            DockToPanel(window);
         }
         window.ShowActivated = activate;
         window.Show();
@@ -194,41 +211,117 @@ public class ChatUiService : IChatUiService
         PublishState();
     }
 
-    /// <summary>Logo acima do painel da sessão (ou ao lado da aba, se ele estiver recolhido).</summary>
-    private void PlaceAbovePanel(ChatWindow window)
+    /// <summary>
+    /// O chat acompanha o painel: quando o painel muda de lugar ou de tamanho (abre a confirmação,
+    /// é recolhido, o usuário arrasta), o chat vai junto, a menos que o usuário tenha arrastado o chat.
+    /// </summary>
+    private void FollowPanel()
     {
         var panel = _dispatcher.MainWindow;
+        if (panel is null || ReferenceEquals(panel, _followedPanel) || ReferenceEquals(panel, _sessionWindow))
+        {
+            return;
+        }
+        _followedPanel = panel;
+        panel.PositionChanged += (_, _) => Redock();
+        panel.SizeChanged += (_, _) => Redock();
+    }
+
+    private void Redock()
+    {
+        if (_sessionWindow is { IsVisible: true, UserMoved: false } window)
+        {
+            DockToPanel(window);
+        }
+    }
+
+    /// <summary>
+    /// Encaixa o chat no painel da sessão: mesma largura e mesma borda direita, logo acima dele,
+    /// com o mesmo espaço que separa o painel do canto da tela. A altura usa o espaço que houver
+    /// (entre 300 e 520). Painel recolhido na lateral: o chat fica ao lado da aba.
+    /// </summary>
+    private void DockToPanel(ChatWindow window)
+    {
+        var panel = _dispatcher.MainWindow;
+        if (ReferenceEquals(panel, window))
+        {
+            panel = null;
+        }
         var screen = panel?.Screens.ScreenFromPoint(panel.Position) ?? window.Screens.Primary ?? window.Screens.All.FirstOrDefault();
         if (screen is null)
         {
             return;
         }
 
-        var scaling = screen.Scaling > 0 ? screen.Scaling : 1;
-        var width = (int)Math.Ceiling(window.Width * scaling);
-        var height = (int)Math.Ceiling(window.Height * scaling);
-        var gap = (int)Math.Round(12 * scaling);
-        var area = screen.WorkingArea;
+        const double MinHeight = 300;
+        const double MaxHeight = 520;
+        // As duas janelas têm 8 px de margem transparente em volta do cartão (para a sombra).
+        const double CardMargin = 8;
+        const double Gap = 8;
 
-        int right;
-        int bottom;
-        if (panel is { IsVisible: true } && panel.FrameSize is { } panelSize)
+        var scaling = screen.Scaling > 0 ? screen.Scaling : 1;
+        var area = screen.WorkingArea;
+        int Px(double value) => (int)Math.Round(value * scaling);
+
+        var width = Px(window.Width);
+        double height;
+        int x;
+        int y;
+
+        // Sem gerenciador de janelas (alguns Linux) FrameSize vem nulo: usa o tamanho do conteúdo.
+        var panelSize = panel?.FrameSize ?? panel?.ClientSize ?? default;
+        if (panel is { IsVisible: true } && panelSize.Width > 0)
         {
-            var panelWidth = (int)Math.Ceiling(panelSize.Width * scaling);
-            var panelHeight = (int)Math.Ceiling(panelSize.Height * scaling);
-            var collapsed = panelWidth < 120 * scaling;
-            right = collapsed ? panel.Position.X - gap / 2 : panel.Position.X + panelWidth - (int)Math.Round(8 * scaling);
-            bottom = collapsed ? panel.Position.Y + panelHeight : panel.Position.Y;
+            var panelWidth = Px(panelSize.Width);
+            var panelHeight = Px(panelSize.Height);
+            var collapsed = panelSize.Width < 120;
+
+            if (collapsed)
+            {
+                // Aba na borda direita: o chat fica à esquerda dela, encostado embaixo.
+                height = Math.Clamp((area.Height / scaling) - 24, MinHeight, MaxHeight);
+                x = panel.Position.X - width + Px(CardMargin) - Px(Gap);
+                y = area.Bottom - Px(height) - Px(12) + Px(CardMargin);
+            }
+            else
+            {
+                // Espaço livre acima do painel (o cartão do chat termina 8 px acima do cartão do painel).
+                var above = (panel.Position.Y - area.Y) / scaling + CardMargin - Gap;
+                var below = (area.Bottom - (panel.Position.Y + panelHeight)) / scaling + CardMargin - Gap;
+                x = panel.Position.X + panelWidth - width;
+
+                if (above >= MinHeight || above >= below)
+                {
+                    height = window.UserResized ? Math.Min(window.Height, Math.Max(MinHeight, above)) : Math.Clamp(above, MinHeight, MaxHeight);
+                    y = panel.Position.Y + Px(CardMargin) - Px(Gap) - Px(height) + Px(CardMargin);
+                }
+                else
+                {
+                    // Painel arrastado para o alto da tela: o chat vai para baixo dele.
+                    height = window.UserResized ? Math.Min(window.Height, Math.Max(MinHeight, below)) : Math.Clamp(below, MinHeight, MaxHeight);
+                    y = panel.Position.Y + panelHeight - Px(CardMargin) + Px(Gap) - Px(CardMargin);
+                }
+            }
         }
         else
         {
-            right = area.Right - gap;
-            bottom = area.Bottom - gap;
+            height = window.UserResized ? window.Height : Math.Clamp((area.Height / scaling) - 24, MinHeight, MaxHeight);
+            x = area.Right - width - Px(12) + Px(CardMargin);
+            y = area.Bottom - Px(height) - Px(12) + Px(CardMargin);
         }
 
-        var x = Math.Clamp(right - width, area.X, Math.Max(area.X, area.Right - width));
-        var y = Math.Clamp(bottom - height, area.Y, Math.Max(area.Y, area.Bottom - height));
-        window.Position = new Avalonia.PixelPoint(x, y);
+        if (Math.Abs(window.Height - height) > 0.5)
+        {
+            window.Height = height;
+        }
+        var pixelHeight = Px(height);
+        x = Math.Clamp(x, area.X, Math.Max(area.X, area.Right - width));
+        y = Math.Clamp(y, area.Y, Math.Max(area.Y, area.Bottom - pixelHeight));
+        var position = new Avalonia.PixelPoint(x, y);
+        if (window.Position != position)
+        {
+            window.Position = position;
+        }
     }
 
     private ChatWindow EnsureSessionWindow(string technicianName)
@@ -261,8 +354,15 @@ public class ChatUiService : IChatUiService
             if (_sessionWindow is not null)
             {
                 e.Cancel = true;
-                _sessionWindow.Hide();
-                PublishState();
+                HideSessionWindow();
+            }
+        };
+        // Mudou a altura puxando a borda de cima: continua encaixado no painel.
+        _sessionWindow.SizeChanged += (_, _) =>
+        {
+            if (_sessionWindow is { IsVisible: true, UserMoved: false, UserResized: true })
+            {
+                DockToPanel(_sessionWindow);
             }
         };
         return _sessionWindow;

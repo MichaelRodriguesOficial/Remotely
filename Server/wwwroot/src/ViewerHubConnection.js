@@ -7,7 +7,7 @@ import { ProcessStream } from "./CaptureProcessor.js";
 import { HubConnectionState } from "./Enums/HubConnectionState.js";
 import { StreamingState } from "./Models/StreamingState.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
-import { QueueWelcome } from "./ChatPanel.js";
+import { QueueWelcome, SetRemoteUser } from "./ChatPanel.js";
 import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
 const MsgPack = window["MessagePack"];
 var signalR = window["signalR"];
@@ -106,6 +106,7 @@ export class ViewerHubConnection {
         const noSystem = options.AllowSystemActions === false || noInput;
         ViewerApp.Options = options;
         ViewerApp.DeviceId = options.DeviceId || "";
+        this.ShowRemoteUser(options);
         if (UI.PanelButton) {
             UI.PanelButton.classList.toggle("d-none", !ViewerApp.DeviceId);
         }
@@ -147,6 +148,27 @@ export class ViewerHubConnection {
         else if (options.AllowFiles === false || options.AllowClipboard === false || options.AllowSystemActions === false) {
             ShowToast("Seu perfil de acesso limita algumas ações nesta sessão.");
         }
+    }
+    /** Quem está logado no computador: na barra (ao lado do tempo de sessão) e no chat. */
+    ShowRemoteUser(options) {
+        const name = (options.RemoteUserName || "").trim();
+        const login = (options.RemoteUserLogin || "").trim();
+        const label = document.getElementById("remoteUserLabel");
+        const text = document.getElementById("remoteUserText");
+        if (label && text) {
+            text.textContent = name || login;
+            label.classList.toggle("d-none", !(name || login));
+            label.title = name && login && name != login
+                ? `Usuário logado: ${name} (${login})`
+                : `Usuário logado: ${name || login}`;
+        }
+        const identity = document.getElementById("rcIdentity");
+        if (identity) {
+            identity.title = name || login
+                ? `${options.DeviceName || "Computador"} · usuário logado: ${name || login}${login && name && login != name ? ` (${login})` : ""}`
+                : "Computador conectado e tempo de sessão";
+        }
+        SetRemoteUser(name, login, options.DeviceName);
     }
     /** Anotação da sessão no histórico (e no GLPI, se pedido). */
     async SaveSessionNote(note, glpiMode, ticketId) {

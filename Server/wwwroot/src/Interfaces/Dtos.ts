@@ -202,6 +202,9 @@ export interface RemoteControlViewerOptions {
     DeviceId?: string;
     DeviceName?: string;
     DevicePlatform?: string;
+    /** Quem está logado no computador agora (nome e login), quando se sabe. */
+    RemoteUserName?: string | null;
+    RemoteUserLogin?: string | null;
     /** "Allow", "Auto" ou "Deny" (grupo do computador). */
     PrivacyScreen?: string;
     GlpiEnabled?: boolean;

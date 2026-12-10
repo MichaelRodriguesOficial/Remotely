@@ -45,10 +45,19 @@
         {
             <span class="pill success">Online</span>
         }
-        @if (string.IsNullOrWhiteSpace(Device.DeviceGroupID) && Permissions.ManageDevices)
+        @* O grupo fica sempre no mesmo lugar, à direita da linha de status, em todos os cartões. *@
+        @if (string.IsNullOrWhiteSpace(Device.DeviceGroupID))
         {
-            <span class="pill accent no-dot" title="Ainda não está em nenhum grupo. Selecione e use Ações › Mover para grupo."><i class="fa-solid fa-inbox"></i> Sem grupo</span>
+            <span class="pill accent no-dot dc-group" title="Ainda não está em nenhum grupo. Selecione e use Ações › Mover para grupo."><i class="fa-solid fa-inbox"></i> Sem grupo</span>
         }
+        else if (!string.IsNullOrWhiteSpace(GroupName))
+        {
+            <span class="pill no-dot dc-group" title="Grupo: @GroupName"><i class="fa-solid fa-folder"></i> @GroupName</span>
+        }
+    </div>
+
+    @* Linha do usuário sempre presente: os cartões ficam com as mesmas linhas, na mesma altura. *@
+    <div class="dc-user-row">
         @if (!string.IsNullOrWhiteSpace(Device.CurrentUser))
         {
             var (userName, fullName) = DeviceDisplay.GetUser(Device, NameFormat);
@@ -61,9 +70,13 @@
                 }
                 else
                 {
-                    @userName
+                    <span class="dc-user-name">@userName</span>
                 }
             </span>
+        }
+        else
+        {
+            <span class="dc-user dc-muted"><i class="fa-regular fa-user"></i> Ninguém logado</span>
         }
     </div>
 

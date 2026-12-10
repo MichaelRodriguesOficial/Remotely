@@ -32,8 +32,9 @@ public interface IChatChannel
 public class ChatWindowViewModel : BrandedViewModelBase
 {
 
-    private static readonly IBrush TypingBrush = new SolidColorBrush(Color.Parse("#A5B4FC"));
-    private static readonly IBrush IdleBrush = new SolidColorBrush(Color.Parse("#64748B"));
+    // Mesmas cores do painel da sessão (fundo claro).
+    private static readonly IBrush TypingBrush = new SolidColorBrush(Color.Parse("#4F46E5"));
+    private static readonly IBrush IdleBrush = new SolidColorBrush(Color.Parse("#6B7280"));
 
     private readonly IChatChannel _channel;
     private readonly IUserFiles _userFiles;
@@ -101,6 +102,11 @@ public class ChatWindowViewModel : BrandedViewModelBase
 
     /// <summary>Chat da sessão: dá para ocultar e voltar pelo painel. O avulso fecha pela janela.</summary>
     public bool CanHide => _channel.IsSession;
+
+    /// <summary>Dica do X do cabeçalho: no chat da sessão ele só oculta; no avulso, fecha.</summary>
+    public string CloseTip => CanHide
+        ? "Ocultar o chat. A conversa continua e volta pelo botão Chat do painel."
+        : "Fechar o chat";
 
     public event EventHandler? HideRequested;
 
@@ -335,12 +341,14 @@ public class ChatWindowViewModel : BrandedViewModelBase
 
 public class ChatItemViewModel : ObservableObject
 {
+    // Fundo claro, como o painel da sessão: minhas mensagens em índigo, as do técnico em cartão branco.
     private static readonly IBrush MineBrush = new SolidColorBrush(Color.Parse("#4F46E5"));
-    private static readonly IBrush TheirsBrush = new SolidColorBrush(Color.Parse("#1E293B"));
-    private static readonly IBrush SystemBrush = new SolidColorBrush(Color.Parse("#1F94A3B8"));
+    private static readonly IBrush TheirsBrush = Brushes.White;
+    private static readonly IBrush SystemBrush = new SolidColorBrush(Color.Parse("#EEF2FF"));
     private static readonly IBrush MineText = Brushes.White;
-    private static readonly IBrush TheirsText = new SolidColorBrush(Color.Parse("#E2E8F0"));
-    private static readonly IBrush SystemText = new SolidColorBrush(Color.Parse("#94A3B8"));
+    private static readonly IBrush TheirsText = new SolidColorBrush(Color.Parse("#1E293B"));
+    private static readonly IBrush SystemText = new SolidColorBrush(Color.Parse("#4B5563"));
+    private static readonly IBrush TheirsBorder = new SolidColorBrush(Color.Parse("#E5E7EB"));
     private static readonly IBrush ReadBrush = new SolidColorBrush(Color.Parse("#67E8F9"));
     private static readonly IBrush FailedBrush = new SolidColorBrush(Color.Parse("#FCA5A5"));
 
@@ -362,6 +370,8 @@ public class ChatItemViewModel : ObservableObject
     public HorizontalAlignment Alignment => IsSystem ? HorizontalAlignment.Center : IsMine ? HorizontalAlignment.Right : HorizontalAlignment.Left;
     public IBrush BubbleBrush => IsSystem ? SystemBrush : IsMine ? MineBrush : TheirsBrush;
     public IBrush TextBrush => IsSystem ? SystemText : IsMine ? MineText : TheirsText;
+    public IBrush BubbleBorder => IsMine || IsSystem ? Brushes.Transparent : TheirsBorder;
+    public Avalonia.Thickness BubbleBorderThickness => IsMine || IsSystem ? new(0) : new(1);
     public Avalonia.CornerRadius BubbleCorners => IsSystem ? new(10) : IsMine ? new(14, 14, 4, 14) : new(14, 14, 14, 4);
 
     public bool IsSending
@@ -469,7 +479,15 @@ public class ChatAttachmentViewModel : ObservableObject
     }
 
     public bool IsMine { get; }
-    public IBrush TextBrush => IsMine ? Brushes.White : new SolidColorBrush(Color.Parse("#E2E8F0"));
+    private static readonly IBrush MineCard = new SolidColorBrush(Color.Parse("#33000000"));
+    private static readonly IBrush TheirsCard = new SolidColorBrush(Color.Parse("#EEF2FF"));
+    private static readonly IBrush TheirsTextBrush = new SolidColorBrush(Color.Parse("#1E293B"));
+    private static readonly IBrush MineIcon = new SolidColorBrush(Color.Parse("#E0E7FF"));
+    private static readonly IBrush TheirsIcon = new SolidColorBrush(Color.Parse("#4F46E5"));
+
+    public IBrush TextBrush => IsMine ? Brushes.White : TheirsTextBrush;
+    public IBrush CardBrush => IsMine ? MineCard : TheirsCard;
+    public IBrush IconBrush => IsMine ? MineIcon : TheirsIcon;
     public string FileName => string.IsNullOrWhiteSpace(_attachment.FileName) ? "arquivo" : _attachment.FileName;
     public string SizeText => ChatLimits.FormatSize(_attachment.Size > 0 ? _attachment.Size : _data?.LongLength ?? 0);
     public Geometry Icon => FileIcon(FileName);

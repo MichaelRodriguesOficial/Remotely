@@ -165,51 +165,6 @@
     border-radius: 0;
 }
 
-.dropdown-wrap {
-    position: relative;
-}
-
-.lg-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.35rem);
-    z-index: 20;
-    min-width: 17rem;
-    padding: 0.35rem;
-    border-radius: var(--rm-radius);
-    border: 1px solid var(--rm-border-strong);
-    background: var(--rm-surface);
-    box-shadow: var(--rm-shadow-lg);
-}
-
-    .lg-menu button {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        width: 100%;
-        padding: 0.5rem 0.65rem;
-        border: 0;
-        border-radius: var(--rm-radius-sm);
-        background: transparent;
-        color: var(--rm-text);
-        font-size: 0.875rem;
-        text-align: left;
-        cursor: pointer;
-    }
-
-        .lg-menu button:hover {
-            background: var(--rm-surface-hover);
-        }
-
-        .lg-menu button.danger {
-            color: #ef4444;
-        }
-
-        .lg-menu button i {
-            width: 1rem;
-            text-align: center;
-        }
-
 @media (max-width: 800px) {
     .lg-line {
         grid-template-columns: 5.5rem minmax(0, 1fr) auto;

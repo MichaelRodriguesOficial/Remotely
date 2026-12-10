@@ -1,4 +1,4 @@
-@using Remotely.Shared.Models.Deploy
+﻿@using Remotely.Shared.Models.Deploy
 @inject IDataService DataService
 @inject IToastService ToastService
 
@@ -278,25 +278,25 @@
             }
         </div>
     }
-    <div class="dropdown-lite">
-        <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _addOpen = !_addOpen"><i class="fa-solid fa-plus"></i> Passo</button>
-        @if (_addOpen)
-        {
-            <div class="dp-add-menu">
-                @foreach (var type in DeployActionTypes.All.Where(x => !x.WindowsOnly || Platform == DeployPlatforms.Windows))
-                {
-                    <button type="button" class="dp-add-item" @onclick="() => AddAction(type.Type)">
+    <div class="dropdown">
+        <button type="button" class="btn btn-ghost btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fa-solid fa-plus"></i> Passo
+        </button>
+        <ul class="dropdown-menu rm-menu rm-menu-wide">
+            @foreach (var type in DeployActionTypes.All.Where(x => !x.WindowsOnly || Platform == DeployPlatforms.Windows))
+            {
+                <li>
+                    <button type="button" class="dropdown-item" @onclick="() => AddAction(type.Type)">
                         <i class="@type.Icon"></i>
                         <span><strong>@type.Label</strong><small>@type.Help</small></span>
                     </button>
-                }
-            </div>
-        }
+                </li>
+            }
+        </ul>
     </div>
 </div>
 
 @code {
-    private bool _addOpen;
 
     [Parameter, EditorRequired]
     public DeployPhase Phase { get; set; } = null!;
@@ -409,7 +409,6 @@
 
     private void AddAction(string type)
     {
-        _addOpen = false;
         var action = new DeployAction { Type = type, Shell = AvailableShells.First() };
         if (type == DeployActionTypes.Msi)
         {

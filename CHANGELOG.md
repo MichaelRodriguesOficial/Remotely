@@ -1,5 +1,34 @@
 ﻿# Changelog
 
+## v1.49.0 — 2026-12-10
+
+### Chat e painel no computador do usuário
+- A janela do chat agora tem o mesmo visual do painel "Ajudando você agora": cartão branco, borda índigo clara, cantos arredondados, sem a barra de título do sistema. Antes era escura e o painel era claro.
+- O chat fica encaixado no painel: mesma largura, mesma borda direita, logo acima dele, com a altura que couber na tela (entre 300 e 520 px). Antes ele podia ficar por cima do painel.
+- O chat acompanha o painel quando ele muda de lugar ou de tamanho (aparece a confirmação, é recolhido na lateral, o usuário arrasta). Se o usuário arrastar o chat pelo cabeçalho, ele fica onde foi deixado até ser ocultado.
+- A borda de cima do chat muda a altura. No chat avulso há também os botões Minimizar e Fechar.
+- Com o chat aberto, mensagem nova não repete mais o texto no painel (o que fazia o painel crescer por cima do chat): só aparece o número no botão Chat.
+
+### Técnico vê quem está logado no computador
+- Na barra do controle remoto, ao lado do tempo de sessão, aparece o nome de quem está logado no computador. Passando o mouse, aparece também o login.
+- O chat do técnico mostra "Chat · Michael Silva" e, embaixo, "ums112 · logado em BRA3IT001". As mensagens do usuário vêm com o nome dele, em vez de "Usuário".
+- O nome segue o formato escolhido em Configuração, igual aos cartões de dispositivo.
+
+### Conformidade da interface
+- **Cartões de dispositivo** com as mesmas linhas em todos:
+  - status;
+  - grupo, sempre à direita: o nome do grupo ou "Sem grupo";
+  - usuário logado, ou "Ninguém logado";
+  - métricas;
+  - botões.
+  - Os cartões de uma linha têm a mesma altura e os botões ficam alinhados embaixo. Antes, o selo "Sem grupo" empurrava o usuário para outra linha e desalinhava tudo.
+- **Ações e Reparos** agora têm o mesmo botão e o mesmo menu, com o número de selecionados nos dois.
+- **Menus suspensos com um padrão só**:
+  - vale para Ações, Reparos, Enviar ▾, Adicionar à biblioteca, + Passo, Exportar e Mais (Logs);
+  - cada item tem ícone, título e uma linha de explicação, e os itens perigosos ficam em vermelho.
+  - Adicionar à biblioteca, + Passo e Mais (Logs) eram menus próprios, que não fechavam ao clicar fora.
+- **Menus sempre fecham ao clicar fora e com Esc.** Antes, um menu podia ficar preso aberto quando a tela se redesenhava com ele aberto (aconteceu com o Enviar ▾ da biblioteca).
+
 ## v1.48.1 — 2026-12-10
 
 Revisão da v1.48.0, para não perder segurança nem recursos com a troca de dependências.

@@ -184,11 +184,14 @@
     <div id="workAreaGrid" style="display: none;">
         <div id="toolbarRow">
             <div id="menuFrame" class="open" role="toolbar" aria-label="Controle remoto">
-                <div class="rc-identity" title="Computador conectado e tempo de sessão">
+                <div class="rc-identity" id="rcIdentity" title="Computador conectado e tempo de sessão">
                     <span class="rc-live-dot"></span>
                     <div class="rc-identity-text">
                         <strong id="machineNameLabel">Conectando...</strong>
-                        <span id="sessionTimerLabel">00:00</span>
+                        <span class="rc-identity-sub">
+                            <span id="remoteUserLabel" class="rc-remote-user d-none"><i class="fa-regular fa-user"></i> <span id="remoteUserText"></span></span>
+                            <span id="sessionTimerLabel">00:00</span>
+                        </span>
                     </div>
                 </div>
 
@@ -319,7 +322,8 @@
         <aside id="chatPanel" class="d-none" aria-label="Chat com o usuário">
             <div class="chat-head">
                 <div class="chat-head-title">
-                    <strong><i class="fas fa-comment-dots"></i> Chat</strong>
+                    <strong><i class="fas fa-comment-dots"></i> Chat <span id="chatPeer" class="chat-peer d-none"></span></strong>
+                    <span id="chatSubtitle" class="chat-subtitle">Usuário do computador remoto</span>
                     <span id="chatTyping" class="chat-typing d-none"></span>
                 </div>
                 <button id="chatClose" class="side-panel-icon" title="Fechar o chat">

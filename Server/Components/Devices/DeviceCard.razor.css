@@ -83,8 +83,30 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    flex-wrap: wrap;
-    min-height: 1.4rem;
+    flex-wrap: nowrap;
+    min-height: 1.5rem;
+    min-width: 0;
+    font-size: 0.8rem;
+}
+
+    .dc-status > * { flex: none; }
+
+/* Grupo: sempre à direita da linha de status; nome longo vira reticências. */
+.dc-group {
+    margin-left: auto;
+    flex: 0 1 auto !important;
+    min-width: 0;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dc-user-row {
+    display: flex;
+    align-items: center;
+    min-height: 1.25rem;
+    min-width: 0;
     font-size: 0.8rem;
 }
 
@@ -130,6 +152,7 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
+    margin-top: auto;
     padding-top: 0.85rem;
     border-top: 1px solid var(--rm-border);
 }
@@ -204,7 +227,7 @@ fieldset {
 /* ---------- Visualização em lista (uma linha por computador) ---------- */
 .device-card.layout-list {
     display: grid;
-    grid-template-columns: minmax(13rem, 1.3fr) minmax(11rem, 1fr) minmax(15rem, 1.3fr) auto;
+    grid-template-columns: minmax(12rem, 1.2fr) minmax(10rem, 0.9fr) minmax(9rem, 0.9fr) minmax(14rem, 1.2fr) auto;
     align-items: center;
     gap: 1rem;
     padding: 0.6rem 0.9rem;
@@ -226,6 +249,10 @@ fieldset {
     .layout-list .dc-status {
         flex-wrap: nowrap;
         min-width: 0;
+    }
+
+    .layout-list .dc-group {
+        max-width: 60%;
     }
 
     .layout-list .dc-metrics {

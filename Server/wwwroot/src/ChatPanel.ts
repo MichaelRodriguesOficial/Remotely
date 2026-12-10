@@ -36,6 +36,8 @@ let typingTimer = 0;
 let initialized = false;
 const ownMessages = new Map<string, HTMLElement>();
 // Boas-vindas da Personalização: uma vez por página (reconectar depois de reiniciar não repete).
+/** Como chamar o usuário do computador remoto (nome de quem está logado, quando se sabe). */
+let peerName = "Usuário";
 let welcomeText: string | null = null;
 let welcomeSent = false;
 
@@ -151,6 +153,33 @@ export function ToggleChatPanel(show: boolean) {
     }
 }
 
+/**
+ * Quem está do outro lado: nome no cabeçalho ("Chat · Michael Silva") e login + computador
+ * na linha de baixo, como o usuário vê o nome do técnico no chat dele.
+ */
+export function SetRemoteUser(name: string | null | undefined, login: string | null | undefined, machine: string | null | undefined) {
+    const peer = document.getElementById("chatPeer");
+    const subtitle = document.getElementById("chatSubtitle");
+    const cleanName = (name || "").trim();
+    const cleanLogin = (login || "").trim();
+    const cleanMachine = (machine || "").trim();
+    peerName = cleanName || cleanLogin || "Usuário";
+
+    if (peer) {
+        peer.textContent = cleanName || cleanLogin;
+        peer.classList.toggle("d-none", !(cleanName || cleanLogin));
+    }
+    if (subtitle) {
+        const parts: string[] = [];
+        if (cleanLogin && cleanLogin != cleanName) {
+            parts.push(cleanLogin);
+        }
+        parts.push(cleanMachine ? `logado em ${cleanMachine}` : "logado no computador remoto");
+        subtitle.textContent = cleanName || cleanLogin ? parts.join(" · ") : "Usuário do computador remoto";
+        subtitle.title = subtitle.textContent;
+    }
+}
+
 /** Mensagem do usuário do computador remoto. */
 export function ReceiveChatMessage(dto: ChatMessageDto) {
     if (!initialized || !dto) {
@@ -167,7 +196,7 @@ export function ReceiveChatMessage(dto: ChatMessageDto) {
         UpdateBadge();
         PlayBeep();
         const preview = dto.Text ? dto.Text.slice(0, 80) : `${dto.Attachments?.length || 0} anexo(s)`;
-        ShowToast(`💬 ${dto.SenderName || "Usuário"}: ${preview}`, 6000);
+        ShowToast(`💬 ${dto.SenderName || peerName}: ${preview}`, 6000);
     }
     else {
         SendRead();
@@ -178,7 +207,7 @@ export function ReceiveChatTyping(dto: ChatSignalDto) {
     if (!initialized) {
         return;
     }
-    typingLabel.textContent = `${dto?.SenderName || "Usuário"} está digitando...`;
+    typingLabel.textContent = `${dto?.SenderName || peerName} está digitando...`;
     typingLabel.classList.remove("d-none");
     window.clearTimeout(typingTimer);
     typingTimer = window.setTimeout(() => typingLabel.classList.add("d-none"), ChatTypingVisibleMs);
@@ -388,7 +417,7 @@ function RenderMessage(dto: ChatMessageDto, mine: boolean): HTMLElement {
     if (!mine) {
         const sender = document.createElement("div");
         sender.className = "chat-sender";
-        sender.textContent = dto.SenderName || "Usuário";
+        sender.textContent = dto.SenderName || peerName;
         bubble.appendChild(sender);
     }
 
