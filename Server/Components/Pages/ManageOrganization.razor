@@ -771,8 +771,8 @@ else if (User is not null)
                     </div>
 
                     <p class="form-label mt-3 mb-2">Grupos de dispositivos</p>
-                    @{ var owner = _profiles.FirstOrDefault(x => x.Id == editor.ProfileId && x.RestrictToGroups); }
-                    @if (owner is not null)
+                    var owner = _profiles.FirstOrDefault(x => x.Id == editor.ProfileId && x.RestrictToGroups);
+                    if (owner is not null)
                     {
                         <div class="form-text mt-0 mb-2"><i class="fa-solid fa-lock me-1"></i> Definidos pelo perfil <strong>@owner.Name</strong>. Para mudar, edite o perfil.</div>
                         <div class="us-groups">
@@ -799,7 +799,7 @@ else if (User is not null)
                             }
                         </div>
                     }
-                    @{ var seesUngrouped = editor.ProfileId.Length == 0 || _profiles.FirstOrDefault(x => x.Id == editor.ProfileId)?.ShowUngroupedDevices != false; }
+                    var seesUngrouped = editor.ProfileId.Length == 0 || _profiles.FirstOrDefault(x => x.Id == editor.ProfileId)?.ShowUngroupedDevices != false;
                     <div class="form-text"><i class="fa-solid @(seesUngrouped ? "fa-inbox" : "fa-ban") me-1"></i>@(seesUngrouped ? "Também vê os computadores sem grupo." : "Não vê os computadores sem grupo (definido no perfil).")</div>
                 }
             </section>
