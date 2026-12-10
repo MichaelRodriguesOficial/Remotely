@@ -23,7 +23,6 @@
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <!-- Avalonia 11 traz o nativo 2.88 do Linux; o 3.x precisa do nativo da mesma versão. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
-    <PackageReference Include="SkiaSharp.Views.Desktop.Common" Version="3.119.4" />
     <PackageReference Include="System.CommandLine" Version="2.0.16" />
   </ItemGroup>
 
