@@ -95,7 +95,7 @@ else if (User is not null)
                                         }
                                     </div>
                                     <footer class="gr-card-foot">
-                                        <a class="btn btn-ghost btn-sm" href="/devices?grupo=@deviceGroup.ID"><i class="fa-solid fa-desktop"></i> Ver computadores</a>
+                                        <a class="btn btn-ghost btn-sm text-nowrap" href="/devices?grupo=@deviceGroup.ID"><i class="fa-solid fa-desktop"></i> Computadores</a>
                                         <button type="button" class="btn btn-secondary btn-sm" @onclick="() => OpenGroup(deviceGroup)"><i class="fa-solid fa-pen"></i> Editar</button>
                                     </footer>
                                 </article>
@@ -907,7 +907,7 @@ else if (User is not null)
                     <div class="@(IsAutoAccept(ge.Consent) ? "" : "us-span-2")">
                         <label class="form-label" for="gr-consent">Aceite do usuário</label>
                         <select id="gr-consent" class="form-select" @bind="ge.Consent">
-                            <option value="">Padrão do servidor (@RemoteControlPolicy.Describe(null).ToLowerInvariant())</option>
+                            <option value="">Padrão do servidor (hoje: @RemoteControlPolicy.Describe(_serverConsentMode).ToLowerInvariant())</option>
                             @foreach (var option in RemoteControlPolicy.ConsentOptions)
                             {
                                 <option value="@option.Value">@option.Label</option>
