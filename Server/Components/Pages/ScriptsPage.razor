@@ -1,7 +1,8 @@
-@page "/scripts/{activeTab?}"
+﻿@page "/scripts/{activeTab?}"
 @attribute [Authorize]
 @inherits AuthComponentBase
 @inject NavigationManager NavManager
+@using Remotely.Shared.Models.Deploy
 
 <PageHeader Title="Deploy"
             Subtitle="Instale programas e rode scripts em vários computadores — agora, agendado ou como rotina."
@@ -37,16 +38,16 @@ else
 
     @if (CurrentTab == "library")
     {
-        <DeployLibrary @key="_libraryKey" StartNew="@StartNew" OnSend="args => OpenWizard(args.Kind, args.Id)" />
+        <DeployLibrary @key="_libraryKey" StartNew="@StartNew" OnSend="args => OpenWizard(args.Kind, args.Id, args.Operation)" />
     }
     else
     {
-        <DeployActivity @ref="_activity" OpenJobId="@JobId" OnNew="() => OpenWizard(null, null)" />
+        <DeployActivity @ref="_activity" OpenJobId="@JobId" OnNew="() => OpenWizard(null, null)" OnUndo="args => OpenWizard(DeployJobKinds.Package, args.PackageId, DeployOperations.Uninstall, args.DeviceIds)" />
     }
 
     @if (_wizardOpen)
     {
-        <DeployWizard PreselectKind="@_wizardKind" PreselectId="@_wizardId" OnClose="() => _wizardOpen = false" OnCreated="Created" />
+        <DeployWizard PreselectKind="@_wizardKind" PreselectId="@_wizardId" PreselectOperation="@_wizardOperation" PreselectDeviceIds="@_wizardDevices" OnClose="() => _wizardOpen = false" OnCreated="Created" />
     }
 }
 
@@ -55,6 +56,8 @@ else
     private bool _wizardOpen;
     private string? _wizardKind;
     private string? _wizardId;
+    private string? _wizardOperation;
+    private List<string>? _wizardDevices;
     private int _libraryKey;
 
     [Parameter]
@@ -82,10 +85,12 @@ else
         _ => "activity"
     };
 
-    private void OpenWizard(string? kind, string? id)
+    private void OpenWizard(string? kind, string? id, string? operation = null, List<string>? deviceIds = null)
     {
         _wizardKind = kind;
         _wizardId = id;
+        _wizardOperation = operation;
+        _wizardDevices = deviceIds;
         _wizardOpen = true;
     }
 

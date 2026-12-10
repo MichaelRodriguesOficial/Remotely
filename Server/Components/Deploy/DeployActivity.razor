@@ -1,4 +1,4 @@
-@inherits AuthComponentBase
+﻿@inherits AuthComponentBase
 @implements IDisposable
 @using Remotely.Server.Services.Deploy
 @using Remotely.Shared.Models.Deploy
@@ -96,7 +96,7 @@ else
 {
     <div class="dd-backdrop" @onclick="Close"></div>
     <aside class="dd-drawer" role="dialog" aria-modal="true" aria-label="Detalhe da implantação" tabindex="-1" @ref="_drawer" @onkeydown="OnKeyDown">
-        <DeployJobPanel JobId="@_openId" OnClose="Close" OnChanged="Reload" />
+        <DeployJobPanel JobId="@_openId" OnClose="Close" OnChanged="Reload" OnUndo="OnUndo" />
     </aside>
 }
 
@@ -116,6 +116,10 @@ else
 
     [Parameter]
     public EventCallback OnNew { get; set; }
+
+    /// <summary>Pedido de desfazer uma instalação (abre o assistente já em Desinstalar).</summary>
+    [Parameter]
+    public EventCallback<(string PackageId, List<string> DeviceIds)> OnUndo { get; set; }
 
     private IEnumerable<DeployJobSummary> Visible
     {

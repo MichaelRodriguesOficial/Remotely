@@ -1,4 +1,4 @@
-@inherits AuthComponentBase
+﻿@inherits AuthComponentBase
 @using Remotely.Server.Services.Deploy
 @using Remotely.Shared.Models.Deploy
 @inject IDeployService DeployService
@@ -86,22 +86,6 @@
                         }
                     </div>
 
-                    @if (SelectedPackage is { } chosen)
-                    {
-                        var definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(chosen.Definition);
-                        <div class="wz-operation">
-                            <span>O que fazer com o pacote:</span>
-                            <div class="pe-segmented">
-                                <button type="button" class="pe-seg @(_operation == DeployOperations.Install ? "active" : "")" @onclick="() => _operation = DeployOperations.Install">
-                                    <i class="fa-solid fa-download"></i> Instalar
-                                </button>
-                                <button type="button" class="pe-seg @(_operation == DeployOperations.Uninstall ? "active" : "")" disabled="@(definition.Uninstall.Actions.Count == 0)"
-                                        title="@(definition.Uninstall.Actions.Count == 0 ? "Este pacote não tem desinstalação" : "")" @onclick="() => _operation = DeployOperations.Uninstall">
-                                    <i class="fa-solid fa-eraser"></i> Desinstalar
-                                </button>
-                            </div>
-                        </div>
-                    }
                 }
                 else
                 {
@@ -124,9 +108,36 @@
                 break;
 
             case 2:
-                <h3 class="wz-question">Em quais computadores?</h3>
-                <p class="wz-hint">Escolha grupos inteiros e/ou computadores avulsos. Quem entrar no grupo depois também recebe. Quem estiver offline recebe quando ligar.</p>
-                <TargetPicker DeviceGroups="_groups" Devices="_devices" SelectedGroupIds="_selectedGroups" SelectedDeviceIds="_selectedDevices" OnChanged="StateHasChanged" />
+                @if (SelectedPackage is { } chosen)
+                {
+                    var canUninstall = PackageCanUninstall(chosen);
+                    <div class="wz-operation" role="radiogroup" aria-label="O que fazer com o pacote">
+                        <span>O que fazer com <strong>@chosen.Name</strong>:</span>
+                        <div class="pe-segmented">
+                            <button type="button" role="radio" aria-checked="@(_operation == DeployOperations.Install ? "true" : "false")" class="pe-seg @(_operation == DeployOperations.Install ? "active" : "")" @onclick="() => SetOperation(DeployOperations.Install)">
+                                <i class="fa-solid fa-download"></i> Instalar
+                            </button>
+                            <button type="button" role="radio" aria-checked="@(_operation == DeployOperations.Uninstall ? "true" : "false")" class="pe-seg uninstall @(_operation == DeployOperations.Uninstall ? "active" : "")" disabled="@(!canUninstall)"
+                                    title="@(canUninstall ? "Desfaz o pacote nos computadores escolhidos" : "Este pacote não tem desinstalação")" @onclick="() => SetOperation(DeployOperations.Uninstall)">
+                                <i class="fa-solid fa-eraser"></i> Desinstalar
+                            </button>
+                        </div>
+                    </div>
+                }
+                <h3 class="wz-question">@(IsUninstall ? "De quais computadores remover?" : "Em quais computadores?")</h3>
+                <p class="wz-hint">
+                    @if (IsUninstall)
+                    {
+                        @(_installedOn.Count > 0 ? $"Os {_installedOn.Count} computador(es) onde o Deploy instalou este pacote aparecem primeiro, com o selo \"instalado aqui\". " : "O Deploy não registrou instalação deste pacote em nenhum computador; escolha onde desfazer. ")
+                        <span>Quem estiver offline recebe quando ligar.</span>
+                    }
+                    else
+                    {
+                        <span>Escolha grupos inteiros e/ou computadores avulsos. Quem entrar no grupo depois também recebe. Quem estiver offline recebe quando ligar.</span>
+                    }
+                </p>
+                <TargetPicker DeviceGroups="_groups" Devices="_devices" SelectedGroupIds="_selectedGroups" SelectedDeviceIds="_selectedDevices" OnChanged="StateHasChanged"
+                              Highlighted="@(IsUninstall ? InstalledBadges : null)" HighlightTitle="Último registro do Deploy: instalado" />
                 @if (TargetDevices.Count > 0)
                 {
                     var incompatible = TargetDevices.Count(x => !DeployPlatforms.Matches(Platform, x.Platform));
@@ -258,8 +269,8 @@
         }
         else
         {
-            <button type="button" class="btn btn-primary" disabled="@_creating" @onclick="Create">
-                <i class="fa-solid @(_creating ? "fa-circle-notch fa-spin" : "fa-paper-plane")"></i> @(_when == "now" ? "Enviar agora" : "Agendar")
+            <button type="button" class="btn @(IsUninstall ? "btn-danger" : "btn-primary")" disabled="@_creating" @onclick="Create">
+                <i class="fa-solid @(_creating ? "fa-circle-notch fa-spin" : IsUninstall ? "fa-eraser" : "fa-paper-plane")"></i> @(IsUninstall ? (_when == "now" ? "Desinstalar agora" : "Agendar desinstalação") : _when == "now" ? "Enviar agora" : "Agendar")
             </button>
         }
     </footer>
@@ -302,6 +313,37 @@
 
     [Parameter]
     public string? PreselectId { get; set; }
+
+    /// <summary>Install ou Uninstall já marcado (botão Enviar ▾ da Biblioteca). Dá para trocar na etapa Onde.</summary>
+    [Parameter]
+    public string? PreselectOperation { get; set; }
+
+    /// <summary>Computadores já marcados (ex.: "Desinstalar destes computadores" na Atividade).</summary>
+    [Parameter]
+    public List<string>? PreselectDeviceIds { get; set; }
+
+    private Dictionary<string, DateTimeOffset> _installedOn = new();
+
+    private bool IsUninstall => SelectedPackage is not null && _operation == DeployOperations.Uninstall;
+
+    private IReadOnlyDictionary<string, string> InstalledBadges =>
+        _installedOn.ToDictionary(x => x.Key, x => "instalado aqui");
+
+    private static bool PackageCanUninstall(DeployPackage package) =>
+        Remotely.Server.Services.Deploy.DeployService.ReadDefinition(package.Definition).Uninstall.Actions.Count > 0;
+
+    private async Task SetOperation(string operation)
+    {
+        _operation = operation;
+        await LoadInstalledOn();
+    }
+
+    private async Task LoadInstalledOn()
+    {
+        _installedOn = User is not null && SelectedPackage is { } package && _operation == DeployOperations.Uninstall
+            ? await DeployService.GetDevicesWithPackage(User.OrganizationID, package.ID)
+            : new();
+    }
 
     [Parameter]
     public EventCallback OnClose { get; set; }
@@ -478,6 +520,18 @@
         if (PreselectKind == DeployJobKinds.Package && _packages.FirstOrDefault(x => x.ID == PreselectId) is { } package)
         {
             SelectPackage(package);
+            if (PreselectOperation == DeployOperations.Uninstall && PackageCanUninstall(package))
+            {
+                _operation = DeployOperations.Uninstall;
+                await LoadInstalledOn();
+            }
+            foreach (var deviceId in PreselectDeviceIds ?? [])
+            {
+                if (_devices.Any(x => x.ID == deviceId) && !_selectedDevices.Contains(deviceId))
+                {
+                    _selectedDevices.Add(deviceId);
+                }
+            }
             _step = 2;
         }
         else if (PreselectKind == DeployJobKinds.Script && _scripts.FirstOrDefault(x => x.Id.ToString() == PreselectId) is { } script)
@@ -497,6 +551,7 @@
         _kind = DeployJobKinds.Package;
         _itemId = package.ID;
         _operation = DeployOperations.Install;
+        _installedOn = new();
     }
 
     private void SelectScript(SavedScript script)

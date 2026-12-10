@@ -1,4 +1,4 @@
-@inherits AuthComponentBase
+﻿@inherits AuthComponentBase
 @using Remotely.Server.Services.Deploy
 @using Remotely.Shared.Models.Deploy
 @inject IDeployService DeployService
@@ -103,9 +103,27 @@ else
                         <span class="da-when">@row.Updated</span>
                     </button>
                     <div class="dl-actions">
-                        <button type="button" class="btn btn-primary btn-sm" @onclick="() => Send(row)" title="Mandar para computadores">
-                            <i class="fa-solid fa-paper-plane"></i> Enviar
-                        </button>
+                        @if (row.CanUninstall)
+                        {
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-primary btn-sm" @onclick="() => Send(row)" title="Instalar nos computadores">
+                                    <i class="fa-solid fa-paper-plane"></i> Enviar
+                                </button>
+                                <button type="button" class="btn btn-primary btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Instalar ou desinstalar">
+                                    <span class="visually-hidden">Escolher ação</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button type="button" class="dropdown-item" @onclick="() => Send(row)"><i class="fa-solid fa-download me-2"></i>Instalar</button></li>
+                                    <li><button type="button" class="dropdown-item text-danger" @onclick="() => Send(row, DeployOperations.Uninstall)"><i class="fa-solid fa-eraser me-2"></i>Desinstalar</button></li>
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-primary btn-sm" @onclick="() => Send(row)" title="Mandar para computadores">
+                                <i class="fa-solid fa-paper-plane"></i> Enviar
+                            </button>
+                        }
                         <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Duplicar" @onclick="() => Duplicate(row)"><i class="fa-regular fa-copy"></i></button>
                         @if (row.CanDelete)
                         {
@@ -123,7 +141,7 @@ else
 }
 
 @code {
-    private sealed record Row(string Key, bool IsScript, string Id, string Name, string Platform, string Detail, string[] Tags, string Updated, string? Folder, bool Mine, bool CanDelete, DateTimeOffset SortDate);
+    private sealed record Row(string Key, bool IsScript, string Id, string Name, string Platform, string Detail, string[] Tags, string Updated, string? Folder, bool Mine, bool CanDelete, DateTimeOffset SortDate, bool CanUninstall = false);
 
     private List<SavedScript> _scripts = [];
     private List<DeployPackage> _packages = [];
@@ -138,7 +156,7 @@ else
 
     /// <summary>Mandar um item da biblioteca: (tipo, id).</summary>
     [Parameter]
-    public EventCallback<(string Kind, string Id)> OnSend { get; set; }
+    public EventCallback<(string Kind, string Id, string? Operation)> OnSend { get; set; }
 
     [Parameter]
     public string? StartNew { get; set; }
@@ -181,7 +199,8 @@ else
                     var files = definition.Files.Count;
                     return new Row($"p{x.ID}", false, x.ID, x.Name, x.Platform,
                         $"{DeployPlatforms.Label(x.Platform)}{(files > 0 ? $" · {files} arquivo(s)" : "")}",
-                        tags.ToArray(), $"atualizado {DeployUi.Ago(x.UpdatedAt, now)}", null, true, true, x.UpdatedAt);
+                        tags.ToArray(), $"atualizado {DeployUi.Ago(x.UpdatedAt, now)}", null, true, true, x.UpdatedAt,
+                        definition.Uninstall.Actions.Count > 0);
                 }));
             }
 
@@ -260,11 +279,11 @@ else
         await Reload();
     }
 
-    private Task Send(Row row) => OnSend.InvokeAsync((row.IsScript ? DeployJobKinds.Script : DeployJobKinds.Package, row.Id));
+    private Task Send(Row row, string? operation = null) => OnSend.InvokeAsync((row.IsScript ? DeployJobKinds.Script : DeployJobKinds.Package, row.Id, operation));
 
-    private Task SendScript(Guid id) => OnSend.InvokeAsync((DeployJobKinds.Script, id.ToString()));
+    private Task SendScript(Guid id) => OnSend.InvokeAsync((DeployJobKinds.Script, id.ToString(), null));
 
-    private Task SendPackage(string id) => OnSend.InvokeAsync((DeployJobKinds.Package, id));
+    private Task SendPackage(string id) => OnSend.InvokeAsync((DeployJobKinds.Package, id, null));
 
     private async Task Duplicate(Row row)
     {

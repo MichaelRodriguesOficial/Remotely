@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.47.0 — 2026-12-10
+
+### Deploy: instalar ou desinstalar sempre à vista
+- A escolha **Instalar | Desinstalar** do pacote saiu da etapa "O quê" e foi para o topo da etapa **Onde**. Agora aparece de qualquer jeito que se abra o assistente, inclusive pelo **Enviar** da Biblioteca, que pula direto para a etapa Onde.
+- Com **Desinstalar** marcado:
+  - a pergunta muda para "De quais computadores remover?";
+  - os computadores onde o Deploy instalou o pacote aparecem primeiro, com o selo **instalado aqui**;
+  - o botão final vira **Desinstalar agora**, em vermelho.
+- Na Biblioteca, pacotes que têm desinstalação ganham o botão **Enviar ▾**, com **Instalar** e **Desinstalar**, que já abre o assistente com a ação certa.
+- Na Atividade, uma instalação concluída ganha o botão **Desinstalar destes computadores**. Ele abre o assistente já em Desinstalar e com os computadores onde a instalação deu certo marcados.
+- O link "crie um grupo" do seletor de computadores agora leva para Usuários e acessos › Grupos.
+
 ## v1.46.0 — 2026-12-10
 
 ### Política de senha configurável

@@ -1,4 +1,4 @@
-@inherits AuthComponentBase
+﻿@inherits AuthComponentBase
 @implements IDisposable
 @using Remotely.Server.Services.Deploy
 @using Remotely.Shared.Models.Deploy
@@ -60,6 +60,12 @@ else
                 <button type="button" class="btn btn-primary btn-sm" @onclick="() => Retry(null)"><i class="fa-solid fa-rotate"></i> Tentar de novo os com erro</button>
             }
             <button type="button" class="btn btn-ghost btn-sm" @onclick="RunAgain"><i class="fa-solid fa-play"></i> Executar de novo em todos</button>
+        }
+        @if (CanUndo)
+        {
+            <button type="button" class="btn btn-ghost btn-sm text-danger" title="Abre a implantação de desinstalação já com estes computadores" @onclick="Undo">
+                <i class="fa-solid fa-eraser"></i> Desinstalar destes computadores
+            </button>
         }
         @if (job.Status == DeployJobStatuses.Active)
         {
@@ -164,6 +170,23 @@ else
     /// <summary>Algo mudou (a lista da Atividade atualiza).</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
+
+    /// <summary>"Desinstalar destes computadores": pacote e computadores onde a instalação deu certo.</summary>
+    [Parameter]
+    public EventCallback<(string PackageId, List<string> DeviceIds)> OnUndo { get; set; }
+
+    private bool CanUndo =>
+        OnUndo.HasDelegate &&
+        _summary is { } summary &&
+        summary.Job.Kind == DeployJobKinds.Package &&
+        summary.Job.Operation == DeployOperations.Install &&
+        summary.Ok > 0 &&
+        Remotely.Server.Services.Deploy.DeployService.ReadDefinition(summary.Job.Definition).Uninstall.Actions.Count > 0;
+
+    private Task Undo() => _summary is null
+        ? Task.CompletedTask
+        : OnUndo.InvokeAsync((_summary.Job.PackageID,
+            _targets.Where(x => x.Status == DeployTargetStatuses.Succeeded).Select(x => x.DeviceID).Distinct().ToList()));
 
     private string TargetsText
     {

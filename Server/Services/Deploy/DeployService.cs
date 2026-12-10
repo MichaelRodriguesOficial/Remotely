@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Remotely.Server.Data;
 using Remotely.Shared.Entities;
 using Remotely.Shared.Models.Deploy;
@@ -77,6 +77,12 @@ public interface IDeployService
     Task<DeployJobSummary?> GetJob(string organizationId, string jobId);
     Task<List<DeployJobTarget>> GetTargets(string organizationId, string jobId);
     Task<List<(DeployJobTarget Target, DeployJob Job)>> GetTargetsForDevice(string organizationId, string deviceId, int take = 50);
+
+    /// <summary>
+    /// Computadores onde o pacote está instalado pelo Deploy: a última instalação ou desinstalação
+    /// concluída de cada um foi uma instalação. Valor = quando instalou.
+    /// </summary>
+    Task<Dictionary<string, DateTimeOffset>> GetDevicesWithPackage(string organizationId, string packageId);
     Task<Result> SetJobStatus(string organizationId, string jobId, string status);
     Task<int> RetryTargets(string organizationId, string jobId, IReadOnlyCollection<string>? targetIds);
     Task<List<(string DeviceId, string TargetId)>> CancelTargets(string organizationId, string jobId, IReadOnlyCollection<string>? targetIds);
@@ -764,6 +770,34 @@ public class DeployService : IDeployService
             .Select(x => (x.t, x.Item2!))
             .OrderByDescending(x => x.t.LastAttemptAt ?? x.t.CreatedAt)
             .ToList();
+    }
+
+    public async Task<Dictionary<string, DateTimeOffset>> GetDevicesWithPackage(string organizationId, string packageId)
+    {
+        using var db = _dbFactory.GetContext();
+        var jobs = await db.DeployJobs
+            .AsNoTracking()
+            .Where(x => x.OrganizationID == organizationId && x.PackageID == packageId)
+            .Select(x => new { x.ID, x.Operation })
+            .ToListAsync();
+        if (jobs.Count == 0)
+        {
+            return new();
+        }
+
+        var operations = jobs.ToDictionary(x => x.ID, x => x.Operation);
+        var jobIds = operations.Keys.ToList();
+        var done = await db.DeployJobTargets
+            .AsNoTracking()
+            .Where(x => x.OrganizationID == organizationId && jobIds.Contains(x.JobID) && x.Status == DeployTargetStatuses.Succeeded)
+            .Select(x => new { x.DeviceID, x.JobID, x.FinishedAt, x.LastAttemptAt, x.CreatedAt })
+            .ToListAsync();
+
+        return done
+            .GroupBy(x => x.DeviceID)
+            .Select(g => g.OrderByDescending(x => x.FinishedAt ?? x.LastAttemptAt ?? x.CreatedAt).First())
+            .Where(x => operations[x.JobID] == DeployOperations.Install)
+            .ToDictionary(x => x.DeviceID, x => x.FinishedAt ?? x.LastAttemptAt ?? x.CreatedAt);
     }
 
     public async Task<Result> SetJobStatus(string organizationId, string jobId, string status)

@@ -1,4 +1,4 @@
-@* Escolha de onde executar: grupos de dispositivos e/ou dispositivos avulsos. *@
+﻿@* Escolha de onde executar: grupos de dispositivos e/ou dispositivos avulsos. *@
 
 <div class="target-picker">
     <section class="target-col">
@@ -9,7 +9,7 @@
         <div class="target-list">
             @if (DeviceGroups.Count == 0)
             {
-                <div class="target-empty">Nenhum grupo. Crie em <a href="manage-organization">Organização</a>.</div>
+                <div class="target-empty">Nenhum grupo. Crie em <a href="manage-organization?aba=groups">Usuários e acessos › Grupos</a>.</div>
             }
             @foreach (var group in DeviceGroups.OrderBy(x => x.Name))
             {
@@ -66,6 +66,10 @@
                             <span class="d-block truncate target-sub">@string.Join(" · ", new[] { device.Alias, device.CurrentUser }.Where(x => !string.IsNullOrWhiteSpace(x)))</span>
                         }
                     </span>
+                    @if (Highlighted is not null && Highlighted.TryGetValue(device.ID, out var highlight))
+                    {
+                        <span class="pill accent no-dot target-badge" title="@HighlightTitle">@highlight</span>
+                    }
                     <span class="target-meta">@GetPlatform(device)</span>
                 </label>
             }
@@ -92,6 +96,13 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
+    /// <summary>Computadores em destaque (vêm primeiro na lista), com o texto do selo. Ex.: "instalado aqui".</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string>? Highlighted { get; set; }
+
+    [Parameter]
+    public string? HighlightTitle { get; set; }
+
     private IEnumerable<Device> VisibleDevices
     {
         get
@@ -103,7 +114,8 @@
                     (x.DeviceName ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
                     (x.Alias ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
                     (x.CurrentUser ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(x => x.IsOnline)
+                .OrderByDescending(x => Highlighted?.ContainsKey(x.ID) == true)
+                .ThenByDescending(x => x.IsOnline)
                 .ThenBy(x => x.DeviceName, StringComparer.OrdinalIgnoreCase);
         }
     }
