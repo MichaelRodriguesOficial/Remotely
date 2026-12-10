@@ -26,7 +26,7 @@ public class ThemeProvider : IThemeProvider
             var userResult = await _authService.GetUser();
             if (userResult.IsSuccess)
             {
-                return userResult.Value.UserOptions?.Theme ?? settings.Theme;
+                return userResult.Value.UserOptions?.ThemeChoice ?? settings.Theme;
             }
         }
 

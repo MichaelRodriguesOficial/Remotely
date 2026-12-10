@@ -95,7 +95,13 @@ public interface IDataService
 
     Task<Result<Device>> CreateDevice(DeviceSetupOptions options);
 
-    Task<Result> CreateUser(string userEmail, bool isAdmin, string organizationId);
+    Task<Result> CreateUser(string userEmail, bool isAdmin, string organizationId, UserProfileModel? profile = null);
+
+    /// <summary>Atualiza o cadastro (nome, telefone, endereço...) de um usuário da organização. Retorna os campos que mudaram.</summary>
+    Task<Result<List<string>>> UpdateUserProfile(string orgId, string targetUserId, UserProfileModel profile, bool includeAdminFields);
+
+    /// <summary>Marca o último acesso ao painel (chamado ao entrar).</summary>
+    Task SetLastLogin(string userId);
 
     Task DeleteAlert(Alert alert);
 
@@ -1282,7 +1288,7 @@ public class DataService : IDataService
         }
     }
 
-    public async Task<Result> CreateUser(string userEmail, bool isAdmin, string organizationId)
+    public async Task<Result> CreateUser(string userEmail, bool isAdmin, string organizationId, UserProfileModel? profile = null)
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -1303,6 +1309,7 @@ public class DataService : IDataService
                 UserOptions = new RemotelyUserOptions(),
                 LockoutEnabled = true
             };
+            profile?.ApplyTo(user, includeAdminFields: true);
             var org = dbContext.Organizations
                 .Include(x => x.RemotelyUsers)
                 .FirstOrDefault(x => x.ID == organizationId);
@@ -2750,6 +2757,43 @@ public class DataService : IDataService
 
         device.Tags = tags;
         await dbContext.SaveChangesAsync();
+    }
+
+    public async Task<Result<List<string>>> UpdateUserProfile(string orgId, string targetUserId, UserProfileModel profile, bool includeAdminFields)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == targetUserId && x.OrganizationID == orgId);
+        if (user is null)
+        {
+            return Result.Fail<List<string>>("Usuário não encontrado.");
+        }
+
+        var changed = profile.ApplyTo(user, includeAdminFields);
+        if (changed.Count > 0)
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        return Result.Ok(changed);
+    }
+
+    public async Task SetLastLogin(string userId)
+    {
+        try
+        {
+            using var dbContext = _appDbFactory.GetContext();
+            var user = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == userId);
+            if (user is null)
+            {
+                return;
+            }
+            user.LastLoginAt = DateTimeOffset.Now;
+            await dbContext.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Não foi possível registrar o último acesso do usuário {id}.", userId);
+        }
     }
 
     public async Task<Result> UpdateUserOptions(string userName, RemotelyUserOptions options)

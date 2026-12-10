@@ -30,11 +30,12 @@
     animation-iteration-count: infinite;
 }
 
-    .signal.signal-dark {
-        border-color: whitesmoke;
-    }
-    .signal.signal-light {
+    /* Pelo tema do body: funciona também no "Padrão do sistema", que só se resolve no navegador. */
+    .signal {
         border-color: #333;
+    }
+    .theme-dark .signal {
+        border-color: whitesmoke;
     }
 
 @keyframes pulsate {

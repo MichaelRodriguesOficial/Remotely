@@ -5,149 +5,137 @@
 @inject IDataService DataService
 @inject IToastService ToastService
 @inject IModalService ModalService
+@inject IJsInterop JsInterop
 
-<PageHeader Title="Preferências"
-            Subtitle="Ajustes pessoais da sua conta neste painel."
-            Icon="fa-solid fa-gear" />
+<PageTitle>Preferências</PageTitle>
 
-<EditForm Model="_options" OnValidSubmit="HandleValidSubmit" @onkeydown="EditFormKeyDown" style="max-width: 880px">
+<PageHeader Title="Minha conta"
+            Subtitle="Seus dados, preferências do painel, e-mail, senha e verificação em duas etapas."
+            Icon="fa-solid fa-circle-user" />
+
+<div class="settings-layout">
+    <Remotely.Server.Components.Account.Shared.ManageNavMenu />
+    <section class="panel account-panel">
+<EditForm Model="_options" OnValidSubmit="HandleValidSubmit">
     <DataAnnotationsValidator />
     <ValidationSummary />
 
-    @if (!string.IsNullOrWhiteSpace(_alertMessage))
-    {
-        <AlertBanner Message="@_alertMessage" />
-    }
-
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title"><i class="fa-regular fa-user"></i> Perfil e aparência</h2>
-            </div>
-        </div>
-        <div class="setting-row">
-            <div>
-                <p class="setting-label">Seu nome</p>
-                <p class="setting-desc">Exibido para quem você atende, no lugar do seu e-mail.</p>
-            </div>
-            <div class="setting-control">
-                <InputText @bind-Value="_options.DisplayName" class="form-control" placeholder="Ex.: Michael (TI)" />
-            </div>
-        </div>
-        <ValidationMessage For="() => _options.DisplayName" />
-        <div class="setting-row">
-            <div>
-                <p class="setting-label">Tema</p>
-                <p class="setting-desc">Escuro ou claro. Aplicado ao recarregar a página.</p>
-            </div>
-            <div class="setting-control">
-                <InputSelect @bind-Value="_options.Theme" class="form-select">
-                    @foreach (var setting in Enum.GetValues(typeof(Theme)))
-                    {
-                        <option @key="setting" value="@setting">@EnumLabels.Get(setting)</option>
-                    }
-                </InputSelect>
-            </div>
-        </div>
-    </section>
-
-    <section class="panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title"><i class="fa-solid fa-terminal"></i> Atalhos do terminal</h2>
-                <p class="panel-description">Digite o atalho no terminal para trocar de shell rapidamente.</p>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" @onclick="ShowShortcutHelp">
-                <i class="fa-regular fa-circle-question"></i> Ajuda
+    <h4 class="acc-section"><i class="fa-solid fa-palette"></i> Aparência</h4>
+    <div class="theme-choices" role="radiogroup" aria-label="Tema">
+        @foreach (var choice in ThemeChoices)
+        {
+            var active = _options.ThemeChoice == choice.Value;
+            <button type="button" role="radio" aria-checked="@active" class="theme-choice @(active ? "active" : "")" @onclick="() => _options.ThemeChoice = choice.Value">
+                @if (choice.Value is null)
+                {
+                    <span class="theme-swatch server"><i class="fa-solid fa-server"></i></span>
+                }
+                else
+                {
+                    <span class="theme-swatch @choice.Value.ToString()!.ToLowerInvariant()"><span class="sw-side"></span><span class="sw-main"><span></span><span></span><span></span></span></span>
+                }
+                <strong><i class="fa-solid @(active ? "fa-circle-check" : "fa-circle")"></i> @choice.Label</strong>
+                <small>@choice.Description</small>
             </button>
-        </div>
-                <div class="setting-row">
-                    <div>
-                        <p class="setting-label">PowerShell Core</p>
-                        <p class="setting-desc">pwsh 7+ no Windows, Linux e macOS.</p>
-                    </div>
-                    <div class="setting-control">
-                        <InputText @bind-Value="_options.CommandModeShortcutPSCore" class="form-control mono" />
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div>
-                        <p class="setting-label">Windows PowerShell</p>
-                        <p class="setting-desc">powershell.exe 5.1 (somente Windows).</p>
-                    </div>
-                    <div class="setting-control">
-                        <InputText @bind-Value="_options.CommandModeShortcutWinPS" class="form-control mono" />
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div>
-                        <p class="setting-label">CMD</p>
-                        <p class="setting-desc">Prompt de comando do Windows.</p>
-                    </div>
-                    <div class="setting-control">
-                        <InputText @bind-Value="_options.CommandModeShortcutCMD" class="form-control mono" />
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div>
-                        <p class="setting-label">Bash</p>
-                        <p class="setting-desc">Linux e macOS.</p>
-                    </div>
-                    <div class="setting-control">
-                        <InputText @bind-Value="_options.CommandModeShortcutBash" class="form-control mono" />
-                    </div>
-                </div>
-    </section>
+        }
+    </div>
+    <p class="form-text mt-2">Vale assim que você salvar, sem recarregar a página.</p>
 
-    <div class="save-bar">
-        <span><i class="fa-regular fa-floppy-disk me-1"></i> As alterações valem só para a sua conta.</span>
-        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Salvar</button>
+    <h4 class="acc-section"><i class="fa-regular fa-comment"></i> Atendimento</h4>
+    <div class="setting-row">
+        <div>
+            <p class="setting-label">Nome no atendimento</p>
+            <p class="setting-desc">Aparece para a pessoa atendida no chat e no aviso de acesso remoto. Vazio = seu nome do cadastro.</p>
+        </div>
+        <div class="setting-control">
+            <InputText @bind-Value="_options.DisplayName" class="form-control" placeholder="@(User?.FullName ?? "Ex.: Michael (TI)")" />
+        </div>
+    </div>
+    <ValidationMessage For="() => _options.DisplayName" />
+
+    <h4 class="acc-section">
+        <i class="fa-solid fa-terminal"></i> Atalhos do terminal
+        <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Ajuda" @onclick="ShowShortcutHelp"><i class="fa-regular fa-circle-question"></i></button>
+    </h4>
+    <p class="form-text mt-0 mb-2">Digite o atalho no terminal para trocar de shell rapidamente.</p>
+    <div class="acc-grid">
+        <div>
+            <label class="form-label">PowerShell Core <small class="text-muted">(pwsh 7+)</small></label>
+            <InputText @bind-Value="_options.CommandModeShortcutPSCore" class="form-control mono" />
+        </div>
+        <div>
+            <label class="form-label">Windows PowerShell <small class="text-muted">(5.1)</small></label>
+            <InputText @bind-Value="_options.CommandModeShortcutWinPS" class="form-control mono" />
+        </div>
+        <div>
+            <label class="form-label">CMD <small class="text-muted">(Windows)</small></label>
+            <InputText @bind-Value="_options.CommandModeShortcutCMD" class="form-control mono" />
+        </div>
+        <div>
+            <label class="form-label">Bash <small class="text-muted">(Linux e macOS)</small></label>
+            <InputText @bind-Value="_options.CommandModeShortcutBash" class="form-control mono" />
+        </div>
+    </div>
+
+    <div class="save-bar mt-4">
+        <span><i class="fa-regular fa-floppy-disk me-1"></i> As preferências valem só para a sua conta.</span>
+        <button type="submit" class="btn btn-primary" disabled="@_saving"><i class="fa-solid fa-check"></i> Salvar</button>
     </div>
 </EditForm>
+    </section>
+</div>
 
 @code {
     private RemotelyUserOptions _options = new();
-    private string? _alertMessage;
+    private Theme _serverTheme = Theme.Dark;
+    private bool _saving;
+
+    private (Theme? Value, string Label, string Description)[] ThemeChoices =>
+    [
+        (null, "Igual ao servidor", $"Segue o tema padrão definido pelo administrador (hoje: {EnumLabels.Get(_serverTheme).ToLowerInvariant()})."),
+        (Theme.Light, "Claro", "Fundo claro, bom para ambientes iluminados."),
+        (Theme.Dark, "Escuro", "Fundo escuro, cansa menos a vista."),
+        (Theme.System, "Padrão do sistema", "Acompanha o claro/escuro do Windows, macOS ou celular.")
+    ];
 
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
         _options = User?.UserOptions ?? new();
+        _serverTheme = (await DataService.GetSettings()).Theme;
     }
 
-    private Task HandleValidSubmit()
+    private async Task HandleValidSubmit()
     {
         EnsureUserSet();
-
-        if (!_options.CommandModeShortcutBash.StartsWith("/"))
+        _saving = true;
+        try
         {
-            _options.CommandModeShortcutBash = "/" + _options.CommandModeShortcutBash;
+            _options.CommandModeShortcutBash = WithSlash(_options.CommandModeShortcutBash);
+            _options.CommandModeShortcutCMD = WithSlash(_options.CommandModeShortcutCMD);
+            _options.CommandModeShortcutPSCore = WithSlash(_options.CommandModeShortcutPSCore);
+            _options.CommandModeShortcutWinPS = WithSlash(_options.CommandModeShortcutWinPS);
+
+            var result = await DataService.UpdateUserOptions(UserName, _options);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Error);
+                return;
+            }
+
+            await JsInterop.ApplyTheme(_options.ThemeChoice ?? _serverTheme);
+            ToastService.ShowToast2("Preferências salvas.", Remotely.Server.Enums.ToastType.Success);
         }
-        if (!_options.CommandModeShortcutCMD.StartsWith("/"))
+        finally
         {
-            _options.CommandModeShortcutCMD = "/" + _options.CommandModeShortcutCMD;
+            _saving = false;
         }
-        if (!_options.CommandModeShortcutPSCore.StartsWith("/"))
-        {
-            _options.CommandModeShortcutPSCore = "/" + _options.CommandModeShortcutPSCore;
-        }
-        if (!_options.CommandModeShortcutWinPS.StartsWith("/"))
-        {
-            _options.CommandModeShortcutWinPS = "/" + _options.CommandModeShortcutWinPS;
-        }
-
-        DataService.UpdateUserOptions(UserName, _options);
-
-        _alertMessage = "Preferências salvas";
-
-        ToastService.ShowToast("Preferências salvas.");
-
-        return Task.CompletedTask;
     }
 
-    private void EditFormKeyDown()
+    private static string WithSlash(string? value)
     {
-        _alertMessage = "";
+        var text = (value ?? string.Empty).Trim();
+        return text.StartsWith('/') ? text : "/" + text;
     }
 
     private void ShowShortcutHelp()

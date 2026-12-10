@@ -57,6 +57,76 @@
                 <span><span class="stat-value d-block">@CircuitManager.Connections.Count</span><span class="stat-label">Usuários conectados</span></span>
             </div>
         </div>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title"><i class="fa-solid fa-chart-line"></i> Recursos</h2>
+                    <p class="panel-description">Últimos 30 minutos, atualizado a cada 10 segundos. O histórico recomeça quando o servidor reinicia.</p>
+                </div>
+            </div>
+            <div class="rc-grid-4">
+                <ResourceChart Title="CPU do Remotely" Icon="fa-solid fa-microchip" Unit="%" Max="100" Tone="c1"
+                               Values="@_history.Select(x => (double?)x.ProcessCpuPercent).ToList()" />
+                <ResourceChart Title="Memória do Remotely" Icon="fa-solid fa-memory" Unit=" MB" Decimals="0" Tone="c2"
+                               Values="@_history.Select(x => (double?)x.ProcessMemoryMb).ToList()" />
+                <ResourceChart Title="Memória da máquina" Icon="fa-solid fa-server" Unit="%" Max="100" Tone="c3"
+                               Values="@_history.Select(x => x.SystemMemoryPercent).ToList()" />
+                <ResourceChart Title="Dispositivos online" Icon="fa-solid fa-signal" Decimals="0" Tone="c4"
+                               Values="@_history.Select(x => (double?)x.OnlineDevices).ToList()" />
+            </div>
+        </section>
+
+        @if (_serverInfo is { } info)
+        {
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title"><i class="fa-solid fa-server"></i> Servidor</h2>
+                        <p class="panel-description">Onde o Remotely está rodando.</p>
+                    </div>
+                    <span class="pill success"><i class="fa-regular fa-clock"></i> No ar há @Uptime(info.StartedAt)</span>
+                </div>
+                <dl class="si-grid">
+                    <div><dt><i class="fa-solid fa-tag"></i> Versão do Remotely</dt><dd>@info.AppVersion</dd></div>
+                    <div><dt><i class="fa-solid fa-desktop"></i> Máquina</dt><dd>@info.MachineName</dd></div>
+                    <div><dt><i class="fa-brands @(info.OperatingSystem.Contains("Windows", StringComparison.OrdinalIgnoreCase) ? "fa-windows" : "fa-linux")"></i> Sistema operacional</dt><dd>@info.OperatingSystem (@info.Architecture)</dd></div>
+                    <div><dt><i class="fa-solid fa-gears"></i> Plataforma</dt><dd>@info.Runtime</dd></div>
+                    <div><dt><i class="fa-solid fa-microchip"></i> Processadores</dt><dd>@info.ProcessorCount núcleo(s)</dd></div>
+                    <div>
+                        <dt><i class="fa-solid fa-memory"></i> Memória da máquina</dt>
+                        @if (info.SystemMemoryTotalMb is { } totalMb)
+                        {
+                            var used = _history.LastOrDefault()?.SystemMemoryPercent ?? 0;
+                            <dd>@Bytes((long)(totalMb * 1024 * 1024)) · @used.ToString("N0")% em uso</dd>
+                            <div class="si-meter @MeterTone(used)"><span style="width:@used.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span></div>
+                        }
+                        else
+                        {
+                            <dd>—</dd>
+                        }
+                    </div>
+                    <div>
+                        <dt><i class="fa-solid fa-hard-drive"></i> Disco @(info.DataDrive is null ? "" : $"({info.DataDrive})")</dt>
+                        @if (info.DiskTotalBytes is { } total && info.DiskFreeBytes is { } free && total > 0)
+                        {
+                            var usedPercent = (total - free) * 100.0 / total;
+                            <dd>@Bytes(free) livres de @Bytes(total)</dd>
+                            <div class="si-meter @MeterTone(usedPercent)"><span style="width:@usedPercent.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span></div>
+                        }
+                        else
+                        {
+                            <dd>—</dd>
+                        }
+                    </div>
+                    <div><dt><i class="fa-solid fa-database"></i> Banco de dados</dt><dd>@info.DbProvider · @Bytes(info.DbSizeBytes)</dd></div>
+                    <div><dt><i class="fa-solid fa-cubes"></i> Processo</dt><dd>@Bytes(info.GcHeapBytes) de heap · @info.ThreadCount threads</dd></div>
+                    <div><dt><i class="fa-solid fa-power-off"></i> Iniciado em</dt><dd>@info.StartedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd></div>
+                    <div><dt><i class="fa-solid fa-earth-americas"></i> Fuso horário</dt><dd>@info.TimeZone</dd></div>
+                    <div><dt><i class="fa-solid fa-flask"></i> Ambiente</dt><dd>@info.Environment</dd></div>
+                </dl>
+            </section>
+        }
     </section>
 
     @if (IsSearching && !Sections.Any(Matches))
@@ -72,37 +142,27 @@
         <div class="panel-header">
             <div>
                 <h2 class="panel-title"><i class="fa-solid fa-sliders"></i> Geral</h2>
-                <p class="panel-description">Comportamento geral do painel.</p>
+                <p class="panel-description">Aparência, avisos, organizações, retenção de dados e atualização dos agentes.</p>
             </div>
         </div>
-        <div class="setting-row">
-            <div>
-                <label class="setting-label" for="cfg-MessageOfTheDay">Mensagem do dia</label>
-                <p class="setting-desc">Aviso exibido no topo da tela de dispositivos para todos os usuários.</p>
-            </div>
-            <div class="setting-control flex-column align-items-stretch">
-                <InputText id="cfg-MessageOfTheDay" class="form-control" @bind-Value="Input.MessageOfTheDay" autocomplete="off" placeholder="Ex.: Manutenção no sábado às 8h" />
-                <ValidationMessage For="() => Input.MessageOfTheDay" />
-            </div>
+
+        <h4 class="acc-section"><i class="fa-solid fa-palette"></i> Aparência</h4>
+        <p class="setting-desc mb-2">Tema padrão do painel e das telas de login. Quem escolheu um tema próprio em Preferências continua com o dele; os demais veem a mudança ao salvar.</p>
+        <div class="theme-choices theme-choices-3" role="radiogroup" aria-label="Tema padrão">
+            @foreach (var (theme, label, desc) in ServerThemeChoices)
+            {
+                var active = Input.Theme == theme;
+                <button type="button" role="radio" aria-checked="@active" class="theme-choice @(active ? "active" : "")" @onclick="() => Input.Theme = theme">
+                    <span class="theme-swatch @theme.ToString().ToLowerInvariant()"><span class="sw-side"></span><span class="sw-main"><span></span><span></span><span></span></span></span>
+                    <strong><i class="fa-solid @(active ? "fa-circle-check" : "fa-circle")"></i> @label</strong>
+                    <small>@desc</small>
+                </button>
+            }
         </div>
-        <div class="setting-row">
+        <div class="setting-row mt-2">
             <div>
-                <label class="setting-label" for="cfg-Theme">Tema padrão</label>
-                <p class="setting-desc">Usado nas telas de login e por quem ainda não escolheu um tema.</p>
-            </div>
-            <div class="setting-control">
-                <select id="cfg-Theme" class="form-select" @bind="Input.Theme">
-                    @foreach (var theme in Enum.GetValues<Theme>())
-                    {
-                        <option @key="theme" value="@theme">@EnumLabels.Get(theme)</option>
-                    }
-                </select>
-            </div>
-        </div>
-        <div class="setting-row">
-            <div>
-                <label class="setting-label" for="cfg-UserNameDisplayFormat">Exibição do nome do usuário</label>
-                <p class="setting-desc">Como o nome de quem está logado aparece nos cartões e nos detalhes dos dispositivos.</p>
+                <label class="setting-label" for="cfg-UserNameDisplayFormat">Nome de quem está logado</label>
+                <p class="setting-desc">Como o usuário do computador aparece nos cartões e nos detalhes dos dispositivos.</p>
             </div>
             <div class="setting-control">
                 <select id="cfg-UserNameDisplayFormat" class="form-select" @bind="Input.UserNameDisplayFormat">
@@ -112,10 +172,30 @@
                 </select>
             </div>
         </div>
+
+        <h4 class="acc-section"><i class="fa-solid fa-bullhorn"></i> Aviso para a equipe</h4>
+        <div class="setting-row">
+            <div>
+                <label class="setting-label" for="cfg-MessageOfTheDay">Mensagem do dia</label>
+                <p class="setting-desc">Aparece no topo da tela de dispositivos para todos os usuários. Deixe vazio para não mostrar nada.</p>
+            </div>
+            <div class="setting-control flex-column align-items-stretch">
+                <InputText id="cfg-MessageOfTheDay" class="form-control" @bind-Value="Input.MessageOfTheDay" autocomplete="off" placeholder="Ex.: Manutenção no sábado às 8h" />
+                <ValidationMessage For="() => Input.MessageOfTheDay" />
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Input.MessageOfTheDay))
+        {
+            <div class="alert alert-info d-flex align-items-center gap-2 mb-0 mt-1" role="note">
+                <i class="fa-solid fa-eye"></i><span><strong>Prévia:</strong> @Input.MessageOfTheDay</span>
+            </div>
+        }
+
+        <h4 class="acc-section"><i class="fa-solid fa-building"></i> Organizações e dados</h4>
         <div class="setting-row">
             <div>
                 <label class="setting-label" for="cfg-MaxOrganizationCount">Máximo de organizações</label>
-                <p class="setting-desc">Limita os cadastros públicos. Use -1 para ilimitado e 1 para só a sua organização.</p>
+                <p class="setting-desc">Limita os cadastros públicos. -1 = ilimitado; 1 = só a sua organização (ninguém mais se cadastra).</p>
             </div>
             <div class="setting-control flex-column align-items-stretch">
                 <InputNumber id="cfg-MaxOrganizationCount" class="form-control" @bind-Value="Input.MaxOrganizationCount" autocomplete="off" />
@@ -124,21 +204,26 @@
         </div>
         <div class="setting-row">
             <div>
-                <label class="setting-label" for="cfg-DataRetentionInDays">Retenção de dados (dias)</label>
-                <p class="setting-desc">Alertas, resultados de scripts, arquivos compartilhados e logs mais antigos são apagados automaticamente (o registro de acessos guarda no mínimo 365 dias). Use 0 para manter tudo.</p>
+                <label class="setting-label" for="cfg-DataRetentionInDays">Retenção de dados</label>
+                <p class="setting-desc">Alertas, resultados de scripts, arquivos compartilhados e logs mais antigos que isso são apagados sozinhos (o registro de acessos guarda no mínimo 365 dias). 0 = manter tudo.</p>
             </div>
             <div class="setting-control flex-column align-items-stretch">
-                <InputNumber id="cfg-DataRetentionInDays" class="form-control" @bind-Value="Input.DataRetentionInDays" autocomplete="off" />
+                <div class="input-group">
+                    <InputNumber id="cfg-DataRetentionInDays" class="form-control" @bind-Value="Input.DataRetentionInDays" autocomplete="off" />
+                    <span class="input-group-text">dias</span>
+                </div>
                 <ValidationMessage For="() => Input.DataRetentionInDays" />
             </div>
         </div>
+
+        <h4 class="acc-section"><i class="fa-solid fa-arrows-rotate"></i> Atualização dos agentes</h4>
         <div class="setting-row">
             <div>
                 <label class="setting-label" for="cfg-AutoUpdateAgents">Atualizar agentes sozinho</label>
                 <p class="setting-desc">
-                    Agente que conecta numa versão mais antiga que a deste servidor é atualizado na hora (e conferido
-                    a cada 10 minutos). Espera a sessão de acesso terminar; se falhar, tenta de novo depois de 1 hora.
-                    Desligado, só pelo botão "Atualizar agente" do computador ou "Atualizar todos" acima.
+                    Agente numa versão mais antiga que a deste servidor é atualizado ao conectar (e conferido a cada 10 minutos).
+                    Espera a sessão de acesso terminar; se falhar, tenta de novo em 1 hora. Desligado, só pelo botão
+                    "Atualizar agente" do computador ou "Atualizar todos" na visão geral.
                 </p>
             </div>
             <div class="setting-control">
@@ -150,7 +235,7 @@
         <div class="setting-row">
             <div>
                 <label class="setting-label" for="cfg-MaxConcurrentUpdates">Atualizações simultâneas</label>
-                <p class="setting-desc">Quantos agentes podem baixar uma atualização ao mesmo tempo.</p>
+                <p class="setting-desc">Quantos agentes podem baixar a atualização ao mesmo tempo (protege o link do servidor).</p>
             </div>
             <div class="setting-control flex-column align-items-stretch">
                 <InputNumber id="cfg-MaxConcurrentUpdates" class="form-control" @bind-Value="Input.MaxConcurrentUpdates" autocomplete="off" />

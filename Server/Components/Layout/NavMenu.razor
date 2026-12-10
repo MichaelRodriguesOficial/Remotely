@@ -79,9 +79,9 @@
     @if (!string.IsNullOrWhiteSpace(_user?.UserName))
     {
         <div class="nav-user">
-            <span class="nav-user-avatar" aria-hidden="true">@GetInitial(_user.UserName)</span>
+            <span class="nav-user-avatar" aria-hidden="true">@GetInitial(_user)</span>
             <div class="nav-user-info">
-                <span class="nav-user-name" title="@_user.UserName">@_user.UserName</span>
+                <span class="nav-user-name" title="@_user.UserName">@_user.FullName</span>
                 <span class="nav-user-role">@GetRole(_user)</span>
             </div>
             <div class="nav-user-actions">
@@ -89,7 +89,7 @@
                     <i class="fa-solid fa-gear"></i>
                 </a>
                 <a class="nav-icon-btn" href="Account/Manage" title="Minha conta" aria-label="Minha conta">
-                    <i class="fa-solid fa-user-shield"></i>
+                    <i class="fa-solid fa-circle-user"></i>
                 </a>
                 <form action="Account/Logout" method="post">
                     <AntiforgeryToken />
@@ -221,7 +221,7 @@
             ]),
             new("admin", "Administração", admin
                 ? [
-                    new("manage-organization", "Organização", "fa-solid fa-building"),
+                    new("manage-organization", "Usuários e acessos", "fa-solid fa-user-shield"),
                     new("branding", "Personalização", "fa-solid fa-palette"),
                     new("api-keys", "Chaves de API", "fa-solid fa-key"),
                     new("/swagger", "Documentação da API", "fa-solid fa-code", External: true)
@@ -266,11 +266,15 @@
         await DataService.UpdateUserOptions($"{_user.UserName}", _user.UserOptions);
     }
 
-    private static string GetInitial(string? userName)
+    private static string GetInitial(RemotelyUser user)
     {
-        return string.IsNullOrWhiteSpace(userName) ?
-            "?" :
-            userName.Trim()[..1].ToUpperInvariant();
+        var first = user.FirstName?.Trim();
+        if (!string.IsNullOrEmpty(first))
+        {
+            var last = user.LastName?.Trim();
+            return (first[..1] + (string.IsNullOrEmpty(last) ? "" : last[..1])).ToUpperInvariant();
+        }
+        return string.IsNullOrWhiteSpace(user.UserName) ? "?" : user.UserName.Trim()[..1].ToUpperInvariant();
     }
 
 

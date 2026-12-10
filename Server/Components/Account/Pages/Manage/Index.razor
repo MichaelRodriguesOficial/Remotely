@@ -1,77 +1,188 @@
-﻿@page "/Account/Manage"
+@page "/Account/Manage"
 
-@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
 @using Remotely.Server.Data
+@using Remotely.Shared.Models
 
 @inject UserManager<RemotelyUser> UserManager
 @inject SignInManager<RemotelyUser> SignInManager
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
+@inject IDataService DataService
+@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
 
-<PageTitle>Perfil</PageTitle>
+<PageTitle>Meu perfil</PageTitle>
 
-<h3>Perfil</h3>
+<div class="acc-hero">
+    <span class="acc-avatar @(user.IsAdministrator ? "admin" : "")" aria-hidden="true">@Initials</span>
+    <div class="min-w-0">
+        <h3 class="acc-name">@user.FullName</h3>
+        <p class="acc-sub">
+            <span><i class="fa-regular fa-envelope"></i> @user.Email</span>
+            @if (!string.IsNullOrWhiteSpace(user.JobTitle))
+            {
+                <span><i class="fa-solid fa-briefcase"></i> @user.JobTitle@(string.IsNullOrWhiteSpace(user.Department) ? "" : $" · {user.Department}")</span>
+            }
+        </p>
+        <div class="acc-pills">
+            @if (user.IsServerAdmin)
+            {
+                <span class="pill accent no-dot"><i class="fa-solid fa-server"></i> Administrador do servidor</span>
+            }
+            @if (user.IsAdministrator)
+            {
+                <span class="pill accent no-dot"><i class="fa-solid fa-crown"></i> Administrador da organização</span>
+            }
+            <span class="pill @(user.TwoFactorEnabled ? "success" : "warning") no-dot">
+                <i class="fa-solid @(user.TwoFactorEnabled ? "fa-shield-halved" : "fa-triangle-exclamation")"></i>
+                @(user.TwoFactorEnabled ? "Duas etapas ativa" : "Duas etapas desligada")
+            </span>
+            @if (!string.IsNullOrWhiteSpace(user.EmployeeId))
+            {
+                <span class="pill no-dot"><i class="fa-solid fa-hashtag"></i> Matrícula @user.EmployeeId</span>
+            }
+        </div>
+    </div>
+    <dl class="acc-facts">
+        <div><dt>Conta criada</dt><dd>@(user.CreatedAt?.ToLocalTime().ToString("dd/MM/yyyy") ?? "—")</dd></div>
+        <div><dt>Último acesso</dt><dd>@(user.LastLoginAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</dd></div>
+    </dl>
+</div>
+
 <StatusMessage />
 
-<div class="row">
-    <div class="col-md-6">
-        <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
-            <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <input type="text" value="@username" class="form-control" placeholder="Escolha seu nome de usuário." disabled />
-                <label for="username" class="form-label">Usuário</label>
-            </div>
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" class="form-control" placeholder="Informe seu telefone." />
-                <label for="phone-number" class="form-label">Telefone</label>
-                <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
-            </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Salvar</button>
-        </EditForm>
+<EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post" class="acc-form">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="text-danger" role="alert" />
+
+    <h4 class="acc-section"><i class="fa-regular fa-user"></i> Dados pessoais</h4>
+    <div class="acc-grid">
+        <div>
+            <label class="form-label" for="first-name">Nome</label>
+            <InputText id="first-name" @bind-Value="Input.FirstName" class="form-control" autocomplete="given-name" />
+            <ValidationMessage For="() => Input.FirstName" class="text-danger" />
+        </div>
+        <div>
+            <label class="form-label" for="last-name">Sobrenome</label>
+            <InputText id="last-name" @bind-Value="Input.LastName" class="form-control" autocomplete="family-name" />
+            <ValidationMessage For="() => Input.LastName" class="text-danger" />
+        </div>
+        <div>
+            <label class="form-label" for="job-title">Cargo</label>
+            <InputText id="job-title" @bind-Value="Input.JobTitle" class="form-control" autocomplete="organization-title" />
+            <ValidationMessage For="() => Input.JobTitle" class="text-danger" />
+        </div>
+        <div>
+            <label class="form-label" for="department">Departamento</label>
+            <InputText id="department" @bind-Value="Input.Department" class="form-control" />
+            <ValidationMessage For="() => Input.Department" class="text-danger" />
+        </div>
     </div>
-</div>
+
+    <h4 class="acc-section"><i class="fa-solid fa-phone"></i> Contato</h4>
+    <div class="acc-grid">
+        <div>
+            <label class="form-label" for="username">E-mail (login)</label>
+            <input id="username" type="text" value="@user.UserName" class="form-control" disabled />
+            <div class="form-text"><a href="Account/Manage/Email">Trocar o e-mail</a></div>
+        </div>
+        <div></div>
+        <div>
+            <label class="form-label" for="phone-number">Telefone</label>
+            <InputText id="phone-number" type="tel" @bind-Value="Input.PhoneNumber" class="form-control" autocomplete="tel" placeholder="(11) 3333-4444" />
+            <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
+        </div>
+        <div>
+            <label class="form-label" for="mobile">Celular / WhatsApp</label>
+            <InputText id="mobile" type="tel" @bind-Value="Input.MobilePhone" class="form-control" autocomplete="tel" placeholder="(11) 98888-7777" />
+            <ValidationMessage For="() => Input.MobilePhone" class="text-danger" />
+        </div>
+    </div>
+
+    <h4 class="acc-section"><i class="fa-solid fa-location-dot"></i> Endereço</h4>
+    <div class="acc-grid">
+        <div class="acc-span-2">
+            <label class="form-label" for="address">Endereço</label>
+            <InputText id="address" @bind-Value="Input.Address" class="form-control" autocomplete="street-address" placeholder="Rua, número, complemento" />
+            <ValidationMessage For="() => Input.Address" class="text-danger" />
+        </div>
+        <div>
+            <label class="form-label" for="city">Cidade</label>
+            <InputText id="city" @bind-Value="Input.City" class="form-control" autocomplete="address-level2" />
+            <ValidationMessage For="() => Input.City" class="text-danger" />
+        </div>
+        <div class="acc-grid-pair">
+            <div>
+                <label class="form-label" for="state">Estado</label>
+                <InputText id="state" @bind-Value="Input.State" class="form-control" autocomplete="address-level1" placeholder="SP" />
+                <ValidationMessage For="() => Input.State" class="text-danger" />
+            </div>
+            <div>
+                <label class="form-label" for="cep">CEP</label>
+                <InputText id="cep" @bind-Value="Input.PostalCode" class="form-control" autocomplete="postal-code" placeholder="00000-000" />
+                <ValidationMessage For="() => Input.PostalCode" class="text-danger" />
+            </div>
+        </div>
+    </div>
+
+    <div class="save-bar">
+        <span><i class="fa-solid fa-lock me-1"></i> Só administradores da sua organização veem esses dados.</span>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Salvar</button>
+    </div>
+</EditForm>
 
 @code {
     private RemotelyUser user = default!;
-    private string? username;
-    private string? phoneNumber;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
     [SupplyParameterFromForm]
-    private InputModel Input { get; set; } = new();
+    private UserProfileModel Input { get; set; } = new();
+
+    private string Initials
+    {
+        get
+        {
+            var first = user.FirstName?.Trim();
+            if (!string.IsNullOrEmpty(first))
+            {
+                var last = user.LastName?.Trim();
+                return (first[..1] + (string.IsNullOrEmpty(last) ? "" : last[..1])).ToUpperInvariant();
+            }
+            return string.IsNullOrWhiteSpace(user.UserName) ? "?" : user.UserName[..1].ToUpperInvariant();
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         user = await UserAccessor.GetRequiredUserAsync(HttpContext);
-        username = await UserManager.GetUserNameAsync(user);
-        phoneNumber = await UserManager.GetPhoneNumberAsync(user);
 
-        Input.PhoneNumber ??= phoneNumber;
+        // No GET o formulário vem do cadastro; no POST, do que foi enviado.
+        if (!Microsoft.AspNetCore.Http.HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            Input = UserProfileModel.From(user);
+        }
     }
 
     private async Task OnValidSubmitAsync()
     {
-        if (Input.PhoneNumber != phoneNumber)
+        // Matrícula e observações são do administrador; aqui ficam como estão.
+        var result = await DataService.UpdateUserProfile(user.OrganizationID, user.Id, Input, includeAdminFields: false);
+        if (!result.IsSuccess)
         {
-            var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
-            {
-                RedirectManager.RedirectToCurrentPageWithStatus("Erro: não foi possível salvar o telefone.", HttpContext);
-            }
+            RedirectManager.RedirectToCurrentPageWithStatus("Erro: não foi possível salvar o seu cadastro.", HttpContext);
+            return;
+        }
+
+        if (result.Value.Count > 0)
+        {
+            await AuditLog.Record(user.OrganizationID, user.UserName, Remotely.Shared.Models.AuditAreas.Users,
+                "Atualizou o próprio cadastro", user.UserName, string.Join(", ", result.Value), true);
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        RedirectManager.RedirectToCurrentPageWithStatus("Seu perfil foi atualizado.", HttpContext);
-    }
-
-    private sealed class InputModel
-    {
-        [Phone]
-        [Display(Name = "Telefone")]
-        public string? PhoneNumber { get; set; }
+        RedirectManager.RedirectToCurrentPageWithStatus(
+            result.Value.Count > 0 ? "Seu cadastro foi atualizado." : "Nada mudou no seu cadastro.", HttpContext);
     }
 }

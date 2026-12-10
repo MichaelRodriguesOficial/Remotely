@@ -1,0 +1,80 @@
+@* Gráfico de linha simples em SVG (área + linha) para os recursos do servidor. *@
+<figure class="rc @Tone">
+    <figcaption class="rc-head">
+        <span class="rc-title"><i class="@Icon"></i> @Title</span>
+        <span class="rc-value">@(LastValue is { } v ? Format(v) : "—")</span>
+    </figcaption>
+    @if (Points.Count < 2)
+    {
+        <div class="rc-empty">Coletando dados...</div>
+    }
+    else
+    {
+        <svg class="rc-svg" viewBox="0 0 @W @H" preserveAspectRatio="none" role="img" aria-label="@Title nos últimos @Minutes minutos">
+            @for (var i = 1; i < 4; i++)
+            {
+                var y = H * i / 4.0;
+                <line class="rc-grid" x1="0" x2="@W" y1="@N(y)" y2="@N(y)" />
+            }
+            <path class="rc-area" d="@AreaPath" />
+            <path class="rc-line" d="@LinePath" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="rc-axis">
+            <span>-@Minutes min</span>
+            <span>pico @Format(Points.Max())</span>
+            <span>agora</span>
+        </div>
+    }
+</figure>
+
+@code {
+    private const double W = 300;
+    private const double H = 90;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Icon { get; set; } = "fa-solid fa-chart-line";
+    [Parameter, EditorRequired] public IReadOnlyList<double?> Values { get; set; } = [];
+    /// <summary>Topo fixo do gráfico (ex.: 100 para %). Null = ajusta ao maior valor.</summary>
+    [Parameter] public double? Max { get; set; }
+    [Parameter] public string Unit { get; set; } = "";
+    [Parameter] public int Decimals { get; set; } = 1;
+    [Parameter] public string Tone { get; set; } = "c1";
+    [Parameter] public int Minutes { get; set; } = 30;
+
+    private List<double> Points => Values.Where(x => x.HasValue).Select(x => x!.Value).ToList();
+
+    private double? LastValue => Values.LastOrDefault(x => x.HasValue);
+
+    private double Top
+    {
+        get
+        {
+            if (Max is { } max)
+            {
+                return max;
+            }
+            var peak = Points.Count == 0 ? 1 : Points.Max();
+            return peak <= 0 ? 1 : peak * 1.2;
+        }
+    }
+
+    private IEnumerable<(double X, double Y)> Coords()
+    {
+        var points = Points;
+        var top = Top;
+        for (var i = 0; i < points.Count; i++)
+        {
+            var x = points.Count == 1 ? W : W * i / (points.Count - 1);
+            var y = H - Math.Clamp(points[i] / top, 0, 1) * (H - 4) - 2;
+            yield return (x, y);
+        }
+    }
+
+    private string LinePath => "M" + string.Join(" L", Coords().Select(p => $"{N(p.X)},{N(p.Y)}"));
+
+    private string AreaPath => $"{LinePath} L{N(W)},{N(H)} L0,{N(H)} Z";
+
+    private static string N(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Format(double value) => value.ToString("N" + Decimals) + Unit;
+}

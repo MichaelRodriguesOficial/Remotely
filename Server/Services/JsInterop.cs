@@ -33,6 +33,9 @@ public interface IJsInterop
 
     ValueTask<bool> SetClipboardText(string text);
 
+    /// <summary>Troca o tema na hora, sem recarregar (Claro, Escuro ou o do sistema).</summary>
+    ValueTask ApplyTheme(Remotely.Shared.Enums.Theme theme);
+
 }
 
 public class JsInterop : IJsInterop
@@ -107,6 +110,18 @@ public class JsInterop : IJsInterop
     public void ScrollToEnd(ElementReference element)
     {
         _jsRuntime.InvokeVoidAsync("scrollToEnd", element);
+    }
+
+    public async ValueTask ApplyTheme(Remotely.Shared.Enums.Theme theme)
+    {
+        try
+        {
+            await _jsRuntime.InvokeVoidAsync("remotelyTheme.apply", theme.ToString().ToLowerInvariant());
+        }
+        catch (JSException)
+        {
+            // Página antiga sem o script novo: vale ao recarregar.
+        }
     }
 
     public async ValueTask<bool> SetClipboardText(string text)

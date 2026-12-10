@@ -5,7 +5,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="@(_theme == Theme.Dark ? "dark" : "light")" />
+    <meta name="color-scheme" content="@(_theme switch { Theme.Dark => "dark", Theme.Light => "light", _ => "light dark" })" />
     <meta name="theme-color" content="#0b1020" />
     <link rel="icon" href="/favicon.ico" />
     <title>Remotely</title>
@@ -14,16 +14,12 @@
     <link href="@Assets["Remotely_Server.styles.css"]" rel="stylesheet" />
     <script src="@Assets["interop.js"]"></script>
 
-    @if (_theme == Theme.Dark)
-    {
-        <link rel="stylesheet" href="/css/Themes/darkly.min.css" />
-        <link rel="stylesheet" href="@Assets["css/Themes/darkly.custom.css"]" />
-    }
-    else
-    {
-        <link rel="stylesheet" href="/css/Themes/yeti.min.css" />
-        <link rel="stylesheet" href="@Assets["css/Themes/yeti.custom.css"]" />
-    }
+    @* Os dois temas ficam na página; o "media" escolhe qual vale. Assim dá para trocar sem recarregar
+       e seguir o sistema operacional (prefers-color-scheme). Ver remotelyTheme em interop.js. *@
+    <link id="rm-theme-dark" rel="stylesheet" href="/css/Themes/darkly.min.css" media="@DarkMedia" />
+    <link id="rm-theme-dark-custom" rel="stylesheet" href="@Assets["css/Themes/darkly.custom.css"]" media="@DarkMedia" />
+    <link id="rm-theme-light" rel="stylesheet" href="/css/Themes/yeti.min.css" media="@LightMedia" />
+    <link id="rm-theme-light-custom" rel="stylesheet" href="@Assets["css/Themes/yeti.custom.css"]" media="@LightMedia" />
     <link rel="stylesheet" href="/lib/fontawesome/css/all.min.css" />
     <link rel="stylesheet" href="/lib/leaflet/leaflet.css" />
     <!-- Com impressão digital no nome: o navegador pega o CSS novo a cada versão. -->
@@ -31,7 +27,8 @@
 
     <HeadOutlet @rendermode="RenderModeForPage" />
 </head>
-<body class="@(_theme == Theme.Dark ? "theme-dark" : "theme-light")" data-interactive="@(RenderModeForPage is null ? "false" : "true")">
+<body class="@BodyThemeClass" data-theme="@_theme.ToString().ToLowerInvariant()" data-interactive="@(RenderModeForPage is null ? "false" : "true")">
+    <script>window.remotelyTheme && window.remotelyTheme.init(document.body.dataset.theme);</script>
     <Routes @rendermode="RenderModeForPage" />
 
     @* Aviso exibido quando a conexão em tempo real (SignalR/WebSocket em /_blazor) não sobe.
@@ -86,6 +83,8 @@
         }
     </script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @* A navegação "aprimorada" das telas de conta troca o HTML do body; repinta o tema depois dela. *@
+    <script>window.Blazor && Blazor.addEventListener && Blazor.addEventListener("enhancedload", () => window.remotelyTheme.init(document.body.dataset.theme));</script>
     <script src="/lib/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="/lib/leaflet/leaflet.js"></script>
     <script src="@Assets["lib/leaflet/rm-map.js"]"></script>
@@ -98,6 +97,13 @@
     public required HttpContext HttpContext { get; set; }
 
     private Theme _theme;
+
+    private string DarkMedia => _theme switch { Theme.Dark => "all", Theme.Light => "not all", _ => "(prefers-color-scheme: dark)" };
+
+    private string LightMedia => _theme switch { Theme.Light => "all", Theme.Dark => "not all", _ => "not all and (prefers-color-scheme: dark)" };
+
+    // "Sistema": o script logo no começo do body troca para theme-dark/theme-light antes de desenhar.
+    private string BodyThemeClass => _theme == Theme.Light ? "theme-light" : "theme-dark";
 
     protected override async Task OnInitializedAsync()
     {

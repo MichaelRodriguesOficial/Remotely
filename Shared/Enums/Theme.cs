@@ -3,5 +3,8 @@
 public enum Theme
 {
     Dark,
-    Light
+    Light,
+
+    /// <summary>Segue o claro/escuro do sistema operacional de quem está usando (muda sozinho).</summary>
+    System
 }

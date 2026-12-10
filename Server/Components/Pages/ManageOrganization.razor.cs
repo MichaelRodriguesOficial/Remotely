@@ -8,6 +8,7 @@ using Remotely.Server.Enums;
 using Remotely.Server.Models;
 using Remotely.Server.Services;
 using Remotely.Shared.Entities;
+using Remotely.Shared.Models;
 using Remotely.Shared.ViewModels;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -31,13 +32,330 @@ public partial class ManageOrganization : AuthComponentBase
     private bool _isNewProfile;
     private static readonly (string Key, string Label, string Icon)[] OrgTabs =
     [
-        ("overview", "Visão geral", "fa-solid fa-building"),
-        ("groups", "Grupos", "fa-solid fa-layer-group"),
+        ("overview", "Visão geral", "fa-solid fa-gauge"),
         ("users", "Usuários", "fa-solid fa-users"),
-        ("profiles", "Perfis de acesso", "fa-solid fa-id-badge"),
         ("invites", "Convites", "fa-solid fa-envelope-open-text"),
+        ("profiles", "Perfis de acesso", "fa-solid fa-id-badge"),
+        ("groups", "Grupos de dispositivos", "fa-solid fa-layer-group"),
         ("activity", "Atividade", "fa-solid fa-clock-rotate-left")
     ];
+
+    // Aba Usuários: busca, filtro e o painel lateral de cadastro.
+    private string _userSearch = string.Empty;
+    private string _userFilter = "all";
+    private UserEditor? _editor;
+
+    private sealed class UserEditor
+    {
+        public RemotelyUser? Target { get; init; }
+        public bool IsNew => Target is null;
+        public string Email { get; set; } = string.Empty;
+        public bool IsAdmin { get; set; }
+        public string ProfileId { get; set; } = string.Empty;
+        public HashSet<string> GroupIds { get; init; } = new();
+        public UserProfileModel Profile { get; set; } = new();
+        public bool SendEmail { get; set; } = true;
+        public string? Error { get; set; }
+        public bool Saving { get; set; }
+    }
+
+    private IEnumerable<RemotelyUser> FilteredUsers
+    {
+        get
+        {
+            IEnumerable<RemotelyUser> users = _orgUsers;
+            users = _userFilter switch
+            {
+                "admins" => users.Where(x => x.IsAdministrator),
+                "profile" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) is not null),
+                "noprofile" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) is null),
+                "nologin" => users.Where(x => x.LastLoginAt is null),
+                _ => users
+            };
+            var term = Fold(_userSearch);
+            if (term.Length > 0)
+            {
+                users = users.Where(x => Fold(string.Join(' ', x.FullName, x.Email, x.UserName, x.JobTitle, x.Department,
+                    x.EmployeeId, x.PhoneNumber, x.MobilePhone, x.City)).Contains(term));
+            }
+            return users.OrderBy(x => x.FullName, StringComparer.CurrentCultureIgnoreCase);
+        }
+    }
+
+    private static string Fold(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return string.Empty;
+        }
+        var normalized = text.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
+        var builder = new StringBuilder(normalized.Length);
+        foreach (var c in normalized)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                builder.Append(c);
+            }
+        }
+        return builder.ToString();
+    }
+
+    private static string Initials(RemotelyUser user)
+    {
+        var first = user.FirstName?.Trim();
+        var last = user.LastName?.Trim();
+        if (!string.IsNullOrEmpty(first))
+        {
+            return (first[..1] + (string.IsNullOrEmpty(last) ? "" : last[..1])).ToUpperInvariant();
+        }
+        var name = user.Email ?? user.UserName ?? "?";
+        return name[..1].ToUpperInvariant();
+    }
+
+    private static bool HasName(RemotelyUser user) =>
+        !string.IsNullOrWhiteSpace(user.FirstName) || !string.IsNullOrWhiteSpace(user.LastName);
+
+    private static string When(DateTimeOffset? value)
+    {
+        if (value is not { } date)
+        {
+            return "nunca";
+        }
+        var diff = DateTimeOffset.Now - date;
+        if (diff.TotalMinutes < 1) return "agora";
+        if (diff.TotalHours < 1) return $"há {(int)diff.TotalMinutes} min";
+        if (diff.TotalDays < 1) return $"há {(int)diff.TotalHours} h";
+        if (diff.TotalDays < 30) return $"há {(int)diff.TotalDays} dia(s)";
+        return date.ToLocalTime().ToString("dd/MM/yyyy");
+    }
+
+    private IEnumerable<DeviceGroup> GroupsOf(RemotelyUser user) =>
+        _deviceGroups.Where(g => g.Users?.Any(u => u.Id == user.Id) == true);
+
+    private string? ProfileName(RemotelyUser user)
+    {
+        var id = GetUserProfileId(user);
+        return id is null ? null : _profiles.FirstOrDefault(x => x.Id == id)?.Name;
+    }
+
+    private void NewUser()
+    {
+        _editor = new UserEditor();
+    }
+
+    private void OpenUser(RemotelyUser user)
+    {
+        _editor = new UserEditor
+        {
+            Target = user,
+            Email = user.Email ?? user.UserName ?? string.Empty,
+            IsAdmin = user.IsAdministrator,
+            ProfileId = GetUserProfileId(user) ?? string.Empty,
+            GroupIds = GroupsOf(user).Select(x => x.ID).ToHashSet(),
+            Profile = UserProfileModel.From(user)
+        };
+    }
+
+    private void CloseEditor() => _editor = null;
+
+    private void EditorKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CloseEditor();
+        }
+    }
+
+    private void ToggleEditorGroup(string groupId, ChangeEventArgs args)
+    {
+        if (_editor is null)
+        {
+            return;
+        }
+        if (args.Value is true)
+        {
+            _editor.GroupIds.Add(groupId);
+        }
+        else
+        {
+            _editor.GroupIds.Remove(groupId);
+        }
+    }
+
+    private async Task SaveEditor()
+    {
+        EnsureUserSet();
+        if (_editor is null || !User.IsAdministrator || _editor.Saving)
+        {
+            return;
+        }
+
+        _editor.Error = null;
+        _editor.Saving = true;
+        try
+        {
+            if (_editor.IsNew)
+            {
+                await CreateUserFromEditor(_editor);
+            }
+            else
+            {
+                await UpdateUserFromEditor(_editor);
+            }
+        }
+        finally
+        {
+            if (_editor is not null)
+            {
+                _editor.Saving = false;
+            }
+        }
+    }
+
+    private async Task CreateUserFromEditor(UserEditor editor)
+    {
+        var email = editor.Email.Trim().ToLowerInvariant();
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out var parsed) || parsed.Address != email)
+        {
+            editor.Error = "Informe um e-mail válido. Ele é o login da pessoa.";
+            return;
+        }
+
+        if (DataService.DoesUserExist(email))
+        {
+            editor.Error = "Já existe uma conta com este e-mail. Para trazê-la para esta organização, envie um convite na aba Convites.";
+            return;
+        }
+
+        var result = await DataService.CreateUser(email, editor.IsAdmin, User!.OrganizationID, editor.Profile);
+        if (!result.IsSuccess)
+        {
+            editor.Error = "Não foi possível criar o usuário. Veja o log do servidor.";
+            return;
+        }
+
+        var userResult = await DataService.GetUserByName(email);
+        if (!userResult.IsSuccess)
+        {
+            editor.Error = userResult.Reason;
+            return;
+        }
+        var user = userResult.Value;
+        await UserManager.ConfirmEmailAsync(user, await UserManager.GenerateEmailConfirmationTokenAsync(user));
+
+        await ApplyGroupsAndProfile(user, editor, isNew: true);
+
+        var details = new List<string>();
+        if (editor.IsAdmin) details.Add("administrador");
+        if (!string.IsNullOrWhiteSpace(editor.Profile.FirstName)) details.Add($"nome: {user.FullName}");
+        await Audit(AuditAreas.Users, "Criou o usuário", email, details.Count > 0 ? string.Join("; ", details) : null);
+
+        // Link para a pessoa criar a própria senha (o painel nunca define senha por ela).
+        var code = await UserManager.GeneratePasswordResetTokenAsync(user);
+        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+        var resetUrl = $"{NavManager.BaseUri}Account/ResetPassword?code={code}";
+
+        var emailSent = false;
+        if (editor.SendEmail)
+        {
+            var orgName = HtmlEncoder.Default.Encode(_organization?.OrganizationName ?? "Remotely");
+            var greeting = HtmlEncoder.Default.Encode(string.IsNullOrWhiteSpace(editor.Profile.FirstName) ? "Olá!" : $"Olá, {editor.Profile.FirstName.Trim()}!");
+            emailSent = await EmailSender.SendEmailAsync(email, $"Sua conta no Remotely ({_organization?.OrganizationName})",
+                $@"{greeting}
+                <br><br>
+                Uma conta foi criada para você na organização <strong>{orgName}</strong> no Remotely.
+                <br><br>
+                Seu login é <strong>{HtmlEncoder.Default.Encode(email)}</strong>. Para criar sua senha, <a href='{HtmlEncoder.Default.Encode(resetUrl)}'>clique aqui</a>.",
+                User!.OrganizationID);
+        }
+
+        _editor = null;
+        await RefreshData();
+        ToastService.ShowToast2("Usuário criado.", ToastType.Success);
+
+        var emailNote = !editor.SendEmail
+            ? "Envie este link para a pessoa criar a senha."
+            : emailSent
+                ? "O link também foi enviado para o e-mail da pessoa."
+                : "O e-mail não pôde ser enviado (confira o SMTP em Configuração do servidor). Envie o link manualmente.";
+        await ModalService.ShowModal("Usuário criado", builder =>
+        {
+            builder.AddMarkupContent(0, $@"<div class=""mb-2""><strong>{HtmlEncoder.Default.Encode(user.FullName)}</strong> já pode entrar depois de criar a senha neste link:</div>
+                    <input readonly value=""{HtmlEncoder.Default.Encode(resetUrl)}"" class=""form-control mono"" onclick=""this.select()"" />
+                    <div class=""mt-3 text-muted"">{HtmlEncoder.Default.Encode(emailNote)} O link precisa ser aberto com a sessão do painel encerrada.</div>");
+        });
+    }
+
+    private async Task UpdateUserFromEditor(UserEditor editor)
+    {
+        var target = editor.Target!;
+        var changes = new List<string>();
+
+        var profileResult = await DataService.UpdateUserProfile(User!.OrganizationID, target.Id, editor.Profile, includeAdminFields: true);
+        if (!profileResult.IsSuccess)
+        {
+            editor.Error = profileResult.Reason;
+            return;
+        }
+        changes.AddRange(profileResult.Value);
+
+        if (target.Id != User.Id && editor.IsAdmin != target.IsAdministrator)
+        {
+            await DataService.ChangeUserIsAdmin(User.OrganizationID, target.Id, editor.IsAdmin);
+            changes.Add(editor.IsAdmin ? "virou administrador" : "deixou de ser administrador");
+        }
+
+        changes.AddRange(await ApplyGroupsAndProfile(target, editor, isNew: false));
+
+        if (changes.Count > 0)
+        {
+            await Audit(AuditAreas.Users, "Alterou o usuário", target.UserName, string.Join("; ", changes));
+        }
+
+        _editor = null;
+        await RefreshData();
+        ToastService.ShowToast2(changes.Count > 0 ? "Usuário salvo." : "Nada mudou.", changes.Count > 0 ? ToastType.Success : ToastType.Info);
+    }
+
+    /// <summary>Acerta grupos e perfil de acesso conforme o painel. Retorna o que mudou.</summary>
+    private async Task<List<string>> ApplyGroupsAndProfile(RemotelyUser user, UserEditor editor, bool isNew)
+    {
+        var changes = new List<string>();
+        var current = isNew ? new HashSet<string>() : GroupsOf(user).Select(x => x.ID).ToHashSet();
+
+        foreach (var groupId in editor.GroupIds.Except(current))
+        {
+            if (DataService.AddUserToDeviceGroup(User!.OrganizationID, groupId, user.UserName!, out _))
+            {
+                changes.Add($"entrou no grupo {GetGroupName(groupId)}");
+            }
+        }
+        foreach (var groupId in current.Except(editor.GroupIds))
+        {
+            if (await DataService.RemoveUserFromDeviceGroup(User!.OrganizationID, groupId, user.Id))
+            {
+                changes.Add($"saiu do grupo {GetGroupName(groupId)}");
+            }
+        }
+
+        var wantedProfile = editor.IsAdmin || string.IsNullOrWhiteSpace(editor.ProfileId) ? null : editor.ProfileId;
+        var currentProfile = isNew ? null : GetUserProfileId(user);
+        if (wantedProfile != currentProfile)
+        {
+            var assign = await AccessProfiles.AssignUser(User!.OrganizationID, user.Id, wantedProfile);
+            if (assign.IsSuccess)
+            {
+                changes.Add(wantedProfile is null
+                    ? "sem perfil de acesso"
+                    : $"perfil {_profiles.FirstOrDefault(x => x.Id == wantedProfile)?.Name}");
+            }
+            else
+            {
+                ToastService.ShowToast2(assign.Reason, ToastType.Warning);
+            }
+        }
+        return changes;
+    }
 
     private string _tab = "overview";
 
@@ -366,9 +684,9 @@ public partial class ManageOrganization : AuthComponentBase
         _deviceGroups.Clear();
 
         _invites.AddRange(DataService.GetAllInviteLinks(User.OrganizationID).OrderBy(x => x.InvitedUser));
-        _deviceGroups.AddRange(DataService.GetDeviceGroups(UserName).OrderBy(x => x.Name));
+        _deviceGroups.AddRange(DataService.GetDeviceGroupsForOrganization(User.OrganizationID).OrderBy(x => x.Name));
         var orgUsers = await DataService.GetAllUsersInOrganization(User.OrganizationID);
-        _orgUsers.AddRange(orgUsers.OrderBy(x => x.UserName));
+        _orgUsers.AddRange(orgUsers.OrderBy(x => x.FullName, StringComparer.CurrentCultureIgnoreCase));
         LoadProfiles();
     }
 
@@ -694,8 +1012,9 @@ public partial class ManageOrganization : AuthComponentBase
     {
         ModalService.ShowModal("Usuários", new[]
         {
-            "Todos os usuários da organização são gerenciados aqui.",
-            "Administradores têm acesso a esta tela e a todos os computadores."
+            "Adicionar usuário cria a conta já dentro desta organização e gera um link para a pessoa criar a própria senha (enviado por e-mail, se o SMTP estiver configurado).",
+            "Para quem já tem conta em outra organização do servidor, use a aba Convites.",
+            "Administradores veem todos os computadores e esta tela. Os demais seguem o perfil de acesso e os grupos de dispositivos marcados no cadastro."
         });
     }
 }

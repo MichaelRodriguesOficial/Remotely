@@ -22,8 +22,14 @@ public class RemotelyUserOptions
     [StringLength(10)]
     public string CommandModeShortcutBash { get; set; } = "/bash";
 
-    [Display(Name = "Theme")]
+    /// <summary>
+    /// Antigo: nunca ficava vazio, então quem não escolheu ficava preso no Escuro e o padrão do servidor não valia.
+    /// Mantido só para ler preferências gravadas; use <see cref="ThemeChoice"/>.
+    /// </summary>
     public Theme Theme { get; set; }
+
+    /// <summary>Tema escolhido pela pessoa. Null = segue o tema padrão do servidor.</summary>
+    public Theme? ThemeChoice { get; set; }
 
     /// <summary>Colunas visíveis da lista do Inventário, na ordem escolhida (null = padrão). "Nome" é fixa.</summary>
     public List<string>? InventoryColumns { get; set; }

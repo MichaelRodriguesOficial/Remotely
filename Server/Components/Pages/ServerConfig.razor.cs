@@ -6,13 +6,24 @@ using Remotely.Server.Hubs;
 using Remotely.Server.Models;
 using Remotely.Server.Services;
 using Remotely.Shared.Entities;
+using Remotely.Shared.Enums;
 using Remotely.Shared.Interfaces;
 using System.Net;
 
 namespace Remotely.Server.Components.Pages;
 
-public partial class ServerConfig : AuthComponentBase
+public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
 {
+    private readonly CancellationTokenSource _refreshCts = new();
+    private ServerInfo? _serverInfo;
+    private IReadOnlyList<ServerResourceSample> _history = [];
+
+    [Inject]
+    public required IServerResources ServerResources { get; init; }
+
+    [Inject]
+    public required IJsInterop JsInterop { get; init; }
+
     private readonly List<RemotelyUser> _userList = new();
     private string? _alertMessage;
     private string? _bannedDeviceSelected;
@@ -177,7 +188,86 @@ public partial class ServerConfig : AuthComponentBase
 
         _userList.AddRange(DataService.GetAllUsersForServer().OrderBy(x => x.UserName));
         _devicesWithoutKey = await DataService.CountDevicesWithoutAgentKey();
+
+        _history = ServerResources.History;
+        _serverInfo = await ServerResources.GetInfo();
+        _ = RefreshResourcesLoop(_refreshCts.Token);
     }
+
+    /// <summary>Atualiza os gráficos a cada 10 s enquanto a visão geral está aberta.</summary>
+    private async Task RefreshResourcesLoop(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        var ticks = 0;
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (_section != "visao-geral" || IsSearching)
+                {
+                    continue;
+                }
+                _history = ServerResources.History;
+                // A ficha (banco, disco) muda devagar: relê a cada minuto.
+                if (++ticks % 6 == 0)
+                {
+                    _serverInfo = await ServerResources.GetInfo();
+                }
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Parou a atualização dos recursos do servidor.");
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        _refreshCts.Cancel();
+        _refreshCts.Dispose();
+        Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    private static readonly (Theme Theme, string Label, string Description)[] ServerThemeChoices =
+    [
+        (Theme.Light, "Claro", "Fundo claro."),
+        (Theme.Dark, "Escuro", "Fundo escuro."),
+        (Theme.System, "Padrão do sistema", "Segue o claro/escuro do computador ou celular de cada pessoa.")
+    ];
+
+    private static string Bytes(long? bytes)
+    {
+        if (bytes is not { } value)
+        {
+            return "—";
+        }
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        double size = value;
+        var unit = 0;
+        while (size >= 1024 && unit < units.Length - 1)
+        {
+            size /= 1024;
+            unit++;
+        }
+        return $"{size:0.#} {units[unit]}";
+    }
+
+    private static string Uptime(DateTimeOffset startedAt)
+    {
+        var span = DateTimeOffset.Now - startedAt;
+        if (span.TotalDays >= 1)
+        {
+            return $"{(int)span.TotalDays} d {span.Hours} h";
+        }
+        return span.TotalHours >= 1 ? $"{(int)span.TotalHours} h {span.Minutes} min" : $"{span.Minutes} min";
+    }
+
+    private static string MeterTone(double percent) => percent >= 90 ? "bad" : percent >= 75 ? "warn" : "";
 
     private int _devicesWithoutKey;
 
@@ -309,6 +399,7 @@ public partial class ServerConfig : AuthComponentBase
         try
         {
             var before = _snapshot;
+            var themeBefore = string.IsNullOrEmpty(before) ? Input.Theme : System.Text.Json.JsonSerializer.Deserialize<SettingsModel>(before)?.Theme ?? Input.Theme;
             await DataService.SaveSettings(Input);
             Input = await DataService.GetSettings();
             TakeSnapshot();
@@ -318,6 +409,12 @@ public partial class ServerConfig : AuthComponentBase
                 // Só os nomes das opções: valores podem ter senha ou token.
                 await AuditLog.Record(null, User?.UserName, Remotely.Shared.Models.AuditAreas.Server, "Alterou a configuração do servidor",
                     null, string.Join(", ", changed));
+            }
+
+            // Tema padrão novo: quem não escolheu tema próprio (como você, se for o caso) vê na hora.
+            if (Input.Theme != themeBefore && User?.UserOptions?.ThemeChoice is null)
+            {
+                await JsInterop.ApplyTheme(Input.Theme);
             }
             return true;
         }

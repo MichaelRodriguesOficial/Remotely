@@ -2,9 +2,9 @@
 @attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
 @inherits AuthComponentBase
 
-<PageHeader Title="Organização"
-            Subtitle="Dados da organização, grupos, usuários, perfis de acesso, convites e o registro de quem mudou o quê."
-            Icon="fa-solid fa-building" />
+<PageHeader Title="Usuários e acessos"
+            Subtitle="Quem usa o painel, o que cada pessoa pode fazer e o registro de quem mudou o quê."
+            Icon="fa-solid fa-user-shield" />
 
 @if (_isLoading)
 {
@@ -12,7 +12,7 @@
 }
 else if (User is not null)
 {
-    <nav class="br2-tabs org-tabs" role="tablist" aria-label="Partes da organização">
+    <nav class="br2-tabs org-tabs" role="tablist" aria-label="Usuários e acessos">
         @foreach (var tab in OrgTabs)
         {
             <button type="button" role="tab" class="br2-tab @(tab.Key == _tab ? "active" : "")" aria-selected="@(tab.Key == _tab)"
@@ -113,72 +113,130 @@ else if (User is not null)
             <div class="panel-header">
                 <div>
                     <h2 class="panel-title"><i class="fa-solid fa-users"></i> Usuários</h2>
-                    <p class="panel-description">@_orgUsers.Count usuário(s) na organização.</p>
+                    <p class="panel-description">@_orgUsers.Count pessoa(s) com acesso ao painel desta organização.</p>
                 </div>
-                <button class="btn btn-ghost btn-icon btn-sm" title="Ajuda" @onclick="ShowUsersHelp"><i class="fa-regular fa-circle-question"></i></button>
+                <div class="d-flex gap-2 align-items-center">
+                    <button class="btn btn-ghost btn-icon btn-sm" title="Ajuda" @onclick="ShowUsersHelp"><i class="fa-regular fa-circle-question"></i></button>
+                    <button type="button" class="btn btn-primary btn-sm" @onclick="NewUser"><i class="fa-solid fa-user-plus"></i> Adicionar usuário</button>
+                </div>
             </div>
-            <div class="table-wrap">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>Usuário</th>
-                            <th>Administrador</th>
-                            <th>Perfil de acesso</th>
-                            <th class="text-end">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var orgUser in _orgUsers)
-                        {
-                            var isSelf = User.Id == orgUser.Id;
-                            <tr @key="orgUser.Id">
-                                <td>
-                                    <span class="fw-600">@orgUser.UserName</span>
-                                    @if (isSelf)
+
+            <div class="us-toolbar">
+                <div class="input-icon us-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" class="form-control" placeholder="Buscar por nome, e-mail, cargo, departamento, telefone..."
+                           aria-label="Buscar usuários" @bind="_userSearch" @bind:event="oninput" />
+                </div>
+                <div class="us-filters" role="radiogroup" aria-label="Filtrar usuários">
+                    @foreach (var (key, label) in new[] { ("all", "Todos"), ("admins", "Administradores"), ("profile", "Com perfil"), ("noprofile", "Sem perfil"), ("nologin", "Nunca entraram") })
+                    {
+                        <button type="button" role="radio" aria-checked="@(_userFilter == key)" class="dj-pill @(_userFilter == key ? "active" : "")" @onclick="() => _userFilter = key">@label</button>
+                    }
+                </div>
+            </div>
+
+            @{ var users = FilteredUsers.ToList(); }
+            @if (users.Count == 0)
+            {
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="fa-solid fa-user-slash"></i></div>
+                    <p class="mb-0">Ninguém encontrado com essa busca ou filtro.</p>
+                </div>
+            }
+            else
+            {
+                <div class="us-list" role="list">
+                    <div class="us-row us-head" role="presentation">
+                        <span>Pessoa</span>
+                        <span>Cargo e departamento</span>
+                        <span>Contato</span>
+                        <span>Acesso</span>
+                        <span>Último acesso</span>
+                        <span></span>
+                    </div>
+                    @foreach (var orgUser in users)
+                    {
+                        var isSelf = User.Id == orgUser.Id;
+                        var groups = GroupsOf(orgUser).ToList();
+                        <div class="us-row" role="listitem" @key="orgUser.Id">
+                            <button type="button" class="us-person" title="Abrir cadastro" @onclick="() => OpenUser(orgUser)">
+                                <span class="us-avatar @(orgUser.IsAdministrator ? "admin" : "")" aria-hidden="true">@Initials(orgUser)</span>
+                                <span class="us-name">
+                                    <strong>
+                                        @(HasName(orgUser) ? orgUser.FullName : orgUser.Email)
+                                        @if (isSelf)
+                                        {
+                                            <span class="pill accent no-dot ms-1">você</span>
+                                        }
+                                    </strong>
+                                    @if (HasName(orgUser))
                                     {
-                                        <span class="pill accent no-dot ms-2">você</span>
-                                    }
-                                </td>
-                                <td>
-                                    <div class="form-check form-switch m-0">
-                                        <input class="form-check-input" type="checkbox" role="switch"
-                                               aria-label="Administrador"
-                                               disabled="@isSelf"
-                                               checked="@orgUser.IsAdministrator"
-                                               @onchange="(ev) => SetUserIsAdmin(ev, orgUser)" />
-                                    </div>
-                                </td>
-                                <td>
-                                    @if (orgUser.IsAdministrator)
-                                    {
-                                        <span class="text-muted small">Acesso total (administrador)</span>
+                                        <small>@orgUser.Email</small>
                                     }
                                     else
                                     {
-                                        <select class="form-select form-select-sm profile-select" aria-label="Perfil de @orgUser.UserName"
-                                                value="@(GetUserProfileId(orgUser) ?? string.Empty)"
-                                                @onchange="(ev) => ChangeUserProfile(orgUser, ev)">
-                                            <option value="">Sem perfil (acesso total)</option>
-                                            @foreach (var profile in _profiles)
-                                            {
-                                                <option @key="profile.Id" value="@profile.Id">@profile.Name</option>
-                                            }
-                                        </select>
+                                        <small class="us-missing">Cadastro sem nome</small>
                                     }
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <button type="button" class="btn btn-sm btn-secondary" @onclick="() => EditDeviceGroups(orgUser)"><i class="fa-solid fa-layer-group"></i> Grupos</button>
-                                    @if (!isSelf)
+                                </span>
+                            </button>
+                            <span class="us-cell" data-label="Cargo">
+                                @if (string.IsNullOrWhiteSpace(orgUser.JobTitle) && string.IsNullOrWhiteSpace(orgUser.Department))
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    <span>@orgUser.JobTitle</span>
+                                    <small>@orgUser.Department</small>
+                                }
+                            </span>
+                            <span class="us-cell" data-label="Contato">
+                                @if (string.IsNullOrWhiteSpace(orgUser.PhoneNumber) && string.IsNullOrWhiteSpace(orgUser.MobilePhone))
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    <span>@(orgUser.MobilePhone ?? orgUser.PhoneNumber)</span>
+                                    @if (!string.IsNullOrWhiteSpace(orgUser.City))
                                     {
-                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="() => ResetPassword(orgUser)"><i class="fa-solid fa-key"></i> Redefinir senha</button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Excluir usuário" @onclick="() => DeleteUser(orgUser)"><i class="fa-solid fa-trash-can"></i></button>
+                                        <small>@orgUser.City@(string.IsNullOrWhiteSpace(orgUser.State) ? "" : $" / {orgUser.State}")</small>
                                     }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                                }
+                            </span>
+                            <span class="us-cell" data-label="Acesso">
+                                @if (orgUser.IsAdministrator)
+                                {
+                                    <span class="pill accent"><i class="fa-solid fa-crown"></i> Administrador</span>
+                                }
+                                else if (ProfileName(orgUser) is { } profileName)
+                                {
+                                    <span class="pill"><i class="fa-solid fa-id-badge"></i> @profileName</span>
+                                }
+                                else
+                                {
+                                    <span class="pill muted">Sem perfil</span>
+                                }
+                                @if (!orgUser.IsAdministrator && groups.Count > 0)
+                                {
+                                    <small title="@string.Join(", ", groups.Select(x => x.Name))"><i class="fa-solid fa-layer-group"></i> @(groups.Count == 1 ? groups[0].Name : $"{groups.Count} grupos")</small>
+                                }
+                            </span>
+                            <span class="us-cell" data-label="Último acesso" title="@(orgUser.LastLoginAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))">
+                                <span class="@(orgUser.LastLoginAt is null ? "text-muted" : "")">@When(orgUser.LastLoginAt)</span>
+                            </span>
+                            <span class="us-actions">
+                                <button type="button" class="btn btn-sm btn-secondary" @onclick="() => OpenUser(orgUser)"><i class="fa-solid fa-pen"></i> Editar</button>
+                                @if (!isSelf)
+                                {
+                                    <button type="button" class="btn btn-sm btn-ghost btn-icon" title="Gerar link para redefinir a senha" aria-label="Redefinir senha de @orgUser.Email" @onclick="() => ResetPassword(orgUser)"><i class="fa-solid fa-key"></i></button>
+                                    <button type="button" class="btn btn-sm btn-ghost btn-icon text-danger" title="Excluir usuário" aria-label="Excluir @orgUser.Email" @onclick="() => DeleteUser(orgUser)"><i class="fa-solid fa-trash-can"></i></button>
+                                }
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
         </section>
             break;
 
@@ -536,4 +594,219 @@ else if (User is not null)
             </div>
             break;
     }
+}
+
+@if (_editor is not null && User is not null)
+{
+    var editor = _editor;
+    var editingSelf = editor.Target?.Id == User.Id;
+    <div class="dd-backdrop" @onclick="CloseEditor"></div>
+    <aside class="dd-drawer mo-drawer us-drawer" role="dialog" aria-modal="true" aria-labelledby="us-editor-title" tabindex="-1" @onkeydown="EditorKeyDown">
+        <header class="mo-drawer-head">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                @if (editor.Target is { } target)
+                {
+                    <span class="us-avatar lg @(target.IsAdministrator ? "admin" : "")" aria-hidden="true">@Initials(target)</span>
+                }
+                else
+                {
+                    <span class="us-avatar lg" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
+                }
+                <div class="min-w-0">
+                    <h2 id="us-editor-title" class="truncate">@(editor.IsNew ? "Adicionar usuário" : editor.Target!.FullName)</h2>
+                    @if (editor.Target is { } t)
+                    {
+                        <p class="us-drawer-sub">Criado @(t.CreatedAt is { } c ? c.ToLocalTime().ToString("dd/MM/yyyy") : "antes do cadastro completo") · último acesso @When(t.LastLoginAt)@(t.TwoFactorEnabled ? " · verificação em duas etapas ativa" : "")</p>
+                    }
+                    else
+                    {
+                        <p class="us-drawer-sub">A pessoa recebe um link para criar a própria senha.</p>
+                    }
+                </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon" title="Fechar (Esc)" @onclick="CloseEditor"><i class="fa-solid fa-xmark"></i></button>
+        </header>
+
+        <EditForm Model="editor.Profile" OnValidSubmit="SaveEditor" class="us-form">
+            <DataAnnotationsValidator />
+
+            <section class="mo-step">
+                <h3><span>1</span> Login</h3>
+                <div class="us-grid">
+                    <div class="us-span-2">
+                        <label class="form-label" for="us-email">E-mail</label>
+                        @if (editor.IsNew)
+                        {
+                            <input id="us-email" type="email" class="form-control" autocomplete="off" placeholder="nome@empresa.com.br" @bind="editor.Email" @bind:event="oninput" />
+                            <div class="form-text">É o login da pessoa no painel.</div>
+                        }
+                        else
+                        {
+                            <input id="us-email" type="email" class="form-control" value="@editor.Email" disabled />
+                            <div class="form-text">A própria pessoa troca o e-mail em Minha conta.</div>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <section class="mo-step">
+                <h3><span>2</span> Dados pessoais</h3>
+                <div class="us-grid">
+                    <div>
+                        <label class="form-label" for="us-first">Nome</label>
+                        <InputText id="us-first" class="form-control" @bind-Value="editor.Profile.FirstName" autocomplete="off" />
+                        <ValidationMessage For="() => editor.Profile.FirstName" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-last">Sobrenome</label>
+                        <InputText id="us-last" class="form-control" @bind-Value="editor.Profile.LastName" autocomplete="off" />
+                        <ValidationMessage For="() => editor.Profile.LastName" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-job">Cargo</label>
+                        <InputText id="us-job" class="form-control" @bind-Value="editor.Profile.JobTitle" placeholder="Ex.: Analista de TI" />
+                        <ValidationMessage For="() => editor.Profile.JobTitle" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-dept">Departamento</label>
+                        <InputText id="us-dept" class="form-control" @bind-Value="editor.Profile.Department" placeholder="Ex.: Tecnologia" />
+                        <ValidationMessage For="() => editor.Profile.Department" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-emp">Matrícula</label>
+                        <InputText id="us-emp" class="form-control" @bind-Value="editor.Profile.EmployeeId" />
+                        <ValidationMessage For="() => editor.Profile.EmployeeId" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-phone">Telefone</label>
+                        <InputText id="us-phone" type="tel" class="form-control" @bind-Value="editor.Profile.PhoneNumber" placeholder="(11) 3333-4444" />
+                        <ValidationMessage For="() => editor.Profile.PhoneNumber" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-mobile">Celular / WhatsApp</label>
+                        <InputText id="us-mobile" type="tel" class="form-control" @bind-Value="editor.Profile.MobilePhone" placeholder="(11) 98888-7777" />
+                        <ValidationMessage For="() => editor.Profile.MobilePhone" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-cep">CEP</label>
+                        <InputText id="us-cep" class="form-control" @bind-Value="editor.Profile.PostalCode" placeholder="00000-000" />
+                        <ValidationMessage For="() => editor.Profile.PostalCode" />
+                    </div>
+                    <div class="us-span-2">
+                        <label class="form-label" for="us-address">Endereço</label>
+                        <InputText id="us-address" class="form-control" @bind-Value="editor.Profile.Address" placeholder="Rua, número, complemento" />
+                        <ValidationMessage For="() => editor.Profile.Address" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-city">Cidade</label>
+                        <InputText id="us-city" class="form-control" @bind-Value="editor.Profile.City" />
+                        <ValidationMessage For="() => editor.Profile.City" />
+                    </div>
+                    <div>
+                        <label class="form-label" for="us-state">Estado</label>
+                        <InputText id="us-state" class="form-control" @bind-Value="editor.Profile.State" placeholder="SP" />
+                        <ValidationMessage For="() => editor.Profile.State" />
+                    </div>
+                    <div class="us-span-2">
+                        <label class="form-label" for="us-notes">Observações</label>
+                        <InputTextArea id="us-notes" class="form-control" rows="2" @bind-Value="editor.Profile.Notes" placeholder="Visível só para administradores." />
+                        <ValidationMessage For="() => editor.Profile.Notes" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="mo-step">
+                <h3><span>3</span> Acesso</h3>
+                <label class="us-switch">
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" checked="@editor.IsAdmin" disabled="@editingSelf"
+                               @onchange="e => editor.IsAdmin = e.Value is true" />
+                    </div>
+                    <span>
+                        <strong>Administrador da organização</strong>
+                        <small>@(editingSelf ? "Você não pode tirar a sua própria permissão." : "Vê todos os computadores e gerencia usuários, grupos e configurações.")</small>
+                    </span>
+                </label>
+
+                @if (!editor.IsAdmin)
+                {
+                    <div class="us-grid mt-3">
+                        <div class="us-span-2">
+                            <label class="form-label" for="us-profile">Perfil de acesso</label>
+                            <select id="us-profile" class="form-select" value="@editor.ProfileId" @onchange="e => editor.ProfileId = e.Value?.ToString() ?? string.Empty">
+                                <option value="">Sem perfil (acesso total aos computadores dos seus grupos)</option>
+                                @foreach (var profile in _profiles)
+                                {
+                                    <option value="@profile.Id">@profile.Name</option>
+                                }
+                            </select>
+                            @if (_profiles.Count == 0)
+                            {
+                                <div class="form-text">Crie perfis na aba Perfis de acesso para limitar o que cada pessoa pode fazer.</div>
+                            }
+                        </div>
+                    </div>
+
+                    <p class="form-label mt-3 mb-2">Grupos de dispositivos</p>
+                    @if (_deviceGroups.Count == 0)
+                    {
+                        <div class="form-text mt-0">Nenhum grupo criado. Sem grupos, a pessoa vê só os computadores que não estão em grupo nenhum.</div>
+                    }
+                    else
+                    {
+                        <div class="us-groups">
+                            @foreach (var group in _deviceGroups)
+                            {
+                                var on = editor.GroupIds.Contains(group.ID);
+                                <label class="check-chip @(on ? "on" : "")" @key="group.ID">
+                                    <input type="checkbox" checked="@on" @onchange="e => ToggleEditorGroup(group.ID, e)" />
+                                    <i class="fa-solid fa-folder"></i> @group.Name
+                                </label>
+                            }
+                        </div>
+                    }
+                }
+            </section>
+
+            @if (editor.IsNew)
+            {
+                <section class="mo-step">
+                    <h3><span>4</span> Senha</h3>
+                    <label class="us-switch">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" checked="@editor.SendEmail" @onchange="e => editor.SendEmail = e.Value is true" />
+                        </div>
+                        <span>
+                            <strong>Enviar o link de criação de senha por e-mail</strong>
+                            <small>O link também aparece na tela ao salvar, para copiar e mandar por outro meio.</small>
+                        </span>
+                    </label>
+                </section>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(editor.Error))
+            {
+                <div class="alert alert-warning mb-0" role="alert"><i class="fa-solid fa-triangle-exclamation me-1"></i> @editor.Error</div>
+            }
+
+            <footer class="mo-drawer-foot">
+                <button type="submit" class="btn btn-primary" disabled="@editor.Saving">
+                    @if (editor.Saving)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                    }
+                    else
+                    {
+                        <i class="fa-solid fa-check"></i>
+                    }
+                    @(editor.IsNew ? "Criar usuário" : "Salvar")
+                </button>
+                <button type="button" class="btn btn-ghost" @onclick="CloseEditor">Cancelar</button>
+                @if (editor.Target is { } existing && existing.Id != User.Id)
+                {
+                    <button type="button" class="btn btn-ghost ms-auto" @onclick="() => ResetPassword(existing)"><i class="fa-solid fa-key"></i> Redefinir senha</button>
+                }
+            </footer>
+        </EditForm>
+    </aside>
 }

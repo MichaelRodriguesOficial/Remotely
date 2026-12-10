@@ -96,3 +96,49 @@ window.remotelyScrollIntoView = (id) => {
         el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 };
+
+// Tema: "dark", "light" ou "system" (segue o sistema operacional e muda junto com ele).
+// Os dois CSS do Bootstrap estão na página; aqui só muda qual vale e a classe do body. Sem recarregar.
+window.remotelyTheme = (() => {
+    const query = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    let mode = "dark";
+
+    const isDark = () => mode === "dark" || (mode === "system" && !!query && query.matches);
+
+    const paint = () => {
+        const dark = isDark();
+        const set = (id, on) => {
+            const link = document.getElementById(id);
+            if (link) {
+                link.media = on ? "all" : "not all";
+            }
+        };
+        set("rm-theme-dark", dark);
+        set("rm-theme-dark-custom", dark);
+        set("rm-theme-light", !dark);
+        set("rm-theme-light-custom", !dark);
+        document.body.classList.toggle("theme-dark", dark);
+        document.body.classList.toggle("theme-light", !dark);
+        document.body.dataset.theme = mode;
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) {
+            meta.content = mode === "system" ? "light dark" : (dark ? "dark" : "light");
+        }
+    };
+
+    if (query) {
+        const onChange = () => { if (mode === "system") { paint(); } };
+        query.addEventListener ? query.addEventListener("change", onChange) : query.addListener(onChange);
+    }
+
+    return {
+        init(initial) {
+            mode = (initial || "dark").toLowerCase();
+            paint();
+        },
+        apply(next) {
+            mode = (next || "dark").toLowerCase();
+            paint();
+        }
+    };
+})();

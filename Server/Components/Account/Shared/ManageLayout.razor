@@ -1,10 +1,10 @@
-@inherits LayoutComponentBase
+﻿@inherits LayoutComponentBase
 @layout Remotely.Server.Components.Layout.MainLayout
 @inject NavigationManager NavigationManager
 
 <PageHeader Title="Minha conta"
-            Subtitle="Perfil, e-mail, senha e verificação em duas etapas."
-            Icon="fa-solid fa-user-shield" />
+            Subtitle="Seus dados, preferências do painel, e-mail, senha e verificação em duas etapas."
+            Icon="fa-solid fa-circle-user" />
 
 @if (HttpContext is null)
 {

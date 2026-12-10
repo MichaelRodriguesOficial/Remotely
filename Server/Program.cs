@@ -114,6 +114,19 @@ builder.Services.AddAuthentication(options =>
 })
     .AddIdentityCookies();
 
+// Guarda o último acesso ao painel (aparece na aba Usuários e em Minha conta).
+services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnSignedIn = async context =>
+    {
+        var userId = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            await context.HttpContext.RequestServices.GetRequiredService<IDataService>().SetLastLogin(userId);
+        }
+    };
+});
+
 services.AddIdentityCore<RemotelyUser>(options =>
 {
     options.Stores.MaxLengthForKeys = 128;
@@ -314,6 +327,9 @@ services.AddScoped<ApiAuthorizationFilter>();
 services.AddScoped<LocalOnlyFilter>();
 services.AddScoped<ExpiringTokenFilter>();
 services.AddHostedService<DataCleanupService>();
+services.AddSingleton<ServerResources>();
+services.AddSingleton<IServerResources>(x => x.GetRequiredService<ServerResources>());
+services.AddHostedService(x => x.GetRequiredService<ServerResources>());
 services.AddHostedService<ScriptScheduler>();
 services.AddHostedService<ScheduledDiagnosticsService>();
 services.AddSingleton<Remotely.Server.Services.Deploy.IDeployService, Remotely.Server.Services.Deploy.DeployService>();

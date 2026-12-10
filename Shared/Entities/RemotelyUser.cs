@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Remotely.Shared.Models;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace Remotely.Shared.Entities;
@@ -23,4 +24,55 @@ public class RemotelyUser : IdentityUser
     public string? TempPassword { get; set; }
 
     public RemotelyUserOptions? UserOptions { get; set; }
+
+    // Cadastro da pessoa (aba Usuários e Minha conta). O telefone principal é o PhoneNumber do Identity.
+
+    [StringLength(100)]
+    public string? FirstName { get; set; }
+
+    [StringLength(100)]
+    public string? LastName { get; set; }
+
+    /// <summary>Matrícula ou código do colaborador.</summary>
+    [StringLength(50)]
+    public string? EmployeeId { get; set; }
+
+    [StringLength(100)]
+    public string? JobTitle { get; set; }
+
+    [StringLength(100)]
+    public string? Department { get; set; }
+
+    [StringLength(30)]
+    public string? MobilePhone { get; set; }
+
+    [StringLength(200)]
+    public string? Address { get; set; }
+
+    [StringLength(100)]
+    public string? City { get; set; }
+
+    [StringLength(60)]
+    public string? State { get; set; }
+
+    [StringLength(20)]
+    public string? PostalCode { get; set; }
+
+    [StringLength(1000)]
+    public string? Notes { get; set; }
+
+    public DateTimeOffset? CreatedAt { get; set; } = DateTimeOffset.Now;
+
+    public DateTimeOffset? LastLoginAt { get; set; }
+
+    /// <summary>"Nome Sobrenome", ou o e-mail se o nome não foi preenchido.</summary>
+    [JsonIgnore]
+    public string FullName
+    {
+        get
+        {
+            var name = $"{FirstName} {LastName}".Trim();
+            return name.Length > 0 ? name : UserName ?? Email ?? string.Empty;
+        }
+    }
 }

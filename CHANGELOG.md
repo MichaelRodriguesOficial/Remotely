@@ -1,5 +1,40 @@
 # Changelog
 
+## v1.44.0 — 2026-12-10
+
+### Usuários e acessos (antiga "Organização")
+- A página passa a se chamar **Usuários e acessos**. As abas ficam na ordem do dia a dia: Visão geral, Usuários, Convites, Perfis de acesso, Grupos de dispositivos e Atividade.
+- **Adicionar usuário**: cria a conta já na organização, com cadastro completo, administrador ou não, perfil de acesso e grupos. A pessoa recebe por e-mail um link para criar a própria senha, e o link também aparece na tela para copiar.
+- **Cadastro completo do usuário**: nome, sobrenome, matrícula, cargo, departamento, telefone, celular, endereço, cidade, estado, CEP e observações. Também guarda a data de criação e o último acesso.
+- **Lista de usuários nova**:
+  - avatar com iniciais, cargo e contato;
+  - acesso (administrador, perfil e grupos) e último acesso;
+  - busca por qualquer campo e filtros (administradores, com e sem perfil, nunca entraram).
+  
+  Cada pessoa abre num painel lateral para editar tudo de uma vez. No celular, a lista vira cartões.
+- Toda mudança de cadastro fica registrada na aba Atividade, com os campos alterados.
+
+### Minha conta e Preferências
+- **Minha conta** ganhou um cabeçalho com nome, cargo, permissões, situação da verificação em duas etapas, data de criação e último acesso. A própria pessoa edita nome, cargo, telefones e endereço. A matrícula e as observações continuam com o administrador.
+- **Preferências** passou para dentro de Minha conta, no mesmo menu.
+- O tema é escolhido em cartões: Igual ao servidor, Claro, Escuro e **Padrão do sistema**.
+- O menu lateral mostra o nome da pessoa no lugar do e-mail.
+
+### Tema
+- Novo tema **Padrão do sistema**: acompanha o claro/escuro do Windows, macOS ou celular e muda junto com ele.
+- O tema **muda na hora ao salvar**, tanto nas Preferências quanto no tema padrão do servidor, sem recarregar a página.
+- Correção: quem nunca tinha escolhido um tema ficava preso no Escuro e não seguia o tema padrão do servidor.
+
+### Configuração do servidor
+- **Visão geral** com a ficha do servidor:
+  - versão, máquina, sistema operacional e plataforma;
+  - processadores e memória;
+  - disco livre e tamanho do banco de dados;
+  - tempo no ar, fuso e ambiente.
+- **Gráficos de recursos** dos últimos 30 minutos, atualizados a cada 10 segundos: CPU e memória do Remotely, memória da máquina e dispositivos online.
+- A seção **Geral** foi reorganizada em blocos: Aparência, Aviso para a equipe, Organizações e dados, Atualização dos agentes. O tema é escolhido em cartões e a mensagem do dia mostra uma prévia.
+- No celular, os menus de seções viram uma faixa rolável.
+
 ## v1.43.0 — 2026-12-07
 
 ### API: as funções novas

@@ -14,6 +14,7 @@ public static class EnumLabels
         {
             Theme.Dark => "Escuro",
             Theme.Light => "Claro",
+            Theme.System => "Padrão do sistema",
             RepeatInterval.Hourly => "A cada hora",
             RepeatInterval.Daily => "Diariamente",
             RepeatInterval.Weekly => "Semanalmente",
