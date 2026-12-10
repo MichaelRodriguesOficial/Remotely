@@ -4082,7 +4082,9 @@ p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-mute
 .rc-line { fill: none; stroke: var(--rc); stroke-width: 2; stroke-linejoin: round; }
 .rc-axis { display: flex; justify-content: space-between; margin-top: 0.35rem; font-size: 0.7rem; color: var(--rm-text-subtle); font-variant-numeric: tabular-nums; }
 .rc-empty { height: 90px; display: flex; align-items: center; justify-content: center; font-size: 0.82rem; color: var(--rm-text-subtle); border: 1px dashed var(--rm-border); border-radius: var(--rm-radius-sm); }
-.rc-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.9rem; }
+.rc-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+@media (max-width: 1280px) { .rc-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .rc-grid-4 { grid-template-columns: 1fr; } }
 
 /* Ficha do servidor */
 .si-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.25rem 1.5rem; margin: 0; }

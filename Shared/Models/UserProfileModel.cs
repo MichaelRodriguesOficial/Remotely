@@ -9,6 +9,9 @@ namespace Remotely.Shared.Models;
 /// </summary>
 public class UserProfileModel
 {
+    // Vazio é aceito (o [Phone] recusava campo em branco vindo do formulário).
+    private const string PhonePattern = @"^[0-9+()\-\s.]{6,30}$";
+
     [Display(Name = "Nome")]
     [StringLength(100, ErrorMessage = "Use no máximo {1} caracteres no nome.")]
     public string? FirstName { get; set; }
@@ -30,12 +33,12 @@ public class UserProfileModel
     public string? Department { get; set; }
 
     [Display(Name = "Telefone")]
-    [Phone(ErrorMessage = "Telefone inválido.")]
+    [RegularExpression(PhonePattern, ErrorMessage = "Telefone inválido: use só números, espaços, parênteses, + e -.")]
     [StringLength(30, ErrorMessage = "Use no máximo {1} caracteres no telefone.")]
     public string? PhoneNumber { get; set; }
 
     [Display(Name = "Celular")]
-    [Phone(ErrorMessage = "Celular inválido.")]
+    [RegularExpression(PhonePattern, ErrorMessage = "Celular inválido: use só números, espaços, parênteses, + e -.")]
     [StringLength(30, ErrorMessage = "Use no máximo {1} caracteres no celular.")]
     public string? MobilePhone { get; set; }
 

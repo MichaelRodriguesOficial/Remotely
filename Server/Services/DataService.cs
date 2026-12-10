@@ -1307,7 +1307,13 @@ public class DataService : IDataService
                 IsAdministrator = isAdmin,
                 OrganizationID = organizationId,
                 UserOptions = new RemotelyUserOptions(),
-                LockoutEnabled = true
+                LockoutEnabled = true,
+                // Conta criada por um administrador: o e-mail já vale (antes era confirmado depois via
+                // UserManager, o que dava conflito de rastreamento no circuito do Blazor).
+                EmailConfirmed = true,
+                // Sem carimbo de segurança o Identity não gera o link de criação de senha.
+                SecurityStamp = Guid.NewGuid().ToString("N").ToUpperInvariant(),
+                ConcurrencyStamp = Guid.NewGuid().ToString()
             };
             profile?.ApplyTo(user, includeAdminFields: true);
             var org = dbContext.Organizations

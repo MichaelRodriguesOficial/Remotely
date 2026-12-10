@@ -240,6 +240,11 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
         (Theme.System, "Padrão do sistema", "Segue o claro/escuro do computador ou celular de cada pessoa.")
     ];
 
+    /// <summary>Quantos minutos o histórico cobre (logo após reiniciar, menos de 30).</summary>
+    private int HistoryMinutes => _history.Count < 2
+        ? 1
+        : Math.Max(1, (int)Math.Ceiling((_history[^1].Time - _history[0].Time).TotalMinutes));
+
     private static string Bytes(long? bytes)
     {
         if (bytes is not { } value)

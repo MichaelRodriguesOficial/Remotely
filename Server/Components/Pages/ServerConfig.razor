@@ -66,13 +66,13 @@
                 </div>
             </div>
             <div class="rc-grid-4">
-                <ResourceChart Title="CPU do Remotely" Icon="fa-solid fa-microchip" Unit="%" Max="100" Tone="c1"
+                <ResourceChart Title="CPU do Remotely" Icon="fa-solid fa-microchip" Unit="%" Max="100" Tone="c1" Minutes="@HistoryMinutes"
                                Values="@_history.Select(x => (double?)x.ProcessCpuPercent).ToList()" />
-                <ResourceChart Title="Memória do Remotely" Icon="fa-solid fa-memory" Unit=" MB" Decimals="0" Tone="c2"
+                <ResourceChart Title="Memória do Remotely" Icon="fa-solid fa-memory" Unit=" MB" Decimals="0" Tone="c2" Minutes="@HistoryMinutes"
                                Values="@_history.Select(x => (double?)x.ProcessMemoryMb).ToList()" />
-                <ResourceChart Title="Memória da máquina" Icon="fa-solid fa-server" Unit="%" Max="100" Tone="c3"
+                <ResourceChart Title="Memória da máquina" Icon="fa-solid fa-server" Unit="%" Max="100" Tone="c3" Minutes="@HistoryMinutes"
                                Values="@_history.Select(x => x.SystemMemoryPercent).ToList()" />
-                <ResourceChart Title="Dispositivos online" Icon="fa-solid fa-signal" Decimals="0" Tone="c4"
+                <ResourceChart Title="Dispositivos online" Icon="fa-solid fa-signal" Decimals="0" Tone="c4" Minutes="@HistoryMinutes"
                                Values="@_history.Select(x => (double?)x.OnlineDevices).ToList()" />
             </div>
         </section>

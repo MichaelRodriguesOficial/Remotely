@@ -627,8 +627,9 @@ else if (User is not null)
             <button type="button" class="btn btn-ghost btn-icon" title="Fechar (Esc)" @onclick="CloseEditor"><i class="fa-solid fa-xmark"></i></button>
         </header>
 
-        <EditForm Model="editor.Profile" OnValidSubmit="SaveEditor" class="us-form">
+        <EditForm Model="editor.Profile" OnValidSubmit="SaveEditor">
             <DataAnnotationsValidator />
+            <div class="us-form">
 
             <section class="mo-step">
                 <h3><span>1</span> Login</h3>
@@ -807,6 +808,7 @@ else if (User is not null)
                     <button type="button" class="btn btn-ghost ms-auto" @onclick="() => ResetPassword(existing)"><i class="fa-solid fa-key"></i> Redefinir senha</button>
                 }
             </footer>
+            </div>
         </EditForm>
     </aside>
 }

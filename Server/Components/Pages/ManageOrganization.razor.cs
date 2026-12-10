@@ -241,8 +241,6 @@ public partial class ManageOrganization : AuthComponentBase
             return;
         }
         var user = userResult.Value;
-        await UserManager.ConfirmEmailAsync(user, await UserManager.GenerateEmailConfirmationTokenAsync(user));
-
         await ApplyGroupsAndProfile(user, editor, isNew: true);
 
         var details = new List<string>();
@@ -892,9 +890,7 @@ public partial class ManageOrganization : AuthComponentBase
 
                 var user = userResult.Value;
 
-                await UserManager.ConfirmEmailAsync(user, await UserManager.GenerateEmailConfirmationTokenAsync(user));
-
-                _orgUsers.Add(user);
+                        _orgUsers.Add(user);
 
                 await Audit(AuditAreas.Users, "Criou a conta", user.UserName, _inviteAsAdmin ? "administrador" : null);
                 _inviteAsAdmin = false;

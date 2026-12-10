@@ -18,7 +18,14 @@
     <div class="min-w-0">
         <h3 class="acc-name">@user.FullName</h3>
         <p class="acc-sub">
-            <span><i class="fa-regular fa-envelope"></i> @user.Email</span>
+            @if (string.IsNullOrWhiteSpace(user.FirstName) && string.IsNullOrWhiteSpace(user.LastName))
+            {
+                <span><i class="fa-solid fa-circle-info"></i> Preencha seu nome abaixo para aparecer no menu e na lista de usuários.</span>
+            }
+            else
+            {
+                <span><i class="fa-regular fa-envelope"></i> @user.Email</span>
+            }
             @if (!string.IsNullOrWhiteSpace(user.JobTitle))
             {
                 <span><i class="fa-solid fa-briefcase"></i> @user.JobTitle@(string.IsNullOrWhiteSpace(user.Department) ? "" : $" · {user.Department}")</span>
