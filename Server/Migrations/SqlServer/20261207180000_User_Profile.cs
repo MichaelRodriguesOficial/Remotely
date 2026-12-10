@@ -13,89 +13,89 @@ public partial class User_Profile : Migration
     {
         migrationBuilder.AddColumn<string>(
             name: "Address",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(200)",
             maxLength: 200,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "City",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(100)",
             maxLength: 100,
             nullable: true);
 
         migrationBuilder.AddColumn<DateTimeOffset>(
             name: "CreatedAt",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "datetimeoffset",
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "Department",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(100)",
             maxLength: 100,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "EmployeeId",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(50)",
             maxLength: 50,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "FirstName",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(100)",
             maxLength: 100,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "JobTitle",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(100)",
             maxLength: 100,
             nullable: true);
 
         migrationBuilder.AddColumn<DateTimeOffset>(
             name: "LastLoginAt",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "datetimeoffset",
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "LastName",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(100)",
             maxLength: 100,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "MobilePhone",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(30)",
             maxLength: 30,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "Notes",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(1000)",
             maxLength: 1000,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "PostalCode",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(20)",
             maxLength: 20,
             nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "State",
-            table: "AspNetUsers",
+            table: "RemotelyUsers",
             type: "nvarchar(60)",
             maxLength: 60,
             nullable: true);
@@ -106,54 +106,54 @@ public partial class User_Profile : Migration
     {
         migrationBuilder.DropColumn(
             name: "Address",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "City",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "CreatedAt",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "Department",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "EmployeeId",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "FirstName",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "JobTitle",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "LastLoginAt",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "LastName",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "MobilePhone",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "Notes",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "PostalCode",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
 
         migrationBuilder.DropColumn(
             name: "State",
-            table: "AspNetUsers");
+            table: "RemotelyUsers");
     }
 }
