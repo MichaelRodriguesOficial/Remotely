@@ -27,6 +27,9 @@
   - vale para Ações, Reparos, Enviar ▾, Adicionar à biblioteca, + Passo, Exportar e Mais (Logs);
   - cada item tem ícone, título e uma linha de explicação, e os itens perigosos ficam em vermelho.
   - Adicionar à biblioteca, + Passo e Mais (Logs) eram menus próprios, que não fechavam ao clicar fora.
+- **Abas de página iguais em todo o painel.** Usuários e acessos e Personalização usavam botões preenchidos. Agora usam o mesmo sublinhado das abas de Deploy, Monitoramento e da janela do computador.
+- **Botões do topo seguem a mesma regra.** "Atualizar" é sempre secundário, e a ação de criar é a principal: Adicionar dispositivo, Nova implantação, Nova chave. Em Dispositivos e no Painel estava invertido.
+- **Filtro de grupo na mesma ordem.** No Painel, "Sem grupo" agora vem logo depois de "Todos os grupos", como em Dispositivos.
 - **Menus sempre fecham ao clicar fora e com Esc.** Antes, um menu podia ficar preso aberto quando a tela se redesenhava com ele aberto (aconteceu com o Enviar ▾ da biblioteca).
 
 ## v1.48.1 — 2026-12-10

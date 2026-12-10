@@ -14,11 +14,11 @@
         <AlertsFrame />
         @if (Permissions.ManageDevices)
         {
-            <a class="btn btn-secondary" href="deploy">
+            <a class="btn btn-primary" href="deploy">
                 <i class="fa-solid fa-plus"></i> Adicionar dispositivo
             </a>
         }
-        <button class="btn btn-primary" @onclick="ListState.NotifyDevicesChanged">
+        <button class="btn btn-secondary" @onclick="ListState.NotifyDevicesChanged">
             <i class="fa-solid fa-rotate"></i> Atualizar
         </button>
     </Actions>

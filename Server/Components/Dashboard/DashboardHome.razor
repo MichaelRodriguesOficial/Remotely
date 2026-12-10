@@ -10,13 +10,13 @@
     <Actions>
         <select class="form-select db-group" aria-label="Grupo" value="@_groupId" @onchange="OnGroupChanged">
             <option value="">Todos os grupos</option>
+            <option value="@Remotely.Server.Services.Dashboard.DashboardService.NoGroup">Sem grupo</option>
             @foreach (var group in _groups)
             {
                 <option value="@group.ID">@group.Name</option>
             }
-            <option value="@Remotely.Server.Services.Dashboard.DashboardService.NoGroup">Sem grupo</option>
         </select>
-        <button class="btn btn-primary" @onclick="Refresh" disabled="@_loading">
+        <button class="btn btn-secondary" @onclick="Refresh" disabled="@_loading">
             <i class="fa-solid fa-rotate @(_loading ? "fa-spin" : "")"></i> Atualizar
         </button>
     </Actions>

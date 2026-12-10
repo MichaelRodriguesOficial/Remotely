@@ -13,7 +13,7 @@
 }
 else if (User is not null)
 {
-    <nav class="br2-tabs org-tabs" role="tablist" aria-label="Usuários e acessos">
+    <nav class="br2-tabs org-tabs page-tabs" role="tablist" aria-label="Usuários e acessos">
         @foreach (var tab in OrgTabs)
         {
             <button type="button" role="tab" class="br2-tab @(tab.Key == _tab ? "active" : "")" aria-selected="@(tab.Key == _tab)"
