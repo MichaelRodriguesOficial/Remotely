@@ -107,6 +107,10 @@ Invoke-Dotnet (@("publish", (Join-Path $Root "Desktop.Linux/Desktop.Linux.csproj
     "-p:PublishProfile=desktop-linux-x64",
     "-o", (Join-Path $OutDir "Linux-x64")) + $common)
 
+# Símbolos de bibliotecas nativas (ex.: libSkiaSharp.pdb, ~84 MB) não respeitam DebugType=None
+# e não servem para o cliente; ficam fora dos pacotes.
+Get-ChildItem -Path $PublishRoot -Recurse -File -Filter "*.pdb" | Remove-Item -Force
+
 # ---------- Compactação ----------
 $zips = [ordered]@{
     "win-x64"   = "Remotely-Win-x64.zip"

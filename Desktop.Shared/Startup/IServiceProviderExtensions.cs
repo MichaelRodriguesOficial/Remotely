@@ -1,4 +1,4 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
+using Remotely.Desktop.Shared.Abstractions;
 using Remotely.Desktop.Shared.Enums;
 using Remotely.Desktop.Shared.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,6 +92,7 @@ public static class IServiceProviderExtensions
         {
             var rootCommand = CommandProvider.CreateRemoteControlCommand(true, commandLineDescription);
 
+            Result? outcome = null;
             rootCommand.SetAction(async (parseResult, cancellationToken) =>
             {
                 var host = parseResult.GetValue<string>("--host") ?? string.Empty;
@@ -100,7 +101,7 @@ public static class IServiceProviderExtensions
                     host = serverUri;
                 }
 
-                var outcome = await services.UseRemoteControlClient(
+                outcome = await services.UseRemoteControlClient(
                     host,
                     parseResult.GetValue<AppMode>("--mode"),
                     parseResult.GetValue<string>("--pipe-name") ?? string.Empty,
@@ -116,11 +117,20 @@ public static class IServiceProviderExtensions
 
             rootCommand.TreatUnmatchedTokensAsErrors = treatUnmatchedArgsAsErrors;
 
-            var result = await rootCommand.Parse(args).InvokeAsync();
+            // Arquivos de resposta ("@arquivo") ficam desligados: um valor vindo do servidor
+            // (como o nome do técnico) que comece com "@" não pode virar novos argumentos.
+            var parseResult = rootCommand.Parse(args, new ParserConfiguration { ResponseFileTokenReplacer = null });
+            var result = await parseResult.InvokeAsync();
 
             if (result == 0)
             {
                 return Result.Ok();
+            }
+
+            // Devolve a falha original (com a exceção) para quem chamou registrar no log.
+            if (outcome is { IsSuccess: false })
+            {
+                return outcome;
             }
             return Result.Fail($"Remote control command returned code {result}.");
         }
