@@ -660,18 +660,13 @@ public class ViewerHub : Hub<IViewerHubClient>
             return Result.Fail("ID de sessão não encontrado.");
         }
 
-        // MVC filters (like ViewerAuthorizationFilter) don't apply to SignalR hubs,
-        // so the "Remote control requires authentication" setting has to be
-        // enforced here as well.  Unattended sessions are already protected by
-        // their random access key, which is only handed out to authorized users.
+        // Filtros MVC (como o ViewerAuthorizationFilter) não valem para hubs SignalR,
+        // então a exigência de login do controle remoto é aplicada aqui também.
+        // Sessões autônomas já são protegidas pela chave de acesso aleatória.
         if (session.Mode != RemoteControlMode.Unattended &&
             Context.User?.Identity?.IsAuthenticated != true)
         {
-            var settings = await _dataService.GetSettings();
-            if (settings.RemoteControlRequiresAuthentication)
-            {
-                return Result.Fail("Você precisa estar logado para conectar a uma sessão.");
-            }
+            return Result.Fail("Você precisa estar logado para conectar a uma sessão.");
         }
 
         if (session.Mode == RemoteControlMode.Unattended &&

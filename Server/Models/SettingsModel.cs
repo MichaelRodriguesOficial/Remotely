@@ -72,6 +72,7 @@ public class SettingsModel
 
     /// <summary>Token de API do usuário do GLPI que abre os chamados.</summary>
     public string GlpiUserToken { get; set; } = string.Empty;
+    /// <summary>Mantido só por compatibilidade com configurações salvas: o controle remoto sempre exige login.</summary>
     public bool RemoteControlRequiresAuthentication { get; set; } = true;
 
     // ----- Política de senha (vale para senhas novas; a validade vale para todos) -----

@@ -4,13 +4,14 @@ using Remotely.Server.Services;
 
 namespace Remotely.Server.Filters;
 
-internal class ViewerAuthorizationFilter(
-    IDataService _dataService,
-    IOtpProvider _otpProvider):  IAsyncAuthorizationFilter
+/// <summary>
+/// A página /Viewer sempre exige um usuário autenticado ou um convite OTP válido.
+/// </summary>
+internal class ViewerAuthorizationFilter(IOtpProvider _otpProvider) : IAuthorizationFilter
 {
-    public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
+    public void OnAuthorization(AuthorizationFilterContext context)
     {
-        if (await IsAuthorized(context))
+        if (IsAuthorized(context))
         {
             return;
         }
@@ -18,25 +19,14 @@ internal class ViewerAuthorizationFilter(
         context.Result = new RedirectResult("/Account/Login");
     }
 
-    private async Task<bool> IsAuthorized(AuthorizationFilterContext context)
+    private bool IsAuthorized(AuthorizationFilterContext context)
     {
-        var settings = await _dataService.GetSettings();
-        if (!settings.RemoteControlRequiresAuthentication)
-        {
-            return true;
-        }
-
         if (context.HttpContext.User.Identity?.IsAuthenticated == true)
         {
             return true;
         }
 
-        if (context.HttpContext.Request.Query.TryGetValue("otp", out var otp) &&
-            _otpProvider.Exists($"{otp}"))
-        {
-            return true;
-        }
-
-        return false;
+        return context.HttpContext.Request.Query.TryGetValue("otp", out var otp) &&
+            _otpProvider.Exists($"{otp}");
     }
 }

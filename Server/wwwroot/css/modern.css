@@ -4120,3 +4120,10 @@ p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-mute
 .wz-body > .wz-operation:first-child { margin-top: 0; margin-bottom: 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--rm-border); border-radius: var(--rm-radius-sm); background: var(--rm-surface-2); }
 .pe-seg.uninstall.active { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.55); color: var(--rm-danger); }
 .target-badge { flex: none; font-size: 0.68rem; padding: 0.1rem 0.45rem; }
+
+/* O tema claro (Yeti) pinta o menu de um botão dividido com a cor do botão; aqui os menus seguem o padrão do painel. */
+.btn-group .dropdown-toggle[class*="btn-"] ~ .dropdown-menu {
+    background-color: var(--rm-surface);
+    border-color: var(--rm-border);
+    border-top-width: 1px;
+}

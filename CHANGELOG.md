@@ -1,4 +1,20 @@
-# Changelog
+﻿# Changelog
+
+## v1.48.0 — 2026-12-10
+
+### Segurança
+- O controle remoto agora **sempre exige login**. A opção "Exigir login no controle remoto" saiu de Configurações: a página /Viewer só abre para usuários autenticados ou por convite (link com código de uso único), e o hub de sessão aplica a mesma regra. Sessões autônomas continuam protegidas pela chave de acesso.
+- **Dependabot** configurado (`.github/dependabot.yml`): toda segunda-feira verifica pacotes NuGet, Actions e a imagem Docker, agrupando as atualizações relacionadas.
+
+### Dependências
+- **System.CommandLine** saiu da beta de 2022 para a 2.0.16 estável. A linha de comando do cliente de desktop foi adaptada à API nova; de quebra, o parâmetro `--org-name` volta a ser lido.
+- **SkiaSharp** 2.88 → 3.119.4 nos clientes de desktop (com os binários nativos de Linux da mesma versão). O servidor não usava SkiaSharp e deixou de referenciar o pacote.
+- **Serilog.AspNetCore** 8.0.3 → 10.0.0 e **Swashbuckle** 9.0.6 → 10.3.1 (OpenAPI 2).
+- Removidas do servidor as referências a System.CommandLine, que ele não usava.
+
+### Correções
+- Menu do botão **Enviar ▾** da Biblioteca de pacotes ficava com fundo azul-petróleo no tema claro; agora segue as cores do tema.
+- O pacote de teste dos PRs mostra a versão certa (do arquivo VERSION) na ficha do servidor, em vez de "1.0.0.0".
 
 ## v1.47.0 — 2026-12-10
 

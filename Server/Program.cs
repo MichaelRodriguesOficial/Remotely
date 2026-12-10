@@ -1,4 +1,4 @@
-﻿using Microsoft.OpenApi.Models;
+﻿using Microsoft.OpenApi;
 using Remotely.Shared.Models.Dtos;
 using Remotely.Server.Extensions;
 using Bitbound.SimpleMessenger;
@@ -436,19 +436,10 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Chave de API no formato {id-da-chave}:{segredo}."
     });
 
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    // Swashbuckle 10 / Microsoft.OpenApi 2: a exigência referencia o esquema pelo documento.
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "ApiKey"
-                }
-            },
-            Array.Empty<string>()
-        }
+        [new OpenApiSecuritySchemeReference("ApiKey", document)] = []
     });
 
     // Comentários dos controllers (resumos e parâmetros) na documentação.

@@ -1,0 +1,50 @@
+version: 2
+updates:
+  # Pacotes NuGet de todos os projetos da solução.
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 10
+    groups:
+      microsoft:
+        patterns:
+          - "Microsoft.*"
+          - "System.*"
+      avalonia:
+        patterns:
+          - "Avalonia*"
+      skiasharp:
+        patterns:
+          - "SkiaSharp*"
+      testes:
+        patterns:
+          - "MSTest*"
+          - "Moq"
+          - "coverlet*"
+          - "Microsoft.NET.Test.Sdk"
+
+  # Actions usadas nos workflows.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # Imagem base do servidor.
+  - package-ecosystem: "docker"
+    directory: "/Server"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
