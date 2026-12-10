@@ -368,7 +368,16 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
             return Result.Fail("Connection hasn't been made yet.");
         }
 
-        return await Connection.InvokeAsync<Result>("ReceiveUnattendedSessionInfo", unattendedSessionId, accessKey, machineName, requesterName, organizationName);
+        try
+        {
+            return await Connection.InvokeAsync<Result>("ReceiveUnattendedSessionInfo", unattendedSessionId, accessKey, machineName, requesterName, organizationName);
+        }
+        catch (Exception ex)
+        {
+            // Erro do servidor (ex.: sessão inexistente) vira falha normal, para o cliente
+            // registrar e encerrar em vez de ficar parado conectado.
+            return Result.Fail(ex);
+        }
     }
 
     public async Task ViewerDisconnected(string viewerId)

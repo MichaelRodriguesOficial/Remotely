@@ -8,7 +8,8 @@ Revisão da v1.48.0, para não perder segurança nem recursos com a troca de dep
 - O cliente de desktop não aceita mais "arquivos de resposta" na linha de comando. O System.CommandLine trocava qualquer argumento iniciado por `@` pelo conteúdo de um arquivo. Com isso, um valor vindo do servidor (como o nome do técnico) podia virar parâmetros novos, por exemplo um `--host` diferente. A versão beta antiga também fazia isso.
 
 ### Correções
-- Quando o cliente de desktop não consegue iniciar, o erro original vai para o log, em vez de só "returned code 1". Até a 1.47, a falha era engolida e o processo ficava parado sem fazer nada.
+- Cliente de desktop: a 1.48.0 passou a encerrar o processo em qualquer falha durante a partida, o que podia derrubar uma sessão já aberta (por exemplo, numa reconexão após troca de área de trabalho). Voltou o comportamento da 1.47: o processo segue e se encerra pelos caminhos normais. Agora o erro também fica registrado no log, o que não acontecia antes.
+- Quando o servidor recusa a sessão (ID inexistente ou chave errada), o cliente registra o motivo e se encerra, em vez de ficar parado conectado sem fazer nada.
 - Pacotes do agente para Windows voltaram ao tamanho normal (cerca de 21 MB a menos cada um). O SkiaSharp 3 trazia o arquivo de símbolos `libSkiaSharp.pdb`, de 84 MB, que não serve para o cliente.
 - PRs do Dependabot não tentam mais publicar o pacote de prévia: o token deles é só leitura, então o PR falharia e ainda sobrescreveria a prévia de teste.
 
