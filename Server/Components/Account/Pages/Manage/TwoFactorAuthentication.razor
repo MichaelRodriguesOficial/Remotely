@@ -47,11 +47,12 @@
 
     <h4 class="acc-section"><i class="fa-solid fa-mobile-screen"></i> App autenticador</h4>
     <div class="acc-options">
-        @if (!hasAuthenticator)
+        @if (!is2faEnabled)
         {
-            <AccountOption Icon="fa-solid fa-qrcode" Title="Adicionar app autenticador"
+            @* Sem a verificação ligada, a única ação útil é configurar o app (mesmo que uma chave já tenha sido gerada). *@
+            <AccountOption Icon="fa-solid fa-qrcode" Title="@(hasAuthenticator ? "Terminar de configurar o app autenticador" : "Adicionar app autenticador")"
                            Description="Leia um QR Code com o Microsoft Authenticator ou o Google Authenticator.">
-                <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Adicionar</a>
+                <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> @(hasAuthenticator ? "Continuar" : "Adicionar")</a>
             </AccountOption>
         }
         else
