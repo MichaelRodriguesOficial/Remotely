@@ -396,9 +396,9 @@ public class ViewerHub : Hub<IViewerHubClient>
         if (string.IsNullOrWhiteSpace(SessionInfo.DeviceId))
         {
             // Suporte instantâneo: o computador não está no painel; vale o que o próprio app informou.
-            var login = SessionInfo.LoggedOnUserLogin;
-            var name = SessionInfo.LoggedOnUserName;
-            return (login, string.IsNullOrWhiteSpace(name) ? login : name);
+            var sessionLogin = SessionInfo.LoggedOnUserLogin;
+            var sessionName = SessionInfo.LoggedOnUserName;
+            return (sessionLogin, string.IsNullOrWhiteSpace(sessionName) ? sessionLogin : sessionName);
         }
 
         Remotely.Shared.Entities.Device? device = null;

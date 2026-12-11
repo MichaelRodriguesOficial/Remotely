@@ -325,13 +325,14 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
 
     private async Task SendAttendedSessionInfoCore(string machineName)
     {
-        await Connection!.InvokeAsync("ReceiveAttendedSessionInfo", machineName);
+        var connection = Connection!;
+        await connection.InvokeAsync("ReceiveAttendedSessionInfo", machineName);
         try
         {
             // Suporte instantâneo: o computador não está no painel, então o próprio app conta
             // quem está logado, para o técnico ver o nome na barra e no chat.
             var (login, displayName) = Remotely.Desktop.Shared.Utilities.LoggedOnUser.Get();
-            await Connection.InvokeAsync("ReceiveLoggedOnUser", login, displayName);
+            await connection.InvokeAsync("ReceiveLoggedOnUser", login, displayName);
         }
         catch (Exception ex)
         {
