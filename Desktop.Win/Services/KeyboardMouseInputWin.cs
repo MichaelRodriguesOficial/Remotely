@@ -17,6 +17,11 @@ public class KeyboardMouseInputWin(
     ILogger<KeyboardMouseInputWin> _logger) : IKeyboardMouseInput
 {
     private readonly ConcurrentQueue<Action> _inputActions = new();
+
+    // Ctrl, Alt e Win que o técnico está segurando. Com uma delas, a letra vai como tecla física
+    // (para os atalhos funcionarem); sem elas, vai como texto (Unicode).
+    private readonly HashSet<string> _heldCommandKeys = new(StringComparer.Ordinal);
+    private readonly object _heldCommandKeysLock = new();
     private readonly AutoResetEvent _inputReadySignal = new(false);
     private volatile bool _inputBlocked;
     private PhysicalInputBlocker? _physicalBlockerInstance;
@@ -48,15 +53,24 @@ public class KeyboardMouseInputWin(
             {
                 try
                 {
-                    if (!ConvertJavaScriptKeyToVirtualKey(key, out var vk))
+                    TrackCommandKey(key, isPressed: true);
+
+                    INPUT[] inputs;
+                    if (ShouldSendAsText(key))
                     {
-                        _logger.LogWarning("Unable to simulate key input {key}.", key);
-                        return;
-                    };
+                        inputs = key.Select(c => CreateKeyboardInput((ushort)c, true)).ToArray();
+                    }
+                    else
+                    {
+                        if (!ConvertJavaScriptKeyToVirtualKey(key, out var vk))
+                        {
+                            _logger.LogWarning("Unable to simulate key input {key}.", key);
+                            return;
+                        }
+                        inputs = [CreateKeyboardInput(vk.Value, true)];
+                    }
 
-
-                    var input = CreateKeyboardInput(vk.Value, true);
-                    var sent = SendInput(1, [input], INPUT.Size);
+                    var sent = SendInput((uint)inputs.Length, inputs, INPUT.Size);
                     if (sent == 0)
                     {
                         _logger.LogWarning(
@@ -84,15 +98,24 @@ public class KeyboardMouseInputWin(
         {
             try
             {
-                if (!ConvertJavaScriptKeyToVirtualKey(key, out var vk))
+                INPUT[] inputs;
+                if (ShouldSendAsText(key))
                 {
-                    _logger.LogWarning("Unable to simulate key input {key}.", key);
-                    return;
-                };
+                    inputs = key.Select(c => CreateKeyboardInput((ushort)c, false)).ToArray();
+                }
+                else
+                {
+                    if (!ConvertJavaScriptKeyToVirtualKey(key, out var vk))
+                    {
+                        _logger.LogWarning("Unable to simulate key input {key}.", key);
+                        TrackCommandKey(key, isPressed: false);
+                        return;
+                    }
+                    inputs = [CreateKeyboardInput(vk.Value, false)];
+                }
+                TrackCommandKey(key, isPressed: false);
 
-
-                var input = CreateKeyboardInput(vk.Value, false);
-                var sent = SendInput(1, [input], INPUT.Size);
+                var sent = SendInput((uint)inputs.Length, inputs, INPUT.Size);
                 if (sent == 0)
                 {
                     _logger.LogWarning(
@@ -457,6 +480,53 @@ public class KeyboardMouseInputWin(
         };
     }
 
+    private void TrackCommandKey(string key, bool isPressed)
+    {
+        var name = key switch
+        {
+            "Control" => "Control",
+            "Alt" => "Alt",
+            "Meta" or "OS" => "Meta",
+            _ => null
+        };
+        if (name is null)
+        {
+            return;
+        }
+        lock (_heldCommandKeysLock)
+        {
+            if (isPressed)
+            {
+                _heldCommandKeys.Add(name);
+            }
+            else
+            {
+                _heldCommandKeys.Remove(name);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Letras, números, acentos e símbolos vão como texto: saem iguais ao que o técnico digitou
+    /// (maiúscula, ç, ã, AltGr...), seja qual for o layout do teclado do computador remoto.
+    /// Espaço e teclas com nome (Enter, setas...) e qualquer tecla com Ctrl/Alt/Win seguro vão como tecla física.
+    /// </summary>
+    private bool ShouldSendAsText(string key)
+    {
+        if (string.IsNullOrEmpty(key) || key == " " || key.Length > 2 || key.Any(char.IsControl))
+        {
+            return false;
+        }
+        if (key.Length == 2 && !char.IsSurrogatePair(key[0], key[1]))
+        {
+            return false;
+        }
+        lock (_heldCommandKeysLock)
+        {
+            return _heldCommandKeys.Count == 0;
+        }
+    }
+
     private bool ConvertJavaScriptKeyToVirtualKey(string key, [NotNullWhen(true)] out VirtualKey? result)
     {
         result = key switch
@@ -499,8 +569,10 @@ public class KeyboardMouseInputWin(
             "Meta" or "OS" => VirtualKey.LWIN,
             "PrintScreen" => VirtualKey.SNAPSHOT,
             "ContextMenu" => VirtualKey.APPS,
-            _ => key.Length == 1 ?
-                    (VirtualKey)VkKeyScan(Convert.ToChar(key)) :
+            // VkKeyScan devolve a tecla no byte de baixo e o Shift/Ctrl/Alt necessário no de cima.
+            // Só a tecla interessa aqui: os modificadores chegam como teclas próprias.
+            _ => key.Length == 1 && VkKeyScan(key[0]) is var scan && scan != -1 ?
+                    (VirtualKey)(scan & 0xFF) :
                     null
         };
 

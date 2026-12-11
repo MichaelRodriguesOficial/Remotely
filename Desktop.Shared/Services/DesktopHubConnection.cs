@@ -320,7 +320,24 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
             return Task.CompletedTask;
         }
 
-        return Connection.InvokeAsync("ReceiveAttendedSessionInfo", machineName);
+        return SendAttendedSessionInfoCore(machineName);
+    }
+
+    private async Task SendAttendedSessionInfoCore(string machineName)
+    {
+        await Connection!.InvokeAsync("ReceiveAttendedSessionInfo", machineName);
+        try
+        {
+            // Suporte instantâneo: o computador não está no painel, então o próprio app conta
+            // quem está logado, para o técnico ver o nome na barra e no chat.
+            var (login, displayName) = Remotely.Desktop.Shared.Utilities.LoggedOnUser.Get();
+            await Connection.InvokeAsync("ReceiveLoggedOnUser", login, displayName);
+        }
+        catch (Exception ex)
+        {
+            // Servidor antigo (sem o método) ou falha ao ler o nome: o técnico vê "Usuário", como antes.
+            _logger.LogDebug(ex, "Could not send the logged-on user to the server.");
+        }
     }
 
     public Task SendConnectionRequestDenied(string viewerID)

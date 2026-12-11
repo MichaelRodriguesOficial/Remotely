@@ -32,6 +32,32 @@ var pendingPaste = false;
 // Se o Windows daqui capturar o atalho (Win+R abre o Executar aqui), a janela perde o foco e a tecla
 // é descartada, em vez de abrir o menu Iniciar lá.
 var metaHeld = false;
+// Ctrl e Alt: quais o técnico segura de verdade (vieram como tecla) e quais mandamos por conta
+// própria porque o evento da letra dizia que estavam pressionadas mas a tecla em si não chegou
+// (ex.: foco voltou à janela com Ctrl já seguro, ou digitação por ferramenta de automação).
+const realModifiers = new Set();
+const syncedModifiers = new Set();
+const SyncableModifiers = [
+    ["Control", e => e.ctrlKey],
+    ["Alt", e => e.altKey]
+];
+function SyncModifiers(e) {
+    if (e.getModifierState && e.getModifierState("AltGraph")) {
+        return;
+    }
+    for (const [name, isDown] of SyncableModifiers) {
+        if (isDown(e) && !realModifiers.has(name) && !syncedModifiers.has(name)) {
+            syncedModifiers.add(name);
+            QueueKey(() => ViewerApp.MessageSender.SendKeyDown(name));
+        }
+    }
+}
+function ReleaseSyncedModifiers() {
+    for (const name of Array.from(syncedModifiers)) {
+        syncedModifiers.delete(name);
+        QueueKey(() => ViewerApp.MessageSender.SendKeyUp(name));
+    }
+}
 // As teclas vão para o computador remoto na ordem em que foram apertadas (uma de cada vez).
 var keyQueue = Promise.resolve();
 function QueueKey(send) {
@@ -794,6 +820,16 @@ export function ApplyInputHandlers() {
             metaSent = true;
             QueueKey(() => ViewerApp.MessageSender.SendKeyDown("Meta"));
         }
+        if (e.key == "Control" || e.key == "Alt") {
+            realModifiers.add(e.key);
+            if (syncedModifiers.delete(e.key)) {
+                // Já estava pressionada lá (mandamos antes): não manda de novo.
+                return;
+            }
+        }
+        else {
+            SyncModifiers(e);
+        }
         QueueKey(() => ViewerApp.MessageSender.SendKeyDown(e.key));
     });
     window.addEventListener("keyup", async function (e) {
@@ -821,9 +857,15 @@ export function ApplyInputHandlers() {
         if (suppressVKeyUp && e.key.toLowerCase() == "v") {
             // O "v" do Ctrl+V já foi mandado (tecla inteira) junto com o que foi colado.
             suppressVKeyUp = false;
+            ReleaseSyncedModifiers();
             return;
         }
+        if (e.key == "Control" || e.key == "Alt") {
+            realModifiers.delete(e.key);
+        }
         QueueKey(() => ViewerApp.MessageSender.SendKeyUp(e.key));
+        // Ctrl/Alt que nós mesmos mandamos são soltos junto com a tecla, para não ficarem presos.
+        ReleaseSyncedModifiers();
     });
     window.addEventListener("blur", async () => {
         if (ViewerApp.ViewOnlyMode) {
@@ -835,6 +877,8 @@ export function ApplyInputHandlers() {
         }
         metaHeld = false;
         metaSent = false;
+        realModifiers.clear();
+        syncedModifiers.clear();
         QueueKey(() => ViewerApp.MessageSender.SendSetKeyStatesUp());
     });
     window.addEventListener("touchstart", () => {

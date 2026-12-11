@@ -388,9 +388,17 @@ public class ViewerHub : Hub<IViewerHubClient>
     /// </summary>
     private async Task<(string? Login, string? Name)> GetRemoteUser(SettingsModel settings)
     {
-        if (Context.User?.Identity?.IsAuthenticated != true || string.IsNullOrWhiteSpace(SessionInfo.DeviceId))
+        if (Context.User?.Identity?.IsAuthenticated != true)
         {
             return (null, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(SessionInfo.DeviceId))
+        {
+            // Suporte instantâneo: o computador não está no painel; vale o que o próprio app informou.
+            var login = SessionInfo.LoggedOnUserLogin;
+            var name = SessionInfo.LoggedOnUserName;
+            return (login, string.IsNullOrWhiteSpace(name) ? login : name);
         }
 
         Remotely.Shared.Entities.Device? device = null;

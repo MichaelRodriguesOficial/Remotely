@@ -197,6 +197,27 @@ public class DesktopHub : Hub<IDesktopHubClient>
         }
     }
 
+    /// <summary>
+    /// Suporte instantâneo: o app informa quem está logado no computador (só para exibir ao técnico).
+    /// </summary>
+    public Task ReceiveLoggedOnUser(string? login, string? displayName)
+    {
+        static string? Clean(string? value)
+        {
+            value = value?.Trim();
+            if (string.IsNullOrEmpty(value))
+            {
+                return null;
+            }
+            value = new string(value.Where(c => !char.IsControl(c)).ToArray());
+            return value.Length > 100 ? value[..100] : value;
+        }
+
+        SessionInfo.LoggedOnUserLogin = Clean(login);
+        SessionInfo.LoggedOnUserName = Clean(displayName);
+        return Task.CompletedTask;
+    }
+
     public Task ReceiveAttendedSessionInfo(string machineName)
     {
         SessionInfo.DesktopConnectionId = Context.ConnectionId;

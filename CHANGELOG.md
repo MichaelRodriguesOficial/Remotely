@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## v1.51.0 — 2026-12-11
+
+### Teclado no controle remoto (Windows)
+- **Letras, números, acentos e símbolos agora são enviados como texto.** Chegam exatamente como o técnico digitou: maiúscula, ç, ã, AltGr. O layout do teclado do computador remoto não interfere. Antes, a letra só saía maiúscula se o Shift chegasse como tecla separada. No teste no BRA3IT001, "Teste ABC" chegou como "teste abc". O Caps Lock já funcionava.
+- **Atalhos continuam como teclas.** Com Ctrl, Alt ou Win seguro, a tecla vai como tecla mesmo, para Ctrl+C, Alt+Tab e outros funcionarem.
+- **Ctrl e Alt "esquecidos" são enviados.** Se a letra chega dizendo que Ctrl ou Alt estava pressionado, mas a tecla em si não chegou, o visualizador manda e solta junto com a letra. Isso acontece, por exemplo, quando a janela volta ao foco com Ctrl já seguro. No teste, Ctrl+A chegou como "a".
+
+### Suporte instantâneo
+- **O técnico vê o nome de quem está no computador**, mesmo sem o computador cadastrado no painel. O app do cliente informa o login e o nome completo, quando o Windows (conta de domínio ou Microsoft) ou o Linux fornecem. O nome aparece na barra do controle remoto e no chat, como nos computadores do painel.
+
 ## v1.50.0 — 2026-12-11
 
 ### Janela do computador

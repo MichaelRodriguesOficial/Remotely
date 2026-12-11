@@ -38,6 +38,12 @@ public class RemoteControlSession : IDisposable
     public string OrganizationId { get; set; } = string.Empty;
     public string OrganizationName { get; internal set; } = string.Empty;
     public string RequesterName { get; set; } = string.Empty;
+
+    /// <summary>Login de quem está no computador, informado pelo app no suporte instantâneo.</summary>
+    public string? LoggedOnUserLogin { get; set; }
+
+    /// <summary>Nome completo de quem está no computador, informado pelo app no suporte instantâneo.</summary>
+    public string? LoggedOnUserName { get; set; }
     public string RequesterUserName { get; internal set; } = string.Empty;
     /// <summary>
     /// Whether the remote control session requires the end user's consent
