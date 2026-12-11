@@ -1,5 +1,27 @@
 ﻿# Changelog
 
+## v1.53.0 — 2026-12-11
+
+### Tags com cadastro
+- **Nova página Administração › Tags.** Só administradores criam, renomeiam e excluem tags, escolhendo a cor (8 opções) e uma descrição opcional. A lista mostra quantos computadores têm cada tag, com link para vê-los em Dispositivos.
+- **Renomear uma tag troca o nome em todos os computadores; excluir tira a tag de todos** (com confirmação). Tudo fica registrado em Atividade.
+- **Nos computadores, na ação em lote e em Instalar agente só dá para escolher tags cadastradas.** O campo busca entre elas (com a descrição) e não cria tag nova; sem resultado, mostra o link para o cadastro.
+- **Por enquanto, só administradores põem ou tiram tags dos computadores.** Os demais veem as tags, mas não editam.
+- **O link de instalação e o agente só aplicam tags do cadastro.** Um link mexido à mão não cria tag.
+- **As tags que já estavam nos computadores entram sozinhas no cadastro** na primeira vez. As que aparecerem fora dele (pela API, por exemplo) ficam listadas na página para cadastrar ou tirar dos computadores.
+- Os chips usam a cor escolhida no cadastro. Dá para abrir Dispositivos já filtrado com `?tag=Nome`.
+
+### Administração sem abas
+- **Usuários, Perfis de acesso, Grupos de dispositivos, Tags e Atividade são itens próprios no menu Administração** (antes eram abas de "Usuários e acessos"). Links antigos continuam funcionando.
+- **Convites ficam dentro de Usuários.** Em Adicionar usuário, se o e-mail já tiver conta em outra organização do servidor, o painel oferece mandar o convite. Os convites pendentes aparecem abaixo da lista, com copiar link, renovar e cancelar.
+- **Convite vale 7 dias** e convidar de novo troca o anterior. O convite aparece na lista mesmo quando o e-mail não sai, para copiar o link. Mensagens do aceite do convite em português.
+- **O nome e o ID da organização foram para Personalização › Identidade.**
+- **A Configuração › Visão geral ganhou o quadro Organizações:** usuários, administradores, grupos, computadores, tags, perfis e convites de cada organização, e o botão para escolher a organização padrão.
+
+### Dispositivos
+- **Terminal e Scripts rápidos saíram do rodapé** e viraram botões na barra, ao lado de Ações e Reparos, só no modo Cartões. Valem com computadores selecionados. O Terminal abre logo abaixo da barra (dá para aumentar a altura) e rodar um script rápido abre o Terminal com a saída.
+- **Cartão menor:** as tags ficam na linha do usuário (sem a linha vazia que sobrava) e CPU, memória e disco ficam lado a lado.
+
 ## v1.52.0 — 2026-12-11
 
 ### Tags

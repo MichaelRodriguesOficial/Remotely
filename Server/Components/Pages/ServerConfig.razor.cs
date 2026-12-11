@@ -16,6 +16,8 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
 {
     private readonly CancellationTokenSource _refreshCts = new();
     private ServerInfo? _serverInfo;
+    private List<OrganizationSummary> _orgSummaries = [];
+    private int _myProfiles;
     private IReadOnlyList<ServerResourceSample> _history = [];
 
     [Inject]
@@ -191,10 +193,40 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
 
         _userList.AddRange(DataService.GetAllUsersForServer().OrderBy(x => x.UserName));
         _devicesWithoutKey = await DataService.CountDevicesWithoutAgentKey();
+        await LoadOrganizations();
 
         _history = ServerResources.History;
         _serverInfo = await ServerResources.GetInfo();
         _ = RefreshResourcesLoop(_refreshCts.Token);
+    }
+
+    private async Task LoadOrganizations()
+    {
+        _orgSummaries = await DataService.GetOrganizationSummaries();
+        if (User is not null)
+        {
+            _myProfiles = AccessProfiles.GetProfiles(User.OrganizationID).Count;
+        }
+    }
+
+    private async Task SetDefaultOrganization(OrganizationSummary org)
+    {
+        EnsureUserSet();
+        if (!User.IsServerAdmin)
+        {
+            return;
+        }
+        var confirmed = await JsInterop.Confirm(new ConfirmOptions("Organização padrão",
+            $"\"{org.Name}\" passa a receber os clientes de suporte baixados sem login e a emprestar a personalização quando o cliente não souber de qual organização é.",
+            "Tornar padrão", Icon: "fa-solid fa-star"));
+        if (!confirmed)
+        {
+            return;
+        }
+        await DataService.SetIsDefaultOrganization(org.Id, true);
+        await AuditLog.Record(org.Id, User.UserName, Remotely.Shared.Models.AuditAreas.Organization, "Definiu como organização padrão do servidor", org.Name);
+        await LoadOrganizations();
+        ToastService.ShowToast2($"\"{org.Name}\" agora é a organização padrão.", Enums.ToastType.Success);
     }
 
     /// <summary>Atualiza os gráficos a cada 10 s enquanto a visão geral está aberta.</summary>

@@ -1,75 +1,10 @@
 @inherits AuthComponentBase
 
-@* Barra de baixo da tela Dispositivos: Terminal (comandos nos computadores selecionados) e Scripts rápidos.
-   Os dois botões têm o mesmo desenho e mostram quantos computadores estão selecionados. *@
-<div class="terminal-frame @_terminalOpenClass">
-    <div class="terminal-header">
-        <button class="terminal-button" @onclick="ToggleTerminalOpen" aria-expanded="@(IsOpen ? "true" : "false")"
-                title="@(IsOpen ? "Fechar o terminal" : "Abrir o terminal: comandos nos computadores selecionados")">
-            <i class="fa-solid fa-terminal"></i>
-            <span>Terminal</span>
-            @if (SelectedCount > 0)
-            {
-                <span class="terminal-count">@SelectedCount</span>
-            }
-            <i class="fa-solid fa-chevron-up terminal-chevron"></i>
-        </button>
-
-        <div class="dropup">
-            <button class="terminal-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" @onclick="LoadQuickScripts"
-                    title="Scripts marcados como rápidos na Biblioteca, para rodar com um clique nos selecionados">
-                <i class="fa-solid fa-bolt"></i>
-                <span>Scripts rápidos</span>
-                @if (SelectedCount > 0)
-                {
-                    <span class="terminal-count">@SelectedCount</span>
-                }
-                <i class="fa-solid fa-chevron-up terminal-chevron-static"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end rm-menu rm-menu-scroll terminal-quick-menu">
-                <li>
-                    <h6 class="dropdown-header rm-menu-section">
-                        @(SelectedCount == 0 ? "Selecione computadores na lista" : $"Rodar em {SelectedCount} computador(es)")
-                    </h6>
-                </li>
-                @if (_quickScripts is null)
-                {
-                    <li><span class="dropdown-item-text text-muted small px-3"><i class="fa-solid fa-circle-notch fa-spin me-1"></i> Carregando...</span></li>
-                }
-                else if (_quickScripts.Count == 0)
-                {
-                    <li>
-                        <span class="dropdown-item-text small px-3 d-block terminal-quick-empty">
-                            Nenhum script rápido ainda. Na Biblioteca, abra um script e ligue <strong>Script rápido</strong>.
-                        </span>
-                    </li>
-                }
-                else
-                {
-                    @foreach (var script in _quickScripts)
-                    {
-                        <li>
-                            <button type="button" class="dropdown-item" disabled="@(SelectedCount == 0)" @onclick="() => RunQuickScript.InvokeAsync(script)">
-                                <i class="fa-solid fa-play"></i>
-                                <span>
-                                    <strong>@script.Name</strong>
-                                    <small>@ShellLabel(script.Shell)@(string.IsNullOrWhiteSpace(script.FolderPath) ? "" : $" · {script.FolderPath}")</small>
-                                </span>
-                            </button>
-                        </li>
-                    }
-                }
-                <li><hr class="dropdown-divider" /></li>
-                <li>
-                    <a class="dropdown-item" href="scripts/library">
-                        <i class="fa-solid fa-book"></i>
-                        <span><strong>Abrir a Biblioteca</strong><small>Criar scripts e marcar quais são rápidos</small></span>
-                    </a>
-                </li>
-            </ul>
-        </div>
-    </div>
-
+@* Painel do terminal da tela Dispositivos: comandos nos computadores selecionados. Abre pelo botão
+   Terminal da barra (ao lado de Ações e Reparos) e mostra também a saída dos Scripts rápidos. *@
+@if (TerminalStore.IsOpen)
+{
+<div class="terminal-frame panel">
     <div class="terminal-body">
         <div class="terminal-toolbar">
             <div class="terminal-shells" role="radiogroup" aria-label="Linguagem dos comandos">
@@ -95,7 +30,7 @@
             <div class="terminal-tools">
                 <button type="button" class="terminal-tool" title="Limpar a saída (Ctrl+Q)" @onclick="ClearOutput"><i class="fa-solid fa-eraser"></i></button>
                 <button type="button" class="terminal-tool" title="Ajuda do terminal" @onclick="ShowTerminalHelp"><i class="fa-solid fa-circle-question"></i></button>
-                <button type="button" class="terminal-tool" title="Fechar" @onclick="ToggleTerminalOpen"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="terminal-tool" title="Fechar o terminal" @onclick="() => TerminalStore.SetOpen(false)"><i class="fa-solid fa-xmark"></i></button>
             </div>
         </div>
 
@@ -133,3 +68,4 @@
         </div>
     </div>
 </div>
+}

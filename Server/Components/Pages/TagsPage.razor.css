@@ -1,0 +1,109 @@
+/* Administração › Tags */
+.tg-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.tg-search {
+    flex: 0 1 22rem;
+}
+
+.tg-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--rm-border);
+    border-radius: var(--rm-radius);
+    overflow: hidden;
+}
+
+.tg-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr) 9rem auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.88rem;
+}
+
+    .tg-row + .tg-row {
+        border-top: 1px solid var(--rm-border);
+    }
+
+    .tg-row:not(.tg-head):hover {
+        background: var(--rm-surface-2);
+    }
+
+.tg-row-compact {
+    grid-template-columns: minmax(9rem, 14rem) 9rem auto;
+}
+
+.tg-head {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--rm-text-muted);
+    background: var(--rm-surface-2);
+}
+
+.tg-desc {
+    color: var(--rm-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tg-actions {
+    display: inline-flex;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.tg-colors {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.tg-color {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 2px solid var(--tc-border);
+    background: var(--tc-bg);
+    color: var(--tc-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+}
+
+    .tg-color.active {
+        border-color: var(--tc-fg);
+        box-shadow: 0 0 0 3px var(--tc-bg);
+    }
+
+.tg-preview {
+    margin-left: 0.5rem;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 760px) {
+    .tg-row,
+    .tg-row-compact {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .tg-head {
+        display: none;
+    }
+
+    .tg-desc {
+        grid-column: 1 / -1;
+        order: 3;
+    }
+}

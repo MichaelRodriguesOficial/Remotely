@@ -1,0 +1,10 @@
+/* Menus Terminal e Scripts rápidos da barra de Dispositivos. */
+.terminal-quick-menu {
+    min-width: 20rem;
+}
+
+.terminal-quick-empty {
+    color: var(--rm-text-muted);
+    white-space: normal;
+    max-width: 20rem;
+}

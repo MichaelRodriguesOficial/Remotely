@@ -27,6 +27,7 @@
         }
     </span>
     <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+        @Leading
         <DeviceBulkActions Devices="SelectedDevices" OnDiagnosticsStarted="OnDiagnosticsStarted" />
         @Trailing
     </div>
@@ -55,6 +56,10 @@
 
     [Parameter]
     public EventCallback<IReadOnlyList<string>> OnDiagnosticsStarted { get; set; }
+
+    /// <summary>Botões antes de Ações e Reparos (Terminal e Scripts rápidos, na tela Dispositivos).</summary>
+    [Parameter]
+    public RenderFragment? Leading { get; set; }
 
     [Parameter]
     public RenderFragment? Trailing { get; set; }

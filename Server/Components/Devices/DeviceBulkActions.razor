@@ -8,6 +8,7 @@
 @inject ISelectedCardsStore SelectionStore
 @inject IDeviceListState ListState
 @inject Remotely.Server.Services.Audit.IAuditLog AuditLog
+@inject ITagCatalog TagCatalog
 
 @* Ações nos computadores selecionados, as mesmas nos modos Cartões, Inventário e Diagnóstico. *@
 <div class="dropdown">
@@ -83,12 +84,15 @@
                     <span><strong>Mover para grupo</strong><small>Organiza os selecionados (inclusive os que estão sem grupo)</small></span>
                 </button>
             </li>
-            <li>
-                <button type="button" class="dropdown-item" @onclick="OpenTagsDialog">
-                    <i class="fa-solid fa-tags"></i>
-                    <span><strong>Tags</strong><small>Pôr ou tirar tags de todos os selecionados de uma vez</small></span>
-                </button>
-            </li>
+            @if (User?.IsAdministrator == true)
+            {
+                <li>
+                    <button type="button" class="dropdown-item" @onclick="OpenTagsDialog">
+                        <i class="fa-solid fa-tags"></i>
+                        <span><strong>Tags</strong><small>Pôr ou tirar tags de todos os selecionados de uma vez</small></span>
+                    </button>
+                </li>
+            }
             <li>
                 <button type="button" class="dropdown-item" @onclick="UpdateAgents">
                     <i class="fa-solid fa-rotate"></i>
@@ -188,12 +192,12 @@
             <div class="bulk-tags-current mb-3">
                 @foreach (var (tag, count) in _tagsInSelection)
                 {
-                    <span class="tag-chip tc-@Remotely.Shared.Utilities.DeviceTags.ColorIndex(tag)" title="@count de @Devices.Count computador(es)">@tag <small>@count</small></span>
+                    <span class="tag-chip tc-@TagCatalog.ColorOf(tag)" title="@count de @Devices.Count computador(es)">@tag <small>@count</small></span>
                 }
             </div>
         }
         <label class="form-label" for="bulk-tags-add">Pôr estas tags</label>
-        <TagEditor Id="bulk-tags-add" @bind-Value="_tagsToAdd" Known="_knownTags" Placeholder="Ex.: Financeiro, Notebook" />
+        <TagEditor Id="bulk-tags-add" @bind-Value="_tagsToAdd" Known="_knownTags" Placeholder="Escolha as tags" ShowManageLink="true" />
         <label class="form-label mt-3" for="bulk-tags-remove">Tirar estas tags</label>
         <TagEditor Id="bulk-tags-remove" @bind-Value="_tagsToRemove" Known="_tagsInSelection" Placeholder="Escolha entre as que eles têm" />
         <p class="form-text">As outras tags de cada computador continuam como estão.</p>
@@ -722,6 +726,7 @@
         _tagsToAdd = null;
         _tagsToRemove = null;
         _knownTags = await DataService.GetDeviceTagUsage(User);
+        await TagCatalog.EnsureLoaded();
         _tagsInSelection = Devices
             .SelectMany(x => Remotely.Shared.Utilities.DeviceTags.Parse(x.Tags))
             .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)

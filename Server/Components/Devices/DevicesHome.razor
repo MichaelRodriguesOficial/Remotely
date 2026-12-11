@@ -53,11 +53,6 @@
         break;
 }
 
-@if (Permissions.Scripts)
-{
-    <Terminal />
-}
-
 @code {
     private sealed record ModeInfo(string Key, string Label, string Hint, string Icon, string Href);
 
@@ -76,6 +71,10 @@
     [SupplyParameterFromQuery(Name = "grupo")]
     public string? GroupFromQuery { get; set; }
 
+    /// <summary>?tag=Nome: abre já buscando pela tag (vindo de Administração › Tags).</summary>
+    [SupplyParameterFromQuery(Name = "tag")]
+    public string? TagFromQuery { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
@@ -84,8 +83,14 @@
         {
             ListState.GroupId = GroupFromQuery;
         }
+        if (!string.IsNullOrWhiteSpace(TagFromQuery))
+        {
+            ListState.GroupId = string.Empty;
+            ListState.Status = string.Empty;
+            ListState.Search = TagFromQuery;
+        }
 
-        // Saída dos scripts e avisos do servidor vão para o Terminal, em qualquer modo.
+        // Saída dos scripts e avisos do servidor vão para o Terminal (guardada mesmo com o painel fechado).
         await Register<DisplayNotificationMessage, string>(CircuitConnection.ConnectionId, HandleDisplayNotification);
         await Register<ScriptResultMessage, string>(CircuitConnection.ConnectionId, HandleScriptResult);
     }

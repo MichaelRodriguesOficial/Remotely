@@ -61,6 +61,76 @@
         <section class="panel">
             <div class="panel-header">
                 <div>
+                    <h2 class="panel-title"><i class="fa-solid fa-building"></i> Organizações</h2>
+                    <p class="panel-description">
+                        Quem usa este servidor. A organização <strong>padrão</strong> recebe os clientes de suporte baixados sem login
+                        e empresta a personalização quando o cliente não sabe de qual organização é.
+                    </p>
+                </div>
+            </div>
+            @if (_orgSummaries.Count == 0)
+            {
+                <p class="st-muted mb-0">Nenhuma organização.</p>
+            }
+            else
+            {
+                <div class="org-sum-list">
+                    @foreach (var org in _orgSummaries)
+                    {
+                        var mine = org.Id == User?.OrganizationID;
+                        <div class="org-sum-row @(org.IsDefault ? "is-default" : "")" @key="org.Id">
+                            <div class="org-sum-name">
+                                <strong>@org.Name</strong>
+                                @if (mine)
+                                {
+                                    <span class="pill accent no-dot">sua</span>
+                                }
+                                @if (org.IsDefault)
+                                {
+                                    <span class="pill success no-dot"><i class="fa-solid fa-star"></i> padrão</span>
+                                }
+                            </div>
+                            <div class="org-sum-stats">
+                                @if (mine)
+                                {
+                                    <a href="users" title="Administração › Usuários"><strong>@org.Users</strong> usuário(s) · @org.Admins admin.</a>
+                                    <a href="device-groups" title="Administração › Grupos de dispositivos"><strong>@org.DeviceGroups</strong> grupo(s)</a>
+                                    <a href="devices"><strong>@org.Devices</strong> computador(es)</a>
+                                    <a href="tags" title="Administração › Tags"><strong>@org.Tags</strong> tag(s)</a>
+                                    <a href="access-profiles" title="Administração › Perfis de acesso"><strong>@_myProfiles</strong> perfil(is)</a>
+                                    @if (org.PendingInvites > 0)
+                                    {
+                                        <a href="users"><strong>@org.PendingInvites</strong> convite(s) pendente(s)</a>
+                                    }
+                                }
+                                else
+                                {
+                                    <span><strong>@org.Users</strong> usuário(s) · @org.Admins admin.</span>
+                                    <span><strong>@org.DeviceGroups</strong> grupo(s)</span>
+                                    <span><strong>@org.Devices</strong> computador(es)</span>
+                                    <span><strong>@org.Tags</strong> tag(s)</span>
+                                    @if (org.PendingInvites > 0)
+                                    {
+                                        <span><strong>@org.PendingInvites</strong> convite(s) pendente(s)</span>
+                                    }
+                                }
+                            </div>
+                            @if (!org.IsDefault)
+                            {
+                                <button type="button" class="btn btn-sm btn-ghost" @onclick="() => SetDefaultOrganization(org)">
+                                    <i class="fa-regular fa-star"></i> Tornar padrão
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+                <a class="btn btn-ghost btn-sm mt-3" href="activity"><i class="fa-solid fa-clock-rotate-left"></i> Ver quem mudou o quê na sua organização</a>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div>
                     <h2 class="panel-title"><i class="fa-solid fa-chart-line"></i> Recursos</h2>
                     <p class="panel-description">Últimos 30 minutos, atualizado a cada 10 segundos. O histórico recomeça quando o servidor reinicia.</p>
                 </div>

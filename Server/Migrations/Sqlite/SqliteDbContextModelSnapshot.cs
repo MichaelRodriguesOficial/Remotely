@@ -1751,6 +1751,37 @@ namespace Remotely.Server.Migrations.Sqlite
                     b.ToTable("OrganizationAuditEntries");
                 });
 
+            modelBuilder.Entity("Remotely.Shared.Entities.OrganizationTag", b =>
+                {
+                    b.Property<int>("Color")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ID")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OrganizationID")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ID");
+
+                    b.HasIndex("OrganizationID");
+
+                    b.ToTable("OrganizationTags");
+                });
+
             modelBuilder.Entity("Remotely.Shared.Entities.SavedScript", b =>
                 {
                     b.Property<Guid>("Id")

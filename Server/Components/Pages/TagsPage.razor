@@ -1,0 +1,364 @@
+@page "/tags"
+@attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
+@inherits AuthComponentBase
+@inject IDataService DataService
+@inject IToastService ToastService
+@inject IJsInterop JsInterop
+@inject ITagCatalog TagCatalog
+@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
+
+@* Cadastro de tags da organização. Só administradores criam, renomeiam e excluem; nos computadores
+   e em Instalar agente só dá para escolher entre as tags daqui. *@
+<PageHeader Title="Tags"
+            Subtitle="As etiquetas que podem ser postas nos computadores. Nos computadores e em Instalar agente só dá para escolher entre as tags daqui."
+            Icon="fa-solid fa-tags">
+    <Actions>
+        <button type="button" class="btn btn-primary" @onclick="NewTag"><i class="fa-solid fa-plus"></i> Nova tag</button>
+    </Actions>
+</PageHeader>
+
+@if (_loading)
+{
+    <LoadingSignal StatusMessage="Carregando" />
+}
+else
+{
+    <section class="panel">
+        @if (_tags.Count == 0)
+        {
+            <div class="empty-state">
+                <div class="empty-icon"><i class="fa-solid fa-tags"></i></div>
+                <h3>Nenhuma tag ainda</h3>
+                <p>Crie tags como "Financeiro", "Notebook" ou "Térreo" para marcar e achar os computadores mais rápido.</p>
+                <button type="button" class="btn btn-primary" @onclick="NewTag"><i class="fa-solid fa-plus"></i> Criar a primeira tag</button>
+            </div>
+        }
+        else
+        {
+            <div class="tg-toolbar">
+                <div class="input-icon tg-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" class="form-control" placeholder="Buscar tag" aria-label="Buscar tag" @bind="_search" @bind:event="oninput" />
+                </div>
+                <span class="st-muted small">@_tags.Count tag(s) · @_tags.Sum(x => Count(x.Name)) marcação(ões) em computadores</span>
+            </div>
+
+            @{ var shown = Filtered.ToList(); }
+            @if (shown.Count == 0)
+            {
+                <p class="st-muted mb-0">Nenhuma tag com "@_search".</p>
+            }
+            else
+            {
+                <div class="tg-list" role="list">
+                    <div class="tg-row tg-head" role="presentation">
+                        <span>Tag</span>
+                        <span>Descrição</span>
+                        <span>Computadores</span>
+                        <span></span>
+                    </div>
+                    @foreach (var tag in shown)
+                    {
+                        var count = Count(tag.Name);
+                        <div class="tg-row" role="listitem" @key="tag.ID">
+                            <span><span class="tag-chip tc-@tag.Color">@tag.Name</span></span>
+                            <span class="tg-desc">@(string.IsNullOrWhiteSpace(tag.Description) ? "—" : tag.Description)</span>
+                            <span>
+                                @if (count > 0)
+                                {
+                                    <a href="devices?tag=@Uri.EscapeDataString(tag.Name)" title="Ver os computadores com esta tag">@count computador(es)</a>
+                                }
+                                else
+                                {
+                                    <span class="st-muted">nenhum</span>
+                                }
+                            </span>
+                            <span class="tg-actions">
+                                <button type="button" class="btn btn-sm btn-secondary" @onclick="() => EditTag(tag)"><i class="fa-solid fa-pen"></i> Editar</button>
+                                <button type="button" class="btn btn-sm btn-ghost btn-icon text-danger" title="Excluir @tag.Name" aria-label="Excluir @tag.Name" @onclick="() => DeleteTag(tag)"><i class="fa-solid fa-trash-can"></i></button>
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </section>
+
+    @if (_uncataloged.Count > 0)
+    {
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title"><i class="fa-solid fa-circle-exclamation"></i> Nos computadores, mas fora do cadastro</h2>
+                    <p class="panel-description">Tags postas antes do cadastro ou pela API. Cadastre para continuar usando, ou tire dos computadores.</p>
+                </div>
+            </div>
+            <div class="tg-list" role="list">
+                @foreach (var (tag, count) in _uncataloged)
+                {
+                    <div class="tg-row tg-row-compact" role="listitem" @key="tag">
+                        <span><span class="tag-chip tc-@Remotely.Shared.Utilities.DeviceTags.ColorIndex(tag)">@tag</span></span>
+                        <span><a href="devices?tag=@Uri.EscapeDataString(tag)">@count computador(es)</a></span>
+                        <span class="tg-actions">
+                            <button type="button" class="btn btn-sm btn-secondary" @onclick="() => CatalogTag(tag)"><i class="fa-solid fa-plus"></i> Cadastrar</button>
+                            <button type="button" class="btn btn-sm btn-ghost text-danger" @onclick="() => RemoveUncataloged(tag, count)"><i class="fa-solid fa-eraser"></i> Tirar dos computadores</button>
+                        </span>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+}
+
+@if (_editing is { } editing)
+{
+    <div class="rm-dialog-backdrop" @onclick="CloseEditor"></div>
+    <div class="rm-dialog panel" role="dialog" aria-modal="true" aria-labelledby="tag-editor-title" @onkeydown="EditorKeyDown">
+        <div class="rm-dialog-head">
+            <span class="diag-tile-icon"><i class="fa-solid fa-tag"></i></span>
+            <div class="min-w-0">
+                <h2 id="tag-editor-title">@(_isNew ? "Nova tag" : $"Editar \"{_originalName}\"")</h2>
+                <p>@(_isNew ? "Depois de criada, ela aparece para escolher nos computadores e em Instalar agente." : "Renomear troca o nome em todos os computadores que têm a tag.")</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar" @onclick="CloseEditor"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="tag-name">Nome</label>
+            <input id="tag-name" class="form-control" maxlength="@Remotely.Shared.Utilities.DeviceTags.MaxTagLength" autocomplete="off"
+                   placeholder="Ex.: Financeiro" @bind="editing.Name" @bind:event="oninput" @ref="_nameInput" />
+            <div class="form-text">Até @Remotely.Shared.Utilities.DeviceTags.MaxTagLength caracteres: letras, números, espaço e - _ . / + # &amp; ( ).</div>
+        </div>
+
+        <div class="mb-3">
+            <span class="form-label d-block">Cor</span>
+            <div class="tg-colors" role="radiogroup" aria-label="Cor">
+                @for (var i = 0; i < 8; i++)
+                {
+                    var color = i;
+                    <button type="button" class="tg-color tc-@color @(editing.Color == color ? "active" : "")" role="radio"
+                            aria-checked="@(editing.Color == color ? "true" : "false")" title="Cor @(color + 1)"
+                            @onclick="() => editing.Color = color">
+                        @if (editing.Color == color)
+                        {
+                            <i class="fa-solid fa-check"></i>
+                        }
+                    </button>
+                }
+                <span class="tag-chip tc-@editing.Color tg-preview">@(string.IsNullOrWhiteSpace(editing.Name) ? "Prévia" : Remotely.Shared.Utilities.DeviceTags.Normalize(editing.Name))</span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="tag-desc">Descrição <span class="st-muted">(opcional)</span></label>
+            <input id="tag-desc" class="form-control" maxlength="200" autocomplete="off"
+                   placeholder="Ex.: Computadores do setor financeiro" @bind="editing.Description" @bind:event="oninput" />
+            <div class="form-text">Aparece ao parar o mouse sobre a tag.</div>
+        </div>
+
+        @if (!_isNew && RenameCount is > 0 and var renamed)
+        {
+            <div class="alert alert-info py-2"><i class="fa-solid fa-circle-info me-1"></i> O nome muda também em @renamed computador(es).</div>
+        }
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <div class="alert alert-warning py-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> @_error</div>
+        }
+
+        <div class="rm-dialog-actions mt-3">
+            <button type="button" class="btn btn-ghost" @onclick="CloseEditor">Cancelar</button>
+            <button type="button" class="btn btn-primary" disabled="@(_saving || string.IsNullOrWhiteSpace(editing.Name))" @onclick="Save">
+                <i class="fa-solid fa-check"></i> @(_isNew ? "Criar tag" : "Salvar")
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _loading = true;
+    private bool _saving;
+    private string _search = string.Empty;
+    private List<OrganizationTag> _tags = [];
+    private Dictionary<string, int> _counts = new(StringComparer.OrdinalIgnoreCase);
+    private List<(string Tag, int Count)> _uncataloged = [];
+
+    private OrganizationTag? _editing;
+    private bool _isNew;
+    private string _originalName = string.Empty;
+    private string? _error;
+    private ElementReference _nameInput;
+    private bool _focusName;
+
+    private int Count(string tag) => _counts.GetValueOrDefault(tag);
+
+    private int? RenameCount =>
+        _editing is { } e && !Remotely.Shared.Utilities.DeviceTags.Normalize(e.Name).Equals(_originalName, StringComparison.Ordinal)
+            ? Count(_originalName)
+            : null;
+
+    private IEnumerable<OrganizationTag> Filtered
+    {
+        get
+        {
+            var term = DeviceSearch.Fold(_search.Trim());
+            return term.Length == 0
+                ? _tags
+                : _tags.Where(x => DeviceSearch.Fold($"{x.Name} {x.Description}").Contains(term));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await Reload();
+        _loading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusName)
+        {
+            _focusName = false;
+            try { await _nameInput.FocusAsync(); } catch { }
+        }
+    }
+
+    private async Task Reload()
+    {
+        EnsureUserSet();
+        _tags = await DataService.GetOrganizationTags(User.OrganizationID);
+        _counts = await DataService.GetTagDeviceCounts(User.OrganizationID);
+        _uncataloged = await DataService.GetUncatalogedDeviceTags(User.OrganizationID);
+    }
+
+    private void NewTag()
+    {
+        _isNew = true;
+        _originalName = string.Empty;
+        _error = null;
+        // Próxima cor que menos aparece, para as tags não ficarem todas iguais.
+        var color = Enumerable.Range(0, 8).OrderBy(c => _tags.Count(x => x.Color == c)).First();
+        _editing = new OrganizationTag { Color = color };
+        _focusName = true;
+    }
+
+    private void EditTag(OrganizationTag tag)
+    {
+        _isNew = false;
+        _originalName = tag.Name;
+        _error = null;
+        _editing = new OrganizationTag { ID = tag.ID, Name = tag.Name, Color = tag.Color, Description = tag.Description };
+        _focusName = true;
+    }
+
+    private void CloseEditor()
+    {
+        _editing = null;
+        _error = null;
+    }
+
+    private async Task EditorKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            CloseEditor();
+        }
+        else if (e.Key == "Enter" && _editing is not null && !_saving)
+        {
+            await Save();
+        }
+    }
+
+    private async Task Save()
+    {
+        EnsureUserSet();
+        if (_editing is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        _error = null;
+        try
+        {
+            var renamedCount = RenameCount ?? 0;
+            var result = await DataService.SaveOrganizationTag(User.OrganizationID, _editing);
+            if (!result.IsSuccess)
+            {
+                _error = result.Reason;
+                return;
+            }
+
+            var saved = result.Value;
+            if (_isNew)
+            {
+                await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.Tags, "Criou a tag", saved.Name, saved.Description);
+                ToastService.ShowToast2($"Tag \"{saved.Name}\" criada.", ToastType.Success);
+            }
+            else
+            {
+                var details = _originalName != saved.Name ? $"antes: {_originalName}; {renamedCount} computador(es) atualizado(s)" : null;
+                await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.Tags, "Alterou a tag", saved.Name, details);
+                ToastService.ShowToast2("Tag salva.", ToastType.Success);
+            }
+
+            TagCatalog.NotifyChanged();
+            await TagCatalog.EnsureLoaded();
+            _editing = null;
+            await Reload();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task DeleteTag(OrganizationTag tag)
+    {
+        EnsureUserSet();
+        var count = Count(tag.Name);
+        var message = count > 0
+            ? $"A tag sai do cadastro e de {count} computador(es). Os computadores não são afetados de outra forma."
+            : "Nenhum computador tem esta tag hoje.";
+        var confirmed = await JsInterop.Confirm(new ConfirmOptions($"Excluir \"{tag.Name}\"?", message, "Excluir", Danger: true, Icon: "fa-solid fa-trash-can"));
+        if (!confirmed)
+        {
+            return;
+        }
+
+        var result = await DataService.DeleteOrganizationTag(User.OrganizationID, tag.ID);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, ToastType.Warning);
+            return;
+        }
+        await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.Tags, "Excluiu a tag", tag.Name,
+            result.Value > 0 ? $"tirada de {result.Value} computador(es)" : null);
+        TagCatalog.NotifyChanged();
+        ToastService.ShowToast2($"Tag \"{tag.Name}\" excluída.", ToastType.Success);
+        await Reload();
+    }
+
+    private void CatalogTag(string tag)
+    {
+        NewTag();
+        _editing!.Name = tag;
+        _editing.Color = Remotely.Shared.Utilities.DeviceTags.ColorIndex(tag);
+    }
+
+    private async Task RemoveUncataloged(string tag, int count)
+    {
+        EnsureUserSet();
+        var confirmed = await JsInterop.Confirm(new ConfirmOptions($"Tirar \"{tag}\"?",
+            $"A tag sai de {count} computador(es).", "Tirar", Danger: true, Icon: "fa-solid fa-eraser"));
+        if (!confirmed)
+        {
+            return;
+        }
+        var result = await DataService.RemoveTagFromAllDevices(User.OrganizationID, tag);
+        await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.Tags, "Tirou dos computadores a tag fora do cadastro", tag,
+            $"{result.Value} computador(es)");
+        ToastService.ShowToast2($"\"{tag}\" tirada de {result.Value} computador(es).", ToastType.Success);
+        await Reload();
+    }
+}

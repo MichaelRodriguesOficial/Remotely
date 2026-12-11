@@ -26,7 +26,7 @@
         <span class="diag-tile-icon"><i class="fa-solid fa-sliders"></i></span>
         <div>
             <strong>Já instalar organizado</strong>
-            <span>O computador entra no painel no grupo e com as tags escolhidas aqui. Os comandos abaixo mudam sozinhos.</span>
+            <span>O computador entra no painel no grupo@(_isAdmin ? " e com as tags" : "") escolhido aqui. Os comandos abaixo mudam sozinhos.</span>
         </div>
     </div>
     <div class="inst-options-grid">
@@ -41,11 +41,14 @@
             </select>
             <div class="form-text">Só vale se o computador ainda não estiver em um grupo (reinstalar não tira de onde ele está).</div>
         </div>
-        <div>
-            <label class="form-label" for="inst-tags">Tags</label>
-            <TagEditor Id="inst-tags" Value="@_tags" ValueChanged="OnTagsChanged" Known="_knownTags" Placeholder="Ex.: Financeiro, Notebook" />
-            <div class="form-text">Somam às tags que o computador já tiver.</div>
-        </div>
+        @if (_isAdmin)
+        {
+            <div>
+                <label class="form-label" for="inst-tags">Tags</label>
+                <TagEditor Id="inst-tags" Value="@_tags" ValueChanged="OnTagsChanged" Known="_knownTags" Placeholder="Escolha as tags" ShowManageLink="true" />
+                <div class="form-text">Só tags cadastradas em Administração › Tags. Somam às que o computador já tiver.</div>
+            </div>
+        }
     </div>
 </div>
 
@@ -172,6 +175,7 @@
     private bool _isLoading = false;
     private string _loadingMessage = string.Empty;
     private bool _isServerAdmin;
+    private bool _isAdmin;
     private DateTime _winX64CreatedDate;
     private DateTime _winX86CreatedDate;
 
@@ -185,6 +189,7 @@
         }
 
         _isServerAdmin = userResult.Value.IsServerAdmin;
+        _isAdmin = userResult.Value.IsAdministrator;
         _groups = DataService.GetDeviceGroups(userResult.Value.UserName ?? string.Empty);
         _knownTags = await DataService.GetDeviceTagUsage(userResult.Value);
         _organizationId = userResult.Value.OrganizationID;

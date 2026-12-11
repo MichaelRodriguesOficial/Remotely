@@ -327,13 +327,13 @@ public class ClientDownloadsController : ControllerBase
 
         string? tags = null;
         var rawTags = Request.Query["tags"].FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(rawTags))
+        if (!string.IsNullOrWhiteSpace(rawTags) && rawTags.Length <= 1000)
         {
-            var safe = new string(rawTags.Where(c => char.IsLetterOrDigit(c) || " ,-_./+#&()".Contains(c)).ToArray());
-            tags = DeviceTags.Join(DeviceTags.Parse(safe));
+            // Só tags do cadastro (o link não cria tag) e só com caracteres seguros para entrar no script.
+            var catalog = await _dataService.KeepCatalogTags(organizationId, DeviceTags.Parse(rawTags));
+            tags = DeviceTags.Join(catalog.Where(t => t.All(c => char.IsLetterOrDigit(c) || " -_./+#&()".Contains(c))));
         }
 
-        await Task.CompletedTask;
         return (groupId, tags);
     }
 

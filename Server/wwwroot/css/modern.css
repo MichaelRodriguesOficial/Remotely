@@ -4241,7 +4241,7 @@ p.st-muted, small.d-block.st-muted, .tu-editor .st-muted, .mo-grid small.st-mute
 }
 
 /* =========================================================
-   Tags: chips coloridos (a cor vem do nome, igual em todas as telas) e editor com sugestões
+   Tags: chips coloridos (cor do cadastro em Administração › Tags) e editor que escolhe entre as cadastradas
    ========================================================= */
 .tag-chips { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; min-width: 0; }
 .tag-chip {
@@ -4285,7 +4285,11 @@ button.tag-chip { cursor: pointer; }
 }
 .tag-suggestion { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; border: 0; background: transparent; padding: 0.3rem 0.4rem; border-radius: 6px; text-align: left; }
     .tag-suggestion:hover { background: var(--rm-surface-2); }
-    .tag-suggestion small { color: var(--rm-text-muted); font-size: 0.75rem; }
+    .tag-suggestion small { color: var(--rm-text-muted); font-size: 0.75rem; white-space: nowrap; }
+.tag-suggestion-main { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
+    .tag-suggestion-main .tag-suggestion-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-suggestions-empty { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.6rem; font-size: 0.82rem; color: var(--rm-text-muted); }
+    .tag-suggestions-empty a { font-weight: 600; }
 .bulk-tags-current { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     .bulk-tags-current .tag-chip small { opacity: 0.75; font-weight: 700; }
 

@@ -8,6 +8,13 @@ public interface ITerminalStore
     event EventHandler? TerminalLinesChanged;
     ConcurrentQueue<TerminalLineItem> TerminalLines { get; }
 
+    /// <summary>Painel do terminal aberto na tela Dispositivos.</summary>
+    bool IsOpen { get; }
+
+    event EventHandler? OpenChanged;
+
+    void SetOpen(bool open);
+
     void AddTerminalHistory(string content);
 
     void AddTerminalLine(string content, string className = "", string title = "");
@@ -23,6 +30,19 @@ public class TerminalStore : ITerminalStore
 
 
     public event EventHandler? TerminalLinesChanged;
+    public event EventHandler? OpenChanged;
+
+    public bool IsOpen { get; private set; }
+
+    public void SetOpen(bool open)
+    {
+        if (IsOpen == open)
+        {
+            return;
+        }
+        IsOpen = open;
+        OpenChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public ConcurrentQueue<TerminalLineItem> TerminalLines { get; } = new();
     public void AddTerminalHistory(string content)

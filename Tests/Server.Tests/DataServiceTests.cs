@@ -302,4 +302,50 @@ public class DataServiceTests
 
         Assert.IsTrue(org2Ids.All(x => x == _testData.Org2Id));
     }
+    [TestMethod]
+    public async Task TagCatalog_OnlyCatalogTagsReachDevices()
+    {
+        // Cadastro vazio e computador com tag antiga: a tag entra sozinha no cadastro.
+        using (var db = IoCActivator.ServiceProvider.GetRequiredService<Remotely.Server.Data.IAppDbFactory>().GetContext())
+        {
+            var stored = await db.Devices.FindAsync(_testData.Org1Device1.ID);
+            stored!.Tags = "Antiga";
+            await db.SaveChangesAsync();
+        }
+        var seeded = await _dataService.GetOrganizationTags(_testData.Org1Id);
+        Assert.AreEqual(1, seeded.Count);
+        Assert.AreEqual("Antiga", seeded[0].Name);
+
+        var created = await _dataService.SaveOrganizationTag(_testData.Org1Id, new OrganizationTag { Name = "Financeiro", Color = 3 });
+        Assert.IsTrue(created.IsSuccess);
+        Assert.IsFalse((await _dataService.SaveOrganizationTag(_testData.Org1Id, new OrganizationTag { Name = "financeiro" })).IsSuccess);
+        Assert.IsFalse((await _dataService.SaveOrganizationTag(_testData.Org1Id, new OrganizationTag { Name = "Sala's" })).IsSuccess);
+
+        // Só tags do cadastro, com a grafia do cadastro.
+        var kept = await _dataService.KeepCatalogTags(_testData.Org1Id, ["financeiro", "Inventada"]);
+        CollectionAssert.AreEqual(new[] { "Financeiro" }, kept);
+
+        // Instalação com tags: a inventada é ignorada.
+        var dto = _testData.Org1Device1.ToDto();
+        dto.EnrollTags = "financeiro, Inventada";
+        await _dataService.AddOrUpdateDevice(dto);
+        var device = (await _dataService.GetDevice(_testData.Org1Device1.ID)).Value!;
+        Assert.AreEqual("Antiga, Financeiro", device.Tags);
+
+        // Renomear troca nos computadores; excluir tira deles.
+        var tag = created.Value;
+        tag.Name = "Finanças";
+        Assert.IsTrue((await _dataService.SaveOrganizationTag(_testData.Org1Id, tag)).IsSuccess);
+        device = (await _dataService.GetDevice(_testData.Org1Device1.ID)).Value!;
+        Assert.AreEqual("Antiga, Finanças", device.Tags);
+
+        var deleted = await _dataService.DeleteOrganizationTag(_testData.Org1Id, tag.ID);
+        Assert.AreEqual(1, deleted.Value);
+        device = (await _dataService.GetDevice(_testData.Org1Device1.ID)).Value!;
+        Assert.AreEqual("Antiga", device.Tags);
+
+        // Só administradores mudam tags em lote.
+        var denied = await _dataService.ChangeDeviceTags(_testData.Org1User1, [_testData.Org1Device1.ID], ["Antiga"], []);
+        Assert.IsFalse(denied.IsSuccess);
+    }
 }

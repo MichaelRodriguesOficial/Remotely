@@ -1,11 +1,17 @@
 ﻿@page "/manage-organization"
+@page "/users"
+@page "/access-profiles"
+@page "/device-groups"
+@page "/activity"
 @attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
 @inherits AuthComponentBase
 @using Remotely.Shared.Protocol
 
-<PageHeader Title="Usuários e acessos"
-            Subtitle="Quem usa o painel, o que cada pessoa pode fazer e o registro de quem mudou o quê."
-            Icon="fa-solid fa-user-shield" />
+@* Administração: Usuários (com os convites), Perfis de acesso, Grupos de dispositivos e Atividade,
+   cada uma com o seu item no menu (antes eram abas de "Usuários e acessos"). *@
+<PageHeader Title="@CurrentSection.Title"
+            Subtitle="@CurrentSection.Subtitle"
+            Icon="@CurrentSection.Icon" />
 
 @if (_isLoading)
 {
@@ -13,21 +19,6 @@
 }
 else if (User is not null)
 {
-    <nav class="br2-tabs org-tabs page-tabs" role="tablist" aria-label="Usuários e acessos">
-        @foreach (var tab in OrgTabs)
-        {
-            <button type="button" role="tab" class="br2-tab @(tab.Key == _tab ? "active" : "")" aria-selected="@(tab.Key == _tab)"
-                    @onclick="() => _tab = tab.Key">
-                <i class="@tab.Icon"></i>
-                <span>@tab.Label</span>
-                @if (TabCount(tab.Key) is { } count)
-                {
-                    <span class="org-tab-count">@count</span>
-                }
-            </button>
-        }
-    </nav>
-
     @switch (_tab)
     {
         case "groups":
@@ -235,6 +226,63 @@ else if (User is not null)
                 </div>
             }
         </section>
+
+        @if (_invites.Count > 0)
+        {
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title"><i class="fa-solid fa-envelope-open-text"></i> Convites pendentes</h2>
+                        <p class="panel-description">Pessoas que já têm conta em outra organização deste servidor e foram convidadas para esta. Cada convite vale 7 dias.</p>
+                    </div>
+                    <button class="btn btn-ghost btn-icon btn-sm" title="Ajuda" @onclick="ShowInvitesHelp"><i class="fa-regular fa-circle-question"></i></button>
+                </div>
+                <div class="table-wrap">
+                    <table id="invitesTable" class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>E-mail</th>
+                                <th>Entra como</th>
+                                <th>Situação</th>
+                                <th class="text-end"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var invite in _invites)
+                            {
+                                var expires = invite.DateSent + Remotely.Server.Services.DataService.InviteLifetime;
+                                var expired = expires < DateTimeOffset.Now;
+                                <tr @key="invite.ID">
+                                    <td>@invite.InvitedUser</td>
+                                    <td>@(invite.IsAdmin ? "Administrador" : "Usuário")</td>
+                                    <td>
+                                        @if (expired)
+                                        {
+                                            <span class="pill danger no-dot">Expirou em @expires.ToLocalTime().ToString("dd/MM")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="pill no-dot" title="Enviado em @invite.DateSent.ToLocalTime().ToString("dd/MM/yyyy HH:mm")">Vale até @expires.ToLocalTime().ToString("dd/MM HH:mm")</span>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @if (expired)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-secondary" title="Enviar de novo (vale mais 7 dias)" @onclick="() => SendInviteTo(invite.InvitedUser ?? string.Empty, invite.IsAdmin)"><i class="fa-solid fa-rotate"></i> Renovar</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-sm btn-ghost btn-icon" title="Copiar o link do convite" @onclick="() => CopyInviteLink(invite)"><i class="fa-regular fa-copy"></i></button>
+                                        }
+                                        <button type="button" class="btn btn-sm btn-ghost btn-icon text-danger" title="Cancelar o convite" @onclick="() => DeleteInvite(invite)"><i class="fa-solid fa-trash-can"></i></button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
             break;
 
         case "profiles":
@@ -338,7 +386,7 @@ else if (User is not null)
                             <i class="fa-solid fa-user-gear"></i>
                             <span>
                                 <strong>Os grupos de cada pessoa</strong>
-                                <small>Você marca os grupos no cadastro de cada usuário (aba Usuários) ou no próprio grupo.</small>
+                                <small>Você marca os grupos no cadastro de cada usuário (Administração › Usuários) ou no próprio grupo.</small>
                             </span>
                         </label>
                         <label class="pv-choice @(_editingProfile.RestrictToGroups ? "active" : "")">
@@ -354,7 +402,7 @@ else if (User is not null)
                     {
                         if (_deviceGroups.Count == 0)
                         {
-                            <p class="form-text">Crie grupos na aba Grupos de dispositivos para usar aqui.</p>
+                            <p class="form-text">Crie grupos em Administração › Grupos de dispositivos para usar aqui.</p>
                         }
                         else
                         {
@@ -485,136 +533,10 @@ else if (User is not null)
         </section>
             break;
 
-        case "invites":
-        <section class="panel">
-            <div class="panel-header">
-                <div>
-                    <h2 class="panel-title"><i class="fa-solid fa-envelope-open-text"></i> Convidar usuário</h2>
-                    <p class="panel-description">Se o e-mail já tiver conta, o usuário entra direto; senão recebe um link de convite.</p>
-                </div>
-                <button class="btn btn-ghost btn-icon btn-sm" title="Ajuda" @onclick="ShowInvitesHelp"><i class="fa-regular fa-circle-question"></i></button>
-            </div>
-            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-                <div class="input-icon flex-grow-1" style="min-width: 240px">
-                    <i class="fa-regular fa-envelope"></i>
-                    <input @bind="_inviteEmail" @bind:event="oninput"
-                           @onkeypress="EvaluateInviteInputKeypress"
-                           placeholder="email@empresa.com.br"
-                           type="email"
-                           class="form-control" />
-                </div>
-                <label class="check-chip">
-                    <input class="form-check-input" @bind="_inviteAsAdmin" type="checkbox" /> Administrador
-                </label>
-                <button type="button" class="btn btn-primary" @onclick="SendInvite"><i class="fa-solid fa-paper-plane"></i> Convidar</button>
-            </div>
-
-            @if (_invites.Count > 0)
-            {
-                <div class="table-wrap">
-                    <table id="invitesTable" class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Convite pendente</th>
-                                <th>Administrador</th>
-                                <th>Link</th>
-                                <th class="text-end"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var invite in _invites)
-                            {
-                                <tr @key="invite.ID">
-                                    <td>@invite.InvitedUser</td>
-                                    <td>@(invite.IsAdmin ? "Sim" : "Não")</td>
-                                    <td><a href="@(NavManager.BaseUri)Invite/@invite.ID" target="_blank">Abrir link de convite</a></td>
-                                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" title="Excluir convite" invite="@invite.ID" @onclick="() => DeleteInvite(invite)"><i class="fa-solid fa-trash-can"></i></button></td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </section>
-            break;
-
         case "activity":
             <OrganizationActivity OrganizationId="@User.OrganizationID" />
             break;
 
-        default:
-            <div class="org-overview">
-                    <section class="panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title"><i class="fa-solid fa-building"></i> Dados da organização</h2>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label" for="orgName">Nome</label>
-                            <input id="orgName" class="form-control" maxlength="25" autocomplete="off"
-                                   placeholder="Informe o nome da organização"
-                                   @bind="_orgNameDraft" @bind:event="oninput" />
-                            <div class="form-text">Aparece no menu lateral e na tela de login (até 25 caracteres).</div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">ID da organização</label>
-                            <div class="code-block">@_organization?.ID</div>
-                            <div class="form-text">Usado nos instaladores dos agentes e na API.</div>
-                        </div>
-                        @if (User.IsServerAdmin)
-                        {
-                            <label class="us-switch mb-3">
-                                <div class="form-check form-switch m-0">
-                                    <input class="form-check-input" type="checkbox" role="switch" checked="@_orgDefaultDraft" @onchange="e => _orgDefaultDraft = e.Value is true" />
-                                </div>
-                                <span>
-                                    <strong>Organização padrão do servidor <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" title="Ajuda" @onclick="ShowDefaultOrgHelp" @onclick:preventDefault><i class="fa-regular fa-circle-question"></i></button></strong>
-                                    <small>Recebe os clientes de suporte baixados sem login.</small>
-                                </span>
-                            </label>
-                        }
-                        <div class="save-bar">
-                            @if (OrgDirty)
-                            {
-                                <span class="cfg-dirty"><i class="fa-solid fa-circle"></i> Alterações não salvas</span>
-                            }
-                            else
-                            {
-                                <span><i class="fa-solid fa-circle-info me-1"></i> Nada muda até você salvar.</span>
-                            }
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-ghost" disabled="@(!OrgDirty)" @onclick="ResetOrgDraft">Descartar</button>
-                                <button type="button" class="btn btn-primary" disabled="@(!OrgDirty)" @onclick="SaveOrganization"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
-                            </div>
-                        </div>
-                    </section>
-                <section class="panel">
-                    <div class="panel-header">
-                        <h2 class="panel-title"><i class="fa-solid fa-chart-simple"></i> Resumo</h2>
-                    </div>
-                    <div class="org-summary">
-                        <button type="button" class="org-summary-item" @onclick='() => _tab = "users"'>
-                            <strong>@_orgUsers.Count</strong>
-                            <span>usuário(s), @_orgUsers.Count(x => x.IsAdministrator) administrador(es)</span>
-                        </button>
-                        <button type="button" class="org-summary-item" @onclick='() => _tab = "groups"'>
-                            <strong>@_deviceGroups.Count</strong>
-                            <span>grupo(s) de dispositivos</span>
-                        </button>
-                        <button type="button" class="org-summary-item" @onclick='() => _tab = "profiles"'>
-                            <strong>@_profiles.Count</strong>
-                            <span>perfil(is) de acesso</span>
-                        </button>
-                        <button type="button" class="org-summary-item" @onclick='() => _tab = "invites"'>
-                            <strong>@_invites.Count</strong>
-                            <span>convite(s) pendente(s)</span>
-                        </button>
-                    </div>
-                    <button type="button" class="btn btn-ghost btn-sm mt-3" @onclick='() => _tab = "activity"'>
-                        <i class="fa-solid fa-clock-rotate-left"></i> Ver quem mudou o quê
-                    </button>
-                </section>
-            </div>
-            break;
     }
 }
 
@@ -765,7 +687,7 @@ else if (User is not null)
                             </select>
                             @if (_profiles.Count == 0)
                             {
-                                <div class="form-text">Crie perfis na aba Perfis de acesso para limitar o que cada pessoa pode fazer.</div>
+                                <div class="form-text">Crie perfis em Administração › Perfis de acesso para limitar o que cada pessoa pode fazer.</div>
                             }
                         </div>
                     </div>
@@ -823,6 +745,18 @@ else if (User is not null)
             @if (!string.IsNullOrWhiteSpace(editor.Error))
             {
                 <div class="alert alert-warning mb-0" role="alert"><i class="fa-solid fa-triangle-exclamation me-1"></i> @editor.Error</div>
+            }
+            @if (editor.OfferInvite)
+            {
+                <div class="alert alert-info mb-0 us-invite-offer" role="alert">
+                    <div>
+                        <strong><i class="fa-solid fa-envelope-open-text me-1"></i> Este e-mail já tem conta em outra organização deste servidor.</strong>
+                        <p class="mb-2">Dá para mandar um convite: a pessoa entra com a conta dela, abre o link e confirma. Ela <strong>sai da organização atual</strong> e passa para esta@(editor.IsAdmin ? ", como administradora" : ""). O convite vale 7 dias.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" disabled="@editor.Saving" @onclick="() => InviteFromEditor(editor)">
+                        <i class="fa-solid fa-paper-plane"></i> Enviar convite
+                    </button>
+                </div>
             }
 
             <footer class="mo-drawer-foot">

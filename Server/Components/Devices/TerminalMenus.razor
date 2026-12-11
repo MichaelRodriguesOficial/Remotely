@@ -1,0 +1,128 @@
+@inherits AuthComponentBase
+@implements IDisposable
+@using Remotely.Server.Services.Stores
+@inject ISelectedCardsStore CardStore
+@inject ITerminalStore TerminalStore
+@inject ICircuitConnection CircuitConnection
+@inject IDataService DataService
+@inject IToastService ToastService
+
+@* Terminal e Scripts rápidos na barra da tela Dispositivos, do mesmo jeito que Ações e Reparos:
+   só valem com computadores selecionados. O Terminal abre o painel logo abaixo da barra. *@
+<button type="button" class="btn btn-secondary btn-sm @(TerminalStore.IsOpen ? "active" : "")"
+        disabled="@(SelectedCount == 0 && !TerminalStore.IsOpen)"
+        aria-pressed="@(TerminalStore.IsOpen ? "true" : "false")"
+        title="@(SelectedCount == 0 ? "Selecione os computadores na lista" : TerminalStore.IsOpen ? "Fechar o terminal" : "Comandos nos selecionados")"
+        @onclick="() => TerminalStore.SetOpen(!TerminalStore.IsOpen)">
+    <i class="fa-solid fa-terminal"></i> Terminal
+    @if (SelectedCount > 0)
+    {
+        <span class="btn-count">@SelectedCount</span>
+    }
+</button>
+
+<div class="dropdown">
+    <button class="btn btn-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            disabled="@(SelectedCount == 0)" @onclick="LoadQuickScripts"
+            title="@(SelectedCount == 0 ? "Selecione os computadores na lista" : "Scripts marcados como rápidos na Biblioteca")">
+        <i class="fa-solid fa-scroll"></i> Scripts rápidos
+        @if (SelectedCount > 0)
+        {
+            <span class="btn-count">@SelectedCount</span>
+        }
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end rm-menu rm-menu-scroll terminal-quick-menu">
+        <li><h6 class="dropdown-header">Rodar em @SelectedCount computador(es)</h6></li>
+        @if (_quickScripts is null)
+        {
+            <li><span class="dropdown-item-text text-muted small px-3"><i class="fa-solid fa-circle-notch fa-spin me-1"></i> Carregando...</span></li>
+        }
+        else if (_quickScripts.Count == 0)
+        {
+            <li>
+                <span class="dropdown-item-text small px-3 d-block terminal-quick-empty">
+                    Nenhum script rápido ainda. Na Biblioteca, abra um script e ligue <strong>Script rápido</strong>.
+                </span>
+            </li>
+        }
+        else
+        {
+            @foreach (var script in _quickScripts)
+            {
+                <li>
+                    <button type="button" class="dropdown-item" @onclick="() => RunQuickScript(script)">
+                        <i class="fa-solid fa-play"></i>
+                        <span>
+                            <strong>@script.Name</strong>
+                            <small>@Terminal.ShellLabel(script.Shell)@(string.IsNullOrWhiteSpace(script.FolderPath) ? "" : $" · {script.FolderPath}")</small>
+                        </span>
+                    </button>
+                </li>
+            }
+        }
+        <li><hr class="dropdown-divider" /></li>
+        <li>
+            <a class="dropdown-item" href="scripts/library">
+                <i class="fa-solid fa-book"></i>
+                <span><strong>Abrir a Biblioteca</strong><small>Criar scripts e marcar quais são rápidos</small></span>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    private List<SavedScript>? _quickScripts;
+
+    private int SelectedCount => CardStore.SelectedDevices.Count();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        CardStore.SelectedDevicesChanged += HandleChanged;
+        TerminalStore.OpenChanged += HandleChanged;
+    }
+
+    public new void Dispose()
+    {
+        CardStore.SelectedDevicesChanged -= HandleChanged;
+        TerminalStore.OpenChanged -= HandleChanged;
+        base.Dispose();
+    }
+
+    private void HandleChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    private async Task LoadQuickScripts()
+    {
+        EnsureUserSet();
+        _quickScripts = await DataService.GetQuickScripts(User.Id);
+    }
+
+    private async Task RunQuickScript(SavedScript script)
+    {
+        EnsureUserSet();
+        var selected = CardStore.SelectedDevices.ToArray();
+        if (selected.Length == 0)
+        {
+            ToastService.ShowToast2("Selecione pelo menos um computador na lista.", ToastType.Warning);
+            return;
+        }
+
+        var scriptRun = new ScriptRun
+        {
+            OrganizationID = User.OrganizationID,
+            RunAt = Time.Now,
+            SavedScriptId = script.Id,
+            RunOnNextConnect = false,
+            Initiator = User.UserName,
+            InputType = ScriptInputType.OneTimeScript,
+            Devices = DataService.GetDevices(selected)
+        };
+
+        await DataService.AddScriptRun(scriptRun);
+        await CircuitConnection.RunScript(selected, script.Id, scriptRun.Id, ScriptInputType.OneTimeScript);
+
+        // A saída aparece no terminal: abre o painel.
+        TerminalStore.SetOpen(true);
+        ToastService.ShowToast2($"Rodando \"{script.Name}\" em {scriptRun.Devices.Count} computador(es). A saída aparece no Terminal.", ToastType.Success);
+    }
+}

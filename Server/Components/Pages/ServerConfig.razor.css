@@ -1,1 +1,62 @@
 
+
+/* Visão geral › Organizações */
+.org-sum-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--rm-border);
+    border-radius: var(--rm-radius);
+    overflow: hidden;
+}
+
+.org-sum-row {
+    display: grid;
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 0.9rem;
+}
+
+    .org-sum-row + .org-sum-row {
+        border-top: 1px solid var(--rm-border);
+    }
+
+    .org-sum-row.is-default {
+        background: rgba(var(--rm-accent-rgb), 0.04);
+    }
+
+.org-sum-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.org-sum-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+    font-size: 0.85rem;
+    color: var(--rm-text-muted);
+}
+
+    .org-sum-stats a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+        .org-sum-stats a:hover {
+            color: var(--rm-accent);
+            text-decoration: underline;
+        }
+
+    .org-sum-stats strong {
+        color: var(--rm-text);
+    }
+
+@media (max-width: 760px) {
+    .org-sum-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

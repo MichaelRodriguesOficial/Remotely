@@ -37,7 +37,23 @@ else
                 {
                     case "identity":
                         <h2 class="panel-title">Identidade</h2>
-                        <p class="panel-description">Nome e ícone do cliente de suporte e da tela de entrada do painel.</p>
+                        <p class="panel-description">Nome da organização e o ícone e o nome do cliente de suporte e da tela de entrada do painel.</p>
+
+                        <div class="br-two br2-field">
+                            <div>
+                                <label class="form-label" for="br-org-name">Nome da organização</label>
+                                <input id="br-org-name" class="form-control" maxlength="25" autocomplete="off" @bind="_orgNameDraft" @bind:event="oninput" placeholder="Ex.: CAV SUL" />
+                                <small class="d-block st-muted">Aparece no menu lateral e na tela de login (até 25 caracteres).</small>
+                            </div>
+                            <div>
+                                <label class="form-label" for="br-org-id">ID da organização</label>
+                                <div class="input-group">
+                                    <input id="br-org-id" class="form-control font-monospace" value="@_organizationId" readonly />
+                                    <button type="button" class="btn btn-secondary" title="Copiar" @onclick="CopyOrgId"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                                <small class="d-block st-muted">Usado nos instaladores dos agentes e na API.</small>
+                            </div>
+                        </div>
 
                         <div class="br2-field">
                             <label class="form-label" for="br-icon">Ícone</label>
@@ -313,6 +329,7 @@ else
     private string _tab = "identity";
     private string _organizationId = string.Empty;
     private string _organizationName = "Empresa";
+    private string _orgNameDraft = string.Empty;
     private string _productName = string.Empty;
     private BrandingInfo _texts = new();
 
@@ -356,6 +373,7 @@ else
         var branding = brandingResult.Value;
         _organizationId = orgResult.Value.ID;
         _organizationName = string.IsNullOrWhiteSpace(orgResult.Value.OrganizationName) ? "Empresa" : orgResult.Value.OrganizationName;
+        _orgNameDraft = orgResult.Value.OrganizationName ?? string.Empty;
         _productName = branding.Product;
         _savedIcon = branding.Icon ?? [];
         _newIcon = null;
@@ -384,7 +402,7 @@ else
 
     private string Snapshot() => JsonSerializer.Serialize(new
     {
-        _productName,
+        _productName, _orgNameDraft,
         _texts.PromptTitle, _texts.PromptMessage, _texts.PromptAllowText, _texts.PromptDenyText,
         _texts.SupportContact, _texts.ControlStatusText, _texts.ViewStatusText, _texts.AccentColor,
         _texts.ChatWelcomeMessage, _texts.LostModeMessage, _texts.LostModePhone,
@@ -456,6 +474,13 @@ else
             ToastService.ShowToast2("Informe o nome do produto.", ToastType.Warning);
             return;
         }
+        var orgName = _orgNameDraft.Trim();
+        if (orgName.Length == 0 || orgName.Length > 25)
+        {
+            _tab = "identity";
+            ToastService.ShowToast2("O nome da organização precisa ter de 1 a 25 caracteres.", ToastType.Warning);
+            return;
+        }
         if (BrandingTexts.Validate(_texts) is { } error)
         {
             ToastService.ShowToast2(error, ToastType.Warning);
@@ -465,6 +490,12 @@ else
         _saving = true;
         try
         {
+            var oldOrgName = (await DataService.GetOrganizationByUserName(User.UserName)).Value?.OrganizationName;
+            if (oldOrgName != orgName)
+            {
+                await DataService.UpdateOrganizationName(User.OrganizationID, orgName);
+                await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.Organization, "Mudou o nome da organização", orgName, $"antes: {oldOrgName}");
+            }
             if (_removeIcon)
             {
                 await DataService.RemoveBrandingIcon(User.OrganizationID);
@@ -487,6 +518,12 @@ else
     private async Task Discard()
     {
         await LoadBrandingInfo();
+    }
+
+    private async Task CopyOrgId()
+    {
+        await JsInterop.SetClipboardText(_organizationId);
+        ToastService.ShowToast2("ID copiado.", ToastType.Success);
     }
 
     private void SetColor(ChangeEventArgs e) =>

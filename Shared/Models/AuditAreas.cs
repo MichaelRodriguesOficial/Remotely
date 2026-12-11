@@ -14,6 +14,7 @@ public static class AuditAreas
     public const string ApiKeys = "api-keys";
     public const string Server = "server";
     public const string Devices = "devices";
+    public const string Tags = "tags";
 
     public static readonly (string Key, string Label, string Icon)[] All =
     [
@@ -25,7 +26,8 @@ public static class AuditAreas
         (Branding, "Personalização", "fa-solid fa-palette"),
         (ApiKeys, "Chaves de API", "fa-solid fa-key"),
         (Server, "Servidor", "fa-solid fa-sliders"),
-        (Devices, "Computadores", "fa-solid fa-display")
+        (Devices, "Computadores", "fa-solid fa-display"),
+        (Tags, "Tags", "fa-solid fa-tags")
     ];
 
     public static string Label(string? area) => All.FirstOrDefault(x => x.Key == area).Label ?? area ?? string.Empty;

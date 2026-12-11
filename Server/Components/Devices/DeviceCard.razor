@@ -56,7 +56,8 @@
         }
     </div>
 
-    @* Linha do usuário sempre presente: os cartões ficam com as mesmas linhas, na mesma altura. *@
+    @* Usuário e tags na mesma linha, sempre presente: os cartões ficam com as mesmas linhas, na mesma altura.
+       Clicar numa tag filtra a lista. *@
     <div class="dc-user-row">
         @if (!string.IsNullOrWhiteSpace(Device.CurrentUser))
         {
@@ -78,11 +79,7 @@
         {
             <span class="dc-user dc-muted"><i class="fa-regular fa-user"></i> Ninguém logado</span>
         }
-    </div>
-
-    @* Tags: sempre a mesma linha (vazia quando não há), para os cartões ficarem alinhados. Clique filtra a lista. *@
-    <div class="dc-tags-row">
-        <TagChips Tags="@Device.Tags" Max="3" OnTagClick="FilterByTag" />
+        <TagChips Tags="@Device.Tags" Max="2" Class="dc-tags" OnTagClick="FilterByTag" />
     </div>
 
     <div class="dc-metrics">

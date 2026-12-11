@@ -421,7 +421,16 @@ public partial class DeviceWorkspace : AuthComponentBase
             return;
         }
 
-        await DataService.UpdateDevice(_device.ID, _device.Tags, _device.Alias, _device.DeviceGroupID, _device.Notes);
+        // Tags: só administradores mudam (os demais salvam com as que o computador já tem).
+        var tags = _device.Tags;
+        if (!User.IsAdministrator)
+        {
+            var stored = await DataService.GetDevice(User.OrganizationID, _device.ID);
+            tags = stored.IsSuccess ? stored.Value.Tags : null;
+            _device.Tags = tags;
+        }
+
+        await DataService.UpdateDevice(_device.ID, tags, _device.Alias, _device.DeviceGroupID, _device.Notes);
         await DataService.UpdateDeviceAsset(_device.ID, _device.AssetTag, _device.Location);
 
         _alertMessage = string.Empty;

@@ -22,16 +22,13 @@ public partial class Terminal : AuthComponentBase, IDisposable
     private ScriptingShell _shell;
 
     private ElementReference _terminalInput;
-    private string? _terminalOpenClass;
     private ElementReference _terminalWindow;
-    private List<SavedScript>? _quickScripts;
 
     private static readonly ScriptingShell[] Shells = [ScriptingShell.PSCore, ScriptingShell.WinPS, ScriptingShell.CMD, ScriptingShell.Bash];
 
-    private bool IsOpen => _terminalOpenClass == "open";
     private int SelectedCount => CardStore.SelectedDevices.Count();
 
-    private static string ShellLabel(ScriptingShell shell) => shell switch
+    internal static string ShellLabel(ScriptingShell shell) => shell switch
     {
         ScriptingShell.PSCore => "PowerShell 7",
         ScriptingShell.WinPS => "Windows PowerShell",
@@ -94,33 +91,6 @@ public partial class Terminal : AuthComponentBase, IDisposable
     [Inject]
     private IModalService ModalService { get; init; } = null!;
 
-    private EventCallback<SavedScript> RunQuickScript =>
-        EventCallback.Factory.Create<SavedScript>(this, async script =>
-        {
-            EnsureUserSet();
-            if (!CardStore.SelectedDevices.Any())
-            {
-                ToastService.ShowToast2("Selecione pelo menos um computador na lista.", Enums.ToastType.Warning);
-                return;
-            }
-
-            var scriptRun = new ScriptRun
-            {
-                OrganizationID = User.OrganizationID,
-                RunAt = Time.Now,
-                SavedScriptId = script.Id,
-                RunOnNextConnect = false,
-                Initiator = User.UserName,
-                InputType = ScriptInputType.OneTimeScript,
-                Devices = DataService.GetDevices(CardStore.SelectedDevices)
-            };
-
-            await DataService.AddScriptRun(scriptRun);
-
-            await CircuitConnection.RunScript(CardStore.SelectedDevices, script.Id, scriptRun.Id, ScriptInputType.OneTimeScript);
-
-            ToastService.ShowToast2($"Rodando \"{script.Name}\" em {scriptRun.Devices.Count} computador(es). A saída aparece no Terminal.", Enums.ToastType.Success);
-        });
 
     [Inject]
     private ITerminalStore TerminalStore { get; init; } = null!;
@@ -128,13 +98,24 @@ public partial class Terminal : AuthComponentBase, IDisposable
     private IToastService ToastService { get; init; } = null!;
 
 
-    protected override Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        // O campo só existe com o painel aberto: prepara e foca ao abrir.
+        if (_focusOnOpen && TerminalStore.IsOpen)
         {
-            JsInterop.PreventTabOut(_terminalInput);
+            _focusOnOpen = false;
+            try
+            {
+                JsInterop.PreventTabOut(_terminalInput);
+                JsInterop.ScrollToEnd(_terminalWindow);
+                await _terminalInput.FocusAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogDebug(ex, "Error while focusing the terminal.");
+            }
         }
-        return base.OnAfterRenderAsync(firstRender);
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     protected override async Task OnInitializedAsync()
@@ -144,14 +125,32 @@ public partial class Terminal : AuthComponentBase, IDisposable
             CircuitConnection.ConnectionId, 
             HandlePowerShellCompletionsMessage);
         TerminalStore.TerminalLinesChanged += TerminalStore_TerminalLinesChanged;
+        TerminalStore.OpenChanged += TerminalStore_OpenChanged;
+        _focusOnOpen = TerminalStore.IsOpen;
         CardStore.SelectedDevicesChanged += CardStore_SelectedDevicesChanged;
     }
 
     public new void Dispose()
     {
         TerminalStore.TerminalLinesChanged -= TerminalStore_TerminalLinesChanged;
+        TerminalStore.OpenChanged -= TerminalStore_OpenChanged;
         CardStore.SelectedDevicesChanged -= CardStore_SelectedDevicesChanged;
         base.Dispose();
+    }
+
+    private bool _focusOnOpen;
+
+    private async void TerminalStore_OpenChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            _focusOnOpen = TerminalStore.IsOpen;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Error while opening the terminal.");
+        }
     }
 
     private async void CardStore_SelectedDevicesChanged(object? sender, EventArgs e)
@@ -164,12 +163,6 @@ public partial class Terminal : AuthComponentBase, IDisposable
         {
             Logger.LogDebug(ex, "Error while refreshing terminal selection count.");
         }
-    }
-
-    private async Task LoadQuickScripts()
-    {
-        EnsureUserSet();
-        _quickScripts = await DataService.GetQuickScripts(User.Id);
     }
 
     private void ClearOutput()
@@ -386,17 +379,6 @@ public partial class Terminal : AuthComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Error while refreshing terminal output.");
-        }
-    }
-    private void ToggleTerminalOpen()
-    {
-        if (string.IsNullOrWhiteSpace(_terminalOpenClass))
-        {
-            _terminalOpenClass = "open";
-        }
-        else
-        {
-            _terminalOpenClass = string.Empty;
         }
     }
     private bool TryMatchShellShortcuts()

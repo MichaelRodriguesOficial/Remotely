@@ -250,9 +250,26 @@ else
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="dw-tags-@_device.ID">Tags</label>
-                                <TagEditor Id="@($"dw-tags-{_device.ID}")" @bind-Value="_device.Tags" Known="_knownTags"
-                                           Placeholder="Ex.: Financeiro, Notebook, Térreo"
-                                           Help="Enter ou vírgula adiciona. As sugestões são tags que já existem em outros computadores." />
+                                @if (User?.IsAdministrator == true)
+                                {
+                                    <TagEditor Id="@($"dw-tags-{_device.ID}")" @bind-Value="_device.Tags" Known="_knownTags"
+                                               Placeholder="Escolha as tags" ShowManageLink="true"
+                                               Help="Só as tags cadastradas em Administração › Tags." />
+                                }
+                                else
+                                {
+                                    <div id="@($"dw-tags-{_device.ID}")" class="form-control-plaintext">
+                                        @if (string.IsNullOrWhiteSpace(_device.Tags))
+                                        {
+                                            <span class="text-muted">Nenhuma</span>
+                                        }
+                                        else
+                                        {
+                                            <TagChips Tags="@_device.Tags" Max="20" />
+                                        }
+                                    </div>
+                                    <div class="form-text">Só administradores mudam as tags.</div>
+                                }
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="dw-notes-@_device.ID">Observações</label>

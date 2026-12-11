@@ -374,6 +374,7 @@ services.AddScoped<ILoaderService, LoaderService>();
 services.AddScoped(x => (CircuitHandler)x.GetRequiredService<ICircuitConnection>());
 services.AddSingleton<ICircuitManager, CircuitManager>();
 services.AddScoped<IAuthService, AuthService>();
+services.AddScoped<ITagCatalog, TagCatalog>();
 services.AddScoped<ISelectedCardsStore, SelectedCardsStore>();
 services.AddScoped<IDeviceListState, DeviceListState>();
 services.AddScoped<IDeviceModalState, DeviceModalState>();

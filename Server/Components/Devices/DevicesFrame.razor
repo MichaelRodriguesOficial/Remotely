@@ -67,6 +67,12 @@
                    Total="_allDevices.Count"
                    FilteredIds="FilteredIds"
                    AllDevices="_allDevices">
+    <Leading>
+        @if (Permissions.Scripts)
+        {
+            <TerminalMenus />
+        }
+    </Leading>
     <Pager>
         <div class="pager">
             <button class="btn btn-sm btn-ghost btn-icon" title="Página anterior" disabled="@(_currentPage <= 1)" @onclick="PageDown">
@@ -87,6 +93,11 @@
         </div>
     </Pager>
 </DeviceListSummary>
+
+@if (Permissions.Scripts)
+{
+    <Terminal />
+}
 
 @if (displayed.Length == 0)
 {

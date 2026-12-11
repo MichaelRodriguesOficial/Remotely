@@ -118,11 +118,35 @@ public interface IDataService
     /// </summary>
     Task<Result<int>> MoveDevicesToGroup(RemotelyUser user, IReadOnlyCollection<string> deviceIds, string? groupId);
 
-    /// <summary>Tags usadas nos computadores que o usuário enxerga, com quantos computadores têm cada uma.</summary>
+    /// <summary>Tags do cadastro da organização, com quantos computadores (que o usuário enxerga) têm cada uma.</summary>
     Task<List<(string Tag, int Count)>> GetDeviceTagUsage(RemotelyUser user);
 
-    /// <summary>Adiciona e/ou tira tags dos computadores (só os que o usuário enxerga). Devolve quantos mudaram.</summary>
+    /// <summary>Adiciona e/ou tira tags dos computadores (só administradores; só tags do cadastro para pôr). Devolve quantos mudaram.</summary>
     Task<Result<int>> ChangeDeviceTags(RemotelyUser user, IReadOnlyCollection<string> deviceIds, IReadOnlyCollection<string> add, IReadOnlyCollection<string> remove);
+
+    /// <summary>
+    /// Cadastro de tags da organização. Na primeira vez (cadastro vazio), as tags que já estão nos
+    /// computadores entram sozinhas no cadastro.
+    /// </summary>
+    Task<List<OrganizationTag>> GetOrganizationTags(string orgId);
+
+    /// <summary>Quantos computadores da organização têm cada tag (sem diferenciar maiúsculas).</summary>
+    Task<Dictionary<string, int>> GetTagDeviceCounts(string orgId);
+
+    /// <summary>Tags que estão nos computadores mas não no cadastro (de antes do cadastro ou da API).</summary>
+    Task<List<(string Tag, int Count)>> GetUncatalogedDeviceTags(string orgId);
+
+    /// <summary>Cria (ID vazio ou desconhecido) ou altera uma tag. Renomear troca o nome em todos os computadores.</summary>
+    Task<Result<OrganizationTag>> SaveOrganizationTag(string orgId, OrganizationTag tag);
+
+    /// <summary>Exclui a tag do cadastro e a tira de todos os computadores. Devolve quantos computadores mudaram.</summary>
+    Task<Result<int>> DeleteOrganizationTag(string orgId, string tagId);
+
+    /// <summary>Tira uma tag fora do cadastro de todos os computadores da organização.</summary>
+    Task<Result<int>> RemoveTagFromAllDevices(string orgId, string tag);
+
+    /// <summary>Só as tags que existem no cadastro, com a grafia do cadastro (as outras são ignoradas).</summary>
+    Task<List<string>> KeepCatalogTags(string orgId, IEnumerable<string> tags);
 
     /// <summary>Salva nome e regras de acesso remoto do grupo de uma vez.</summary>
     Task<Result> UpdateDeviceGroup(string orgId, DeviceGroup changes);
@@ -269,6 +293,9 @@ public interface IDataService
 
     Task SetIsDefaultOrganization(string orgId, bool isDefault);
 
+    /// <summary>Resumo de cada organização do servidor (Configuração › Visão geral).</summary>
+    Task<List<OrganizationSummary>> GetOrganizationSummaries();
+
     Task SetIsServerAdmin(string targetUserId, bool isServerAdmin, string callerUserId);
 
     void SetServerVerificationToken(string deviceId, string verificationToken);
@@ -412,12 +439,21 @@ public class DataService : IDataService
 
         if (organization is null)
         {
-            return Result.Fail<InviteLink>("Organization not found.");
+            return Result.Fail<InviteLink>("Organização não encontrada.");
+        }
+
+        // Um convite por e-mail: convidar de novo troca o anterior (e renova a validade).
+        var email = invite.InvitedUser?.Trim().ToLower();
+        var previous = organization.InviteLinks?.Where(x => x.InvitedUser == email).ToList() ?? [];
+        foreach (var old in previous)
+        {
+            organization.InviteLinks!.Remove(old);
+            dbContext.InviteLinks.Remove(old);
         }
 
         var inviteLink = new InviteLink()
         {
-            InvitedUser = invite.InvitedUser?.ToLower(),
+            InvitedUser = email,
             DateSent = DateTimeOffset.Now,
             IsAdmin = invite.IsAdmin,
             Organization = organization,
@@ -520,9 +556,14 @@ public class DataService : IDataService
         {
             device.DeviceGroupID = deviceDto.EnrollGroupId;
         }
-        if (!string.IsNullOrWhiteSpace(deviceDto.EnrollTags))
+        if (!string.IsNullOrWhiteSpace(deviceDto.EnrollTags) && !string.IsNullOrEmpty(device.OrganizationID))
         {
-            device.Tags = DeviceTags.Add(device.Tags, DeviceTags.Parse(deviceDto.EnrollTags));
+            // Só tags do cadastro (um link de instalação mexido à mão não cria tag).
+            var enrollTags = await KeepCatalogTags(device.OrganizationID, DeviceTags.Parse(deviceDto.EnrollTags));
+            if (enrollTags.Count > 0)
+            {
+                device.Tags = DeviceTags.Add(device.Tags, enrollTags);
+            }
         }
 
         if (_hostEnvironment.IsDevelopment() && dbContext.Organizations.Any())
@@ -2416,11 +2457,11 @@ public class DataService : IDataService
     {
         if (string.IsNullOrWhiteSpace(userName))
         {
-            return Result.Fail("Username cannot be empty.");
+            return Result.Fail("Entre com a sua conta para aceitar o convite.");
         }
         if (string.IsNullOrWhiteSpace(inviteId))
         {
-            return Result.Fail("Invite ID cannot be empty.");
+            return Result.Fail("O link do convite está incompleto.");
         }
 
         using var dbContext = _appDbFactory.GetContext();
@@ -2432,7 +2473,14 @@ public class DataService : IDataService
 
         if (invite is null)
         {
-            return Result.Fail("Invite not found.");
+            return Result.Fail("Convite não encontrado. Confira se entrou com o mesmo e-mail que recebeu o convite, ou peça um novo.");
+        }
+
+        if (invite.DateSent < DateTimeOffset.Now - InviteLifetime)
+        {
+            dbContext.InviteLinks.Remove(invite);
+            await dbContext.SaveChangesAsync();
+            return Result.Fail("Este convite expirou. Peça um novo ao administrador da organização.");
         }
 
         var user = await dbContext.Users
@@ -2440,7 +2488,7 @@ public class DataService : IDataService
 
         if (user is null)
         {
-            return Result.Fail("User not found.");
+            return Result.Fail("Usuário não encontrado.");
         }
 
         var organization = await dbContext.Organizations
@@ -2586,6 +2634,53 @@ public class DataService : IDataService
             x.IsOnline = false;
         });
         await dbContext.SaveChangesAsync();
+    }
+
+    public async Task<List<OrganizationSummary>> GetOrganizationSummaries()
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var orgs = await dbContext.Organizations
+            .AsNoTracking()
+            .Select(x => new { x.ID, x.OrganizationName, x.IsDefaultOrganization })
+            .ToListAsync();
+        var users = await dbContext.Users.AsNoTracking()
+            .GroupBy(x => x.OrganizationID)
+            .Select(g => new { g.Key, Count = g.Count(), Admins = g.Count(x => x.IsAdministrator) })
+            .ToListAsync();
+        var groups = await dbContext.DeviceGroups.AsNoTracking()
+            .GroupBy(x => x.OrganizationID).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
+        var devices = await dbContext.Devices.AsNoTracking()
+            .GroupBy(x => x.OrganizationID).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
+        var tags = await dbContext.OrganizationTags.AsNoTracking()
+            .GroupBy(x => x.OrganizationID).Select(g => new { g.Key, Count = g.Count() }).ToListAsync();
+        var inviteCutoff = DateTimeOffset.Now - InviteLifetime;
+        var invites = (await dbContext.InviteLinks.AsNoTracking()
+                .Select(x => new { x.OrganizationID, x.DateSent })
+                .ToListAsync())
+            .Where(x => x.DateSent >= inviteCutoff)
+            .GroupBy(x => x.OrganizationID)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToList();
+
+        return orgs
+            .Select(o =>
+            {
+                var u = users.FirstOrDefault(x => x.Key == o.ID);
+                return new OrganizationSummary(
+                    o.ID,
+                    string.IsNullOrWhiteSpace(o.OrganizationName) ? "(sem nome)" : o.OrganizationName,
+                    o.IsDefaultOrganization,
+                    u?.Count ?? 0,
+                    u?.Admins ?? 0,
+                    groups.FirstOrDefault(x => x.Key == o.ID)?.Count ?? 0,
+                    devices.FirstOrDefault(x => x.Key == o.ID)?.Count ?? 0,
+                    tags.FirstOrDefault(x => x.Key == o.ID)?.Count ?? 0,
+                    invites.FirstOrDefault(x => x.Key == o.ID)?.Count ?? 0);
+            })
+            .OrderByDescending(x => x.IsDefault)
+            .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public async Task SetIsDefaultOrganization(string orgID, bool isDefault)
@@ -2750,7 +2845,14 @@ public class DataService : IDataService
             device.DeviceGroupID = deviceGroupId;
         }
 
-        device.Tags = tag;
+        // Novas tags só do cadastro; as que o computador já tinha continuam.
+        var current = DeviceTags.Parse(device.Tags);
+        var catalog = string.IsNullOrEmpty(device.OrganizationID)
+            ? []
+            : await KeepCatalogTags(device.OrganizationID, DeviceTags.Parse(tag));
+        device.Tags = DeviceTags.Join(DeviceTags.Parse(tag)
+            .Where(x => current.Contains(x, StringComparer.OrdinalIgnoreCase) || catalog.Contains(x, StringComparer.OrdinalIgnoreCase))
+            .Select(x => catalog.FirstOrDefault(c => c.Equals(x, StringComparison.OrdinalIgnoreCase)) ?? x));
         device.Alias = alias;
         device.Notes = notes;
         await dbContext.SaveChangesAsync();
@@ -2797,12 +2899,12 @@ public class DataService : IDataService
         using var dbContext = _appDbFactory.GetContext();
 
         var device = await dbContext.Devices.FindAsync(deviceID);
-        if (device == null)
+        if (device?.OrganizationID is null)
         {
             return;
         }
 
-        device.Tags = tags;
+        device.Tags = DeviceTags.Join(await KeepCatalogTags(device.OrganizationID, DeviceTags.Parse(tags)));
         await dbContext.SaveChangesAsync();
     }
 
@@ -2912,10 +3014,12 @@ public class DataService : IDataService
         using var dbContext = _appDbFactory.GetContext();
 
         var actor = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == user.Id);
-        if (actor is null)
+        if (actor?.OrganizationID is null)
         {
             return [];
         }
+
+        var catalog = await GetOrganizationTags(actor.OrganizationID);
 
         var tagFields = await dbContext.Devices
             .AsNoTracking()
@@ -2924,13 +3028,203 @@ public class DataService : IDataService
             .Select(x => x.Tags)
             .ToListAsync();
 
-        // Mesmo nome com maiúsculas diferentes conta como uma tag (fica a grafia mais usada).
-        return tagFields
-            .SelectMany(DeviceTags.Parse)
-            .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
-            .Select(g => (g.GroupBy(x => x).OrderByDescending(x => x.Count()).First().Key, g.Count()))
+        var counts = CountTags(tagFields);
+        return catalog
+            .Select(x => (x.Name, counts.GetValueOrDefault(x.Name)))
             .OrderByDescending(x => x.Item2)
-            .ThenBy(x => x.Item1, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static Dictionary<string, int> CountTags(IEnumerable<string?> tagFields)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tag in tagFields.SelectMany(DeviceTags.Parse))
+        {
+            counts[tag] = counts.GetValueOrDefault(tag) + 1;
+        }
+        return counts;
+    }
+
+    public async Task<List<OrganizationTag>> GetOrganizationTags(string orgId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var tags = await dbContext.OrganizationTags
+            .AsNoTracking()
+            .Where(x => x.OrganizationID == orgId)
+            .ToListAsync();
+
+        if (tags.Count == 0)
+        {
+            // Primeira vez: as tags que já estão nos computadores entram no cadastro (nada se perde).
+            var tagFields = await dbContext.Devices
+                .AsNoTracking()
+                .Where(x => x.OrganizationID == orgId && x.Tags != null && x.Tags != "")
+                .Select(x => x.Tags)
+                .ToListAsync();
+
+            var seeded = tagFields
+                .SelectMany(DeviceTags.Parse)
+                .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.GroupBy(x => x).OrderByDescending(x => x.Count()).First().Key)
+                .Take(MaxOrganizationTags)
+                .Select(name => new OrganizationTag
+                {
+                    OrganizationID = orgId,
+                    Name = name,
+                    Color = DeviceTags.ColorIndex(name)
+                })
+                .ToList();
+
+            if (seeded.Count > 0)
+            {
+                dbContext.OrganizationTags.AddRange(seeded);
+                await dbContext.SaveChangesAsync();
+                tags = seeded;
+            }
+        }
+
+        return tags.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private const int MaxOrganizationTags = 200;
+
+    /// <summary>Por quanto tempo um convite vale.</summary>
+    public static readonly TimeSpan InviteLifetime = TimeSpan.FromDays(7);
+
+    public async Task<Dictionary<string, int>> GetTagDeviceCounts(string orgId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        var tagFields = await dbContext.Devices
+            .AsNoTracking()
+            .Where(x => x.OrganizationID == orgId && x.Tags != null && x.Tags != "")
+            .Select(x => x.Tags)
+            .ToListAsync();
+        return CountTags(tagFields);
+    }
+
+    public async Task<List<(string Tag, int Count)>> GetUncatalogedDeviceTags(string orgId)
+    {
+        var catalog = (await GetOrganizationTags(orgId)).Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var counts = await GetTagDeviceCounts(orgId);
+        return counts
+            .Where(x => !catalog.Contains(x.Key))
+            .Select(x => (x.Key, x.Value))
+            .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public async Task<Result<OrganizationTag>> SaveOrganizationTag(string orgId, OrganizationTag tag)
+    {
+        var name = DeviceTags.Normalize(tag.Name);
+        if (name.Length == 0)
+        {
+            return Result.Fail<OrganizationTag>("Informe o nome da tag (letras, números e espaços).");
+        }
+        // Caracteres seguros: o nome vai para dentro dos scripts de instalação.
+        if (!name.All(c => char.IsLetterOrDigit(c) || " -_./+#&()".Contains(c)))
+        {
+            return Result.Fail<OrganizationTag>("Use só letras, números, espaço e - _ . / + # & ( ) no nome da tag.");
+        }
+        var description = string.IsNullOrWhiteSpace(tag.Description) ? null : tag.Description.Trim();
+        if (description?.Length > 200)
+        {
+            description = description[..200];
+        }
+
+        using var dbContext = _appDbFactory.GetContext();
+
+        var existing = await dbContext.OrganizationTags
+            .Where(x => x.OrganizationID == orgId)
+            .ToListAsync();
+
+        var current = existing.FirstOrDefault(x => x.ID == tag.ID);
+        if (existing.Any(x => x.ID != current?.ID && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Result.Fail<OrganizationTag>($"Já existe a tag \"{name}\".");
+        }
+
+        if (current is null)
+        {
+            if (existing.Count >= MaxOrganizationTags)
+            {
+                return Result.Fail<OrganizationTag>($"Limite de {MaxOrganizationTags} tags atingido.");
+            }
+            current = new OrganizationTag { OrganizationID = orgId };
+            dbContext.OrganizationTags.Add(current);
+        }
+        else if (!current.Name.Equals(name, StringComparison.Ordinal))
+        {
+            // Renomear: troca o nome em todos os computadores que têm a tag antiga.
+            var oldName = current.Name;
+            var devices = await dbContext.Devices
+                .Where(x => x.OrganizationID == orgId && x.Tags != null && x.Tags != "")
+                .ToListAsync();
+            foreach (var device in devices.Where(x => DeviceTags.Has(x.Tags, oldName)))
+            {
+                device.Tags = DeviceTags.Join(DeviceTags.Parse(device.Tags)
+                    .Select(x => x.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? name : x));
+            }
+        }
+
+        current.Name = name;
+        current.Color = Math.Clamp(tag.Color, 0, 7);
+        current.Description = description;
+        await dbContext.SaveChangesAsync();
+        return Result.Ok(current);
+    }
+
+    public async Task<Result<int>> DeleteOrganizationTag(string orgId, string tagId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var tag = await dbContext.OrganizationTags.FirstOrDefaultAsync(x => x.ID == tagId && x.OrganizationID == orgId);
+        if (tag is null)
+        {
+            return Result.Fail<int>("Tag não encontrada.");
+        }
+
+        dbContext.OrganizationTags.Remove(tag);
+        var changed = await RemoveTagFromDevices(dbContext, orgId, tag.Name);
+        await dbContext.SaveChangesAsync();
+        return Result.Ok(changed);
+    }
+
+    public async Task<Result<int>> RemoveTagFromAllDevices(string orgId, string tag)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        var changed = await RemoveTagFromDevices(dbContext, orgId, tag);
+        await dbContext.SaveChangesAsync();
+        return Result.Ok(changed);
+    }
+
+    private static async Task<int> RemoveTagFromDevices(AppDb dbContext, string orgId, string tag)
+    {
+        var devices = await dbContext.Devices
+            .Where(x => x.OrganizationID == orgId && x.Tags != null && x.Tags != "")
+            .ToListAsync();
+        var changed = 0;
+        foreach (var device in devices.Where(x => DeviceTags.Has(x.Tags, tag)))
+        {
+            device.Tags = DeviceTags.Remove(device.Tags, [tag]);
+            changed++;
+        }
+        return changed;
+    }
+
+    public async Task<List<string>> KeepCatalogTags(string orgId, IEnumerable<string> tags)
+    {
+        var wanted = tags.ToList();
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
+        var catalog = await GetOrganizationTags(orgId);
+        return wanted
+            .Select(x => catalog.FirstOrDefault(c => c.Name.Equals(DeviceTags.Normalize(x), StringComparison.OrdinalIgnoreCase))?.Name)
+            .OfType<string>()
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
@@ -2943,6 +3237,12 @@ public class DataService : IDataService
         {
             return Result.Fail<int>("Usuário não encontrado.");
         }
+        if (!actor.IsAdministrator || actor.OrganizationID is null)
+        {
+            return Result.Fail<int>("Só administradores mudam as tags dos computadores.");
+        }
+
+        var toAdd = await KeepCatalogTags(actor.OrganizationID, add);
 
         var ids = deviceIds.ToArray();
         var devices = await dbContext.Devices
@@ -2953,7 +3253,7 @@ public class DataService : IDataService
         var changed = 0;
         foreach (var device in devices)
         {
-            var updated = DeviceTags.Remove(DeviceTags.Add(device.Tags, add), remove);
+            var updated = DeviceTags.Remove(DeviceTags.Add(device.Tags, toAdd), remove);
             if (!string.Equals(updated, device.Tags, StringComparison.Ordinal))
             {
                 device.Tags = updated;

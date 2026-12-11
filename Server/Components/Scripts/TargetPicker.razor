@@ -9,7 +9,7 @@
         <div class="target-list">
             @if (DeviceGroups.Count == 0)
             {
-                <div class="target-empty">Nenhum grupo. Crie em <a href="manage-organization?aba=groups">Usuários e acessos › Grupos</a>.</div>
+                <div class="target-empty">Nenhum grupo. Crie em <a href="device-groups">Administração › Grupos de dispositivos</a>.</div>
             }
             @foreach (var group in DeviceGroups.OrderBy(x => x.Name))
             {

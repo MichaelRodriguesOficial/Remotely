@@ -21,23 +21,12 @@ public partial class ManageOrganization : AuthComponentBase
     private readonly List<DeviceGroup> _deviceGroups = new();
     private readonly List<InviteLink> _invites = new();
     private readonly List<RemotelyUser> _orgUsers = new();
-    private bool _inviteAsAdmin;
-    private string _inviteEmail = string.Empty;
     private bool _isLoading = true;
     private Organization? _organization;
     private string _selectedDeviceGroupId = string.Empty;
     private readonly List<AccessProfile> _profiles = new();
     private AccessProfile? _editingProfile;
     private bool _isNewProfile;
-    private static readonly (string Key, string Label, string Icon)[] OrgTabs =
-    [
-        ("overview", "Visão geral", "fa-solid fa-gauge"),
-        ("users", "Usuários", "fa-solid fa-users"),
-        ("invites", "Convites", "fa-solid fa-envelope-open-text"),
-        ("profiles", "Perfis de acesso", "fa-solid fa-id-badge"),
-        ("groups", "Grupos de dispositivos", "fa-solid fa-layer-group"),
-        ("activity", "Atividade", "fa-solid fa-clock-rotate-left")
-    ];
 
     // Aba Usuários: busca, filtro e o painel lateral de cadastro.
     private string _userSearch = string.Empty;
@@ -55,6 +44,8 @@ public partial class ManageOrganization : AuthComponentBase
         public UserProfileModel Profile { get; set; } = new();
         public bool SendEmail { get; set; } = true;
         public string? Error { get; set; }
+        /// <summary>O e-mail já tem conta em outra organização: oferece o convite.</summary>
+        public bool OfferInvite { get; set; }
         public bool Saving { get; set; }
     }
 
@@ -190,6 +181,7 @@ public partial class ManageOrganization : AuthComponentBase
         }
 
         _editor.Error = null;
+        _editor.OfferInvite = false;
         _editor.Saving = true;
         try
         {
@@ -222,7 +214,12 @@ public partial class ManageOrganization : AuthComponentBase
 
         if (DataService.DoesUserExist(email))
         {
-            editor.Error = "Já existe uma conta com este e-mail. Para trazê-la para esta organização, envie um convite na aba Convites.";
+            if (_orgUsers.Any(x => string.Equals(x.UserName, email, StringComparison.OrdinalIgnoreCase)))
+            {
+                editor.Error = "Esta pessoa já é usuária desta organização.";
+                return;
+            }
+            editor.OfferInvite = true;
             return;
         }
 
@@ -359,19 +356,41 @@ public partial class ManageOrganization : AuthComponentBase
         return changes;
     }
 
-    private string _tab = "overview";
+    private string _tab = "users";
 
+    /// <summary>Links antigos (manage-organization?aba=...) continuam funcionando.</summary>
     [SupplyParameterFromQuery(Name = "aba")]
     public string? TabFromQuery { get; set; }
 
-    private int? TabCount(string key) => key switch
+    private sealed record SectionInfo(string Key, string Route, string Title, string Subtitle, string Icon);
+
+    private static readonly SectionInfo[] Sections =
+    [
+        new("users", "users", "Usuários", "Quem usa o painel desta organização. Adicione pessoas novas ou convide quem já tem conta em outra organização.", "fa-solid fa-users"),
+        new("profiles", "access-profiles", "Perfis de acesso", "O que cada técnico pode fazer no painel.", "fa-solid fa-id-badge"),
+        new("groups", "device-groups", "Grupos de dispositivos", "Organize os computadores, defina quem enxerga cada grupo e as regras do acesso remoto.", "fa-solid fa-layer-group"),
+        new("activity", "activity", "Atividade", "Quem mudou o quê na organização. Fica guardado por um ano.", "fa-solid fa-clock-rotate-left")
+    ];
+
+    private SectionInfo CurrentSection => Sections.FirstOrDefault(x => x.Key == _tab) ?? Sections[0];
+
+    protected override void OnParametersSet()
     {
-        "groups" => _deviceGroups.Count,
-        "users" => _orgUsers.Count,
-        "profiles" => _profiles.Count,
-        "invites" => _invites.Count > 0 ? _invites.Count : null,
-        _ => null
-    };
+        base.OnParametersSet();
+        var path = NavManager.ToBaseRelativePath(NavManager.Uri).Split('?', '#')[0].Trim('/');
+        var section = Sections.FirstOrDefault(x => x.Route.Equals(path, StringComparison.OrdinalIgnoreCase));
+        if (section is not null)
+        {
+            _tab = section.Key;
+            return;
+        }
+
+        // /manage-organization (link antigo): vai para a página da aba pedida.
+        var old = TabFromQuery == "invites" ? "users" : TabFromQuery;
+        var target = Sections.FirstOrDefault(x => x.Key == old) ?? Sections[0];
+        _tab = target.Key;
+        NavManager.NavigateTo(target.Route, replace: true);
+    }
 
     private string _serverConsentMode = ConsentModes.AutoAccept;
     private int _serverAutoAcceptSeconds = 30;
@@ -409,10 +428,6 @@ public partial class ManageOrganization : AuthComponentBase
         _serverAutoAcceptSeconds = settings.RemoteControlConsentSeconds;
 
         await RefreshData();
-        if (OrgTabs.Any(x => x.Key == TabFromQuery))
-        {
-            _tab = TabFromQuery!;
-        }
 
         _isLoading = false;
     }
@@ -630,54 +645,6 @@ public partial class ManageOrganization : AuthComponentBase
         }
     }
 
-    // ===== Dados da organização: formulário com Salvar =====
-
-    private string _orgNameDraft = string.Empty;
-    private bool _orgDefaultDraft;
-
-    private bool OrgDirty => _organization is not null &&
-        (_orgNameDraft.Trim() != _organization.OrganizationName || _orgDefaultDraft != _organization.IsDefaultOrganization);
-
-    private void ResetOrgDraft()
-    {
-        _orgNameDraft = _organization?.OrganizationName ?? string.Empty;
-        _orgDefaultDraft = _organization?.IsDefaultOrganization ?? false;
-    }
-
-    private async Task SaveOrganization()
-    {
-        EnsureUserSet();
-        if (_organization is null || !User.IsAdministrator || !OrgDirty)
-        {
-            return;
-        }
-
-        var name = _orgNameDraft.Trim();
-        if (name.Length == 0 || name.Length > 25)
-        {
-            ToastService.ShowToast2("O nome da organização precisa ter de 1 a 25 caracteres.", ToastType.Warning);
-            return;
-        }
-
-        if (name != _organization.OrganizationName)
-        {
-            var oldName = _organization.OrganizationName;
-            await DataService.UpdateOrganizationName(_organization.ID, name);
-            _organization.OrganizationName = name;
-            await Audit(AuditAreas.Organization, "Mudou o nome da organização", name, $"antes: {oldName}");
-        }
-
-        if (User.IsServerAdmin && _orgDefaultDraft != _organization.IsDefaultOrganization)
-        {
-            await DataService.SetIsDefaultOrganization(_organization.ID, _orgDefaultDraft);
-            _organization.IsDefaultOrganization = _orgDefaultDraft;
-            await Audit(AuditAreas.Organization, _orgDefaultDraft ? "Definiu como organização padrão do servidor" : "Deixou de ser a organização padrão", name);
-        }
-
-        ResetOrgDraft();
-        ToastService.ShowToast2("Dados da organização salvos.", ToastType.Success);
-    }
-
     private async Task DeleteDeviceGroup(string deviceGroupId)
     {
         _selectedDeviceGroupId = deviceGroupId;
@@ -752,14 +719,6 @@ public partial class ManageOrganization : AuthComponentBase
         await ModalService.ShowModal("Grupos de dispositivos", editDeviceGroupsModal);
     }
 
-    private async Task EvaluateInviteInputKeypress(KeyboardEventArgs args)
-    {
-        if (args.Key.Equals("Enter", StringComparison.OrdinalIgnoreCase))
-        {
-            await SendInvite();
-        }
-    }
-
     private async Task RefreshData()
     {
         EnsureUserSet();
@@ -782,7 +741,6 @@ public partial class ManageOrganization : AuthComponentBase
         _orgUsers.AddRange(orgUsers.OrderBy(x => x.FullName, StringComparer.CurrentCultureIgnoreCase));
         _groupDeviceCounts = DataService.CountDevicesByGroup(User.OrganizationID);
         LoadProfiles();
-        ResetOrgDraft();
     }
 
     private void LoadProfiles()
@@ -964,85 +922,80 @@ public partial class ManageOrganization : AuthComponentBase
         });
     }
 
-    private async Task SendInvite()
+    /// <summary>Convite para quem já tem conta em outra organização deste servidor (vale 7 dias).</summary>
+    private async Task<bool> SendInviteTo(string email, bool isAdmin)
     {
         EnsureUserSet();
-
-        if (!User.IsAdministrator)
+        if (!User.IsAdministrator || string.IsNullOrWhiteSpace(email))
         {
-            return;
+            return false;
         }
 
-        if (!DataService.DoesUserExist(_inviteEmail))
+        var invite = new InviteViewModel()
         {
-            var result = await DataService.CreateUser(_inviteEmail, _inviteAsAdmin, User.OrganizationID);
-            if (result.IsSuccess)
-            {
-                var userResult = await DataService.GetUserByName(_inviteEmail);
-                if (!userResult.IsSuccess)
-                {
-                    ToastService.ShowToast2(userResult.Reason, Enums.ToastType.Warning);
-                    return;
-                }
+            InvitedUser = email.Trim().ToLowerInvariant(),
+            IsAdmin = isAdmin
+        };
+        var newInvite = await DataService.AddInvite(User.OrganizationID, invite);
+        if (!newInvite.IsSuccess)
+        {
+            ToastService.ShowToast2($"Falha ao criar o convite. {newInvite.Reason}", ToastType.Error);
+            return false;
+        }
 
-                var user = userResult.Value;
+        // O convite vale mesmo se o e-mail falhar: o link pode ser copiado na lista de convites.
+        _invites.RemoveAll(x => string.Equals(x.InvitedUser, invite.InvitedUser, StringComparison.OrdinalIgnoreCase));
+        _invites.Add(newInvite.Value);
+        _invites.Sort((a, b) => string.Compare(a.InvitedUser, b.InvitedUser, StringComparison.OrdinalIgnoreCase));
 
-                        _orgUsers.Add(user);
+        var inviteURL = InviteUrl(newInvite.Value);
+        var orgName = HtmlEncoder.Default.Encode(_organization?.OrganizationName ?? "Remotely");
+        var emailResult = await EmailSender.SendEmailAsync(invite.InvitedUser, $"Convite para a organização {_organization?.OrganizationName} no Remotely",
+                $@"<img src='{NavManager.BaseUri}images/Remotely_Logo.png'/>
+                        <br><br>
+                        Olá!
+                        <br><br>
+                        Você foi convidado para a organização <strong>{orgName}</strong> no Remotely.
+                        <br><br>
+                        Entre com a sua conta e <a href='{HtmlEncoder.Default.Encode(inviteURL)}'>clique aqui</a> para aceitar.
+                        Ao aceitar, você sai da organização atual. O convite vale 7 dias.",
+                User.OrganizationID);
+        await Audit(AuditAreas.Invites, emailResult ? "Enviou o convite" : "Criou o convite (o e-mail falhou)", invite.InvitedUser,
+            invite.IsAdmin ? "administrador" : null, emailResult);
 
-                await Audit(AuditAreas.Users, "Criou a conta", user.UserName, _inviteAsAdmin ? "administrador" : null);
-                _inviteAsAdmin = false;
-                _inviteEmail = string.Empty;
-                ToastService.ShowToast("Conta de usuário criada.");
-                return;
-            }
-            else
-            {
-                ToastService.ShowToast("Falha ao criar o usuário.", classString: "bg-danger");
-                return;
-            }
+        if (emailResult)
+        {
+            ToastService.ShowToast2("Convite enviado por e-mail.", ToastType.Success);
         }
         else
         {
+            ToastService.ShowToast2("Convite criado, mas o e-mail não foi enviado. Copie o link em Convites pendentes e mande por outro meio.", ToastType.Warning);
+        }
+        return true;
+    }
 
-            var invite = new InviteViewModel()
+    private async Task InviteFromEditor(UserEditor editor)
+    {
+        editor.Saving = true;
+        try
+        {
+            if (await SendInviteTo(editor.Email, editor.IsAdmin))
             {
-                InvitedUser = _inviteEmail,
-                IsAdmin = _inviteAsAdmin
-            };
-            var newInvite = await DataService.AddInvite(User.OrganizationID, invite);
-
-            if (!newInvite.IsSuccess)
-            {
-                ToastService.ShowToast($"Falha ao criar o convite. {newInvite.Reason}", classString: "bg-danger");
-                return;
-            }
-
-            var inviteURL = $"{NavManager.BaseUri}Invite/{newInvite.Value.ID}";
-            var orgName = HtmlEncoder.Default.Encode(_organization?.OrganizationName ?? "Remotely");
-            var emailResult = await EmailSender.SendEmailAsync(invite.InvitedUser, $"Convite para a organização {_organization?.OrganizationName} no Remotely",
-                    $@"<img src='{NavManager.BaseUri}images/Remotely_Logo.png'/>
-                            <br><br>
-                            Olá!
-                            <br><br>
-                            Você foi convidado para a organização <strong>{orgName}</strong> no Remotely.
-                            <br><br>
-                            Para entrar, <a href='{HtmlEncoder.Default.Encode(inviteURL)}'>clique aqui</a>.",
-                    User.OrganizationID);
-            await Audit(AuditAreas.Invites, emailResult ? "Enviou o convite" : "Criou o convite (o e-mail falhou)", invite.InvitedUser,
-                invite.IsAdmin ? "administrador" : null, emailResult);
-            if (emailResult)
-            {
-                ToastService.ShowToast("Convite enviado.");
-
-                _inviteAsAdmin = false;
-                _inviteEmail = string.Empty;
-                _invites.Add(newInvite.Value);
-            }
-            else
-            {
-                ToastService.ShowToast("Erro ao enviar o e-mail de convite.", classString: "bg-danger");
+                CloseEditor();
             }
         }
+        finally
+        {
+            editor.Saving = false;
+        }
+    }
+
+    private string InviteUrl(InviteLink invite) => $"{NavManager.BaseUri}Invite/{invite.ID}";
+
+    private async Task CopyInviteLink(InviteLink invite)
+    {
+        await JsInterop.SetClipboardText(InviteUrl(invite));
+        ToastService.ShowToast2("Link do convite copiado.", ToastType.Success);
     }
 
     private async Task SetUserIsAdmin(ChangeEventArgs args, RemotelyUser orgUser)
@@ -1067,16 +1020,6 @@ public partial class ManageOrganization : AuthComponentBase
     private Task Audit(string area, string action, string? target = null, string? details = null, bool success = true) =>
         User is null ? Task.CompletedTask : AuditLog.Record(User.OrganizationID, User.UserName, area, action, target, details, success);
 
-    private void ShowDefaultOrgHelp()
-    {
-        ModalService.ShowModal("Organização padrão", new[]
-        {
-            "Opção disponível só para administradores do servidor. Quando marcada, define esta " +
-            "organização como padrão do servidor. Se os apps de suporte rápido não conseguirem " +
-            "identificar a organização, usarão a personalização da organização padrão."
-        });
-    }
-
     private void ShowDeviceGroupHelp()
     {
         ModalService.ShowModal("Grupos de dispositivos", new[]
@@ -1092,12 +1035,10 @@ public partial class ManageOrganization : AuthComponentBase
     {
         ModalService.ShowModal("Convites", new[]
        {
-            "Os convites pendentes aparecem aqui e podem ser revogados excluindo-os.",
-
-            "Se o usuário não existir, o convite cria a conta e já o adiciona à organização atual. " +
-            "Um link de redefinição de senha pode ser gerado na tabela de usuários.",
-
-            "A opção Admin define se o novo usuário terá privilégios de administrador nesta organização."
+            "Convite é só para quem já tem conta em OUTRA organização deste servidor. E-mail novo não precisa de convite: Adicionar usuário cria a conta direto aqui.",
+            "A pessoa recebe o link por e-mail, entra com a conta dela, abre o link e confirma. Ela sai da organização em que está e passa para esta (como administradora, se marcado).",
+            "Cada convite vale 7 dias e só pode ser usado uma vez. Convidar o mesmo e-mail de novo troca o convite anterior. Se o e-mail não sair, copie o link aqui e mande por outro meio.",
+            "Para cancelar, exclua o convite."
         });
     }
 
@@ -1106,7 +1047,7 @@ public partial class ManageOrganization : AuthComponentBase
         ModalService.ShowModal("Usuários", new[]
         {
             "Adicionar usuário cria a conta já dentro desta organização e gera um link para a pessoa criar a própria senha (enviado por e-mail, se o SMTP estiver configurado).",
-            "Para quem já tem conta em outra organização do servidor, use a aba Convites.",
+            "Se o e-mail já tiver conta em outra organização deste servidor, o painel oferece mandar um convite (a pessoa troca de organização ao aceitar).",
             "Administradores veem todos os computadores e esta tela. Os demais seguem o perfil de acesso e os grupos de dispositivos marcados no cadastro, e (se o perfil permitir) também veem os computadores sem grupo."
         });
     }

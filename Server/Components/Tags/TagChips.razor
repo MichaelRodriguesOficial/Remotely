@@ -1,18 +1,21 @@
 @using Remotely.Shared.Utilities
-@* Tags como "chips" coloridos (a cor de cada tag é sempre a mesma). Clique opcional para filtrar. *@
+@inject ITagCatalog Catalog
+@* Tags como "chips" coloridos, na cor do cadastro (Administração › Tags). Clique opcional para filtrar. *@
 @if (_tags.Count > 0)
 {
     <span class="tag-chips @Class">
         @foreach (var tag in _tags.Take(Max))
         {
+            var description = Catalog.DescriptionOf(tag);
             if (OnTagClick.HasDelegate)
             {
-                <button type="button" class="tag-chip tc-@DeviceTags.ColorIndex(tag)" title="Filtrar por @tag"
+                <button type="button" class="tag-chip tc-@Catalog.ColorOf(tag)"
+                        title="@(description is null ? $"Filtrar por {tag}" : $"{description} · clique para filtrar")"
                         @onclick="() => OnTagClick.InvokeAsync(tag)" @onclick:stopPropagation="true">@tag</button>
             }
             else
             {
-                <span class="tag-chip tc-@DeviceTags.ColorIndex(tag)">@tag</span>
+                <span class="tag-chip tc-@Catalog.ColorOf(tag)" title="@description">@tag</span>
             }
         }
         @if (_tags.Count > Max)
@@ -36,6 +39,8 @@
 
     [Parameter]
     public EventCallback<string> OnTagClick { get; set; }
+
+    protected override Task OnInitializedAsync() => Catalog.EnsureLoaded();
 
     protected override void OnParametersSet() => _tags = DeviceTags.Parse(Tags);
 }

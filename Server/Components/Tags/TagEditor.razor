@@ -1,10 +1,12 @@
 @using Remotely.Shared.Utilities
-@* Editor de tags: chips com X para tirar, campo para digitar (Enter ou vírgula adiciona,
-   Backspace no campo vazio tira a última) e sugestões das tags que já existem. *@
+@inject ITagCatalog Catalog
+@* Escolha de tags do cadastro (Administração › Tags): chips com X para tirar e um campo que só
+   procura entre as tags cadastradas. Não cria tag nova. Enter escolhe a primeira da lista,
+   Backspace no campo vazio tira a última e Esc limpa a busca. *@
 <div class="tag-editor @(_focused ? "focused" : "") @(Disabled ? "disabled" : "")" @onclick="FocusInput">
     @foreach (var tag in _tags)
     {
-        <span class="tag-chip tc-@DeviceTags.ColorIndex(tag)">
+        <span class="tag-chip tc-@Catalog.ColorOf(tag)" title="@Catalog.DescriptionOf(tag)">
             @tag
             @if (!Disabled)
             {
@@ -18,27 +20,58 @@
     @if (!Disabled)
     {
         @* O valor do campo não é reescrito pelo servidor enquanto se digita (isso comia letras):
-           o campo só é recriado, vazio ou com o resto do texto, quando uma tag entra. *@
+           o campo só é recriado, vazio, quando uma tag entra. *@
         <input @key="_inputKey" @ref="_input" id="@Id" class="tag-editor-input" type="text" autocomplete="off" spellcheck="false"
                placeholder="@(_tags.Count == 0 ? Placeholder : "")" maxlength="@DeviceTags.MaxTagLength"
                value="@_seedText" @oninput="OnInput" @onkeydown="OnKeyDown"
                @onfocus="() => _focused = true" @onblur="OnBlur" aria-label="@AriaLabel" />
     }
 </div>
-@if (!Disabled && _focused && Suggestions.Count > 0)
+@if (!Disabled && _focused)
 {
-    <div class="tag-suggestions" role="listbox">
-        @foreach (var (tag, count) in Suggestions)
-        {
-            <button type="button" class="tag-suggestion" role="option" @onmousedown="() => AddTag(tag)" @onmousedown:preventDefault="true">
-                <span class="tag-chip tc-@DeviceTags.ColorIndex(tag)">@tag</span>
-                @if (count > 0)
+    var suggestions = Suggestions;
+    if (suggestions.Count > 0)
+    {
+        <div class="tag-suggestions" role="listbox">
+            @foreach (var (tag, count) in suggestions)
+            {
+                var description = Catalog.DescriptionOf(tag);
+                <button type="button" class="tag-suggestion" role="option" @onmousedown="() => AddTag(tag)" @onmousedown:preventDefault="true">
+                    <span class="tag-suggestion-main">
+                        <span class="tag-chip tc-@Catalog.ColorOf(tag)">@tag</span>
+                        @if (!string.IsNullOrWhiteSpace(description))
+                        {
+                            <small class="tag-suggestion-desc">@description</small>
+                        }
+                    </span>
+                    <small>@(count == 1 ? "1 computador" : $"{count} computadores")</small>
+                </button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="tag-suggestions tag-suggestions-empty">
+            <span>
+                @if (Known.Count == 0)
                 {
-                    <small>@count computador(es)</small>
+                    <text>Nenhuma tag cadastrada ainda.</text>
                 }
-            </button>
-        }
-    </div>
+                else if (Known.All(x => _tags.Contains(x.Tag, StringComparer.OrdinalIgnoreCase)))
+                {
+                    <text>Todas as tags cadastradas já foram escolhidas.</text>
+                }
+                else
+                {
+                    <text>Nenhuma tag cadastrada com "@_text".</text>
+                }
+            </span>
+            @if (ShowManageLink)
+            {
+                <a href="tags" @onmousedown:preventDefault="true">Cadastrar em Administração › Tags</a>
+            }
+        </div>
+    }
 }
 @if (!string.IsNullOrWhiteSpace(Help))
 {
@@ -61,7 +94,7 @@
     [Parameter]
     public EventCallback<string?> ValueChanged { get; set; }
 
-    /// <summary>Tags já usadas (com quantos computadores), para sugerir enquanto digita.</summary>
+    /// <summary>Tags que podem ser escolhidas (com quantos computadores têm cada uma).</summary>
     [Parameter]
     public IReadOnlyList<(string Tag, int Count)> Known { get; set; } = [];
 
@@ -69,7 +102,7 @@
     public string? Id { get; set; }
 
     [Parameter]
-    public string Placeholder { get; set; } = "Digite e aperte Enter";
+    public string Placeholder { get; set; } = "Escolha as tags";
 
     [Parameter]
     public string AriaLabel { get; set; } = "Tags";
@@ -80,25 +113,26 @@
     [Parameter]
     public bool Disabled { get; set; }
 
+    /// <summary>Mostra o link para o cadastro quando a busca não acha nada (para administradores).</summary>
+    [Parameter]
+    public bool ShowManageLink { get; set; }
+
     private List<(string Tag, int Count)> Suggestions
     {
         get
         {
-            var text = DeviceTags.Normalize(_text);
-            var folded = Remotely.Server.Services.DeviceSearch.Fold(text);
-            var list = Known
+            var folded = Remotely.Server.Services.DeviceSearch.Fold(DeviceTags.Normalize(_text));
+            return Known
                 .Where(x => !_tags.Contains(x.Tag, StringComparer.OrdinalIgnoreCase))
                 .Where(x => folded.Length == 0 || Remotely.Server.Services.DeviceSearch.Fold(x.Tag).Contains(folded))
-                .Take(8)
+                // Quem começa com o que foi digitado vem antes.
+                .OrderByDescending(x => folded.Length > 0 && Remotely.Server.Services.DeviceSearch.Fold(x.Tag).StartsWith(folded))
+                .Take(30)
                 .ToList();
-            if (text.Length > 0 && !list.Any(x => x.Tag.Equals(text, StringComparison.OrdinalIgnoreCase)) &&
-                !_tags.Contains(text, StringComparer.OrdinalIgnoreCase))
-            {
-                list.Insert(0, (text, 0));
-            }
-            return list;
         }
     }
+
+    protected override Task OnInitializedAsync() => Catalog.EnsureLoaded();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -129,25 +163,30 @@
     private async Task OnInput(ChangeEventArgs e)
     {
         var text = $"{e.Value}";
-        // Colou ou digitou vírgula: o que vem antes vira tag.
+        // Colou uma lista ("A, B"): entram as que existem no cadastro.
         if (text.IndexOfAny([',', ';']) >= 0)
         {
-            var parts = text.Split([',', ';']);
-            foreach (var part in parts[..^1])
+            foreach (var part in text.Split([',', ';']))
             {
                 await AddTag(part, keepText: true);
             }
-            text = parts[^1];
-            ResetInput(text);
+            ResetInput(string.Empty);
+            return;
         }
         _text = text;
     }
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" || e.Key == "Tab" && !string.IsNullOrWhiteSpace(_text))
+        if ((e.Key == "Enter" || e.Key == "Tab") && !string.IsNullOrWhiteSpace(_text))
         {
-            await AddTag(_text);
+            // O nome exato, senão a primeira da lista.
+            var match = Known.FirstOrDefault(x => x.Tag.Equals(DeviceTags.Normalize(_text), StringComparison.OrdinalIgnoreCase)).Tag
+                ?? Suggestions.Select(x => x.Tag).FirstOrDefault();
+            if (match is not null)
+            {
+                await AddTag(match);
+            }
             ResetInput(string.Empty);
         }
         else if (e.Key == "Backspace" && string.IsNullOrEmpty(_text) && _tags.Count > 0)
@@ -160,12 +199,13 @@
         }
     }
 
-    private async Task OnBlur()
+    private void OnBlur()
     {
         _focused = false;
-        if (!string.IsNullOrWhiteSpace(_text))
+        if (!string.IsNullOrEmpty(_text))
         {
-            await AddTag(_text);
+            // Texto solto não vira tag.
+            ResetInput(string.Empty);
         }
     }
 
@@ -180,19 +220,18 @@
 
     private async Task AddTag(string tag, bool keepText = false)
     {
-        var normalized = DeviceTags.Normalize(tag);
         if (!keepText && !string.IsNullOrEmpty(_text))
         {
             ResetInput(string.Empty);
         }
-        if (normalized.Length == 0 || _tags.Contains(normalized, StringComparer.OrdinalIgnoreCase))
+        // Só tags do cadastro, com a grafia dele (ex.: "financeiro" vira "Financeiro").
+        var normalized = DeviceTags.Normalize(tag);
+        var existing = Known.FirstOrDefault(x => x.Tag.Equals(normalized, StringComparison.OrdinalIgnoreCase)).Tag;
+        if (existing is null || _tags.Contains(existing, StringComparer.OrdinalIgnoreCase))
         {
             return;
         }
-        // Mesma grafia de uma tag que já existe (ex.: "financeiro" vira "Financeiro").
-        var existing = Known.FirstOrDefault(x => x.Tag.Equals(normalized, StringComparison.OrdinalIgnoreCase)).Tag;
-        var next = DeviceTags.Join(_tags.Append(existing ?? normalized));
-        var parsed = DeviceTags.Parse(next);
+        var parsed = DeviceTags.Parse(DeviceTags.Join(_tags.Append(existing)));
         if (parsed.Count == _tags.Count)
         {
             // Não coube no limite do campo.

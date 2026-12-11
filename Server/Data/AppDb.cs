@@ -59,6 +59,7 @@ public class AppDb : IdentityDbContext
     public DbSet<ReportSchedule> ReportSchedules { get; set; }
 
     public DbSet<OrganizationAuditEntry> OrganizationAuditEntries { get; set; }
+    public DbSet<OrganizationTag> OrganizationTags { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -239,6 +240,8 @@ public class AppDb : IdentityDbContext
         builder.Entity<ReportSchedule>()
             .HasIndex(x => x.OrganizationID);
         builder.Entity<OrganizationAuditEntry>()
+            .HasIndex(x => x.OrganizationID);
+        builder.Entity<OrganizationTag>()
             .HasIndex(x => x.OrganizationID);
         builder.Entity<DeployJob>()
             .HasIndex(x => x.PolicyID);
