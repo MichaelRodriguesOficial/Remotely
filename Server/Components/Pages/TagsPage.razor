@@ -43,7 +43,7 @@ else
                 <span class="st-muted small">@_tags.Count tag(s) · @_tags.Sum(x => Count(x.Name)) marcação(ões) em computadores</span>
             </div>
 
-            @{ var shown = Filtered.ToList(); }
+            var shown = Filtered.ToList();
             @if (shown.Count == 0)
             {
                 <p class="st-muted mb-0">Nenhuma tag com "@_search".</p>
