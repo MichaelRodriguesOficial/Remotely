@@ -860,7 +860,7 @@ public partial class ManageOrganization : AuthComponentBase
 
     private sealed record RoleRow(string Icon, string Label, string? Hint, string[] Cells, bool IsSection = false);
 
-    private static RoleRow Section(string icon, string label) => new(icon, label, null, [], IsSection: true);
+    private static RoleRow MatrixSection(string icon, string label) => new(icon, label, null, [], IsSection: true);
 
     /// <summary>
     /// O que cada perfil pronto pode fazer (SuperAdmin, Administrador, Suporte N1, N2, N3, Somente leitura),
@@ -868,7 +868,7 @@ public partial class ManageOrganization : AuthComponentBase
     /// </summary>
     private static readonly RoleRow[] RoleMatrix =
     [
-        Section("fa-solid fa-display", "Computadores"),
+        MatrixSection("fa-solid fa-display", "Computadores"),
         new("fa-solid fa-display", "Dispositivos, Inventário, Diagnóstico e Mapa (ver)", "Resumo, inventário, resultados dos testes, histórico de scripts e logs do agente", ["todos", "todos", "seus grupos", "seus grupos", "seus grupos", "seus grupos"]),
         new("fa-solid fa-heart-pulse", "Monitoramento (ver alertas e incidentes)", null, ["todos", "todos", "seus grupos", "seus grupos", "seus grupos", "seus grupos"]),
         new("fa-solid fa-screwdriver-wrench", "Monitoramento: janelas de manutenção e resolver incidentes", null, ["sim", "sim", "não", "sim", "sim", "não"]),
@@ -881,20 +881,20 @@ public partial class ManageOrganization : AuthComponentBase
         new("fa-solid fa-tags", "Pôr e tirar tags", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-trash-can", "Desinstalar o agente e apagar dados do computador", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-key", "Chaves do BitLocker e dados sensíveis do inventário", null, ["sim", "sim", "não", "não", "não", "não"]),
-        Section("fa-solid fa-desktop", "Acesso remoto"),
+        MatrixSection("fa-solid fa-desktop", "Acesso remoto"),
         new("fa-solid fa-desktop", "Controle remoto, somente visualizar e chat", "Com mouse, teclado, área de transferência e arquivos", ["sim", "sim", "sim", "sim", "sim", "não"]),
         new("fa-solid fa-keyboard", "Ctrl+Alt+Del, bloquear teclado e mouse e trocar a sessão", "Durante o controle remoto", ["sim", "sim", "não", "sim", "sim", "não"]),
         new("fa-solid fa-clock-rotate-left", "Sessões remotas (histórico)", null, ["todas", "todas", "as suas", "as suas", "as suas", "as suas"]),
         new("fa-solid fa-circle-play", "Assistir gravações das sessões", null, ["sim", "sim", "não", "não", "não", "não"]),
-        Section("fa-solid fa-paper-plane", "Automação"),
+        MatrixSection("fa-solid fa-paper-plane", "Automação"),
         new("fa-solid fa-terminal", "Terminal e scripts rápidos", null, ["sim", "sim", "não", "não", "sim", "não"]),
         new("fa-solid fa-paper-plane", "Deploy: implantações e biblioteca de scripts", null, ["sim", "sim", "não", "não", "sim", "não"]),
         new("fa-solid fa-shield-halved", "Políticas por grupo", null, ["sim", "sim", "não", "não", "só ver", "não"]),
         new("fa-solid fa-calendar-check", "Relatórios agendados", null, ["sim", "sim", "não", "não", "não", "não"]),
-        Section("fa-solid fa-download", "Instalação"),
+        MatrixSection("fa-solid fa-download", "Instalação"),
         new("fa-solid fa-download", "Downloads (cliente de suporte)", null, ["sim", "sim", "sim", "sim", "sim", "sim"]),
         new("fa-solid fa-rocket", "Instalar agente", null, ["sim", "sim", "não", "sim", "sim", "não"]),
-        Section("fa-solid fa-user-shield", "Administração"),
+        MatrixSection("fa-solid fa-user-shield", "Administração"),
         new("fa-solid fa-users", "Usuários e convites", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-id-badge", "Perfis de acesso", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-layer-group", "Grupos de dispositivos", null, ["sim", "sim", "não", "não", "não", "não"]),
@@ -902,7 +902,7 @@ public partial class ManageOrganization : AuthComponentBase
         new("fa-solid fa-clock-rotate-left", "Atividade", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-palette", "Personalização", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-key", "Chaves de API e documentação da API", null, ["sim", "sim", "não", "não", "não", "não"]),
-        Section("fa-solid fa-server", "Servidor"),
+        MatrixSection("fa-solid fa-server", "Servidor"),
         new("fa-solid fa-sliders", "Configuração do servidor e visão geral das organizações", null, ["sim", "não", "não", "não", "não", "não"]),
         new("fa-solid fa-file-lines", "Logs do servidor", null, ["sim", "não", "não", "não", "não", "não"]),
         new("fa-solid fa-user-shield", "Dar ou tirar SuperAdmin", null, ["sim", "não", "não", "não", "não", "não"])
