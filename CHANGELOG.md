@@ -1,5 +1,18 @@
 ﻿# Changelog
 
+## v1.55.0 — 2026-12-11
+
+### Suporte N1, N2 e N3
+- **O perfil Técnico virou três níveis prontos:**
+  - **Suporte N1:** controle remoto e chat (com área de transferência e arquivos na sessão), sem Ctrl+Alt+Del. Não roda diagnósticos, reparos nem scripts e não mexe no computador.
+  - **Suporte N2:** N1 mais diagnóstico e reparos, processos, serviços, eventos, arquivos, registro e contas, reiniciar, localizar e bloquear, mover de grupo e Instalar agente. Não roda scripts.
+  - **Suporte N3:** N2 mais terminal, scripts e Deploy (o acesso do antigo Técnico).
+- **Quem era Técnico (ou estava sem perfil) virou Suporte N3**, sem perder nada. Pessoas novas começam no Suporte N1.
+- A tabela de Perfis de acesso mostra as seis colunas (SuperAdmin, Administrador, N1, N2, N3 e Somente leitura), e a lista de usuários filtra por "Suporte".
+
+### Correções
+- **Um link dentro da janela do computador** (ex.: "Cadastrar em Administração › Tags") trocava a página por baixo, mas a janela continuava aberta. Agora a janela fecha ao mudar de página.
+
 ## v1.54.0 — 2026-12-11
 
 ### Perfis prontos

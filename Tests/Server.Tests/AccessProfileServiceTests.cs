@@ -29,9 +29,10 @@ public class AccessProfileServiceTests
     public void BuiltInProfiles_AlwaysExist()
     {
         var profiles = _service.GetProfiles(_testData.Org1Id);
-        Assert.AreEqual(BuiltInProfiles.TechnicianId, profiles[0].Id);
-        Assert.AreEqual(BuiltInProfiles.ReadOnlyId, profiles[1].Id);
-        Assert.IsTrue(profiles.Take(2).All(x => x.IsBuiltIn));
+        CollectionAssert.AreEqual(
+            new[] { BuiltInProfiles.SupportN1Id, BuiltInProfiles.SupportN2Id, BuiltInProfiles.TechnicianId, BuiltInProfiles.ReadOnlyId },
+            profiles.Take(4).Select(x => x.Id).ToArray());
+        Assert.IsTrue(profiles.Take(4).All(x => x.IsBuiltIn));
     }
 
     [TestMethod]
@@ -40,7 +41,18 @@ public class AccessProfileServiceTests
         var user = _testData.Org1User1;
         var permissions = _service.GetPermissions(user);
         Assert.IsTrue(permissions.RemoteControl && permissions.Scripts && permissions.ManageDevices && permissions.Repairs);
-        Assert.AreEqual("Técnico", permissions.ProfileName);
+        Assert.AreEqual("Suporte N3", permissions.ProfileName);
+
+        Assert.IsTrue((await _service.AssignUser(_testData.Org1Id, user.Id, BuiltInProfiles.SupportN1Id)).IsSuccess);
+        permissions = _service.GetPermissions(user);
+        Assert.IsTrue(permissions.RemoteControl);
+        Assert.IsFalse(permissions.Scripts || permissions.ManageDevices || permissions.Repairs);
+        Assert.IsFalse(_service.GetRemoteControlPermissions(user).SystemActions);
+
+        Assert.IsTrue((await _service.AssignUser(_testData.Org1Id, user.Id, BuiltInProfiles.SupportN2Id)).IsSuccess);
+        permissions = _service.GetPermissions(user);
+        Assert.IsTrue(permissions.RemoteControl && permissions.ManageDevices && permissions.Repairs);
+        Assert.IsFalse(permissions.Scripts);
 
         Assert.IsTrue((await _service.AssignUser(_testData.Org1Id, user.Id, BuiltInProfiles.ReadOnlyId)).IsSuccess);
         permissions = _service.GetPermissions(user);

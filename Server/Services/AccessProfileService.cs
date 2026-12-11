@@ -47,10 +47,10 @@ public class AccessProfileService : IAccessProfileService
     public IReadOnlyList<AccessProfile> GetProfiles(string organizationId)
     {
         var all = Load();
-        // Prontos primeiro (Técnico, Somente leitura), depois os da organização em ordem alfabética.
+        // Prontos primeiro (Suporte N1, N2, N3, Somente leitura), depois os da organização em ordem alfabética.
         return ProfilesFor(all, organizationId)
             .Select(x => x.Clone())
-            .OrderBy(x => x.BuiltIn switch { BuiltInProfiles.Technician => 0, BuiltInProfiles.ReadOnly => 1, _ => 2 })
+            .OrderBy(x => BuiltInProfiles.Order(x.BuiltIn))
             .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
@@ -73,7 +73,7 @@ public class AccessProfileService : IAccessProfileService
             all[organizationId] = profiles;
         }
 
-        foreach (var (key, id) in new[] { (BuiltInProfiles.Technician, BuiltInProfiles.TechnicianId), (BuiltInProfiles.ReadOnly, BuiltInProfiles.ReadOnlyId) })
+        foreach (var (key, id) in BuiltInProfiles.All)
         {
             var index = profiles.FindIndex(x => x.BuiltIn == key || x.Id == id);
             if (index < 0)
@@ -101,7 +101,7 @@ public class AccessProfileService : IAccessProfileService
             return UserPermissions.Full;
         }
 
-        // Sem perfil conta como Técnico (o mesmo acesso de antes dos perfis prontos existirem).
+        // Sem perfil conta como Suporte N3 (o mesmo acesso de antes dos perfis prontos existirem).
         var profile = GetProfileForUser(user) ?? BuiltInProfiles.Create(BuiltInProfiles.Technician);
 
         return new UserPermissions(
@@ -277,7 +277,7 @@ public class AccessProfileService : IAccessProfileService
             var profiles = ProfilesFor(all, organizationId);
 
             // Administrador sem perfil escolhido sai de todos (perfis não valem para ele). Os demais sempre
-            // ficam em um perfil: sem escolha, Técnico.
+            // ficam em um perfil: sem escolha, Suporte N3.
             AccessProfile? target = null;
             if (!dbUser.IsAdministrator || !string.IsNullOrWhiteSpace(profileId))
             {

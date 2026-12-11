@@ -11,7 +11,7 @@ public class AccessProfile
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
 
-    /// <summary>Perfil pronto (Técnico ou Somente leitura): permissões fixas, não pode ser excluído.</summary>
+    /// <summary>Perfil pronto (Suporte N1/N2/N3 ou Somente leitura): permissões fixas, não pode ser excluído.</summary>
     public string? BuiltIn { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -73,14 +73,20 @@ public class AccessProfile
 
 /// <summary>
 /// Perfis prontos de toda organização. SuperAdmin e Administrador não são perfis de acesso (são as
-/// marcas de administrador do servidor e da organização); Técnico e Somente leitura são perfis com
-/// permissões fixas. Quem não é administrador e não está em nenhum perfil conta como Técnico.
+/// marcas de administrador do servidor e da organização); Suporte N1, N2, N3 e Somente leitura são
+/// perfis com permissões fixas. Quem não é administrador e não está em nenhum perfil conta como
+/// Suporte N3 (o antigo "Técnico", com o mesmo acesso de antes).
 /// </summary>
 public static class BuiltInProfiles
 {
+    public const string SupportN1 = "support-n1";
+    public const string SupportN2 = "support-n2";
+    /// <summary>Suporte N3 (a chave e o ID são os do antigo perfil Técnico: os membros continuam).</summary>
     public const string Technician = "technician";
     public const string ReadOnly = "readonly";
 
+    public const string SupportN1Id = "builtin-support-n1";
+    public const string SupportN2Id = "builtin-support-n2";
     public const string TechnicianId = "builtin-technician";
     public const string ReadOnlyId = "builtin-readonly";
 
@@ -88,10 +94,57 @@ public static class BuiltInProfiles
     public const string SuperAdminRole = "superadmin";
     public const string AdminRole = "admin";
 
-    public static bool IsBuiltInId(string? id) => id is TechnicianId or ReadOnlyId;
+    /// <summary>Os perfis prontos, na ordem em que aparecem.</summary>
+    public static readonly (string Key, string Id)[] All =
+    [
+        (SupportN1, SupportN1Id),
+        (SupportN2, SupportN2Id),
+        (Technician, TechnicianId),
+        (ReadOnly, ReadOnlyId)
+    ];
+
+    public static bool IsBuiltInId(string? id) => All.Any(x => x.Id == id);
+
+    public static bool IsSupport(string? id) => id is SupportN1Id or SupportN2Id or TechnicianId;
+
+    public static int Order(string? builtIn) => Array.FindIndex(All, x => x.Key == builtIn) is var i and >= 0 ? i : All.Length;
 
     public static AccessProfile Create(string builtIn) => builtIn switch
     {
+        SupportN1 => new AccessProfile
+        {
+            Id = SupportN1Id,
+            BuiltIn = SupportN1,
+            Name = "Suporte N1",
+            Description = "Primeiro atendimento: controle remoto e chat nos computadores dos seus grupos, com área de transferência e arquivos na sessão. Não roda scripts, diagnósticos nem reparos e não mexe no computador.",
+            AllowRemoteControl = true,
+            AllowScripts = false,
+            AllowDeviceManagement = false,
+            AllowRepairs = false,
+            AllowRemoteInput = true,
+            AllowRemoteFiles = true,
+            AllowRemoteClipboard = true,
+            AllowRemoteSystemActions = false,
+            RestrictToGroups = false,
+            ShowUngroupedDevices = false
+        },
+        SupportN2 => new AccessProfile
+        {
+            Id = SupportN2Id,
+            BuiltIn = SupportN2,
+            Name = "Suporte N2",
+            Description = "N1 mais diagnóstico e reparos, processos, serviços, eventos, arquivos, registro e contas, reiniciar, mover de grupo e instalar agentes. Não roda scripts nem terminal.",
+            AllowRemoteControl = true,
+            AllowScripts = false,
+            AllowDeviceManagement = true,
+            AllowRepairs = true,
+            AllowRemoteInput = true,
+            AllowRemoteFiles = true,
+            AllowRemoteClipboard = true,
+            AllowRemoteSystemActions = true,
+            RestrictToGroups = false,
+            ShowUngroupedDevices = true
+        },
         ReadOnly => new AccessProfile
         {
             Id = ReadOnlyId,
@@ -113,8 +166,8 @@ public static class BuiltInProfiles
         {
             Id = TechnicianId,
             BuiltIn = Technician,
-            Name = "Técnico",
-            Description = "Atende os computadores dos seus grupos: controle remoto, chat, terminal e scripts, diagnóstico e reparos, arquivos, processos e serviços. Não administra a organização.",
+            Name = "Suporte N3",
+            Description = "N2 mais terminal, scripts e implantações (Deploy). Tudo o que se faz num computador, sem administrar a organização.",
             AllowRemoteControl = true,
             AllowScripts = true,
             AllowDeviceManagement = true,
@@ -128,7 +181,7 @@ public static class BuiltInProfiles
         }
     };
 
-    /// <summary>Os dois perfis prontos, com os membros guardados (as permissões são sempre as de fábrica).</summary>
+    /// <summary>Os perfis prontos, com os membros guardados (as permissões são sempre as de fábrica).</summary>
     public static AccessProfile Normalize(AccessProfile stored)
     {
         var canonical = Create(stored.BuiltIn ?? Technician);

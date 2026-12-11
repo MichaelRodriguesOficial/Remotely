@@ -275,7 +275,7 @@ else if (User is not null)
                 <div class="panel-header">
                     <div>
                         <h2 class="panel-title"><i class="fa-solid fa-table-cells"></i> O que cada perfil pode fazer</h2>
-                        <p class="panel-description">Os quatro perfis prontos. Técnico e Somente leitura veem só os computadores dos grupos de cada pessoa.</p>
+                        <p class="panel-description">Os perfis prontos. Suporte e Somente leitura veem só os computadores dos grupos de cada pessoa.</p>
                     </div>
                 </div>
                 <div class="table-wrap">
@@ -325,7 +325,7 @@ else if (User is not null)
                         </tbody>
                     </table>
                 </div>
-                <p class="form-text mb-0">SuperAdmin e Administrador são escolhidos no cadastro de cada pessoa (Administração › Usuários). Para um meio-termo (ex.: técnico sem scripts), duplique o Técnico e ajuste.</p>
+                <p class="form-text mb-0">SuperAdmin e Administrador são escolhidos no cadastro de cada pessoa (Administração › Usuários). Para um meio-termo (ex.: N2 sem registro e contas), duplique o perfil mais próximo e ajuste.</p>
             </section>
         }
         <section class="panel" id="perfis">
@@ -353,7 +353,7 @@ else if (User is not null)
                     <div class="row g-3">
                         <div class="col-lg-5">
                             <label class="form-label" for="profile-name">Nome</label>
-                            <input id="profile-name" class="form-control" maxlength="60" placeholder="Ex.: Técnico N1"
+                            <input id="profile-name" class="form-control" maxlength="60" placeholder="Ex.: Suporte Filial"
                                    @bind="_editingProfile.Name" @bind:event="oninput" />
                         </div>
                         <div class="col-lg-7">

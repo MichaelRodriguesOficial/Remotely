@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject IDeviceModalState ModalState
 @inject IJsInterop JsInterop
+@inject NavigationManager NavManager
 
 @* Janela do computador por cima da lista. Aberta pelos modos Cartões, Inventário e Diagnóstico. *@
 @if (ModalState.DeviceId is { } deviceId)
@@ -44,14 +45,39 @@
     private ElementReference _dialog;
     private string? _focusedFor;
 
+    private string _path = string.Empty;
+
     protected override void OnInitialized()
     {
         ModalState.Changed += HandleChanged;
+        _path = PathOf(NavManager.Uri);
+        NavManager.LocationChanged += HandleLocationChanged;
     }
 
     public void Dispose()
     {
         ModalState.Changed -= HandleChanged;
+        NavManager.LocationChanged -= HandleLocationChanged;
+    }
+
+    private string PathOf(string uri) => NavManager.ToBaseRelativePath(uri).Split('?', '#')[0].Trim('/');
+
+    /// <summary>
+    /// A janela fica no layout, por cima de qualquer página: um link dentro dela (ex.: "Cadastrar em
+    /// Administração › Tags") trocava a página por baixo e a janela continuava aberta. Mudou de página, fecha.
+    /// </summary>
+    private void HandleLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        var path = PathOf(e.Location);
+        if (path == _path)
+        {
+            return;
+        }
+        _path = path;
+        if (ModalState.DeviceId is not null)
+        {
+            _ = InvokeAsync(ModalState.Close);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

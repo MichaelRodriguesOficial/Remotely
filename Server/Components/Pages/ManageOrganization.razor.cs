@@ -48,7 +48,7 @@ public partial class ManageOrganization : AuthComponentBase
         public bool IsSuperAdmin { get; set; }
 
         /// <summary>
-        /// O campo "Perfil": superadmin, admin ou o ID de um perfil de acesso (Técnico, Somente leitura
+        /// O campo "Perfil": superadmin, admin ou o ID de um perfil de acesso (Suporte N1/N2/N3, Somente leitura
         /// ou um personalizado).
         /// </summary>
         public string Role
@@ -74,7 +74,7 @@ public partial class ManageOrganization : AuthComponentBase
         {
             yield return ("all", "Todos");
             yield return ("admins", "Administradores");
-            yield return ("technicians", "Técnicos");
+            yield return ("support", "Suporte");
             yield return ("readonly", "Somente leitura");
             if (_profiles.Any(x => !x.IsBuiltIn))
             {
@@ -92,7 +92,7 @@ public partial class ManageOrganization : AuthComponentBase
             users = _userFilter switch
             {
                 "admins" => users.Where(x => x.IsAdministrator),
-                "technicians" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) == BuiltInProfiles.TechnicianId),
+                "support" => users.Where(x => !x.IsAdministrator && BuiltInProfiles.IsSupport(GetUserProfileId(x))),
                 "readonly" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) == BuiltInProfiles.ReadOnlyId),
                 "custom" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) is { } id && !BuiltInProfiles.IsBuiltInId(id)),
                 "nologin" => users.Where(x => x.LastLoginAt is null),
@@ -168,18 +168,20 @@ public partial class ManageOrganization : AuthComponentBase
     private string RoleName(RemotelyUser user) =>
         user.IsServerAdmin ? "SuperAdmin"
         : user.IsAdministrator ? "Administrador"
-        : ProfileName(user) ?? "Técnico";
+        : ProfileName(user) ?? "Suporte N3";
 
     private static string RoleIcon(RemotelyUser user, AccessProfile? profile) =>
         user.IsServerAdmin ? "fa-solid fa-shield-halved"
         : user.IsAdministrator ? "fa-solid fa-crown"
         : profile?.BuiltIn == BuiltInProfiles.ReadOnly ? "fa-solid fa-eye"
+        : profile?.BuiltIn == BuiltInProfiles.SupportN1 ? "fa-solid fa-headset"
+        : profile?.BuiltIn == BuiltInProfiles.SupportN2 ? "fa-solid fa-stethoscope"
         : profile?.BuiltIn == BuiltInProfiles.Technician ? "fa-solid fa-screwdriver-wrench"
         : "fa-solid fa-id-badge";
 
     private void NewUser()
     {
-        _editor = new UserEditor { ProfileId = BuiltInProfiles.TechnicianId };
+        _editor = new UserEditor { ProfileId = BuiltInProfiles.SupportN1Id };
     }
 
     private void OpenUser(RemotelyUser user)
@@ -398,7 +400,7 @@ public partial class ManageOrganization : AuthComponentBase
             }
         }
 
-        // Quem não é administrador sempre fica em um perfil (sem escolha: Técnico).
+        // Quem não é administrador sempre fica em um perfil (sem escolha: Suporte N3).
         var wantedProfile = editor.IsAdmin ? null
             : string.IsNullOrWhiteSpace(editor.ProfileId) ? BuiltInProfiles.TechnicianId : editor.ProfileId;
         var currentProfile = isNew ? null : GetUserProfileId(user);
@@ -798,7 +800,7 @@ public partial class ManageOrganization : AuthComponentBase
         _profiles.Clear();
         _profiles.AddRange(AccessProfiles.GetProfiles(User.OrganizationID));
 
-        // Quem não é administrador e não está em perfil nenhum conta como Técnico.
+        // Quem não é administrador e não está em perfil nenhum conta como Suporte N3.
         var technician = _profiles.FirstOrDefault(x => x.Id == BuiltInProfiles.TechnicianId);
         if (technician is not null)
         {
@@ -832,7 +834,7 @@ public partial class ManageOrganization : AuthComponentBase
         };
     }
 
-    /// <summary>Novo perfil personalizado com as permissões de outro (ex.: um Técnico sem scripts).</summary>
+    /// <summary>Novo perfil personalizado com as permissões de outro (ex.: um N2 sem registro).</summary>
     private void DuplicateProfile(AccessProfile profile)
     {
         _isNewProfile = true;
@@ -850,28 +852,31 @@ public partial class ManageOrganization : AuthComponentBase
     [
         new(BuiltInProfiles.SuperAdminRole, "SuperAdmin", "fa-solid fa-shield-halved"),
         new(BuiltInProfiles.AdminRole, "Administrador", "fa-solid fa-crown"),
-        new(BuiltInProfiles.TechnicianId, "Técnico", "fa-solid fa-screwdriver-wrench"),
+        new(BuiltInProfiles.SupportN1Id, "Suporte N1", "fa-solid fa-headset"),
+        new(BuiltInProfiles.SupportN2Id, "Suporte N2", "fa-solid fa-stethoscope"),
+        new(BuiltInProfiles.TechnicianId, "Suporte N3", "fa-solid fa-screwdriver-wrench"),
         new(BuiltInProfiles.ReadOnlyId, "Somente leitura", "fa-solid fa-eye")
     ];
 
     private sealed record RoleRow(string Icon, string Label, string? Hint, string[] Cells);
 
-    /// <summary>O que cada perfil pronto pode fazer (SuperAdmin, Administrador, Técnico, Somente leitura).</summary>
+    /// <summary>O que cada perfil pronto pode fazer (SuperAdmin, Administrador, Suporte N1, N2, N3, Somente leitura).</summary>
     private static readonly RoleRow[] RoleMatrix =
     [
-        new("fa-solid fa-display", "Ver computadores, inventário, diagnósticos e monitoramento", "Inclui mapa, histórico de sessões e de scripts", ["todos", "todos", "seus grupos", "seus grupos"]),
-        new("fa-solid fa-desktop", "Controle remoto e chat", null, ["sim", "sim", "sim", "não"]),
-        new("fa-solid fa-terminal", "Terminal, scripts e implantações", "Deploy e scripts rápidos", ["sim", "sim", "sim", "não"]),
-        new("fa-solid fa-stethoscope", "Rodar diagnósticos e reparos", null, ["sim", "sim", "sim", "não"]),
-        new("fa-solid fa-microchip", "Processos, serviços, eventos, arquivos, registro e contas", "Ver e mexer no computador ao vivo", ["sim", "sim", "sim", "não"]),
-        new("fa-solid fa-screwdriver-wrench", "Editar o computador, mover de grupo, reiniciar, ligar, atualizar o agente", "Também Instalar agente e modo manutenção", ["sim", "sim", "sim", "não"]),
-        new("fa-solid fa-location-dot", "Localizar e bloquear o computador", null, ["sim", "sim", "sim", "não"]),
-        new("fa-solid fa-tags", "Pôr e tirar tags", null, ["sim", "sim", "não", "não"]),
-        new("fa-solid fa-trash-can", "Desinstalar o agente e apagar dados do computador", null, ["sim", "sim", "não", "não"]),
-        new("fa-solid fa-key", "Ver chaves do BitLocker e dados sensíveis do inventário", null, ["sim", "sim", "não", "não"]),
-        new("fa-solid fa-users-gear", "Usuários, perfis, grupos, tags, atividade, personalização e chaves de API", null, ["sim", "sim", "não", "não"]),
-        new("fa-solid fa-shield-halved", "Políticas, regras de monitoramento e relatórios agendados", null, ["sim", "sim", "não", "não"]),
-        new("fa-solid fa-server", "Configuração e logs do servidor, todas as organizações", null, ["sim", "não", "não", "não"])
+        new("fa-solid fa-display", "Ver computadores, inventário, diagnósticos e monitoramento", "Inclui mapa, histórico de sessões e de scripts", ["todos", "todos", "seus grupos", "seus grupos", "seus grupos", "seus grupos"]),
+        new("fa-solid fa-desktop", "Controle remoto e chat", "Com mouse, teclado, área de transferência e arquivos", ["sim", "sim", "sim", "sim", "sim", "não"]),
+        new("fa-solid fa-keyboard", "Ctrl+Alt+Del, bloquear teclado e trocar sessão", "Durante o controle remoto", ["sim", "sim", "não", "sim", "sim", "não"]),
+        new("fa-solid fa-stethoscope", "Rodar diagnósticos e reparos", null, ["sim", "sim", "não", "sim", "sim", "não"]),
+        new("fa-solid fa-microchip", "Processos, serviços, eventos, arquivos, registro e contas", "Ver e mexer no computador ao vivo", ["sim", "sim", "não", "sim", "sim", "não"]),
+        new("fa-solid fa-screwdriver-wrench", "Editar o computador, mover de grupo, reiniciar, ligar, atualizar o agente", "Também Instalar agente e modo manutenção", ["sim", "sim", "não", "sim", "sim", "não"]),
+        new("fa-solid fa-location-dot", "Localizar e bloquear o computador", null, ["sim", "sim", "não", "sim", "sim", "não"]),
+        new("fa-solid fa-terminal", "Terminal, scripts e implantações", "Deploy e scripts rápidos", ["sim", "sim", "não", "não", "sim", "não"]),
+        new("fa-solid fa-tags", "Pôr e tirar tags", null, ["sim", "sim", "não", "não", "não", "não"]),
+        new("fa-solid fa-trash-can", "Desinstalar o agente e apagar dados do computador", null, ["sim", "sim", "não", "não", "não", "não"]),
+        new("fa-solid fa-key", "Ver chaves do BitLocker e dados sensíveis do inventário", null, ["sim", "sim", "não", "não", "não", "não"]),
+        new("fa-solid fa-users-gear", "Usuários, perfis, grupos, tags, atividade, personalização e chaves de API", null, ["sim", "sim", "não", "não", "não", "não"]),
+        new("fa-solid fa-shield-halved", "Políticas, regras de monitoramento e relatórios agendados", null, ["sim", "sim", "não", "não", "não", "não"]),
+        new("fa-solid fa-server", "Configuração e logs do servidor, todas as organizações", null, ["sim", "não", "não", "não", "não", "não"])
     ];
 
     private int RoleCount(string role) => role switch
@@ -892,7 +897,7 @@ public partial class ManageOrganization : AuthComponentBase
     {
         BuiltInProfiles.SuperAdminRole => "SuperAdmin",
         BuiltInProfiles.AdminRole => "Administrador",
-        _ => _profiles.FirstOrDefault(x => x.Id == role)?.Name ?? "Técnico"
+        _ => _profiles.FirstOrDefault(x => x.Id == role)?.Name ?? "Suporte N3"
     };
 
     private void EditProfile(AccessProfile profile)
@@ -940,13 +945,13 @@ public partial class ManageOrganization : AuthComponentBase
             return;
         }
 
-        // Quem sai do Técnico precisa de outro perfil (sem perfil, a pessoa continua Técnico).
+        // Quem sai do Suporte N3 precisa de outro perfil (sem perfil, a pessoa continua no N3).
         if (_editingProfile.Id == BuiltInProfiles.TechnicianId)
         {
             var before = _profiles.FirstOrDefault(x => x.Id == BuiltInProfiles.TechnicianId)?.UserIds ?? [];
             if (before.Except(_editingProfile.UserIds).Any())
             {
-                ToastService.ShowToast2("Para tirar alguém do Técnico, marque a pessoa em outro perfil (ou mude o perfil dela em Usuários).", Enums.ToastType.Warning);
+                ToastService.ShowToast2("Para tirar alguém do Suporte N3, marque a pessoa em outro perfil (ou mude o perfil dela em Usuários).", Enums.ToastType.Warning);
                 return;
             }
         }
