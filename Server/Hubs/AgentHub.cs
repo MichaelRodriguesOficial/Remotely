@@ -33,6 +33,8 @@ public class AgentHub : Hub<IAgentHubClient>
     private readonly IAgentHubSessionCache _serviceSessionCache;
     private readonly IHubContext<ViewerHub, IViewerHubClient> _viewerHubContext;
 
+    private readonly IUninstallQueue? _uninstallQueue;
+
     public AgentHub(
         IDataService dataService,
         IAgentHubSessionCache serviceSessionCache,
@@ -46,8 +48,10 @@ public class AgentHub : Hub<IAgentHubClient>
         IPciIdsDatabase? pciIds = null,
         Remotely.Server.Services.Deploy.IDeployService? deployService = null,
         Remotely.Server.Services.Deploy.IDeployDispatcher? deployDispatcher = null,
-        IEmailSenderEx? emailSender = null)
+        IEmailSenderEx? emailSender = null,
+        IUninstallQueue? uninstallQueue = null)
     {
+        _uninstallQueue = uninstallQueue;
         _emailSender = emailSender;
         _pciIds = pciIds;
         _deployService = deployService;
@@ -301,6 +305,14 @@ public class AgentHub : Hub<IAgentHubClient>
         {
             if (await CheckForDeviceBan(device.ID, device.DeviceName))
             {
+                return false;
+            }
+
+            // Desinstalação pedida no painel (o computador ou a organização inteira) enquanto ele estava desligado.
+            if (_uninstallQueue is not null && await _uninstallQueue.ShouldUninstall(device.ID, device.OrganizationID))
+            {
+                _logger.LogInformation("Device {name} ({id}) has a pending uninstall. Sending the uninstall command.", device.DeviceName, device.ID);
+                await Clients.Caller.UninstallAgent();
                 return false;
             }
 

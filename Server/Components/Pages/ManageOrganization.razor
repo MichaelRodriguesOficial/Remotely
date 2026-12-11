@@ -48,41 +48,52 @@ else if (User is not null)
                     }
                     else
                     {
-                        <div class="gr-grid">
-                            @foreach (var deviceGroup in _deviceGroups)
+                        <div class="gr-toolbar">
+                            <div class="input-icon gr-search">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="search" class="form-control" placeholder="Buscar grupo" aria-label="Buscar grupo" @bind="_groupSearch" @bind:event="oninput" />
+                            </div>
+                        </div>
+                        <div class="gr-list" role="list">
+                            <div class="gr-row gr-head" role="presentation">
+                                <span>Grupo</span>
+                                <span>Computadores</span>
+                                <span>Técnicos</span>
+                                <span>Acesso remoto</span>
+                                <span></span>
+                            </div>
+                            @foreach (var deviceGroup in FilteredGroups)
                             {
                                 var members = deviceGroup.Users?.Where(x => !x.IsAdministrator).ToList() ?? new();
                                 var privacy = RemoteControlPolicy.NormalizePrivacy(deviceGroup.PrivacyScreen);
-                                <article class="gr-card" @key="deviceGroup.ID">
-                                    <header class="gr-card-head">
-                                        <span class="gr-icon"><i class="fa-solid fa-folder"></i></span>
-                                        <button type="button" class="gr-name" @onclick="() => OpenGroup(deviceGroup)" title="Editar grupo">@deviceGroup.Name</button>
-                                        <button type="button" class="btn btn-ghost btn-icon btn-sm text-danger" title="Excluir grupo" aria-label="Excluir @deviceGroup.Name" @onclick="() => DeleteDeviceGroup(deviceGroup.ID)"><i class="fa-solid fa-trash-can"></i></button>
-                                    </header>
-                                    <div class="gr-stats">
-                                        <span><i class="fa-solid fa-desktop"></i> @DevicesIn(deviceGroup.ID) computador(es)</span>
-                                        <span title="@string.Join(", ", members.Select(x => x.FullName))"><i class="fa-solid fa-user"></i> @members.Count técnico(s)</span>
-                                    </div>
-                                    <div class="gr-pills">
+                                <div class="gr-row" role="listitem" @key="deviceGroup.ID">
+                                    <button type="button" class="gr-name" @onclick="() => OpenGroup(deviceGroup)" title="Editar grupo">
+                                        <i class="fa-solid fa-folder"></i> <span class="truncate">@deviceGroup.Name</span>
+                                    </button>
+                                    <span><a href="/devices?grupo=@deviceGroup.ID" title="Ver os computadores do grupo">@DevicesIn(deviceGroup.ID) computador(es)</a></span>
+                                    <span class="gr-members" title="@string.Join(", ", members.Select(x => x.FullName))">
+                                        @(members.Count == 0 ? "—" : members.Count <= 2 ? string.Join(", ", members.Select(x => x.FullName)) : $"{members.Count} técnico(s)")
+                                    </span>
+                                    <span class="gr-pills">
                                         <span class="pill no-dot" title="Aceite do usuário no controle remoto"><i class="fa-solid fa-hand"></i> @(string.IsNullOrWhiteSpace(deviceGroup.RemoteControlConsent) ? "Aceite padrão" : RemoteControlPolicy.Describe(deviceGroup.RemoteControlConsent))</span>
                                         @if (privacy != PrivacyScreenModes.Allow)
                                         {
-                                            <span class="pill no-dot"><i class="fa-solid fa-eye-slash"></i> Tela preta: @RemoteControlPolicy.PrivacyOptions.First(x => x.Value == privacy).Label.ToLowerInvariant()</span>
+                                            <span class="pill no-dot" title="Tela preta: @RemoteControlPolicy.PrivacyOptions.First(x => x.Value == privacy).Label"><i class="fa-solid fa-eye-slash"></i> Tela preta</span>
                                         }
                                         @if (deviceGroup.RecordSessions)
                                         {
-                                            <span class="pill danger no-dot"><i class="fa-solid fa-circle-dot"></i> Grava sessões</span>
+                                            <span class="pill danger no-dot"><i class="fa-solid fa-circle-dot"></i> Grava</span>
                                         }
                                         @if (deviceGroup.NotifyRemoteSessions)
                                         {
-                                            <span class="pill warning no-dot"><i class="fa-solid fa-bell"></i> Avisa sessões</span>
+                                            <span class="pill warning no-dot"><i class="fa-solid fa-bell"></i> Avisa</span>
                                         }
-                                    </div>
-                                    <footer class="gr-card-foot">
-                                        <a class="btn btn-ghost btn-sm text-nowrap" href="/devices?grupo=@deviceGroup.ID"><i class="fa-solid fa-desktop"></i> Computadores</a>
-                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="() => OpenGroup(deviceGroup)"><i class="fa-solid fa-pen"></i> Editar</button>
-                                    </footer>
-                                </article>
+                                    </span>
+                                    <span class="gr-actions">
+                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="() => OpenGroup(deviceGroup)"><i class="fa-solid fa-pen"></i> Editar</button>
+                                        <button type="button" class="btn btn-sm btn-ghost btn-icon text-danger" title="Excluir grupo" aria-label="Excluir @deviceGroup.Name" @onclick="() => DeleteDeviceGroup(deviceGroup.ID)"><i class="fa-solid fa-trash-can"></i></button>
+                                    </span>
+                                </div>
                             }
                         </div>
                     }
@@ -201,7 +212,10 @@ else if (User is not null)
                                 @if (!isSelf)
                                 {
                                     <button type="button" class="btn btn-sm btn-ghost btn-icon" title="Gerar link para redefinir a senha" aria-label="Redefinir senha de @orgUser.Email" @onclick="() => ResetPassword(orgUser)"><i class="fa-solid fa-key"></i></button>
-                                    <button type="button" class="btn btn-sm btn-ghost btn-icon text-danger" title="Excluir usuário" aria-label="Excluir @orgUser.Email" @onclick="() => DeleteUser(orgUser)"><i class="fa-solid fa-trash-can"></i></button>
+                                    @if (!orgUser.IsServerAdmin || User.IsServerAdmin)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-ghost btn-icon text-danger" title="Excluir usuário" aria-label="Excluir @orgUser.Email" @onclick="() => DeleteUser(orgUser)"><i class="fa-solid fa-trash-can"></i></button>
+                                    }
                                 }
                             </span>
                         </div>

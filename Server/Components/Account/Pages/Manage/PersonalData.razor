@@ -5,7 +5,7 @@
 <PageTitle>Dados pessoais</PageTitle>
 
 <AccountPageHead Icon="fa-solid fa-database" Title="Dados pessoais"
-                 Description="Baixe uma cópia dos dados da sua conta ou exclua a conta." />
+                 Description="Baixe uma cópia dos dados guardados na sua conta." />
 
 <StatusMessage />
 
@@ -17,9 +17,8 @@
             <button class="btn btn-secondary btn-sm" type="submit"><i class="fa-solid fa-download"></i> Baixar</button>
         </form>
     </AccountOption>
-    <AccountOption Icon="fa-solid fa-user-xmark" Title="Excluir minha conta" Tone="danger"
-                   Description="Remove a conta e os seus dados para sempre. Não dá para desfazer.">
-        <a href="Account/Manage/DeletePersonalData" class="btn btn-danger btn-sm">Excluir conta</a>
+    <AccountOption Icon="fa-solid fa-user-shield" Title="Excluir a conta"
+                   Description="Só um administrador da organização exclui contas (Administração › Usuários).">
     </AccountOption>
 </div>
 

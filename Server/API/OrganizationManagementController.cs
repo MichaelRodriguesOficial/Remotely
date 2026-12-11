@@ -89,13 +89,17 @@ public class OrganizationManagementController : ControllerBase
             return Unauthorized();
         }
 
+        string? actorId = null;
         if (User.Identity?.IsAuthenticated == true)
         {
             var userResult = await _dataService.GetUserByName($"{User.Identity.Name}");
-            if (userResult.IsSuccess && userResult.Value.Id == userId)
-            {
-                return BadRequest("You can't delete yourself here.  You must go to the Personal Data page to delete your own account.");
-            }
+            actorId = userResult.IsSuccess ? userResult.Value.Id : null;
+        }
+
+        var allowed = await _dataService.CheckUserDeletion(orgId, actorId, userId);
+        if (!allowed.IsSuccess)
+        {
+            return BadRequest(allowed.Reason);
         }
 
 

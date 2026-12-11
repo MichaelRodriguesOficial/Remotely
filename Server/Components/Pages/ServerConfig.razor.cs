@@ -9,6 +9,7 @@ using Remotely.Shared.Entities;
 using Remotely.Shared.Enums;
 using Remotely.Shared.Interfaces;
 using System.Net;
+using Microsoft.JSInterop;
 
 namespace Remotely.Server.Components.Pages;
 
@@ -206,6 +207,72 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
         if (User is not null)
         {
             _myProfiles = AccessProfiles.GetProfiles(User.OrganizationID).Count;
+        }
+    }
+
+    private bool _deletingOrg;
+
+    [Inject]
+    public required IConfirmService ConfirmService { get; init; }
+
+    [Inject]
+    public required IOrganizationRemover OrganizationRemover { get; init; }
+
+    [Inject]
+    public required IJSRuntime JsRuntime { get; init; }
+
+    /// <summary>Exclui a organização inteira (só SuperAdmin). Pede o nome digitado para confirmar.</summary>
+    private async Task DeleteOrganization(OrganizationSummary org)
+    {
+        EnsureUserSet();
+        if (!User.IsServerAdmin || _deletingOrg)
+        {
+            return;
+        }
+
+        var mine = org.Id == User.OrganizationID;
+        var message =
+            $"Apaga para sempre {org.Devices} computador(es), {org.Users} usuário(s), {org.DeviceGroups} grupo(s), scripts, tags, " +
+            "políticas, monitoramento, histórico e personalização. O agente se desinstala de todos os computadores: " +
+            "os online na hora, os desligados quando voltarem a conectar. " +
+            (mine ? "ESTA É A SUA ORGANIZAÇÃO: a sua conta também será apagada e você sai do painel. " : "") +
+            $"Não dá para desfazer. Para confirmar, digite o nome: {org.Name}";
+        var confirm = await ConfirmService.Ask(new ConfirmOptions($"Excluir a organização \"{org.Name}\"?", message, "Excluir tudo",
+            Danger: true, Icon: "fa-solid fa-triangle-exclamation") { InputLabel = "Nome da organização", InputValue = string.Empty });
+        if (!confirm.Confirmed)
+        {
+            return;
+        }
+        if (!string.Equals(confirm.Text?.Trim(), org.Name, StringComparison.Ordinal))
+        {
+            ToastService.ShowToast2("O nome não confere. Nada foi excluído.", Enums.ToastType.Warning);
+            return;
+        }
+
+        _deletingOrg = true;
+        try
+        {
+            var result = await OrganizationRemover.Remove(org.Id, User);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, Enums.ToastType.Error);
+                await LoadOrganizations();
+                return;
+            }
+
+            if (mine)
+            {
+                // A conta de quem excluiu foi junto: sai do painel.
+                await JsRuntime.InvokeVoidAsync("remotelySubmitForm", "org-deleted-logout");
+                return;
+            }
+
+            ToastService.ShowToast2($"\"{org.Name}\" excluída. {result.Value} agente(s) vão se desinstalar.", Enums.ToastType.Success);
+            await LoadOrganizations();
+        }
+        finally
+        {
+            _deletingOrg = false;
         }
     }
 

@@ -23,6 +23,13 @@ public class Program
 {
     public static async Task Main(string[] args)
     {
+        // Desinstalação local (Programas e Recursos ou um administrador do computador).
+        if (OperatingSystem.IsWindows() && args.Any(x => x.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
+        {
+            Uninstaller.UninstallFromCommandLine();
+            return;
+        }
+
         try
         {
             var host = Host
@@ -70,6 +77,9 @@ public class Program
         {
             SetSas(services, logger);
             PowerActions.ClearPendingSafeBoot(logger);
+            // Programas e Recursos, registro, atalhos e ícone da bandeja (sem atrasar a conexão).
+            var integration = services.GetRequiredService<IWindowsIntegration>();
+            _ = Task.Run(integration.Ensure);
         }
 
         await services.GetRequiredService<IAgentHubConnection>().Connect();
@@ -109,6 +119,7 @@ public class Program
             services.AddSingleton<IDeviceInformationService, DeviceInfoGeneratorWin>();
             services.AddSingleton<IInventoryCollector, InventoryCollectorWin>();
             services.AddSingleton<IElevationDetector, ElevationDetectorWin>();
+            services.AddSingleton<IWindowsIntegration, WindowsIntegration>();
         }
         else if (OperatingSystem.IsLinux())
         {

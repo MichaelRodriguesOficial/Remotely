@@ -20,6 +20,7 @@ internal class AppStartup : IAppStartup
     private readonly IIdleTimer _idleTimer;
     private readonly IShutdownService _shutdownService;
     private readonly IBrandingProvider _brandingProvider;
+    private readonly ITrayIconService _trayIconService;
     private readonly ILogger<AppStartup> _logger;
 
     public AppStartup(
@@ -34,8 +35,10 @@ internal class AppStartup : IAppStartup
         IIdleTimer idleTimer,
         IShutdownService shutdownService,
         IBrandingProvider brandingProvider,
+        ITrayIconService trayIconService,
         ILogger<AppStartup> logger)
     {
+        _trayIconService = trayIconService;
         _appState = appState;
         _inputService = inputService;
         _desktopHub = desktopHub;
@@ -79,6 +82,16 @@ internal class AppStartup : IAppStartup
             case AppMode.Attended:
                 {
                     _uiDispatcher.StartClassicDesktop();
+                    break;
+                }
+            case AppMode.Tray:
+                {
+                    var result = await _uiDispatcher.StartHeadless().ConfigureAwait(false);
+                    if (!result.IsSuccess)
+                    {
+                        return;
+                    }
+                    await _trayIconService.Start().ConfigureAwait(false);
                     break;
                 }
             case AppMode.Chat:

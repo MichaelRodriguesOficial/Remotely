@@ -332,6 +332,8 @@ else
 }
 services.AddSingleton<IAppDbFactory, AppDbFactory>();
 services.AddSingleton<IAccessProfileService, AccessProfileService>();
+services.AddSingleton<IUninstallQueue, UninstallQueue>();
+services.AddScoped<IOrganizationRemover, OrganizationRemover>();
 services.AddSingleton<IPciIdsDatabase, PciIdsDatabase>();
 services.AddTransient<IDataService, DataService>();
 services.AddScoped<ApiAuthorizationFilter>();

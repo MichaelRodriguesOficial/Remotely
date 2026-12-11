@@ -58,6 +58,10 @@
             </div>
         </div>
 
+        <form id="org-deleted-logout" action="Account/Logout" method="post" class="d-none">
+            <AntiforgeryToken />
+            <input type="hidden" name="ReturnUrl" value="" />
+        </form>
         <section class="panel">
             <div class="panel-header">
                 <div>
@@ -115,12 +119,19 @@
                                     }
                                 }
                             </div>
-                            @if (!org.IsDefault)
-                            {
-                                <button type="button" class="btn btn-sm btn-ghost" @onclick="() => SetDefaultOrganization(org)">
-                                    <i class="fa-regular fa-star"></i> Tornar padrão
+                            <div class="d-flex gap-1 justify-content-end">
+                                @if (!org.IsDefault)
+                                {
+                                    <button type="button" class="btn btn-sm btn-ghost" @onclick="() => SetDefaultOrganization(org)">
+                                        <i class="fa-regular fa-star"></i> Tornar padrão
+                                    </button>
+                                }
+                                <button type="button" class="btn btn-sm btn-ghost text-danger" disabled="@_deletingOrg"
+                                        title="Excluir a organização e tudo dela; os agentes se desinstalam dos computadores"
+                                        @onclick="() => DeleteOrganization(org)">
+                                    <i class="fa-solid fa-trash-can"></i> Excluir
                                 </button>
-                            }
+                            </div>
                         </div>
                     }
                 </div>

@@ -139,6 +139,15 @@ function Stop-Remotely {
 
 function Uninstall-Remotely {
 	Stop-Remotely
+	# Atalhos, Programas e Recursos, chave do registro e ícone da bandeja (criados pelo agente).
+	$AppKey = Get-ItemProperty -Path "HKLM:\SOFTWARE\Remotely" -ErrorAction SilentlyContinue
+	if ($AppKey -and $AppKey.ShortcutName) {
+		Remove-Item -Path "$env:PUBLIC\Desktop\$($AppKey.ShortcutName).lnk" -Force -ErrorAction SilentlyContinue
+		Remove-Item -Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\$($AppKey.ShortcutName).lnk" -Force -ErrorAction SilentlyContinue
+	}
+	Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" -Name "RemotelyTray" -Force -ErrorAction SilentlyContinue
+	Remove-Item -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Remotely" -Recurse -Force -ErrorAction SilentlyContinue
+	Remove-Item -Path "HKLM:\SOFTWARE\Remotely" -Recurse -Force -ErrorAction SilentlyContinue
 	Remove-Item -Path $InstallPath -Force -Recurse -ErrorAction SilentlyContinue
 	Remove-NetFirewallRule -Name "Remotely Desktop Unattended" -ErrorAction SilentlyContinue
 }

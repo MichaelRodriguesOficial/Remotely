@@ -135,6 +135,8 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private readonly Remotely.Server.Services.Location.ILocationService? _locationService;
     private readonly Remotely.Server.Services.Audit.IAuditLog? _auditLog;
 
+    private readonly IUninstallQueue? _uninstallQueue;
+
     public CircuitConnection(
         IAuthService authService,
         IDataService dataService,
@@ -151,8 +153,10 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         IAgentScriptRunner scriptRunner,
         ILogger<CircuitConnection> logger,
         Remotely.Server.Services.Location.ILocationService? locationService = null,
-        Remotely.Server.Services.Audit.IAuditLog? auditLog = null)
+        Remotely.Server.Services.Audit.IAuditLog? auditLog = null,
+        IUninstallQueue? uninstallQueue = null)
     {
+        _uninstallQueue = uninstallQueue;
         _locationService = locationService;
         _auditLog = auditLog;
         _scriptRunner = scriptRunner;
@@ -1168,6 +1172,11 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         }
 
         deviceIDs = _dataService.FilterDeviceIdsByUserPermission(deviceIDs, User);
+        // Os desligados recebem a ordem quando voltarem a conectar (antes eles voltavam para a lista).
+        if (_uninstallQueue is not null)
+        {
+            await _uninstallQueue.AddDevices(deviceIDs);
+        }
         var connections = GetActiveConnectionsForUserOrg(deviceIDs);
         await _agentHubContext.Clients.Clients(connections).UninstallAgent();
         _dataService.RemoveDevices(deviceIDs);

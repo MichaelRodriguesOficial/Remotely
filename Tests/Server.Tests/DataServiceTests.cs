@@ -349,4 +349,29 @@ public class DataServiceTests
         var denied = await _dataService.ChangeDeviceTags(_testData.Org1User1, [_testData.Org1Device1.ID], ["Antiga"], []);
         Assert.IsFalse(denied.IsSuccess);
     }
+    [TestMethod]
+    public async Task DeleteOrganization_RemovesEverythingOfThatOrganizationOnly()
+    {
+        var org1Devices = _dataService.GetAllDevices(_testData.Org1Id).Length;
+        await _dataService.SaveOrganizationTag(_testData.Org2Id, new OrganizationTag { Name = "Some" });
+        Assert.IsTrue(_dataService.GetAllDevices(_testData.Org2Id).Length > 0);
+
+        var result = await _dataService.DeleteOrganization(_testData.Org2Id);
+        Assert.IsTrue(result.IsSuccess, result.Reason);
+
+        Assert.AreEqual(0, _dataService.GetAllDevices(_testData.Org2Id).Length);
+        Assert.IsFalse((await _dataService.GetOrganizationById(_testData.Org2Id)).IsSuccess);
+        Assert.AreEqual(0, (await _dataService.GetOrganizationTags(_testData.Org2Id)).Count);
+        Assert.AreEqual(0, (await _dataService.GetAllUsersInOrganization(_testData.Org2Id)).Count());
+        Assert.AreEqual(org1Devices, _dataService.GetAllDevices(_testData.Org1Id).Length);
+    }
+
+    [TestMethod]
+    public async Task CheckUserDeletion_Rules()
+    {
+        // Ninguém exclui a si mesmo; não administrador não exclui ninguém.
+        Assert.IsFalse((await _dataService.CheckUserDeletion(_testData.Org1Id, _testData.Org1Admin1.Id, _testData.Org1Admin1.Id)).IsSuccess);
+        Assert.IsFalse((await _dataService.CheckUserDeletion(_testData.Org1Id, _testData.Org1User1.Id, _testData.Org1User2.Id)).IsSuccess);
+        Assert.IsTrue((await _dataService.CheckUserDeletion(_testData.Org1Id, _testData.Org1Admin1.Id, _testData.Org1User1.Id)).IsSuccess);
+    }
 }

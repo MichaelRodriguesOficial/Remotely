@@ -1,5 +1,23 @@
 ﻿# Changelog
 
+## v1.56.0 — 2026-12-11
+
+### Agente no Windows com cara de programa instalado
+- **Aparece em Programas e Recursos** com o nome e o ícone da Personalização, a versão, quem publica e o tamanho. O botão Desinstalar fica escondido: a remoção é pelo painel ou por um administrador do computador com `Remotely_Agent.exe --uninstall`.
+- **Chave própria no registro** (`HKLM\SOFTWARE\Remotely`) com pasta, versão, servidor, organização e ID do computador.
+- **Atalho na área de trabalho e no menu Iniciar** (nome do produto da Personalização) que abre a janela de suporte com o código de acesso.
+- **Ícone ao lado do relógio**, em todo usuário que entrar no Windows (e já na hora para quem está logado). Clicar abre a janela de suporte; o menu mostra o nome do computador.
+- Os computadores já instalados ganham tudo isso ao atualizar o agente. Desinstalar (pelo painel, pelo instalador ou pela linha de comando) tira atalhos, registro, ícone e regra do firewall.
+
+### Exclusões
+- **"Excluir minha conta" saiu de Minha conta.** Só administradores excluem contas.
+- **Regras para excluir usuários** (no painel e na API): ninguém exclui a si mesmo, só SuperAdmin exclui outro SuperAdmin e o último administrador não pode ser excluído. Para confirmar, é preciso digitar o e-mail da pessoa.
+- **Novo: excluir uma organização inteira** (só SuperAdmin, em Configuração › Visão geral › Organizações), digitando o nome para confirmar. Apaga computadores, usuários, grupos, scripts, tags, políticas, monitoramento, histórico e personalização. Os agentes se desinstalam sozinhos: os online na hora, os desligados quando voltarem a conectar.
+- **"Desinstalar agente" de um computador desligado** agora vale quando ele voltar a ligar (antes ele reaparecia na lista).
+
+### Telas
+- **Grupos de dispositivos em lista**, como Usuários e Tags, com busca.
+
 ## v1.55.1 — 2026-12-11
 
 - **Suporte N1 agora vê os computadores sem grupo** (os recém-instalados), como o N2 e o N3. Continua sem poder mover de grupo.

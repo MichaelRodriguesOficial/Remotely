@@ -200,3 +200,11 @@ document.addEventListener("keydown", (ev) => {
         ev.preventDefault();
     }
 }, true);
+
+// Envia um formulário da página (ex.: sair do painel depois de excluir a própria organização).
+window.remotelySubmitForm = function (id) {
+    const form = document.getElementById(id);
+    if (form) {
+        form.submit();
+    }
+};

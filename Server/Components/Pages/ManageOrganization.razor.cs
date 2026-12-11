@@ -68,6 +68,17 @@ public partial class ManageOrganization : AuthComponentBase
         public bool Saving { get; set; }
     }
 
+    private string _groupSearch = string.Empty;
+
+    private IEnumerable<DeviceGroup> FilteredGroups
+    {
+        get
+        {
+            var term = Fold(_groupSearch);
+            return term.Length == 0 ? _deviceGroups : _deviceGroups.Where(x => Fold(x.Name).Contains(term));
+        }
+    }
+
     private IEnumerable<(string Key, string Label)> UserFilters
     {
         get
@@ -459,6 +470,9 @@ public partial class ManageOrganization : AuthComponentBase
     private IJsInterop JsInterop { get; set; } = null!;
 
     [Inject]
+    private IConfirmService ConfirmService { get; set; } = null!;
+
+    [Inject]
     private IModalService ModalService { get; set; } = null!;
 
     [Inject]
@@ -738,15 +752,24 @@ public partial class ManageOrganization : AuthComponentBase
             return;
         }
 
-        if (User.Id == user.Id)
+        var allowed = await DataService.CheckUserDeletion(User.OrganizationID, User.Id, user.Id);
+        if (!allowed.IsSuccess)
         {
-            ToastService.ShowToast("Você não pode excluir a si mesmo.", classString: "bg-warning");
+            ToastService.ShowToast2(allowed.Reason, ToastType.Warning);
             return;
         }
 
-        var result = await JsInterop.Confirm(new ConfirmOptions("Excluir usuário", "O usuário perde o acesso ao painel imediatamente. Esta ação não pode ser desfeita.", "Excluir", Danger: true, Icon: "fa-solid fa-user-xmark"));
-        if (!result)
+        // Confirmação forte: digitar o e-mail da pessoa.
+        var confirm = await ConfirmService.Ask(new ConfirmOptions("Excluir usuário",
+            $"{user.FullName} ({user.Email}) perde o acesso ao painel na hora. O histórico de sessões e a atividade continuam. Não dá para desfazer. Para confirmar, digite o e-mail da pessoa.",
+            "Excluir", Danger: true, Icon: "fa-solid fa-user-xmark") { InputLabel = "E-mail", InputValue = string.Empty });
+        if (!confirm.Confirmed)
         {
+            return;
+        }
+        if (!string.Equals(confirm.Text?.Trim(), user.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            ToastService.ShowToast2("O e-mail não confere. Nada foi excluído.", ToastType.Warning);
             return;
         }
 

@@ -706,3 +706,96 @@
     .pf-section th > i {
         margin-right: 0.35rem;
     }
+
+/* Grupos de dispositivos em lista (como Usuários e Tags) */
+.gr-toolbar {
+    margin-bottom: 0.9rem;
+}
+
+.gr-search {
+    max-width: 22rem;
+}
+
+.gr-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--rm-border);
+    border-radius: var(--rm-radius);
+    overflow: hidden;
+}
+
+.gr-row {
+    display: grid;
+    grid-template-columns: minmax(10rem, 1.3fr) 9rem minmax(8rem, 1fr) minmax(12rem, 1.4fr) auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.87rem;
+}
+
+    .gr-row + .gr-row {
+        border-top: 1px solid var(--rm-border);
+    }
+
+    .gr-row:not(.gr-head):hover {
+        background: var(--rm-surface-2);
+    }
+
+.gr-head {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--rm-text-muted);
+    background: var(--rm-surface-2);
+}
+
+.gr-row .gr-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-weight: 600;
+    color: var(--rm-text);
+    text-align: left;
+}
+
+    .gr-row .gr-name i {
+        color: var(--rm-warning, #d97706);
+    }
+
+    .gr-row .gr-name:hover span {
+        text-decoration: underline;
+    }
+
+.gr-members {
+    color: var(--rm-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gr-row .gr-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.gr-actions {
+    display: inline-flex;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+@media (max-width: 900px) {
+    .gr-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .gr-head {
+        display: none;
+    }
+}

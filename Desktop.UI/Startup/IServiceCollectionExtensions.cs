@@ -20,5 +20,6 @@ public static class IServiceCollectionExtensions
         services.AddSingleton<ISessionIndicatorWindowViewModel, SessionIndicatorWindowViewModel>();
         services.AddTransient<IMessageBoxViewModel, MessageBoxViewModel>();
         services.AddSingleton<IDialogProvider, DialogProvider>();
+        services.AddSingleton<ITrayIconService, TrayIconService>();
     }
 }

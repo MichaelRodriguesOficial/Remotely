@@ -175,6 +175,18 @@ public interface IDataService
 
     Task<Result> DeleteUser(string orgId, string targetUserId);
 
+    /// <summary>
+    /// Quem pode excluir quem: só administradores (ou SuperAdmin) da organização; ninguém exclui a si
+    /// mesmo; só SuperAdmin exclui outro SuperAdmin; o último administrador não pode ser excluído.
+    /// </summary>
+    Task<Result> CheckUserDeletion(string orgId, string? actorUserId, string targetUserId);
+
+    /// <summary>
+    /// Apaga a organização e tudo dela (computadores, usuários, grupos, scripts, histórico...).
+    /// Mandar os agentes se desinstalarem é com quem chama (ver OrganizationRemover).
+    /// </summary>
+    Task<Result<int>> DeleteOrganization(string orgId);
+
     void DeviceDisconnected(string deviceId);
 
     bool DoesUserExist(string userName);
@@ -1639,6 +1651,152 @@ public class DataService : IDataService
         {
             dbContext.ScriptSchedules.Remove(schedule);
             await dbContext.SaveChangesAsync();
+        }
+    }
+
+    public async Task<Result> CheckUserDeletion(string orgId, string? actorUserId, string targetUserId)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+        var users = await dbContext.Users.AsNoTracking()
+            .Where(x => x.OrganizationID == orgId)
+            .Select(x => new { x.Id, x.IsAdministrator, x.IsServerAdmin })
+            .ToListAsync();
+
+        var target = users.FirstOrDefault(x => x.Id == targetUserId);
+        if (target is null)
+        {
+            return Result.Fail("Usuário não encontrado.");
+        }
+
+        if (actorUserId is not null)
+        {
+            var actor = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == actorUserId);
+            if (actor is null || !(actor.IsServerAdmin || actor.IsAdministrator && actor.OrganizationID == orgId))
+            {
+                return Result.Fail("Só administradores excluem usuários.");
+            }
+            if (actor.Id == targetUserId)
+            {
+                return Result.Fail("Você não pode excluir a sua própria conta. Peça a outro administrador.");
+            }
+            if (target.IsServerAdmin && !actor.IsServerAdmin)
+            {
+                return Result.Fail("Só um SuperAdmin exclui outro SuperAdmin.");
+            }
+        }
+        else if (target.IsServerAdmin)
+        {
+            // Pela API (chave de organização) não dá para excluir SuperAdmin.
+            return Result.Fail("SuperAdmin não pode ser excluído pela API.");
+        }
+
+        if (target.IsAdministrator && users.Count(x => x.IsAdministrator) <= 1)
+        {
+            return Result.Fail("Este é o último administrador da organização. Torne outra pessoa administradora antes.");
+        }
+
+        return Result.Ok();
+    }
+
+    public async Task<Result<int>> DeleteOrganization(string orgId)
+    {
+        string[] deviceIds;
+        string[] userIds;
+        using (var db = _appDbFactory.GetContext())
+        {
+            if (!await db.Organizations.AnyAsync(x => x.ID == orgId))
+            {
+                return Result.Fail<int>("Organização não encontrada.");
+            }
+            deviceIds = await db.Devices.Where(x => x.OrganizationID == orgId).Select(x => x.ID).ToArrayAsync();
+            userIds = await db.Users.Where(x => x.OrganizationID == orgId).Select(x => x.Id).ToArrayAsync();
+        }
+
+        try
+        {
+            using (var db = _appDbFactory.GetContext())
+            {
+                // Tudo o que é por computador (localização, chaves do BitLocker, inventário, diagnósticos...).
+                foreach (var chunk in deviceIds.Chunk(200))
+                {
+                    await DeleteWhere(db, "DeviceID", chunk, exclude: ["Devices"]);
+                }
+            }
+
+            RemoveDevices(deviceIds);
+
+            foreach (var userId in userIds)
+            {
+                await DeleteUser(orgId, userId);
+            }
+
+            using (var db = _appDbFactory.GetContext())
+            {
+                var jobIds = await db.DeployJobs.Where(x => x.OrganizationID == orgId).Select(x => x.ID).ToArrayAsync();
+                foreach (var chunk in jobIds.Chunk(200))
+                {
+                    await db.DeployJobTargets.Where(x => chunk.Contains(x.JobID)).ExecuteDeleteAsync();
+                }
+
+                // O resto que tem a organização: várias passadas, porque uma tabela pode depender de outra.
+                await DeleteWhere(db, "OrganizationID", [orgId], exclude: ["Organizations", "RemotelyUsers", "Devices"], passes: 5);
+                await DeleteWhere(db, "OrganizationId", [orgId], exclude: ["Organizations", "RemotelyUsers", "Devices"], passes: 5);
+
+                await db.Organizations.Where(x => x.ID == orgId).ExecuteDeleteAsync();
+            }
+
+            return Result.Ok(deviceIds.Length);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while deleting organization {orgId}.", orgId);
+            return Result.Fail<int>("Não foi possível apagar tudo. Veja os logs do servidor.");
+        }
+    }
+
+    /// <summary>Apaga, em toda tabela que tem a coluna, as linhas com um dos valores.</summary>
+    private async Task DeleteWhere(AppDb db, string column, IReadOnlyList<string> values, string[] exclude, int passes = 1)
+    {
+        if (values.Count == 0)
+        {
+            return;
+        }
+
+        var sqlServer = db.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
+        string Quote(string name) => sqlServer ? $"[{name}]" : $"\"{name}\"";
+
+        var targets = db.Model.GetEntityTypes()
+            .Where(x => !x.IsOwned() && x.GetTableName() is { } table && !exclude.Contains(table, StringComparer.OrdinalIgnoreCase))
+            .Select(x =>
+            {
+                var table = x.GetTableName()!;
+                var store = Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(table, x.GetSchema());
+                var property = x.GetProperties().FirstOrDefault(p => p.GetColumnName(store) == column);
+                return property is null ? null : new { Table = table, Schema = x.GetSchema() };
+            })
+            .Where(x => x is not null)
+            .Select(x => x!)
+            .DistinctBy(x => (x.Schema, x.Table))
+            .ToList();
+
+        var parameters = string.Join(", ", values.Select((_, i) => $"{{{i}}}"));
+        for (var pass = 0; pass < passes && targets.Count > 0; pass++)
+        {
+            foreach (var target in targets.ToList())
+            {
+                var name = target.Schema is null ? Quote(target.Table) : $"{Quote(target.Schema)}.{Quote(target.Table)}";
+                try
+                {
+#pragma warning disable EF1002 // Nomes de tabela e coluna vêm do modelo, os valores vão como parâmetros.
+                    await db.Database.ExecuteSqlRawAsync($"DELETE FROM {name} WHERE {Quote(column)} IN ({parameters})", values.Cast<object>().ToArray());
+#pragma warning restore EF1002
+                    targets.Remove(target);
+                }
+                catch (Exception ex) when (pass < passes - 1)
+                {
+                    _logger.LogDebug(ex, "Delete from {table} postponed (depends on another table).", target.Table);
+                }
+            }
         }
     }
 
