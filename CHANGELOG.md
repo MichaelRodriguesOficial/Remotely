@@ -1,5 +1,38 @@
 ﻿# Changelog
 
+## v1.52.0 — 2026-12-11
+
+### Tags
+- **Tags viraram "chips" coloridos.** A cor vem do nome, então cada tag tem sempre a mesma cor. Aparecem nos cartões de dispositivo (numa linha própria, sem desalinhar os cartões), no Inventário e no topo da janela do computador.
+- **Clicar numa tag filtra a lista** para mostrar só os computadores com ela.
+- **Editor novo no lugar do texto separado por vírgula.**
+  - Enter ou vírgula adiciona a tag e o X tira.
+  - Backspace no campo vazio tira a última.
+  - As sugestões mostram as tags que já existem e em quantos computadores estão, e a grafia é aproveitada ("financeiro" vira "Financeiro").
+- **Tags em lote:** Ações › Tags põe e tira tags de todos os selecionados de uma vez. As outras tags de cada um ficam como estão, e a mudança vai para a Atividade.
+- **Limpeza automática:** repetidas (sem diferenciar maiúsculas), espaços sobrando e tamanho limitado (30 caracteres por tag, 200 no total).
+
+### Instalar agente
+- **Já instalar organizado.** Escolha o grupo e as tags na página, e os comandos de Windows, Linux e macOS mudam sozinhos.
+  - O PowerShell continua no formato `irm '…'|iex`, agora com `?grupo=…&tags=…` no link.
+  - O computador entra no painel já no grupo e com as tags.
+  - O grupo só vale se o computador ainda não estiver em um grupo, para que reinstalar não tire de onde ele está. As tags somam às que ele já tem.
+  - O script do Windows também aceita `-DeviceGroupId` e `-Tags`.
+- **macOS no lugar do Manjaro.** Tem a escolha Apple Silicon ou Intel e usa curl, porque o Mac não traz wget. O cartão avisa que o controle remoto da tela ainda não funciona no Mac.
+  - O link antigo do Manjaro continua funcionando.
+  - No Mac, a mensagem de "controle remoto não disponível" agora está em português.
+- Ubuntu passou a se chamar "Ubuntu e Debian", porque usa apt. Os comandos de Linux e Mac rodam o script com `bash`.
+
+### Terminal e Scripts rápidos (Dispositivos)
+- **Os dois botões da barra de baixo agora são iguais** e mostram quantos computadores estão selecionados.
+- **Terminal:**
+  - linguagem escolhida por botões (PowerShell 7, Windows PowerShell, CMD, Bash), cada um com uma explicação;
+  - indica em quantos computadores o comando vai rodar;
+  - tem botões Limpar, Ajuda, Fechar e Executar, e um prompt que muda com a linguagem;
+  - mostra um exemplo quando a saída está vazia.
+  - Sem computador selecionado, o campo avisa o que fazer.
+- **Scripts rápidos** virou um menu: lista os scripts marcados como rápidos com um clique para rodar e tem o atalho para a Biblioteca. Antes era uma janela com uma lista de seleção, e sem nenhum script aparecia só um aviso.
+
 ## v1.51.0 — 2026-12-11
 
 ### Teclado no controle remoto (Windows)

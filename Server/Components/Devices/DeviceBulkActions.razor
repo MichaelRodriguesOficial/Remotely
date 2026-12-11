@@ -84,6 +84,12 @@
                 </button>
             </li>
             <li>
+                <button type="button" class="dropdown-item" @onclick="OpenTagsDialog">
+                    <i class="fa-solid fa-tags"></i>
+                    <span><strong>Tags</strong><small>Pôr ou tirar tags de todos os selecionados de uma vez</small></span>
+                </button>
+            </li>
+            <li>
                 <button type="button" class="dropdown-item" @onclick="UpdateAgents">
                     <i class="fa-solid fa-rotate"></i>
                     <span><strong>Atualizar agente</strong><small>Reinstala a versão deste servidor nos que estão online</small></span>
@@ -159,6 +165,42 @@
             <button type="button" class="btn btn-ghost" @onclick="() => _moveDialogOpen = false">Cancelar</button>
             <button type="button" class="btn btn-primary" disabled="@(string.IsNullOrEmpty(_moveTarget) || _busy)" @onclick="ConfirmMove">
                 <i class="fa-solid fa-check"></i> Mover @Devices.Count
+            </button>
+        </div>
+    </div>
+}
+
+@if (_tagsDialogOpen)
+{
+    <div class="rm-dialog-backdrop" @onclick="() => _tagsDialogOpen = false"></div>
+    <div class="rm-dialog panel" role="dialog" aria-modal="true" aria-labelledby="bulk-tags-title">
+        <div class="rm-dialog-head">
+            <span class="diag-tile-icon"><i class="fa-solid fa-tags"></i></span>
+            <div class="min-w-0">
+                <h2 id="bulk-tags-title">Tags</h2>
+                <p>@Devices.Count computador(es) selecionado(s).</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon btn-sm ms-auto" title="Fechar" @onclick="() => _tagsDialogOpen = false"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        @if (_tagsInSelection.Count > 0)
+        {
+            <p class="form-text mt-0 mb-2">Nos selecionados hoje:</p>
+            <div class="bulk-tags-current mb-3">
+                @foreach (var (tag, count) in _tagsInSelection)
+                {
+                    <span class="tag-chip tc-@Remotely.Shared.Utilities.DeviceTags.ColorIndex(tag)" title="@count de @Devices.Count computador(es)">@tag <small>@count</small></span>
+                }
+            </div>
+        }
+        <label class="form-label" for="bulk-tags-add">Pôr estas tags</label>
+        <TagEditor Id="bulk-tags-add" @bind-Value="_tagsToAdd" Known="_knownTags" Placeholder="Ex.: Financeiro, Notebook" />
+        <label class="form-label mt-3" for="bulk-tags-remove">Tirar estas tags</label>
+        <TagEditor Id="bulk-tags-remove" @bind-Value="_tagsToRemove" Known="_tagsInSelection" Placeholder="Escolha entre as que eles têm" />
+        <p class="form-text">As outras tags de cada computador continuam como estão.</p>
+        <div class="rm-dialog-actions mt-3">
+            <button type="button" class="btn btn-ghost" @onclick="() => _tagsDialogOpen = false">Cancelar</button>
+            <button type="button" class="btn btn-primary" disabled="@((string.IsNullOrEmpty(_tagsToAdd) && string.IsNullOrEmpty(_tagsToRemove)) || _busy)" @onclick="ConfirmTags">
+                <i class="fa-solid fa-check"></i> Aplicar em @Devices.Count
             </button>
         </div>
     </div>
@@ -659,6 +701,71 @@
         try
         {
             await PowerActionPrompt.Run(JsInterop, CircuitConnection, ToastService, Devices.ToList(), restart);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // ----- Tags -----
+
+    private bool _tagsDialogOpen;
+    private string? _tagsToAdd;
+    private string? _tagsToRemove;
+    private List<(string Tag, int Count)> _knownTags = [];
+    private List<(string Tag, int Count)> _tagsInSelection = [];
+
+    private async Task OpenTagsDialog()
+    {
+        EnsureUserSet();
+        _tagsToAdd = null;
+        _tagsToRemove = null;
+        _knownTags = await DataService.GetDeviceTagUsage(User);
+        _tagsInSelection = Devices
+            .SelectMany(x => Remotely.Shared.Utilities.DeviceTags.Parse(x.Tags))
+            .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (g.First(), g.Count()))
+            .OrderByDescending(x => x.Item2)
+            .ToList();
+        _tagsDialogOpen = true;
+    }
+
+    private async Task ConfirmTags()
+    {
+        EnsureUserSet();
+        var add = Remotely.Shared.Utilities.DeviceTags.Parse(_tagsToAdd);
+        var remove = Remotely.Shared.Utilities.DeviceTags.Parse(_tagsToRemove);
+        if (add.Count == 0 && remove.Count == 0)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = await DataService.ChangeDeviceTags(User, Devices.Select(x => x.ID).ToArray(), add, remove);
+            if (!result.IsSuccess)
+            {
+                ToastService.ShowToast2(result.Reason, ToastType.Warning);
+                return;
+            }
+            if (result.Value > 0)
+            {
+                var what = string.Join("; ", new[]
+                {
+                    add.Count > 0 ? "pôs " + string.Join(", ", add) : null,
+                    remove.Count > 0 ? "tirou " + string.Join(", ", remove) : null
+                }.Where(x => x is not null));
+                await AuditLog.Record(User.OrganizationID, User.UserName, Remotely.Shared.Models.AuditAreas.Devices,
+                    "Mudou tags de computadores", what,
+                    string.Join(", ", Devices.Select(x => string.IsNullOrWhiteSpace(x.Alias) ? x.DeviceName : x.Alias).Take(20)), true);
+            }
+            ToastService.ShowToast2(result.Value == 0
+                ? "Nenhum computador mudou (já estavam assim)."
+                : $"Tags atualizadas em {result.Value} computador(es).", result.Value == 0 ? ToastType.Info : ToastType.Success);
+            _tagsDialogOpen = false;
+            ListState.NotifyDevicesChanged();
         }
         finally
         {

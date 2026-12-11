@@ -6,11 +6,14 @@
 .EXAMPLE
    powershell.exe -f Install-Remotely.ps1
    powershell.exe -f Install-Remotely.ps1 -DeviceAlias "My Super Computer" -DeviceGroup "My Stuff"
+   powershell.exe -f Install-Remotely.ps1 -DeviceGroupId "<ID do grupo>" -Tags "Financeiro, Notebook"
 #>
 
 param (
 	[string]$DeviceAlias,
 	[string]$DeviceGroup,
+	[string]$DeviceGroupId,
+	[string]$Tags,
 	[string]$Path,
 	[string]$OrganizationId,
 	[string]$ServerUrl,
@@ -40,6 +43,18 @@ if ($ServerUrl) {
 [string]$Organization = $null
 if ($OrganizationId) {
 	$Organization = $OrganizationId
+}
+
+# Grupo e tags escolhidos em "Instalar agente" (o servidor preenche estas linhas no link).
+# Vão no ConnectionInfo.json; o agente manda ao servidor na primeira conexão e apaga de lá.
+[string]$InstallerGroupId = $null
+if ($DeviceGroupId) {
+	$InstallerGroupId = $DeviceGroupId
+}
+
+[string]$InstallerTags = $null
+if ($Tags) {
+	$InstallerTags = $Tags
 }
 
 $ConnectionInfo = $null
@@ -96,6 +111,12 @@ function Run-StartupChecks {
 		if ($DeviceGroup) {
 			$Params += " -DeviceGroup $DeviceGroup"
 		}
+		if ($InstallerGroupId) {
+			$Params += " -DeviceGroupId `"$InstallerGroupId`""
+		}
+		if ($InstallerTags) {
+			$Params += " -Tags `"$InstallerTags`""
+		}
 		if ($Path) {
 			$Params += " -Path `"$Path`""
 		}
@@ -143,6 +164,18 @@ function Install-Remotely {
 			OrganizationID          = $Organization;
 			ServerVerificationToken = "";
 		}
+	}
+
+	if ($InstallerGroupId -or $InstallerTags) {
+		if ($ConnectionInfo -is [hashtable]) {
+			$ConnectionInfo.EnrollGroupId = $InstallerGroupId
+			$ConnectionInfo.EnrollTags = $InstallerTags
+		}
+		else {
+			$ConnectionInfo | Add-Member -NotePropertyName EnrollGroupId -NotePropertyValue $InstallerGroupId -Force
+			$ConnectionInfo | Add-Member -NotePropertyName EnrollTags -NotePropertyValue $InstallerTags -Force
+		}
+		Write-Log "Grupo e tags do instalador serao aplicados na primeira conexao."
 	}
 
 	if ($HostName.EndsWith("/")) {

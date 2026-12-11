@@ -80,6 +80,11 @@
         }
     </div>
 
+    @* Tags: sempre a mesma linha (vazia quando não há), para os cartões ficarem alinhados. Clique filtra a lista. *@
+    <div class="dc-tags-row">
+        <TagChips Tags="@Device.Tags" Max="3" OnTagClick="FilterByTag" />
+    </div>
+
     <div class="dc-metrics">
         <div class="dc-metric">
             <div class="dc-metric-label"><span>CPU</span><span>@FormatPercent(Device.CpuUtilization)</span></div>

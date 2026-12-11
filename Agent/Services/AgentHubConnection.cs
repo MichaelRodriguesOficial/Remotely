@@ -180,6 +180,8 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
                     continue;
                 }
 
+                ClearEnrollment();
+
                 if (!await VerifyServer())
                 {
                     continue;
@@ -1439,7 +1441,29 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         var device = await _deviceInfoService.CreateDevice(_connectionInfo!.DeviceID, $"{_connectionInfo.OrganizationID}");
         device.AgentKey = GetAgentKey();
         device.Features = AgentCapabilities.All;
+        device.EnrollGroupId = _connectionInfo.EnrollGroupId;
+        device.EnrollTags = _connectionInfo.EnrollTags;
         return device;
+    }
+
+    /// <summary>Grupo e tags do instalador já foram entregues ao servidor: não manda de novo.</summary>
+    private void ClearEnrollment()
+    {
+        if (_connectionInfo is null ||
+            (string.IsNullOrEmpty(_connectionInfo.EnrollGroupId) && string.IsNullOrEmpty(_connectionInfo.EnrollTags)))
+        {
+            return;
+        }
+        _connectionInfo.EnrollGroupId = null;
+        _connectionInfo.EnrollTags = null;
+        try
+        {
+            _configService.SaveConnectionInfo(_connectionInfo);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to clear the installer group/tags from the config file.");
+        }
     }
 
     private string? GetAgentKey()

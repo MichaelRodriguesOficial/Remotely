@@ -1,3 +1,4 @@
+/* Barra de baixo da tela Dispositivos: Terminal e Scripts rápidos, com o mesmo desenho. */
 .terminal-frame {
     position: fixed;
     bottom: 0;
@@ -15,31 +16,53 @@
     pointer-events: none;
     display: flex;
     justify-content: space-between;
+    align-items: flex-end;
     gap: 0.5rem;
 }
 
-    .terminal-header .terminal-button {
-        pointer-events: all;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.45rem 0.95rem;
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-bottom: none;
-        border-radius: 10px 10px 0 0;
-        background: #0b1020;
-        color: #cbd5e1;
-        font-size: 0.85rem;
-        font-weight: 550;
-        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.15);
+.terminal-button {
+    pointer-events: all;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    background: #0b1020;
+    color: #cbd5e1;
+    font-size: 0.85rem;
+    font-weight: 600;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.15);
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+    .terminal-button:hover,
+    .terminal-button[aria-expanded="true"] {
+        color: #fff;
+        background: #111832;
     }
 
-        .terminal-header .terminal-button:hover {
-            color: #fff;
-            background: #111832;
-        }
+    .terminal-button > i:first-child {
+        color: #818cf8;
+    }
 
-.terminal-chevron {
+.terminal-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.3rem;
+    height: 1.3rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: rgba(129, 140, 248, 0.22);
+    color: #c7d2fe;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.terminal-chevron,
+.terminal-chevron-static {
     font-size: 0.7rem;
     opacity: 0.7;
     transition: transform 200ms ease;
@@ -49,9 +72,23 @@
     transform: rotate(180deg);
 }
 
+.terminal-header .dropup {
+    pointer-events: all;
+}
+
+.terminal-quick-menu {
+    min-width: 20rem;
+}
+
+.terminal-quick-empty {
+    color: var(--rm-text-muted);
+    white-space: normal;
+    max-width: 20rem;
+}
+
 .terminal-body {
     display: grid;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: auto 1fr auto;
     height: 0;
     overflow: hidden;
     opacity: 0;
@@ -68,9 +105,72 @@
 .terminal-frame.open .terminal-body {
     height: 26rem;
     max-height: 75vh;
-    overflow: auto;
     opacity: 1;
 }
+
+.terminal-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.terminal-shells {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border-radius: 8px;
+    background: rgba(148, 163, 184, 0.08);
+}
+
+.terminal-shell-btn {
+    border: 0;
+    border-radius: 6px;
+    padding: 0.25rem 0.65rem;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+    .terminal-shell-btn:hover {
+        color: #e2e8f0;
+    }
+
+    .terminal-shell-btn.active {
+        background: #4f46e5;
+        color: #fff;
+    }
+
+.terminal-target {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: #94a3b8;
+}
+
+.terminal-tools {
+    margin-left: auto;
+    display: inline-flex;
+    gap: 0.15rem;
+}
+
+.terminal-tool {
+    border: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 6px;
+    background: transparent;
+    color: #94a3b8;
+}
+
+    .terminal-tool:hover {
+        background: rgba(148, 163, 184, 0.14);
+        color: #fff;
+    }
 
 .terminal-window {
     font-family: var(--rm-font-mono, Consolas, monospace);
@@ -78,7 +178,14 @@
     overflow-wrap: break-word;
     overflow-y: auto;
     white-space: pre;
-    padding: 0.75rem 1rem !important;
+    padding: 0.75rem 1rem;
+    min-height: 0;
+}
+
+.terminal-empty {
+    color: #64748b;
+    white-space: normal;
+    font-family: var(--rm-font, inherit);
 }
 
 .terminal-line {
@@ -87,44 +194,60 @@
 
 .terminal-input-area {
     display: grid;
-    grid-template-columns: auto 10rem 1fr;
-    gap: 0.5rem;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.6rem;
     align-items: center;
-    padding: 0.6rem 0.75rem !important;
-    margin: 0 !important;
+    padding: 0.6rem 0.75rem;
     border-top: 1px solid rgba(148, 163, 184, 0.14);
     background: rgba(148, 163, 184, 0.04);
 }
 
-.terminal-help {
-    color: #94a3b8;
-    background: transparent;
-    border: none;
+.terminal-prompt {
+    font-family: var(--rm-font-mono, Consolas, monospace);
+    font-size: 0.85rem;
+    color: #818cf8;
+    font-weight: 700;
 }
 
-    .terminal-help:hover {
-        color: #fff;
+.terminal-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: #0d1424;
+    color: #e2e8f0;
+    font-family: var(--rm-font-mono, Consolas, monospace);
+    font-size: 0.85rem;
+    outline: none;
+}
+
+    .terminal-input:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
     }
 
-.terminal-shell,
-.terminal-input {
-    background-color: #0d1424 !important;
-    border-color: rgba(148, 163, 184, 0.2) !important;
-    color: #e2e8f0 !important;
-    font-family: var(--rm-font-mono, Consolas, monospace);
-}
+    .terminal-input::placeholder {
+        color: #64748b;
+    }
 
-@media (max-width: 641px) {
+@media (max-width: 991px) {
     .terminal-frame {
         left: 0.75rem;
         right: 0.75rem;
+    }
+}
+
+@media (max-width: 641px) {
+    .terminal-target {
+        display: none;
     }
 
     .terminal-input-area {
         grid-template-columns: auto 1fr;
     }
 
-        .terminal-input-area > :last-child {
+        .terminal-run {
             grid-column: 1 / -1;
         }
 }

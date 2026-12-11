@@ -234,7 +234,7 @@ else
                 <td class="mono small">@row.Device.PublicIP</td>
                 break;
             case "tags":
-                <td class="small">@row.Device.Tags</td>
+                <td class="small"><TagChips Tags="@row.Device.Tags" Max="4" OnTagClick="tag => ListState.Search = tag" /></td>
                 break;
             case "lastseen":
                 <td class="small text-nowrap">@(row.Device.LastOnline == default ? "" : row.Device.LastOnline.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</td>

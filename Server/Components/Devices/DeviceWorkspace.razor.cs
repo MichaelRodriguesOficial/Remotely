@@ -97,6 +97,8 @@ public partial class DeviceWorkspace : AuthComponentBase
 
     private bool IsWindowsDevice => _device?.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
 
+    private List<(string Tag, int Count)> _knownTags = [];
+
     private string? GroupName => _deviceGroups.FirstOrDefault(x => x.ID == _device?.DeviceGroupID)?.Name;
 
     private string LastSeen => _device is null || _device.LastOnline == default
@@ -110,6 +112,7 @@ public partial class DeviceWorkspace : AuthComponentBase
 
         _deviceGroups = DataService.GetDeviceGroups(UserName);
         _nameFormat = (await DataService.GetSettings()).UserNameDisplayFormat;
+        _knownTags = await DataService.GetDeviceTagUsage(User);
 
         await Register<ReceiveLogsMessage, string>(CircuitConnection.ConnectionId, HandleReceiveLogsMessage);
         await Register<InventoryUpdatedMessage, string>(CircuitConnection.ConnectionId, HandleInventoryUpdated);

@@ -14,6 +14,12 @@ public class DeviceClientDto
     [DataMember]
     public string? AgentKey { get; set; }
 
+    [DataMember]
+    public string? EnrollGroupId { get; set; }
+
+    [DataMember]
+    public string? EnrollTags { get; set; }
+
     /// <summary>Recursos deste agente que versões antigas não têm (ex.: "chat2").</summary>
     [DataMember]
     public string[]? Features { get; set; }

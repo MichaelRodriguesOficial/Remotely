@@ -50,6 +50,12 @@ public partial class DeviceCard : AuthComponentBase
     [Inject]
     private IAgentUpdater AgentUpdater { get; init; } = null!;
 
+    [Inject]
+    private IDeviceListState ListState { get; init; } = null!;
+
+    /// <summary>Clicou numa tag do cartão: a lista mostra só os computadores com essa tag.</summary>
+    private void FilterByTag(string tag) => ListState.Search = tag;
+
     private bool IsOutdated => AgentUpdater.IsOutdated(Device.AgentVersion);
 
     private bool IsSelected => SelectedCards.Contains(Device.ID);

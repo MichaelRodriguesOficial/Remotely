@@ -1,6 +1,9 @@
 #!/bin/bash
 HostName=
 Organization=
+# Grupo e tags escolhidos em "Instalar agente" (o servidor preenche; o agente manda na primeira conexão).
+EnrollGroupId=
+EnrollTags=
 GUID=$(cat /proc/sys/kernel/random/uuid)
 UpdatePackagePath=""
 InstallDir="/usr/local/bin/Remotely"
@@ -65,7 +68,9 @@ connectionInfo="{
     \"Host\":\"$HostName\",
     \"OrganizationID\": \"$Organization\",
     \"ServerVerificationToken\":\"\",
-    \"AgentKey\":\"$SavedAgentKey\"
+    \"AgentKey\":\"$SavedAgentKey\",
+    \"EnrollGroupId\":\"$EnrollGroupId\",
+    \"EnrollTags\":\"$EnrollTags\"
 }"
 
 echo "$connectionInfo" > $InstallDir/ConnectionInfo.json

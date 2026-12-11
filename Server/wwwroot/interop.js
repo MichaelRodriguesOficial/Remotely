@@ -193,3 +193,10 @@ window.remotelyTheme = (() => {
         document.querySelectorAll(".dropdown-menu.show").forEach(closeMenu);
     }, true);
 })();
+
+// Editor de tags: Enter adiciona a tag e não envia o formulário em volta.
+document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target && ev.target.classList && ev.target.classList.contains("tag-editor-input")) {
+        ev.preventDefault();
+    }
+}, true);

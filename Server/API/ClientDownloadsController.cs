@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Remotely.Shared.Utilities;
+using Microsoft.AspNetCore.Mvc;
 using Remotely.Server.Auth;
 using Remotely.Server.Extensions;
 using Remotely.Server.Services;
@@ -159,6 +160,19 @@ public class ClientDownloadsController : ControllerBase
 
         fileContents[hostIndex] = $"HostName=\"{effectiveScheme}://{Request.Host}\"";
         fileContents[orgIndex] = $"Organization=\"{organizationId}\"";
+
+        var (groupId, tags) = await GetEnrollment(organizationId);
+        var groupIndex = fileContents.IndexOf("EnrollGroupId=");
+        var tagsIndex = fileContents.IndexOf("EnrollTags=");
+        if (groupIndex >= 0)
+        {
+            fileContents[groupIndex] = $"EnrollGroupId=\"{groupId}\"";
+        }
+        if (tagsIndex >= 0)
+        {
+            fileContents[tagsIndex] = $"EnrollTags=\"{tags}\"";
+        }
+
         var fileBytes = Encoding.UTF8.GetBytes(string.Join("\n", fileContents));
         return File(fileBytes, "application/octet-stream", fileName);
     }
@@ -241,6 +255,22 @@ public class ClientDownloadsController : ControllerBase
 
                         fileContents[hostIndex] = $"[string]$HostName = \"{effectiveScheme}://{Request.Host}\"";
                         fileContents[orgIndex] = $"[string]$Organization = \"{organizationId}\"";
+
+                        // Grupo e tags escolhidos em "Instalar agente" (?grupo=...&tags=...). Valores já validados:
+                        // o grupo existe na organização e as tags só têm caracteres seguros.
+                        var (groupId, tags) = await GetEnrollment(organizationId);
+                        var groupIndex = fileContents.IndexWhere(x =>
+                            x.Contains("[string]$InstallerGroupId = $null", StringComparison.OrdinalIgnoreCase));
+                        var tagsIndex = fileContents.IndexWhere(x =>
+                            x.Contains("[string]$InstallerTags = $null", StringComparison.OrdinalIgnoreCase));
+                        if (groupIndex >= 0 && groupId is not null)
+                        {
+                            fileContents[groupIndex] = $"[string]$InstallerGroupId = '{groupId}'";
+                        }
+                        if (tagsIndex >= 0 && tags is not null)
+                        {
+                            fileContents[tagsIndex] = $"[string]$InstallerTags = '{tags}'";
+                        }
                         var fileBytes = Encoding.UTF8.GetBytes(string.Join("\n", fileContents));
 
                         return File(fileBytes, "application/octet-stream", "Install-Remotely.ps1");
@@ -277,6 +307,34 @@ public class ClientDownloadsController : ControllerBase
         {
             _fileLock.Release();
         }
+    }
+
+    private static readonly Regex _groupIdRegex = new("^[A-Za-z0-9-]{1,64}$", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Grupo (?grupo=ID) e tags (?tags=A,B) pedidos no link do instalador. O grupo precisa existir
+    /// na organização; das tags ficam só letras, números, espaço e - _ . / + # &amp; ( ), porque
+    /// o valor vai escrito dentro dos scripts.
+    /// </summary>
+    private async Task<(string? GroupId, string? Tags)> GetEnrollment(string organizationId)
+    {
+        string? groupId = Request.Query["grupo"].FirstOrDefault() ?? Request.Query["group"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(groupId) || !_groupIdRegex.IsMatch(groupId) ||
+            !_dataService.GetDeviceGroupsForOrganization(organizationId).Any(x => x.ID == groupId))
+        {
+            groupId = null;
+        }
+
+        string? tags = null;
+        var rawTags = Request.Query["tags"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(rawTags))
+        {
+            var safe = new string(rawTags.Where(c => char.IsLetterOrDigit(c) || " ,-_./+#&()".Contains(c)).ToArray());
+            tags = DeviceTags.Join(DeviceTags.Parse(safe));
+        }
+
+        await Task.CompletedTask;
+        return (groupId, tags);
     }
 
     private static readonly Regex _organizationIdRegex = new("^[A-Za-z0-9-]{1,64}$", RegexOptions.Compiled);

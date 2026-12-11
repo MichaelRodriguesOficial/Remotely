@@ -1,0 +1,41 @@
+@using Remotely.Shared.Utilities
+@* Tags como "chips" coloridos (a cor de cada tag é sempre a mesma). Clique opcional para filtrar. *@
+@if (_tags.Count > 0)
+{
+    <span class="tag-chips @Class">
+        @foreach (var tag in _tags.Take(Max))
+        {
+            if (OnTagClick.HasDelegate)
+            {
+                <button type="button" class="tag-chip tc-@DeviceTags.ColorIndex(tag)" title="Filtrar por @tag"
+                        @onclick="() => OnTagClick.InvokeAsync(tag)" @onclick:stopPropagation="true">@tag</button>
+            }
+            else
+            {
+                <span class="tag-chip tc-@DeviceTags.ColorIndex(tag)">@tag</span>
+            }
+        }
+        @if (_tags.Count > Max)
+        {
+            <span class="tag-chip tag-more" title="@string.Join(", ", _tags.Skip(Max))">+@(_tags.Count - Max)</span>
+        }
+    </span>
+}
+
+@code {
+    private List<string> _tags = [];
+
+    [Parameter]
+    public string? Tags { get; set; }
+
+    [Parameter]
+    public int Max { get; set; } = 3;
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnTagClick { get; set; }
+
+    protected override void OnParametersSet() => _tags = DeviceTags.Parse(Tags);
+}

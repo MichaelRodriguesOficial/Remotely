@@ -71,6 +71,10 @@ else
                     {
                         <span title="Grupo"><i class="fa-solid fa-layer-group"></i> @GroupName</span>
                     }
+                    @if (!string.IsNullOrWhiteSpace(_device.Tags))
+                    {
+                        <TagChips Tags="@_device.Tags" Max="6" />
+                    }
                     @if (!string.IsNullOrWhiteSpace(_device.PublicIP))
                     {
                         <span class="mono" title="IP público"><i class="fa-solid fa-network-wired"></i> @_device.PublicIP</span>
@@ -246,8 +250,9 @@ else
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="dw-tags-@_device.ID">Tags</label>
-                                <InputText id="@($"dw-tags-{_device.ID}")" @bind-Value="_device.Tags" class="form-control" placeholder="Separe por vírgula" />
-                                <ValidationMessage For="() => _device.Tags" />
+                                <TagEditor Id="@($"dw-tags-{_device.ID}")" @bind-Value="_device.Tags" Known="_knownTags"
+                                           Placeholder="Ex.: Financeiro, Notebook, Térreo"
+                                           Help="Enter ou vírgula adiciona. As sugestões são tags que já existem em outros computadores." />
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="dw-notes-@_device.ID">Observações</label>

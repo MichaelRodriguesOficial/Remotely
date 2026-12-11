@@ -8,6 +8,7 @@
 @inject IToastService Toasts
 @inject IWebHostEnvironment HostEnv
 @inject ILogger<Deploy> Logger
+@inject IDataService DataService
 
 @if (_isLoading)
 {
@@ -19,6 +20,35 @@
             Icon="fa-solid fa-rocket" />
 
 <h2 class="section-title mt-0">Instalação em um comando</h2>
+
+<div class="panel inst-options">
+    <div class="inst-options-head">
+        <span class="diag-tile-icon"><i class="fa-solid fa-sliders"></i></span>
+        <div>
+            <strong>Já instalar organizado</strong>
+            <span>O computador entra no painel no grupo e com as tags escolhidas aqui. Os comandos abaixo mudam sozinhos.</span>
+        </div>
+    </div>
+    <div class="inst-options-grid">
+        <div>
+            <label class="form-label" for="inst-group">Grupo</label>
+            <select id="inst-group" class="form-select" value="@_groupId" @onchange="OnGroupChanged">
+                <option value="">Sem grupo</option>
+                @foreach (var group in _groups)
+                {
+                    <option value="@group.ID">@group.Name</option>
+                }
+            </select>
+            <div class="form-text">Só vale se o computador ainda não estiver em um grupo (reinstalar não tira de onde ele está).</div>
+        </div>
+        <div>
+            <label class="form-label" for="inst-tags">Tags</label>
+            <TagEditor Id="inst-tags" Value="@_tags" ValueChanged="OnTagsChanged" Known="_knownTags" Placeholder="Ex.: Financeiro, Notebook" />
+            <div class="form-text">Somam às tags que o computador já tiver.</div>
+        </div>
+    </div>
+</div>
+
 <div class="d-grid gap-3 mb-2">
     <div class="platform-card">
         <div class="platform-card-head">
@@ -30,16 +60,25 @@
     <div class="platform-card">
         <div class="platform-card-head">
             <span class="os-icon linux"><i class="fa-brands fa-ubuntu"></i></span>
-            <div><strong>Ubuntu</strong><span>Terminal · 64 bits</span></div>
+            <div><strong>Ubuntu e Debian</strong><span>Terminal · 64 bits</span></div>
         </div>
         <div class="code-block">@_ubuntuScript<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="() => CopyScriptToClipboard(_ubuntuScript)"><i class="fa-regular fa-copy"></i></button></div>
     </div>
     <div class="platform-card">
         <div class="platform-card-head">
-            <span class="os-icon linux"><i class="fa-brands fa-linux"></i></span>
-            <div><strong>Manjaro</strong><span>Terminal · 64 bits</span></div>
+            <span class="os-icon apple"><i class="fa-brands fa-apple"></i></span>
+            <div>
+                <strong>macOS</strong>
+                <span>Terminal · inventário, scripts, terminal e deploy (controle remoto da tela ainda não)</span>
+            </div>
+            <div class="pe-segmented ms-auto" role="radiogroup" aria-label="Processador do Mac">
+                <button type="button" class="pe-seg @(_macArm ? "active" : "")" role="radio" aria-checked="@(_macArm ? "true" : "false")"
+                        @onclick="() => SetMac(true)">Apple Silicon (M1 ou mais novo)</button>
+                <button type="button" class="pe-seg @(!_macArm ? "active" : "")" role="radio" aria-checked="@(!_macArm ? "true" : "false")"
+                        @onclick="() => SetMac(false)">Intel</button>
+            </div>
         </div>
-        <div class="code-block">@_manjaroScript<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="() => CopyScriptToClipboard(_manjaroScript)"><i class="fa-regular fa-copy"></i></button></div>
+        <div class="code-block">@_macScript<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="() => CopyScriptToClipboard(_macScript)"><i class="fa-regular fa-copy"></i></button></div>
     </div>
 </div>
 <p class="form-text">O agente se conecta a este servidor e entra automaticamente na sua organização.</p>
@@ -119,7 +158,12 @@
     private string _organizationId = string.Empty;
     private string _windowsScript = string.Empty;
     private string _ubuntuScript = string.Empty;
-    private string _manjaroScript = string.Empty;
+    private string _macScript = string.Empty;
+    private bool _macArm = true;
+    private DeviceGroup[] _groups = [];
+    private string _groupId = string.Empty;
+    private string? _tags;
+    private List<(string Tag, int Count)> _knownTags = [];
     private string _appDataDir = string.Empty;
     private IFileInfo? _winX64File;
     private IFileInfo? _winX86File;
@@ -141,6 +185,8 @@
         }
 
         _isServerAdmin = userResult.Value.IsServerAdmin;
+        _groups = DataService.GetDeviceGroups(userResult.Value.UserName ?? string.Empty);
+        _knownTags = await DataService.GetDeviceTagUsage(userResult.Value);
         _organizationId = userResult.Value.OrganizationID;
         _appDataDir = Path.Combine(HostEnv.ContentRootPath, "AppData");
         _winX64Uri = $"{NavMan.BaseUri}api/custom-binaries/win-x64/desktop/{_organizationId}";
@@ -189,13 +235,54 @@
         Toasts.ShowToast2("Não foi possível copiar para a área de transferência", ToastType.Error);
     }
 
+    /// <summary>Link do instalador com o grupo e as tags escolhidos (?grupo=...&amp;tags=...).</summary>
+    private string InstallerUrl(string platformId)
+    {
+        var url = $"{NavMan.BaseUri}api/ClientDownloads/{platformId}/{_organizationId}";
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_groupId))
+        {
+            query.Add("grupo=" + Uri.EscapeDataString(_groupId));
+        }
+        if (!string.IsNullOrWhiteSpace(_tags))
+        {
+            query.Add("tags=" + Uri.EscapeDataString(_tags));
+        }
+        return query.Count == 0 ? url : url + "?" + string.Join("&", query);
+    }
+
     private string GetLinuxScript(string platformId)
     {
         return
             $"sudo rm -f /tmp/Install-Remotely.sh && " +
-            $"sudo wget -q -O /tmp/Install-Remotely.sh {NavMan.BaseUri}api/ClientDownloads/{platformId}/{_organizationId} && " +
-            $"sudo chmod +x /tmp/Install-Remotely.sh && " +
-            $"sudo /tmp/Install-Remotely.sh";
+            $"sudo wget -q -O /tmp/Install-Remotely.sh '{InstallerUrl(platformId)}' && " +
+            $"sudo bash /tmp/Install-Remotely.sh";
+    }
+
+    private string GetMacScript(string platformId)
+    {
+        // O macOS não traz wget: usa curl.
+        return
+            $"curl -fsSL '{InstallerUrl(platformId)}' -o /tmp/Install-Remotely.sh && " +
+            $"sudo bash /tmp/Install-Remotely.sh";
+    }
+
+    private void OnGroupChanged(ChangeEventArgs e)
+    {
+        _groupId = $"{e.Value}";
+        SetScriptContent();
+    }
+
+    private void OnTagsChanged(string? tags)
+    {
+        _tags = tags;
+        SetScriptContent();
+    }
+
+    private void SetMac(bool arm)
+    {
+        _macArm = arm;
+        SetScriptContent();
     }
 
     private async Task HandleWin64FileChanged(InputFileChangeEventArgs ev)
@@ -227,12 +314,11 @@
 
     private void SetScriptContent()
     {
-        _windowsScript =
-            $"irm '{NavMan.BaseUri}api/ClientDownloads/WindowsInstaller/{_organizationId}'|iex";
+        _windowsScript = $"irm '{InstallerUrl("WindowsInstaller")}'|iex";
 
         _ubuntuScript = GetLinuxScript("UbuntuInstaller-x64");
 
-        _manjaroScript = GetLinuxScript("ManjaroInstaller-x64");
+        _macScript = GetMacScript(_macArm ? "MacOSInstaller-arm64" : "MacOSInstaller-x64");
     }
 
     private async Task TrySaveFile(IFileInfo? fileInfo, InputFileChangeEventArgs ev)

@@ -118,6 +118,12 @@ public interface IDataService
     /// </summary>
     Task<Result<int>> MoveDevicesToGroup(RemotelyUser user, IReadOnlyCollection<string> deviceIds, string? groupId);
 
+    /// <summary>Tags usadas nos computadores que o usuário enxerga, com quantos computadores têm cada uma.</summary>
+    Task<List<(string Tag, int Count)>> GetDeviceTagUsage(RemotelyUser user);
+
+    /// <summary>Adiciona e/ou tira tags dos computadores (só os que o usuário enxerga). Devolve quantos mudaram.</summary>
+    Task<Result<int>> ChangeDeviceTags(RemotelyUser user, IReadOnlyCollection<string> deviceIds, IReadOnlyCollection<string> add, IReadOnlyCollection<string> remove);
+
     /// <summary>Salva nome e regras de acesso remoto do grupo de uma vez.</summary>
     Task<Result> UpdateDeviceGroup(string orgId, DeviceGroup changes);
 
@@ -504,6 +510,20 @@ public class DataService : IDataService
         device.AgentVersion = deviceDto.AgentVersion;
         device.MacAddresses = deviceDto.MacAddresses ?? Array.Empty<string>();
         device.LastOnline = DateTimeOffset.Now;
+
+        // Grupo e tags escolhidos no instalador (o agente manda só até a primeira conexão dar certo).
+        // O grupo só vale se o computador ainda não tiver um (não tira de um grupo escolhido no painel);
+        // as tags somam às que ele já tem.
+        if (!string.IsNullOrWhiteSpace(deviceDto.EnrollGroupId) &&
+            string.IsNullOrEmpty(device.DeviceGroupID) &&
+            await dbContext.DeviceGroups.AnyAsync(x => x.ID == deviceDto.EnrollGroupId && x.OrganizationID == device.OrganizationID))
+        {
+            device.DeviceGroupID = deviceDto.EnrollGroupId;
+        }
+        if (!string.IsNullOrWhiteSpace(deviceDto.EnrollTags))
+        {
+            device.Tags = DeviceTags.Add(device.Tags, DeviceTags.Parse(deviceDto.EnrollTags));
+        }
 
         if (_hostEnvironment.IsDevelopment() && dbContext.Organizations.Any())
         {
@@ -2882,6 +2902,63 @@ public class DataService : IDataService
         {
             device.DeviceGroupID = group?.ID;
             changed++;
+        }
+        await dbContext.SaveChangesAsync();
+        return Result.Ok(changed);
+    }
+
+    public async Task<List<(string Tag, int Count)>> GetDeviceTagUsage(RemotelyUser user)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var actor = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == user.Id);
+        if (actor is null)
+        {
+            return [];
+        }
+
+        var tagFields = await dbContext.Devices
+            .AsNoTracking()
+            .Where(DeviceAccess.VisibleTo(actor))
+            .Where(x => x.Tags != null && x.Tags != "")
+            .Select(x => x.Tags)
+            .ToListAsync();
+
+        // Mesmo nome com maiúsculas diferentes conta como uma tag (fica a grafia mais usada).
+        return tagFields
+            .SelectMany(DeviceTags.Parse)
+            .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (g.GroupBy(x => x).OrderByDescending(x => x.Count()).First().Key, g.Count()))
+            .OrderByDescending(x => x.Item2)
+            .ThenBy(x => x.Item1, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public async Task<Result<int>> ChangeDeviceTags(RemotelyUser user, IReadOnlyCollection<string> deviceIds, IReadOnlyCollection<string> add, IReadOnlyCollection<string> remove)
+    {
+        using var dbContext = _appDbFactory.GetContext();
+
+        var actor = await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == user.Id);
+        if (actor is null)
+        {
+            return Result.Fail<int>("Usuário não encontrado.");
+        }
+
+        var ids = deviceIds.ToArray();
+        var devices = await dbContext.Devices
+            .Where(x => ids.Contains(x.ID))
+            .Where(DeviceAccess.VisibleTo(actor))
+            .ToListAsync();
+
+        var changed = 0;
+        foreach (var device in devices)
+        {
+            var updated = DeviceTags.Remove(DeviceTags.Add(device.Tags, add), remove);
+            if (!string.Equals(updated, device.Tags, StringComparison.Ordinal))
+            {
+                device.Tags = updated;
+                changed++;
+            }
         }
         await dbContext.SaveChangesAsync();
         return Result.Ok(changed);

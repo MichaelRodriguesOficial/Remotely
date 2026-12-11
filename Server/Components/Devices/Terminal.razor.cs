@@ -24,6 +24,44 @@ public partial class Terminal : AuthComponentBase, IDisposable
     private ElementReference _terminalInput;
     private string? _terminalOpenClass;
     private ElementReference _terminalWindow;
+    private List<SavedScript>? _quickScripts;
+
+    private static readonly ScriptingShell[] Shells = [ScriptingShell.PSCore, ScriptingShell.WinPS, ScriptingShell.CMD, ScriptingShell.Bash];
+
+    private bool IsOpen => _terminalOpenClass == "open";
+    private int SelectedCount => CardStore.SelectedDevices.Count();
+
+    private static string ShellLabel(ScriptingShell shell) => shell switch
+    {
+        ScriptingShell.PSCore => "PowerShell 7",
+        ScriptingShell.WinPS => "Windows PowerShell",
+        ScriptingShell.CMD => "CMD",
+        ScriptingShell.Bash => "Bash",
+        _ => shell.ToString()
+    };
+
+    private static string ShellHint(ScriptingShell shell) => shell switch
+    {
+        ScriptingShell.PSCore => "PowerShell 7 (pwsh): Windows, Linux e macOS. Tem autocompletar com Tab.",
+        ScriptingShell.WinPS => "Windows PowerShell 5.1, que já vem no Windows. Tem autocompletar com Tab.",
+        ScriptingShell.CMD => "Prompt de comando do Windows.",
+        ScriptingShell.Bash => "Linux e macOS (no Windows, só com WSL).",
+        _ => ""
+    };
+
+    private static string ShellPrompt(ScriptingShell shell) => shell switch
+    {
+        ScriptingShell.CMD => "C:\\>",
+        ScriptingShell.Bash => "$",
+        _ => "PS>"
+    };
+
+    private static string ShellExample(ScriptingShell shell) => shell switch
+    {
+        ScriptingShell.CMD => "ipconfig /all",
+        ScriptingShell.Bash => "uptime",
+        _ => "Get-Service Spooler"
+    };
 
     [Inject]
     private ISelectedCardsStore CardStore { get; init; } = null!;
@@ -60,6 +98,11 @@ public partial class Terminal : AuthComponentBase, IDisposable
         EventCallback.Factory.Create<SavedScript>(this, async script =>
         {
             EnsureUserSet();
+            if (!CardStore.SelectedDevices.Any())
+            {
+                ToastService.ShowToast2("Selecione pelo menos um computador na lista.", Enums.ToastType.Warning);
+                return;
+            }
 
             var scriptRun = new ScriptRun
             {
@@ -76,7 +119,7 @@ public partial class Terminal : AuthComponentBase, IDisposable
 
             await CircuitConnection.RunScript(CardStore.SelectedDevices, script.Id, scriptRun.Id, ScriptInputType.OneTimeScript);
 
-            ToastService.ShowToast($"Executando o script em {scriptRun.Devices.Count} dispositivo(s).");
+            ToastService.ShowToast2($"Rodando \"{script.Name}\" em {scriptRun.Devices.Count} computador(es). A saída aparece no Terminal.", Enums.ToastType.Success);
         });
 
     [Inject]
@@ -101,6 +144,55 @@ public partial class Terminal : AuthComponentBase, IDisposable
             CircuitConnection.ConnectionId, 
             HandlePowerShellCompletionsMessage);
         TerminalStore.TerminalLinesChanged += TerminalStore_TerminalLinesChanged;
+        CardStore.SelectedDevicesChanged += CardStore_SelectedDevicesChanged;
+    }
+
+    public new void Dispose()
+    {
+        TerminalStore.TerminalLinesChanged -= TerminalStore_TerminalLinesChanged;
+        CardStore.SelectedDevicesChanged -= CardStore_SelectedDevicesChanged;
+        base.Dispose();
+    }
+
+    private async void CardStore_SelectedDevicesChanged(object? sender, EventArgs e)
+    {
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug(ex, "Error while refreshing terminal selection count.");
+        }
+    }
+
+    private async Task LoadQuickScripts()
+    {
+        EnsureUserSet();
+        _quickScripts = await DataService.GetQuickScripts(User.Id);
+    }
+
+    private void ClearOutput()
+    {
+        TerminalStore.TerminalLines.Clear();
+        TerminalStore.InvokeLinesChanged();
+    }
+
+    private void RunInput()
+    {
+        if (string.IsNullOrWhiteSpace(InputText))
+        {
+            return;
+        }
+        var devices = CardStore.SelectedDevices.ToArray();
+        if (devices.Length == 0)
+        {
+            ToastService.ShowToast2("Selecione pelo menos um computador na lista.", Enums.ToastType.Warning);
+            return;
+        }
+        CircuitConnection.ExecuteCommandOnAgent(_shell, InputText, devices);
+        TerminalStore.AddTerminalHistory(InputText);
+        InputText = string.Empty;
     }
 
     private void ApplyCompletion(PwshCommandCompletion completion)
@@ -162,15 +254,7 @@ public partial class Terminal : AuthComponentBase, IDisposable
                 return;
             }
 
-            var devices = CardStore.SelectedDevices.ToArray();
-            if (devices.Length == 0)
-            {
-                ToastService.ShowToast("Selecione pelo menos um dispositivo.", classString: "bg-warning");
-                return;
-            }
-            CircuitConnection.ExecuteCommandOnAgent(_shell, InputText, devices);
-            TerminalStore.AddTerminalHistory(InputText);
-            InputText = string.Empty;
+            RunInput();
         }
     }
 
@@ -223,8 +307,7 @@ public partial class Terminal : AuthComponentBase, IDisposable
         }
         else if (ev.CtrlKey && ev.Key.Equals("q", StringComparison.OrdinalIgnoreCase))
         {
-            TerminalStore.TerminalLines.Clear();
-            TerminalStore.InvokeLinesChanged();
+            ClearOutput();
         }
     }
 
@@ -267,35 +350,6 @@ public partial class Terminal : AuthComponentBase, IDisposable
         }
 
         await CircuitConnection.GetPowerShellCompletions(_lastCompletionInput, _lastCursorIndex, CompletionIntent.ShowAll, false);
-    }
-
-    private async Task ShowQuickScripts()
-    {
-        EnsureUserSet();
-
-        var quickScripts = await DataService.GetQuickScripts(User.Id);
-        if (quickScripts.Count == 0)
-        {
-            ToastService.ShowToast("Nenhum script rápido salvo.", classString: "bg-warning");
-            return;
-        }
-
-        if (!CardStore.SelectedDevices.Any())
-        {
-            ToastService.ShowToast("Selecione pelo menos um dispositivo.", classString: "bg-warning");
-            return;
-        }
-
-
-        void showModal(RenderTreeBuilder builder)
-        {
-            builder.OpenComponent<QuickScriptsSelector>(0);
-            builder.AddAttribute(1, "QuickScripts", quickScripts);
-            builder.AddAttribute(2, "OnRunClicked", RunQuickScript);
-            builder.CloseComponent();
-        }
-
-        await ModalService.ShowModal("Scripts rápidos", showModal);
     }
 
     private void ShowTerminalHelp()

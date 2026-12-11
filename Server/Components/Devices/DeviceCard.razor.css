@@ -102,6 +102,19 @@
     white-space: nowrap;
 }
 
+.dc-tags-row {
+    display: flex;
+    align-items: center;
+    min-height: 1.45rem;
+    min-width: 0;
+    overflow: hidden;
+}
+
+    .dc-tags-row ::deep .tag-chips {
+        flex-wrap: nowrap;
+        overflow: hidden;
+    }
+
 .dc-user-row {
     display: flex;
     align-items: center;
@@ -227,7 +240,7 @@ fieldset {
 /* ---------- Visualização em lista (uma linha por computador) ---------- */
 .device-card.layout-list {
     display: grid;
-    grid-template-columns: minmax(12rem, 1.2fr) minmax(10rem, 0.9fr) minmax(9rem, 0.9fr) minmax(14rem, 1.2fr) auto;
+    grid-template-columns: minmax(12rem, 1.2fr) minmax(10rem, 0.9fr) minmax(9rem, 0.9fr) minmax(7rem, 0.8fr) minmax(14rem, 1.2fr) auto;
     align-items: center;
     gap: 1rem;
     padding: 0.6rem 0.9rem;
