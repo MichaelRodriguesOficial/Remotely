@@ -24,10 +24,7 @@ else if (User is not null)
         case "groups":
                 <section class="panel">
                     <div class="panel-header">
-                        <div>
-                            <h2 class="panel-title"><i class="fa-solid fa-layer-group"></i> Grupos de dispositivos</h2>
-                            <p class="panel-description">Organize os computadores, defina quem enxerga cada grupo e as regras do acesso remoto.</p>
-                        </div>
+                        <p class="panel-description mb-0">@_deviceGroups.Count grupo(s) nesta organização.</p>
                         <div class="d-flex gap-2 align-items-center">
                             <button class="btn btn-ghost btn-icon btn-sm" title="Ajuda" @onclick="ShowDeviceGroupHelp"><i class="fa-regular fa-circle-question"></i></button>
                             <button type="button" class="btn btn-primary btn-sm" @onclick="NewGroup"><i class="fa-solid fa-plus"></i> Novo grupo</button>
@@ -99,10 +96,7 @@ else if (User is not null)
         case "users":
         <section class="panel">
             <div class="panel-header">
-                <div>
-                    <h2 class="panel-title"><i class="fa-solid fa-users"></i> Usuários</h2>
-                    <p class="panel-description">@_orgUsers.Count pessoa(s) com acesso ao painel desta organização.</p>
-                </div>
+                <p class="panel-description mb-0">@_orgUsers.Count pessoa(s) com acesso ao painel desta organização.</p>
                 <div class="d-flex gap-2 align-items-center">
                     <button class="btn btn-ghost btn-icon btn-sm" title="Ajuda" @onclick="ShowUsersHelp"><i class="fa-regular fa-circle-question"></i></button>
                     <button type="button" class="btn btn-primary btn-sm" @onclick="NewUser"><i class="fa-solid fa-user-plus"></i> Adicionar usuário</button>
@@ -289,7 +283,6 @@ else if (User is not null)
         <section class="panel" id="perfis">
             <div class="panel-header">
                 <div>
-                    <h2 class="panel-title"><i class="fa-solid fa-id-badge"></i> Perfis de acesso</h2>
                     <p class="panel-description">
                         O que cada tipo de usuário pode fazer e quais computadores enxerga. Administradores sempre têm acesso total.
                     </p>

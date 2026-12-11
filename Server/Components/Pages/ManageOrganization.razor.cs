@@ -367,7 +367,7 @@ public partial class ManageOrganization : AuthComponentBase
     private static readonly SectionInfo[] Sections =
     [
         new("users", "users", "Usuários", "Quem usa o painel desta organização. Adicione pessoas novas ou convide quem já tem conta em outra organização.", "fa-solid fa-users"),
-        new("profiles", "access-profiles", "Perfis de acesso", "O que cada técnico pode fazer no painel.", "fa-solid fa-id-badge"),
+        new("profiles", "access-profiles", "Perfis de acesso", "O que cada técnico pode fazer no painel e quais computadores enxerga.", "fa-solid fa-id-badge"),
         new("groups", "device-groups", "Grupos de dispositivos", "Organize os computadores, defina quem enxerga cada grupo e as regras do acesso remoto.", "fa-solid fa-layer-group"),
         new("activity", "activity", "Atividade", "Quem mudou o quê na organização. Fica guardado por um ano.", "fa-solid fa-clock-rotate-left")
     ];
