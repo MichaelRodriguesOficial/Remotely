@@ -869,8 +869,8 @@ public partial class ManageOrganization : AuthComponentBase
     private static readonly RoleRow[] RoleMatrix =
     [
         MatrixSection("fa-solid fa-display", "Computadores"),
-        new("fa-solid fa-display", "Dispositivos, Inventário, Diagnóstico e Mapa (ver)", "Resumo, inventário, resultados dos testes, histórico de scripts e logs do agente", ["todos", "todos", "seus grupos", "seus grupos", "seus grupos", "seus grupos"]),
-        new("fa-solid fa-heart-pulse", "Monitoramento (ver alertas e incidentes)", null, ["todos", "todos", "seus grupos", "seus grupos", "seus grupos", "seus grupos"]),
+        new("fa-solid fa-display", "Dispositivos, Inventário, Diagnóstico e Mapa (ver)", "Resumo, inventário, resultados dos testes, histórico de scripts e logs do agente", ["todos", "todos", "seus grupos + sem grupo", "seus grupos + sem grupo", "seus grupos + sem grupo", "seus grupos"]),
+        new("fa-solid fa-heart-pulse", "Monitoramento (ver alertas e incidentes)", null, ["todos", "todos", "seus grupos + sem grupo", "seus grupos + sem grupo", "seus grupos + sem grupo", "seus grupos"]),
         new("fa-solid fa-screwdriver-wrench", "Monitoramento: janelas de manutenção e resolver incidentes", null, ["sim", "sim", "não", "sim", "sim", "não"]),
         new("fa-solid fa-sliders", "Monitoramento: regras de alerta", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-stethoscope", "Rodar diagnósticos e reparos", null, ["sim", "sim", "não", "sim", "sim", "não"]),

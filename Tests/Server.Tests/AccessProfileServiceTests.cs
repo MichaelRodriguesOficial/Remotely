@@ -48,6 +48,7 @@ public class AccessProfileServiceTests
         Assert.IsTrue(permissions.RemoteControl);
         Assert.IsFalse(permissions.Scripts || permissions.ManageDevices || permissions.Repairs);
         Assert.IsFalse(_service.GetRemoteControlPermissions(user).SystemActions);
+        Assert.IsTrue(_service.GetProfileForUser(user)!.ShowUngroupedDevices);
 
         Assert.IsTrue((await _service.AssignUser(_testData.Org1Id, user.Id, BuiltInProfiles.SupportN2Id)).IsSuccess);
         permissions = _service.GetPermissions(user);

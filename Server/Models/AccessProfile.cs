@@ -126,7 +126,8 @@ public static class BuiltInProfiles
             AllowRemoteClipboard = true,
             AllowRemoteSystemActions = false,
             RestrictToGroups = false,
-            ShowUngroupedDevices = false
+            // Vê os recém-instalados (sem grupo) para atender, mesmo sem poder mover de grupo.
+            ShowUngroupedDevices = true
         },
         SupportN2 => new AccessProfile
         {

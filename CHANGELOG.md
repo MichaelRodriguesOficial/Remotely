@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.55.1 — 2026-12-11
+
+- **Suporte N1 agora vê os computadores sem grupo** (os recém-instalados), como o N2 e o N3. Continua sem poder mover de grupo.
+
 ## v1.55.0 — 2026-12-11
 
 ### Suporte N1, N2 e N3

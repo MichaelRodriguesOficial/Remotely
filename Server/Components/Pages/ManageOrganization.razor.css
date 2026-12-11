@@ -688,7 +688,8 @@
     background: rgba(var(--rm-accent-rgb), 0.1);
     color: var(--rm-accent);
     font-weight: 600;
-    white-space: nowrap;
+    white-space: normal;
+    line-height: 1.25;
 }
 
 .pf-section th {
