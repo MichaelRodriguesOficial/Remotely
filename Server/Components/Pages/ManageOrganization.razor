@@ -295,6 +295,13 @@ else if (User is not null)
                         <tbody>
                             @foreach (var row in RoleMatrix)
                             {
+                                if (row.IsSection)
+                                {
+                                    <tr class="pf-section">
+                                        <th colspan="@(RoleColumns.Length + 1)"><i class="@row.Icon"></i> @row.Label</th>
+                                    </tr>
+                                    continue;
+                                }
                                 <tr>
                                     <th scope="row">
                                         <i class="@row.Icon"></i> @row.Label

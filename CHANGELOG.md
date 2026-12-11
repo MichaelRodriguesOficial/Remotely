@@ -8,7 +8,7 @@
   - **Suporte N2:** N1 mais diagnóstico e reparos, processos, serviços, eventos, arquivos, registro e contas, reiniciar, localizar e bloquear, mover de grupo e Instalar agente. Não roda scripts.
   - **Suporte N3:** N2 mais terminal, scripts e Deploy (o acesso do antigo Técnico).
 - **Quem era Técnico (ou estava sem perfil) virou Suporte N3**, sem perder nada. Pessoas novas começam no Suporte N1.
-- A tabela de Perfis de acesso mostra as seis colunas (SuperAdmin, Administrador, N1, N2, N3 e Somente leitura), e a lista de usuários filtra por "Suporte".
+- **A tabela de Perfis de acesso cobre o menu inteiro**, seção por seção (Computadores, Acesso remoto, Automação, Instalação, Administração e Servidor), com seis colunas: SuperAdmin, Administrador, N1, N2, N3 e Somente leitura. A lista de usuários filtra por "Suporte".
 
 ### Correções
 - **Um link dentro da janela do computador** (ex.: "Cadastrar em Administração › Tags") trocava a página por baixo, mas a janela continuava aberta. Agora a janela fecha ao mudar de página.
