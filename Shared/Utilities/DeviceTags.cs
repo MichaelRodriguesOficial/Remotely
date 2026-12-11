@@ -47,17 +47,18 @@ public static class DeviceTags
         var lastWasSpace = false;
         foreach (var c in tag.Trim())
         {
-            if (char.IsControl(c) || Array.IndexOf(Separators, c) >= 0)
-            {
-                continue;
-            }
-            if (char.IsWhiteSpace(c))
+            // Espaço, tab e quebra de linha viram um espaço só (antes de descartar os demais caracteres de controle).
+            if (char.IsWhiteSpace(c) || Array.IndexOf(Separators, c) >= 0)
             {
                 if (!lastWasSpace)
                 {
                     builder.Append(' ');
                 }
                 lastWasSpace = true;
+                continue;
+            }
+            if (char.IsControl(c))
+            {
                 continue;
             }
             builder.Append(c);
