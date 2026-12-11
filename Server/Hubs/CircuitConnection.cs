@@ -355,7 +355,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     public Task RemoveDevices(string[] deviceIDs)
     {
-        if (!HasPermission(AccessPermission.ManageDevices))
+        if (!HasPermission(AccessPermission.ManageDevices) || User?.IsAdministrator != true)
         {
             return Task.CompletedTask;
         }
@@ -1161,7 +1161,8 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     public async Task UninstallAgents(string[] deviceIDs)
     {
-        if (!HasPermission(AccessPermission.ManageDevices))
+        // Desinstalar tira o computador do painel de vez: só administradores.
+        if (!HasPermission(AccessPermission.ManageDevices) || User?.IsAdministrator != true)
         {
             return;
         }

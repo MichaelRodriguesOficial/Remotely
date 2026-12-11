@@ -11,6 +11,12 @@ public class AccessProfile
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
 
+    /// <summary>Perfil pronto (Técnico ou Somente leitura): permissões fixas, não pode ser excluído.</summary>
+    public string? BuiltIn { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsBuiltIn => !string.IsNullOrEmpty(BuiltIn);
+
     /// <summary>Controle remoto, somente visualizar e chat.</summary>
     public bool AllowRemoteControl { get; set; } = true;
 
@@ -62,6 +68,72 @@ public class AccessProfile
         clone.DeviceGroupIds = new List<string>(DeviceGroupIds);
         clone.UserIds = new List<string>(UserIds);
         return clone;
+    }
+}
+
+/// <summary>
+/// Perfis prontos de toda organização. SuperAdmin e Administrador não são perfis de acesso (são as
+/// marcas de administrador do servidor e da organização); Técnico e Somente leitura são perfis com
+/// permissões fixas. Quem não é administrador e não está em nenhum perfil conta como Técnico.
+/// </summary>
+public static class BuiltInProfiles
+{
+    public const string Technician = "technician";
+    public const string ReadOnly = "readonly";
+
+    public const string TechnicianId = "builtin-technician";
+    public const string ReadOnlyId = "builtin-readonly";
+
+    /// <summary>Valores do campo "Perfil" do cadastro de usuário para os papéis de administrador.</summary>
+    public const string SuperAdminRole = "superadmin";
+    public const string AdminRole = "admin";
+
+    public static bool IsBuiltInId(string? id) => id is TechnicianId or ReadOnlyId;
+
+    public static AccessProfile Create(string builtIn) => builtIn switch
+    {
+        ReadOnly => new AccessProfile
+        {
+            Id = ReadOnlyId,
+            BuiltIn = ReadOnly,
+            Name = "Somente leitura",
+            Description = "Vê os computadores dos seus grupos, inventário, diagnósticos, monitoramento e histórico. Não conecta, não roda scripts e não muda nada.",
+            AllowRemoteControl = false,
+            AllowScripts = false,
+            AllowDeviceManagement = false,
+            AllowRepairs = false,
+            AllowRemoteInput = false,
+            AllowRemoteFiles = false,
+            AllowRemoteClipboard = false,
+            AllowRemoteSystemActions = false,
+            RestrictToGroups = false,
+            ShowUngroupedDevices = false
+        },
+        _ => new AccessProfile
+        {
+            Id = TechnicianId,
+            BuiltIn = Technician,
+            Name = "Técnico",
+            Description = "Atende os computadores dos seus grupos: controle remoto, chat, terminal e scripts, diagnóstico e reparos, arquivos, processos e serviços. Não administra a organização.",
+            AllowRemoteControl = true,
+            AllowScripts = true,
+            AllowDeviceManagement = true,
+            AllowRepairs = true,
+            AllowRemoteInput = true,
+            AllowRemoteFiles = true,
+            AllowRemoteClipboard = true,
+            AllowRemoteSystemActions = true,
+            RestrictToGroups = false,
+            ShowUngroupedDevices = true
+        }
+    };
+
+    /// <summary>Os dois perfis prontos, com os membros guardados (as permissões são sempre as de fábrica).</summary>
+    public static AccessProfile Normalize(AccessProfile stored)
+    {
+        var canonical = Create(stored.BuiltIn ?? Technician);
+        canonical.UserIds = new List<string>(stored.UserIds);
+        return canonical;
     }
 }
 

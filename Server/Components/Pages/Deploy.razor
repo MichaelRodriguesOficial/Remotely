@@ -9,6 +9,7 @@
 @inject IWebHostEnvironment HostEnv
 @inject ILogger<Deploy> Logger
 @inject IDataService DataService
+@inject IAccessProfileService AccessProfiles
 
 @if (_isLoading)
 {
@@ -19,6 +20,16 @@
             Subtitle="Copie o comando e execute no computador que você quer gerenciar."
             Icon="fa-solid fa-rocket" />
 
+@if (!_canInstall)
+{
+    <div class="empty-state">
+        <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
+        <h3>Seu perfil não instala agentes</h3>
+        <p>Instalar agentes é para quem gerencia os computadores (Técnico ou Administrador).</p>
+    </div>
+}
+else
+{
 <h2 class="section-title mt-0">Instalação em um comando</h2>
 
 <div class="panel inst-options">
@@ -155,6 +166,7 @@
 {
     <p class="form-text mt-2">Somente administradores do servidor podem enviar binários.</p>
 }
+}
 
 @code {
     private static readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -176,6 +188,7 @@
     private string _loadingMessage = string.Empty;
     private bool _isServerAdmin;
     private bool _isAdmin;
+    private bool _canInstall = true;
     private DateTime _winX64CreatedDate;
     private DateTime _winX86CreatedDate;
 
@@ -188,6 +201,7 @@
             return;
         }
 
+        _canInstall = AccessProfiles.GetPermissions(userResult.Value).ManageDevices;
         _isServerAdmin = userResult.Value.IsServerAdmin;
         _isAdmin = userResult.Value.IsAdministrator;
         _groups = DataService.GetDeviceGroups(userResult.Value.UserName ?? string.Empty);

@@ -189,6 +189,7 @@
         var signedIn = _user is not null;
         var admin = _user?.IsAdministrator == true;
         var scripts = signedIn && AccessProfiles.GetPermissions(_user).Scripts;
+        var manage = signedIn && AccessProfiles.GetPermissions(_user).ManageDevices;
 
         var groups = new List<NavGroup>
         {
@@ -217,7 +218,7 @@
             new("install", "Instalação",
             [
                 new("downloads", "Downloads", "fa-solid fa-download"),
-                .. signedIn ? new NavItem[] { new("deploy", "Instalar agente", "fa-solid fa-rocket") } : []
+                .. manage ? new NavItem[] { new("deploy", "Instalar agente", "fa-solid fa-rocket") } : []
             ]),
             new("admin", "Administração", admin
                 ? [

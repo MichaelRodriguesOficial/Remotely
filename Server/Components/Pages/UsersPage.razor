@@ -1,0 +1,31 @@
+@page "/users"
+@page "/manage-organization"
+@attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
+@inject NavigationManager NavManager
+
+<ManageOrganization Section="users" />
+
+@code {
+    /// <summary>Links antigos (manage-organization?aba=...) vão para a página da aba.</summary>
+    [SupplyParameterFromQuery(Name = "aba")]
+    public string? Aba { get; set; }
+
+    protected override void OnInitialized()
+    {
+        var route = Aba switch
+        {
+            "profiles" => "access-profiles",
+            "groups" => "device-groups",
+            "activity" => "activity",
+            _ => null
+        };
+        if (route is not null)
+        {
+            NavManager.NavigateTo(route, replace: true);
+        }
+        else if (NavManager.ToBaseRelativePath(NavManager.Uri).StartsWith("manage-organization", StringComparison.OrdinalIgnoreCase))
+        {
+            NavManager.NavigateTo("users", replace: true);
+        }
+    }
+}

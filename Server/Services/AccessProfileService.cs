@@ -47,19 +47,46 @@ public class AccessProfileService : IAccessProfileService
     public IReadOnlyList<AccessProfile> GetProfiles(string organizationId)
     {
         var all = Load();
-        return all.TryGetValue(organizationId, out var profiles)
-            ? profiles.Select(x => x.Clone()).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList()
-            : Array.Empty<AccessProfile>();
+        // Prontos primeiro (Técnico, Somente leitura), depois os da organização em ordem alfabética.
+        return ProfilesFor(all, organizationId)
+            .Select(x => x.Clone())
+            .OrderBy(x => x.BuiltIn switch { BuiltInProfiles.Technician => 0, BuiltInProfiles.ReadOnly => 1, _ => 2 })
+            .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public AccessProfile? GetProfileForUser(RemotelyUser user)
     {
         var all = Load();
-        if (!all.TryGetValue(user.OrganizationID, out var profiles))
+        return ProfilesFor(all, user.OrganizationID).FirstOrDefault(x => x.UserIds.Contains(user.Id))?.Clone();
+    }
+
+    /// <summary>
+    /// Perfis da organização com os dois prontos sempre presentes e com as permissões de fábrica
+    /// (o que estiver guardado neles, além dos membros, é ignorado).
+    /// </summary>
+    private static List<AccessProfile> ProfilesFor(Dictionary<string, List<AccessProfile>> all, string organizationId)
+    {
+        if (!all.TryGetValue(organizationId, out var profiles))
         {
-            return null;
+            profiles = new List<AccessProfile>();
+            all[organizationId] = profiles;
         }
-        return profiles.FirstOrDefault(x => x.UserIds.Contains(user.Id))?.Clone();
+
+        foreach (var (key, id) in new[] { (BuiltInProfiles.Technician, BuiltInProfiles.TechnicianId), (BuiltInProfiles.ReadOnly, BuiltInProfiles.ReadOnlyId) })
+        {
+            var index = profiles.FindIndex(x => x.BuiltIn == key || x.Id == id);
+            if (index < 0)
+            {
+                profiles.Add(BuiltInProfiles.Create(key));
+            }
+            else
+            {
+                profiles[index].BuiltIn = key;
+                profiles[index] = BuiltInProfiles.Normalize(profiles[index]);
+            }
+        }
+        return profiles;
     }
 
     public UserPermissions GetPermissions(RemotelyUser? user)
@@ -74,12 +101,8 @@ public class AccessProfileService : IAccessProfileService
             return UserPermissions.Full;
         }
 
-        var profile = GetProfileForUser(user);
-        if (profile is null)
-        {
-            // Sem perfil: mesmo comportamento de antes dos perfis existirem.
-            return UserPermissions.Full;
-        }
+        // Sem perfil conta como Técnico (o mesmo acesso de antes dos perfis prontos existirem).
+        var profile = GetProfileForUser(user) ?? BuiltInProfiles.Create(BuiltInProfiles.Technician);
 
         return new UserPermissions(
             profile.AllowRemoteControl,
@@ -101,11 +124,7 @@ public class AccessProfileService : IAccessProfileService
             return RemoteControlPermissions.Full;
         }
 
-        var profile = GetProfileForUser(user);
-        if (profile is null)
-        {
-            return RemoteControlPermissions.Full;
-        }
+        var profile = GetProfileForUser(user) ?? BuiltInProfiles.Create(BuiltInProfiles.Technician);
 
         if (!profile.AllowRemoteControl)
         {
@@ -136,9 +155,17 @@ public class AccessProfileService : IAccessProfileService
         try
         {
             var all = Load();
-            var profiles = all.TryGetValue(organizationId, out var existing) ? existing : new List<AccessProfile>();
+            var profiles = ProfilesFor(all, organizationId);
 
-            if (profiles.Any(x => x.Id != profile.Id &&
+            // Perfil pronto: só os membros mudam (as permissões são as de fábrica).
+            var builtIn = profiles.FirstOrDefault(x => x.Id == profile.Id && x.IsBuiltIn);
+            if (builtIn is not null)
+            {
+                var members = profile.UserIds.ToList();
+                profile = builtIn.Clone();
+                profile.UserIds = members;
+            }
+            else if (profiles.Any(x => x.Id != profile.Id &&
                 string.Equals(x.Name, profile.Name, StringComparison.OrdinalIgnoreCase)))
             {
                 return Result.Fail<AccessProfile>("Já existe um perfil com esse nome.");
@@ -206,14 +233,17 @@ public class AccessProfileService : IAccessProfileService
         try
         {
             var all = Load();
-            var removed = all.TryGetValue(organizationId, out var profiles)
-                ? profiles.FirstOrDefault(x => x.Id == profileId)
-                : null;
+            var profiles = ProfilesFor(all, organizationId);
+            var removed = profiles.FirstOrDefault(x => x.Id == profileId);
             if (removed is null)
             {
                 return Result.Fail("Perfil não encontrado.");
             }
-            profiles!.Remove(removed);
+            if (removed.IsBuiltIn)
+            {
+                return Result.Fail("Os perfis prontos não podem ser excluídos.");
+            }
+            profiles.Remove(removed);
 
             using var dbContext = _appDbFactory.GetContext();
             await Persist(dbContext, all);
@@ -237,19 +267,22 @@ public class AccessProfileService : IAccessProfileService
         try
         {
             using var dbContext = _appDbFactory.GetContext();
-            var userExists = dbContext.Users.Any(x => x.Id == userId && x.OrganizationID == organizationId);
-            if (!userExists)
+            var dbUser = dbContext.Users.FirstOrDefault(x => x.Id == userId && x.OrganizationID == organizationId);
+            if (dbUser is null)
             {
                 return Result.Fail("Usuário não encontrado.");
             }
 
             var all = Load();
-            var profiles = all.TryGetValue(organizationId, out var existing) ? existing : new List<AccessProfile>();
+            var profiles = ProfilesFor(all, organizationId);
 
+            // Administrador sem perfil escolhido sai de todos (perfis não valem para ele). Os demais sempre
+            // ficam em um perfil: sem escolha, Técnico.
             AccessProfile? target = null;
-            if (!string.IsNullOrWhiteSpace(profileId))
+            if (!dbUser.IsAdministrator || !string.IsNullOrWhiteSpace(profileId))
             {
-                target = profiles.FirstOrDefault(x => x.Id == profileId);
+                var wanted = string.IsNullOrWhiteSpace(profileId) ? BuiltInProfiles.TechnicianId : profileId;
+                target = profiles.FirstOrDefault(x => x.Id == wanted);
                 if (target is null)
                 {
                     return Result.Fail("Perfil não encontrado.");

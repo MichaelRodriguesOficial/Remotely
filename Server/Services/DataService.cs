@@ -3058,6 +3058,33 @@ public class DataService : IDataService
         if (tags.Count == 0)
         {
             // Primeira vez: as tags que já estão nos computadores entram no cadastro (nada se perde).
+            // Com trava: a tela pede o cadastro de vários lugares ao mesmo tempo e duplicaria as tags.
+            await _tagSeedLock.WaitAsync();
+            try
+            {
+                tags = await dbContext.OrganizationTags
+                    .AsNoTracking()
+                    .Where(x => x.OrganizationID == orgId)
+                    .ToListAsync();
+                if (tags.Count == 0)
+                {
+                    tags = await SeedOrganizationTags(dbContext, orgId);
+                }
+            }
+            finally
+            {
+                _tagSeedLock.Release();
+            }
+        }
+
+        return tags.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static readonly SemaphoreSlim _tagSeedLock = new(1, 1);
+
+    private static async Task<List<OrganizationTag>> SeedOrganizationTags(AppDb dbContext, string orgId)
+    {
+        {
             var tagFields = await dbContext.Devices
                 .AsNoTracking()
                 .Where(x => x.OrganizationID == orgId && x.Tags != null && x.Tags != "")
@@ -3081,11 +3108,9 @@ public class DataService : IDataService
             {
                 dbContext.OrganizationTags.AddRange(seeded);
                 await dbContext.SaveChangesAsync();
-                tags = seeded;
             }
+            return seeded;
         }
-
-        return tags.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private const int MaxOrganizationTags = 200;

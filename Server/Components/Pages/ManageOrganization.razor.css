@@ -621,3 +621,56 @@
     align-items: flex-start;
     gap: 0.25rem;
 }
+
+/* Perfis de acesso: o que cada perfil pronto pode fazer */
+.pf-matrix {
+    font-size: 0.86rem;
+}
+
+    .pf-matrix th[scope="row"] {
+        font-weight: 600;
+        min-width: 16rem;
+    }
+
+        .pf-matrix th[scope="row"] > i {
+            width: 1.2rem;
+            margin-right: 0.35rem;
+            color: var(--rm-text-muted);
+        }
+
+    .pf-matrix thead th {
+        vertical-align: bottom;
+        white-space: nowrap;
+    }
+
+    .pf-matrix td {
+        vertical-align: middle;
+        width: 9rem;
+    }
+
+.pf-role {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 700;
+}
+
+.pf-yes {
+    color: var(--rm-success, #16a34a);
+    font-size: 1.05rem;
+}
+
+.pf-no {
+    color: var(--rm-text-subtle);
+    opacity: 0.6;
+}
+
+.pf-partial {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(var(--rm-accent-rgb), 0.1);
+    color: var(--rm-accent);
+    font-weight: 600;
+    white-space: nowrap;
+}

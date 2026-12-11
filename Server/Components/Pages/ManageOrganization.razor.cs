@@ -44,9 +44,44 @@ public partial class ManageOrganization : AuthComponentBase
         public UserProfileModel Profile { get; set; } = new();
         public bool SendEmail { get; set; } = true;
         public string? Error { get; set; }
+        /// <summary>Administrador do servidor (SuperAdmin).</summary>
+        public bool IsSuperAdmin { get; set; }
+
+        /// <summary>
+        /// O campo "Perfil": superadmin, admin ou o ID de um perfil de acesso (Técnico, Somente leitura
+        /// ou um personalizado).
+        /// </summary>
+        public string Role
+        {
+            get => IsSuperAdmin ? BuiltInProfiles.SuperAdminRole
+                : IsAdmin ? BuiltInProfiles.AdminRole
+                : string.IsNullOrEmpty(ProfileId) ? BuiltInProfiles.TechnicianId : ProfileId;
+            set
+            {
+                IsSuperAdmin = value == BuiltInProfiles.SuperAdminRole;
+                IsAdmin = IsSuperAdmin || value == BuiltInProfiles.AdminRole;
+                ProfileId = IsAdmin ? string.Empty : value;
+            }
+        }
         /// <summary>O e-mail já tem conta em outra organização: oferece o convite.</summary>
         public bool OfferInvite { get; set; }
         public bool Saving { get; set; }
+    }
+
+    private IEnumerable<(string Key, string Label)> UserFilters
+    {
+        get
+        {
+            yield return ("all", "Todos");
+            yield return ("admins", "Administradores");
+            yield return ("technicians", "Técnicos");
+            yield return ("readonly", "Somente leitura");
+            if (_profiles.Any(x => !x.IsBuiltIn))
+            {
+                yield return ("custom", "Outros perfis");
+            }
+            yield return ("nologin", "Nunca entraram");
+        }
     }
 
     private IEnumerable<RemotelyUser> FilteredUsers
@@ -57,8 +92,9 @@ public partial class ManageOrganization : AuthComponentBase
             users = _userFilter switch
             {
                 "admins" => users.Where(x => x.IsAdministrator),
-                "profile" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) is not null),
-                "noprofile" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) is null),
+                "technicians" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) == BuiltInProfiles.TechnicianId),
+                "readonly" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) == BuiltInProfiles.ReadOnlyId),
+                "custom" => users.Where(x => !x.IsAdministrator && GetUserProfileId(x) is { } id && !BuiltInProfiles.IsBuiltInId(id)),
                 "nologin" => users.Where(x => x.LastLoginAt is null),
                 _ => users
             };
@@ -128,9 +164,22 @@ public partial class ManageOrganization : AuthComponentBase
         return id is null ? null : _profiles.FirstOrDefault(x => x.Id == id)?.Name;
     }
 
+    /// <summary>Nome do perfil para a lista: SuperAdmin, Administrador ou o perfil de acesso.</summary>
+    private string RoleName(RemotelyUser user) =>
+        user.IsServerAdmin ? "SuperAdmin"
+        : user.IsAdministrator ? "Administrador"
+        : ProfileName(user) ?? "Técnico";
+
+    private static string RoleIcon(RemotelyUser user, AccessProfile? profile) =>
+        user.IsServerAdmin ? "fa-solid fa-shield-halved"
+        : user.IsAdministrator ? "fa-solid fa-crown"
+        : profile?.BuiltIn == BuiltInProfiles.ReadOnly ? "fa-solid fa-eye"
+        : profile?.BuiltIn == BuiltInProfiles.Technician ? "fa-solid fa-screwdriver-wrench"
+        : "fa-solid fa-id-badge";
+
     private void NewUser()
     {
-        _editor = new UserEditor();
+        _editor = new UserEditor { ProfileId = BuiltInProfiles.TechnicianId };
     }
 
     private void OpenUser(RemotelyUser user)
@@ -140,7 +189,8 @@ public partial class ManageOrganization : AuthComponentBase
             Target = user,
             Email = user.Email ?? user.UserName ?? string.Empty,
             IsAdmin = user.IsAdministrator,
-            ProfileId = GetUserProfileId(user) ?? string.Empty,
+            IsSuperAdmin = user.IsServerAdmin,
+            ProfileId = user.IsAdministrator ? string.Empty : GetUserProfileId(user) ?? BuiltInProfiles.TechnicianId,
             GroupIds = GroupsOf(user).Select(x => x.ID).ToHashSet(),
             Profile = UserProfileModel.From(user)
         };
@@ -238,9 +288,13 @@ public partial class ManageOrganization : AuthComponentBase
         }
         var user = userResult.Value;
         await ApplyGroupsAndProfile(user, editor, isNew: true);
+        if (editor.IsSuperAdmin && User.IsServerAdmin)
+        {
+            await DataService.SetIsServerAdmin(user.Id, true, User.Id);
+        }
 
         var details = new List<string>();
-        if (editor.IsAdmin) details.Add("administrador");
+        details.Add($"perfil {RoleLabel(editor.Role)}");
         if (!string.IsNullOrWhiteSpace(editor.Profile.FirstName)) details.Add($"nome: {user.FullName}");
         await Audit(AuditAreas.Users, "Criou o usuário", email, details.Count > 0 ? string.Join("; ", details) : null);
 
@@ -299,6 +353,13 @@ public partial class ManageOrganization : AuthComponentBase
             changes.Add(editor.IsAdmin ? "virou administrador" : "deixou de ser administrador");
         }
 
+        // SuperAdmin: só quem já é SuperAdmin dá ou tira (e ninguém tira de si mesmo).
+        if (target.Id != User.Id && User.IsServerAdmin && editor.IsSuperAdmin != target.IsServerAdmin)
+        {
+            await DataService.SetIsServerAdmin(target.Id, editor.IsSuperAdmin, User.Id);
+            changes.Add(editor.IsSuperAdmin ? "virou SuperAdmin" : "deixou de ser SuperAdmin");
+        }
+
         changes.AddRange(await ApplyGroupsAndProfile(target, editor, isNew: false));
 
         if (changes.Count > 0)
@@ -337,16 +398,16 @@ public partial class ManageOrganization : AuthComponentBase
             }
         }
 
-        var wantedProfile = editor.IsAdmin || string.IsNullOrWhiteSpace(editor.ProfileId) ? null : editor.ProfileId;
+        // Quem não é administrador sempre fica em um perfil (sem escolha: Técnico).
+        var wantedProfile = editor.IsAdmin ? null
+            : string.IsNullOrWhiteSpace(editor.ProfileId) ? BuiltInProfiles.TechnicianId : editor.ProfileId;
         var currentProfile = isNew ? null : GetUserProfileId(user);
-        if (wantedProfile != currentProfile)
+        if (isNew || wantedProfile != currentProfile)
         {
             var assign = await AccessProfiles.AssignUser(User!.OrganizationID, user.Id, wantedProfile);
-            if (assign.IsSuccess)
+            if (assign.IsSuccess && !isNew)
             {
-                changes.Add(wantedProfile is null
-                    ? "sem perfil de acesso"
-                    : $"perfil {_profiles.FirstOrDefault(x => x.Id == wantedProfile)?.Name}");
+                changes.Add($"perfil {RoleLabel(editor.Role)}");
             }
             else
             {
@@ -358,9 +419,9 @@ public partial class ManageOrganization : AuthComponentBase
 
     private string _tab = "users";
 
-    /// <summary>Links antigos (manage-organization?aba=...) continuam funcionando.</summary>
-    [SupplyParameterFromQuery(Name = "aba")]
-    public string? TabFromQuery { get; set; }
+    /// <summary>users, profiles, groups ou activity.</summary>
+    [Parameter]
+    public string Section { get; set; } = "users";
 
     private sealed record SectionInfo(string Key, string Route, string Title, string Subtitle, string Icon);
 
@@ -377,19 +438,7 @@ public partial class ManageOrganization : AuthComponentBase
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        var path = NavManager.ToBaseRelativePath(NavManager.Uri).Split('?', '#')[0].Trim('/');
-        var section = Sections.FirstOrDefault(x => x.Route.Equals(path, StringComparison.OrdinalIgnoreCase));
-        if (section is not null)
-        {
-            _tab = section.Key;
-            return;
-        }
-
-        // /manage-organization (link antigo): vai para a página da aba pedida.
-        var old = TabFromQuery == "invites" ? "users" : TabFromQuery;
-        var target = Sections.FirstOrDefault(x => x.Key == old) ?? Sections[0];
-        _tab = target.Key;
-        NavManager.NavigateTo(target.Route, replace: true);
+        _tab = Sections.Any(x => x.Key == Section) ? Section : "users";
     }
 
     private string _serverConsentMode = ConsentModes.AutoAccept;
@@ -748,6 +797,16 @@ public partial class ManageOrganization : AuthComponentBase
         EnsureUserSet();
         _profiles.Clear();
         _profiles.AddRange(AccessProfiles.GetProfiles(User.OrganizationID));
+
+        // Quem não é administrador e não está em perfil nenhum conta como Técnico.
+        var technician = _profiles.FirstOrDefault(x => x.Id == BuiltInProfiles.TechnicianId);
+        if (technician is not null)
+        {
+            foreach (var user in _orgUsers.Where(u => !u.IsAdministrator && !_profiles.Any(p => p.UserIds.Contains(u.Id))))
+            {
+                technician.UserIds.Add(user.Id);
+            }
+        }
     }
 
     private string? GetUserProfileId(RemotelyUser user)
@@ -772,6 +831,69 @@ public partial class ManageOrganization : AuthComponentBase
             RestrictToGroups = true
         };
     }
+
+    /// <summary>Novo perfil personalizado com as permissões de outro (ex.: um Técnico sem scripts).</summary>
+    private void DuplicateProfile(AccessProfile profile)
+    {
+        _isNewProfile = true;
+        var copy = profile.Clone();
+        copy.Id = Guid.NewGuid().ToString();
+        copy.BuiltIn = null;
+        copy.Name = $"{profile.Name} (cópia)";
+        copy.UserIds = new List<string>();
+        _editingProfile = copy;
+    }
+
+    private sealed record RoleColumn(string Key, string Name, string Icon);
+
+    private static readonly RoleColumn[] RoleColumns =
+    [
+        new(BuiltInProfiles.SuperAdminRole, "SuperAdmin", "fa-solid fa-shield-halved"),
+        new(BuiltInProfiles.AdminRole, "Administrador", "fa-solid fa-crown"),
+        new(BuiltInProfiles.TechnicianId, "Técnico", "fa-solid fa-screwdriver-wrench"),
+        new(BuiltInProfiles.ReadOnlyId, "Somente leitura", "fa-solid fa-eye")
+    ];
+
+    private sealed record RoleRow(string Icon, string Label, string? Hint, string[] Cells);
+
+    /// <summary>O que cada perfil pronto pode fazer (SuperAdmin, Administrador, Técnico, Somente leitura).</summary>
+    private static readonly RoleRow[] RoleMatrix =
+    [
+        new("fa-solid fa-display", "Ver computadores, inventário, diagnósticos e monitoramento", "Inclui mapa, histórico de sessões e de scripts", ["todos", "todos", "seus grupos", "seus grupos"]),
+        new("fa-solid fa-desktop", "Controle remoto e chat", null, ["sim", "sim", "sim", "não"]),
+        new("fa-solid fa-terminal", "Terminal, scripts e implantações", "Deploy e scripts rápidos", ["sim", "sim", "sim", "não"]),
+        new("fa-solid fa-stethoscope", "Rodar diagnósticos e reparos", null, ["sim", "sim", "sim", "não"]),
+        new("fa-solid fa-microchip", "Processos, serviços, eventos, arquivos, registro e contas", "Ver e mexer no computador ao vivo", ["sim", "sim", "sim", "não"]),
+        new("fa-solid fa-screwdriver-wrench", "Editar o computador, mover de grupo, reiniciar, ligar, atualizar o agente", "Também Instalar agente e modo manutenção", ["sim", "sim", "sim", "não"]),
+        new("fa-solid fa-location-dot", "Localizar e bloquear o computador", null, ["sim", "sim", "sim", "não"]),
+        new("fa-solid fa-tags", "Pôr e tirar tags", null, ["sim", "sim", "não", "não"]),
+        new("fa-solid fa-trash-can", "Desinstalar o agente e apagar dados do computador", null, ["sim", "sim", "não", "não"]),
+        new("fa-solid fa-key", "Ver chaves do BitLocker e dados sensíveis do inventário", null, ["sim", "sim", "não", "não"]),
+        new("fa-solid fa-users-gear", "Usuários, perfis, grupos, tags, atividade, personalização e chaves de API", null, ["sim", "sim", "não", "não"]),
+        new("fa-solid fa-shield-halved", "Políticas, regras de monitoramento e relatórios agendados", null, ["sim", "sim", "não", "não"]),
+        new("fa-solid fa-server", "Configuração e logs do servidor, todas as organizações", null, ["sim", "não", "não", "não"])
+    ];
+
+    private int RoleCount(string role) => role switch
+    {
+        BuiltInProfiles.SuperAdminRole => _orgUsers.Count(x => x.IsServerAdmin),
+        BuiltInProfiles.AdminRole => _orgUsers.Count(x => x.IsAdministrator && !x.IsServerAdmin),
+        _ => _orgUsers.Count(x => !x.IsAdministrator && GetUserProfileId(x) == role)
+    };
+
+    private string RoleDescription(string role) => role switch
+    {
+        BuiltInProfiles.SuperAdminRole => "Tudo de Administrador e mais a configuração e os logs do servidor e todas as organizações.",
+        BuiltInProfiles.AdminRole => "Vê todos os computadores, faz tudo neles e administra a organização (usuários, perfis, grupos, tags, políticas, personalização).",
+        _ => _profiles.FirstOrDefault(x => x.Id == role)?.Description ?? "Perfil personalizado."
+    };
+
+    private string RoleLabel(string role) => role switch
+    {
+        BuiltInProfiles.SuperAdminRole => "SuperAdmin",
+        BuiltInProfiles.AdminRole => "Administrador",
+        _ => _profiles.FirstOrDefault(x => x.Id == role)?.Name ?? "Técnico"
+    };
 
     private void EditProfile(AccessProfile profile)
     {
@@ -816,6 +938,17 @@ public partial class ManageOrganization : AuthComponentBase
         if (_editingProfile is null || !User.IsAdministrator)
         {
             return;
+        }
+
+        // Quem sai do Técnico precisa de outro perfil (sem perfil, a pessoa continua Técnico).
+        if (_editingProfile.Id == BuiltInProfiles.TechnicianId)
+        {
+            var before = _profiles.FirstOrDefault(x => x.Id == BuiltInProfiles.TechnicianId)?.UserIds ?? [];
+            if (before.Except(_editingProfile.UserIds).Any())
+            {
+                ToastService.ShowToast2("Para tirar alguém do Técnico, marque a pessoa em outro perfil (ou mude o perfil dela em Usuários).", Enums.ToastType.Warning);
+                return;
+            }
         }
 
         if (_editingProfile.RestrictToGroups && _editingProfile.DeviceGroupIds.Count == 0)

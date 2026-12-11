@@ -1,0 +1,4 @@
+@page "/access-profiles"
+@attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
+
+<ManageOrganization Section="profiles" />

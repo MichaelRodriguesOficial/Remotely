@@ -1,14 +1,10 @@
-﻿@page "/manage-organization"
-@page "/users"
-@page "/access-profiles"
-@page "/device-groups"
-@page "/activity"
-@attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
+﻿@attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
 @inherits AuthComponentBase
 @using Remotely.Shared.Protocol
 
-@* Administração: Usuários (com os convites), Perfis de acesso, Grupos de dispositivos e Atividade,
-   cada uma com o seu item no menu (antes eram abas de "Usuários e acessos"). *@
+@* Administração: Usuários (com os convites), Perfis de acesso, Grupos de dispositivos e Atividade.
+   Cada uma tem a sua página (UsersPage, AccessProfilesPage...), que passa a seção em Section: páginas diferentes fazem o
+   Blazor criar a tela de novo ao navegar (com várias rotas no mesmo componente a URL mudava e a tela não). *@
 <PageHeader Title="@CurrentSection.Title"
             Subtitle="@CurrentSection.Subtitle"
             Icon="@CurrentSection.Icon" />
@@ -110,7 +106,7 @@ else if (User is not null)
                            aria-label="Buscar usuários" @bind="_userSearch" @bind:event="oninput" />
                 </div>
                 <div class="us-filters" role="radiogroup" aria-label="Filtrar usuários">
-                    @foreach (var (key, label) in new[] { ("all", "Todos"), ("admins", "Administradores"), ("profile", "Com perfil"), ("noprofile", "Sem perfil"), ("nologin", "Nunca entraram") })
+                    @foreach (var (key, label) in UserFilters)
                     {
                         <button type="button" role="radio" aria-checked="@(_userFilter == key)" class="dj-pill @(_userFilter == key ? "active" : "")" @onclick="() => _userFilter = key">@label</button>
                     }
@@ -187,18 +183,11 @@ else if (User is not null)
                                 }
                             </span>
                             <span class="us-cell" data-label="Acesso">
-                                @if (orgUser.IsAdministrator)
-                                {
-                                    <span class="pill accent"><i class="fa-solid fa-crown"></i> Administrador</span>
+                                @{
+                                    var userProfile = orgUser.IsAdministrator ? null : _profiles.FirstOrDefault(p => p.Id == GetUserProfileId(orgUser));
+                                    var roleTone = orgUser.IsServerAdmin ? "danger" : orgUser.IsAdministrator ? "accent" : userProfile?.BuiltIn == BuiltInProfiles.ReadOnly ? "muted" : "";
                                 }
-                                else if (ProfileName(orgUser) is { } profileName)
-                                {
-                                    <span class="pill"><i class="fa-solid fa-id-badge"></i> @profileName</span>
-                                }
-                                else
-                                {
-                                    <span class="pill muted">Sem perfil</span>
-                                }
+                                <span class="pill @roleTone"><i class="@RoleIcon(orgUser, userProfile)"></i> @RoleName(orgUser)</span>
                                 @if (!orgUser.IsAdministrator && groups.Count > 0)
                                 {
                                     <small title="@string.Join(", ", groups.Select(x => x.Name))"><i class="fa-solid fa-layer-group"></i> @(groups.Count == 1 ? groups[0].Name : $"{groups.Count} grupos")</small>
@@ -280,11 +269,71 @@ else if (User is not null)
             break;
 
         case "profiles":
+        @if (_editingProfile is null)
+        {
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title"><i class="fa-solid fa-table-cells"></i> O que cada perfil pode fazer</h2>
+                        <p class="panel-description">Os quatro perfis prontos. Técnico e Somente leitura veem só os computadores dos grupos de cada pessoa.</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="table pf-matrix mb-0">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                @foreach (var role in RoleColumns)
+                                {
+                                    <th class="text-center">
+                                        <span class="pf-role"><i class="@role.Icon"></i> @role.Name</span>
+                                        <small class="d-block text-muted fw-normal">@RoleCount(role.Key) usuário(s)</small>
+                                    </th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in RoleMatrix)
+                            {
+                                <tr>
+                                    <th scope="row">
+                                        <i class="@row.Icon"></i> @row.Label
+                                        @if (row.Hint is not null)
+                                        {
+                                            <small class="d-block text-muted fw-normal">@row.Hint</small>
+                                        }
+                                    </th>
+                                    @foreach (var cell in row.Cells)
+                                    {
+                                        <td class="text-center">
+                                            @if (cell == "sim")
+                                            {
+                                                <i class="fa-solid fa-circle-check pf-yes" title="Pode"></i>
+                                            }
+                                            else if (cell == "não")
+                                            {
+                                                <i class="fa-solid fa-minus pf-no" title="Não pode"></i>
+                                            }
+                                            else
+                                            {
+                                                <small class="pf-partial">@cell</small>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="form-text mb-0">SuperAdmin e Administrador são escolhidos no cadastro de cada pessoa (Administração › Usuários). Para um meio-termo (ex.: técnico sem scripts), duplique o Técnico e ajuste.</p>
+            </section>
+        }
         <section class="panel" id="perfis">
             <div class="panel-header">
                 <div>
+                    <h2 class="panel-title"><i class="fa-solid fa-id-badge"></i> Perfis de acesso</h2>
                     <p class="panel-description">
-                        O que cada tipo de usuário pode fazer e quais computadores enxerga. Administradores sempre têm acesso total.
+                        Os prontos não mudam; os personalizados você ajusta como quiser. Cada pessoa fica em um perfil só.
                     </p>
                 </div>
                 @if (_editingProfile is null)
@@ -296,6 +345,11 @@ else if (User is not null)
             @if (_editingProfile is not null)
             {
                 <div class="profile-editor">
+                    @if (_editingProfile.IsBuiltIn)
+                    {
+                        <div class="alert alert-info py-2"><i class="fa-solid fa-lock me-1"></i> Perfil pronto: as permissões não mudam, só quem está nele. Para outras permissões, use <strong>Duplicar</strong>.</div>
+                    }
+                    <fieldset disabled="@_editingProfile.IsBuiltIn" class="border-0 p-0 m-0">
                     <div class="row g-3">
                         <div class="col-lg-5">
                             <label class="form-label" for="profile-name">Nome</label>
@@ -424,6 +478,8 @@ else if (User is not null)
                         </span>
                     </label>
 
+                    </fieldset>
+
                     <h3 class="profile-subtitle">Usuários neste perfil</h3>
                     @{
                         var members = _orgUsers.Where(x => !x.IsAdministrator).ToList();
@@ -460,16 +516,6 @@ else if (User is not null)
                     </div>
                 </div>
             }
-            else if (_profiles.Count == 0)
-            {
-                <div class="profile-empty">
-                    <i class="fa-solid fa-id-badge"></i>
-                    <div>
-                        <strong>Nenhum perfil criado</strong>
-                        <p>Sem perfil, cada usuário pode fazer tudo nos grupos a que tem acesso. Crie perfis como "Técnico N1" ou "Somente consulta" para limitar.</p>
-                    </div>
-                </div>
-            }
             else
             {
                 <div class="profile-grid">
@@ -478,15 +524,25 @@ else if (User is not null)
                         <article class="profile-card" @key="profile.Id">
                             <div class="profile-card-head">
                                 <div class="min-w-0">
-                                    <strong class="truncate d-block">@profile.Name</strong>
+                                    <strong class="truncate d-block">
+                                        @profile.Name
+                                        @if (profile.IsBuiltIn)
+                                        {
+                                            <span class="pill no-dot ms-1" title="Perfil pronto: permissões fixas"><i class="fa-solid fa-lock"></i> pronto</span>
+                                        }
+                                    </strong>
                                     @if (!string.IsNullOrWhiteSpace(profile.Description))
                                     {
                                         <span class="text-muted small">@profile.Description</span>
                                     }
                                 </div>
                                 <div class="d-flex gap-1">
-                                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Editar" @onclick="() => EditProfile(profile)"><i class="fa-solid fa-pen"></i></button>
-                                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Excluir" @onclick="() => DeleteProfile(profile)"><i class="fa-solid fa-trash-can"></i></button>
+                                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="@(profile.IsBuiltIn ? "Escolher quem está neste perfil" : "Editar")" @onclick="() => EditProfile(profile)"><i class="fa-solid @(profile.IsBuiltIn ? "fa-user-pen" : "fa-pen")"></i></button>
+                                    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Duplicar (criar um personalizado a partir deste)" @onclick="() => DuplicateProfile(profile)"><i class="fa-regular fa-copy"></i></button>
+                                    @if (!profile.IsBuiltIn)
+                                    {
+                                        <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Excluir" @onclick="() => DeleteProfile(profile)"><i class="fa-solid fa-trash-can"></i></button>
+                                    }
                                 </div>
                             </div>
                             <div class="profile-perms">
@@ -655,36 +711,41 @@ else if (User is not null)
 
             <section class="mo-step">
                 <h3><span>3</span> Acesso</h3>
-                <label class="us-switch">
-                    <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" role="switch" checked="@editor.IsAdmin" disabled="@editingSelf"
-                               @onchange="e => editor.IsAdmin = e.Value is true" />
+                <div class="us-grid">
+                    <div class="us-span-2">
+                        <label class="form-label" for="us-role">Perfil</label>
+                        <select id="us-role" class="form-select" value="@editor.Role" disabled="@(editingSelf || (editor.IsSuperAdmin && !User.IsServerAdmin))"
+                                @onchange="e => editor.Role = e.Value?.ToString() ?? BuiltInProfiles.TechnicianId">
+                            @if (User.IsServerAdmin || editor.IsSuperAdmin)
+                            {
+                                <option value="@BuiltInProfiles.SuperAdminRole">SuperAdmin</option>
+                            }
+                            <option value="@BuiltInProfiles.AdminRole">Administrador</option>
+                            @foreach (var profile in _profiles)
+                            {
+                                <option value="@profile.Id">@profile.Name</option>
+                            }
+                        </select>
+                        <div class="form-text">
+                            @if (editingSelf)
+                            {
+                                <text>Você não pode mudar o seu próprio perfil.</text>
+                            }
+                            else if (editor.IsSuperAdmin && !User.IsServerAdmin)
+                            {
+                                <text>Só um SuperAdmin muda o perfil de outro SuperAdmin.</text>
+                            }
+                            else
+                            {
+                                @RoleDescription(editor.Role)
+                            }
+                            <a href="access-profiles" class="ms-1">Ver o que cada perfil pode fazer</a>
+                        </div>
                     </div>
-                    <span>
-                        <strong>Administrador da organização</strong>
-                        <small>@(editingSelf ? "Você não pode tirar a sua própria permissão." : "Vê todos os computadores e gerencia usuários, grupos e configurações.")</small>
-                    </span>
-                </label>
+                </div>
 
                 @if (!editor.IsAdmin)
                 {
-                    <div class="us-grid mt-3">
-                        <div class="us-span-2">
-                            <label class="form-label" for="us-profile">Perfil de acesso</label>
-                            <select id="us-profile" class="form-select" value="@editor.ProfileId" @onchange="e => editor.ProfileId = e.Value?.ToString() ?? string.Empty">
-                                <option value="">Sem perfil (acesso total aos computadores dos seus grupos)</option>
-                                @foreach (var profile in _profiles)
-                                {
-                                    <option value="@profile.Id">@profile.Name</option>
-                                }
-                            </select>
-                            @if (_profiles.Count == 0)
-                            {
-                                <div class="form-text">Crie perfis em Administração › Perfis de acesso para limitar o que cada pessoa pode fazer.</div>
-                            }
-                        </div>
-                    </div>
-
                     <p class="form-label mt-3 mb-2">Grupos de dispositivos</p>
                     var owner = _profiles.FirstOrDefault(x => x.Id == editor.ProfileId && x.RestrictToGroups);
                     if (owner is not null)
