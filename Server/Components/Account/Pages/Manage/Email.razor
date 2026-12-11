@@ -12,46 +12,52 @@
 @inject IdentityUserAccessor UserAccessor
 @inject NavigationManager NavigationManager
 
-<PageTitle>Gerenciar e-mail</PageTitle>
+<PageTitle>E-mail</PageTitle>
 
-<h3>Gerenciar e-mail</h3>
+<AccountPageHead Icon="fa-solid fa-envelope" Title="E-mail"
+                 Description="O e-mail é o seu login no painel e é para onde vão os avisos e a recuperação de senha." />
 
-<StatusMessage Message="@message"/>
-<div class="row">
-    <div class="col-md-6">
-        <form @onsubmit="OnSendEmailVerificationAsync" @formname="send-verification" id="send-verification-form" method="post">
-            <AntiforgeryToken />
-        </form>
-        <EditForm Model="Input" FormName="change-email" OnValidSubmit="OnValidSubmitAsync" method="post">
-            <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert" />
-            @if (isEmailConfirmed)
-            {
-                <div class="form-floating mb-3 input-group">
-                    <input type="text" value="@email" class="form-control" placeholder="Informe seu e-mail." disabled />
-                    <div class="input-group-append">
-                        <span class="h-100 input-group-text text-success font-weight-bold">✓</span>
-                    </div>
-                    <label for="email" class="form-label">E-mail</label>
-                </div>
-            }
-            else
-            {
-                <div class="form-floating mb-3">
-                    <input type="text" value="@email" class="form-control" placeholder="Informe seu e-mail." disabled />
-                    <label for="email" class="form-label">E-mail</label>
-                    <button type="submit" class="btn btn-link" form="send-verification-form">Enviar e-mail de verificação</button>
-                </div>
-            }
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" placeholder="Informe o novo e-mail." />
-                <label for="new-email" class="form-label">Novo e-mail</label>
-                <ValidationMessage For="() => Input.NewEmail" class="text-danger" />
-            </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Alterar e-mail</button>
-        </EditForm>
-    </div>
+<StatusMessage Message="@message" />
+
+<form @onsubmit="OnSendEmailVerificationAsync" @formname="send-verification" id="send-verification-form" method="post">
+    <AntiforgeryToken />
+</form>
+
+<h4 class="acc-section"><i class="fa-regular fa-envelope"></i> E-mail atual</h4>
+<div class="acc-current">
+    <i class="fa-solid fa-at" aria-hidden="true"></i>
+    <strong>@email</strong>
+    @if (isEmailConfirmed)
+    {
+        <span class="pill success no-dot"><i class="fa-solid fa-circle-check"></i> Confirmado</span>
+    }
+    else
+    {
+        <span class="pill warning no-dot"><i class="fa-solid fa-triangle-exclamation"></i> Não confirmado</span>
+        <button type="submit" class="btn btn-secondary btn-sm ms-auto" form="send-verification-form">
+            <i class="fa-solid fa-paper-plane"></i> Enviar e-mail de confirmação
+        </button>
+    }
 </div>
+
+<EditForm Model="Input" FormName="change-email" OnValidSubmit="OnValidSubmitAsync" method="post" class="acc-form">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="text-danger" role="alert" />
+
+    <h4 class="acc-section"><i class="fa-solid fa-pen"></i> Trocar o e-mail</h4>
+    <div class="acc-grid">
+        <div>
+            <label class="form-label" for="new-email">Novo e-mail</label>
+            <InputText id="new-email" @bind-Value="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" placeholder="nome@empresa.com.br" />
+            <ValidationMessage For="() => Input.NewEmail" class="text-danger" />
+        </div>
+    </div>
+
+    <div class="save-bar">
+        <span><i class="fa-solid fa-circle-info me-1"></i> Mandamos um link para o novo e-mail. A troca só vale depois de você abrir o link.</span>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Alterar e-mail</button>
+    </div>
+</EditForm>
 
 @code {
     private string? message;

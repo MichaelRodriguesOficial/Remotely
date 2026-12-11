@@ -13,8 +13,8 @@
         </div>
         <div class="diag-launcher-actions">
             <button type="button" class="btn btn-primary" disabled="@(!CanLoad || _loading)" @onclick="Load">
-                <i class="fa-solid @(_loading ? "fa-circle-notch fa-spin" : "fa-magnifying-glass")"></i>
-                @(_result is null ? "Buscar eventos" : "Atualizar")
+                <i class="fa-solid @(_loading ? "fa-circle-notch fa-spin" : "fa-rotate")"></i>
+                @(_result is null ? "Carregar" : "Atualizar")
             </button>
         </div>
     </div>
@@ -191,6 +191,16 @@ else
     private bool IsWindows => Device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) == true;
     private bool CanView => Permissions.ManageDevices || Permissions.Repairs;
     private bool CanLoad => Device.IsOnline && CanView;
+
+    // Como Processos, Serviços, Arquivos, Registro e Contas: abriu a aba, já busca (últimas 24 h do log do Sistema).
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (CanLoad)
+        {
+            await Load();
+        }
+    }
 
     private static LevelInfo LevelFor(int value) => Levels.FirstOrDefault(x => x.Value == value) ?? Levels[^1];
 

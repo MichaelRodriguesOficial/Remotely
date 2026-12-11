@@ -11,23 +11,23 @@
 
 <PageTitle>Verificação do código de recuperação</PageTitle>
 
-<h1>Verificação do código de recuperação</h1>
-<hr />
+<AuthHead Icon="fa-solid fa-life-ring" Title="Entrar com código de recuperação" Subtitle="Use um dos códigos que você guardou ao ligar a verificação em duas etapas." />
 <StatusMessage Message="@message" />
-<p>
-    Você pediu para entrar com um código de recuperação. Este login não será lembrado até que você informe um código do app autenticador ou desative o 2FA e entre novamente.
-</p>
+<div class="auth-callout">
+    <i class="fa-solid fa-circle-info"></i>
+    <div>Cada código funciona uma vez. Depois de entrar, gere códigos novos em Minha conta › Verificação em duas etapas.</div>
+</div>
 <div class="row">
     <div class="col-md-4">
         <EditForm Model="Input" FormName="login-with-recovery-code" OnValidSubmit="OnValidSubmitAsync" method="post">
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.RecoveryCode" class="form-control" autocomplete="off" placeholder="Código de recuperação" />
-                <label for="recovery-code" class="form-label">Código de recuperação</label>
+            <div class="auth-field">
+                <label class="form-label" for="recovery-code">Código de recuperação</label>
+                <InputText id="recovery-code" @bind-Value="Input.RecoveryCode" class="form-control" autocomplete="off" placeholder="Código de recuperação" />
                 <ValidationMessage For="() => Input.RecoveryCode" class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Entrar</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Entrar</button>
         </EditForm>
     </div>
 </div>

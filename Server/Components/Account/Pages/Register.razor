@@ -19,7 +19,7 @@
 @inject IWebHostEnvironment HostEnv
 
 <PageTitle>Cadastrar</PageTitle>
-<h1>Criar conta</h1>
+<AuthHead Icon="fa-solid fa-user-plus" Title="Criar conta" />
 
 @if (!_registrationEnabled)
 {
@@ -35,22 +35,22 @@ else
             <EditForm Model="Input" asp-route-returnUrl="@ReturnUrl" method="post" OnValidSubmit="RegisterUser" FormName="register">
                 <DataAnnotationsValidator />
                 <ValidationSummary class="text-danger" role="alert" />
-                <div class="form-floating mb-3">
+                <div class="auth-field">
+                    <label class="form-label" for="email">E-mail</label>
                     <InputText id="email" @bind-Value="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="nome@exemplo.com.br" />
-                    <label for="email">E-mail</label>
                     <ValidationMessage For="() => Input.Email" class="text-danger" />
                 </div>
-                <PasswordRules />
-                <div class="form-floating mb-3">
-                    <InputText id="password" type="password" @bind-Value="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="senha" />
-                    <label for="password">Senha</label>
+                <div class="auth-field">
+                    <label class="form-label" for="password">Senha</label>
+                    <InputText id="password" type="password" @bind-Value="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" />
                     <ValidationMessage For="() => Input.Password" class="text-danger" />
                 </div>
-                <div class="form-floating mb-3">
-                    <InputText id="confirm-password" type="password" @bind-Value="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="senha" />
-                    <label for="confirm-password">Confirmar senha</label>
+                <div class="auth-field">
+                    <label class="form-label" for="confirm-password">Confirmar a senha</label>
+                    <InputText id="confirm-password" type="password" @bind-Value="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" />
                     <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
                 </div>
+                <PasswordRules />
                 <p class="form-text mb-3">Use pelo menos 8 caracteres, com letra maiúscula, minúscula e número.</p>
                 <button type="submit" class="w-100 btn btn-lg btn-primary"><i class="fa-solid fa-user-plus"></i> Criar conta</button>
                 <div class="auth-links">

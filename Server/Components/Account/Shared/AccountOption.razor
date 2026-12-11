@@ -1,0 +1,30 @@
+@* Uma linha de opção em "Minha conta": ícone, título, explicação e a ação à direita. *@
+<div class="acc-option @Tone">
+    <span class="acc-option-icon" aria-hidden="true"><i class="@Icon"></i></span>
+    <div class="acc-option-text">
+        <strong>@Title</strong>
+        @if (!string.IsNullOrWhiteSpace(Description))
+        {
+            <span>@Description</span>
+        }
+    </div>
+    <div class="acc-option-action">@ChildContent</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public string Icon { get; set; } = "fa-solid fa-gear";
+
+    /// <summary>"" ou "danger".</summary>
+    [Parameter]
+    public string Tone { get; set; } = "";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

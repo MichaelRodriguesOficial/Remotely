@@ -11,10 +11,8 @@
 
 <PageTitle>Autenticação em dois fatores</PageTitle>
 
-<h1>Autenticação em dois fatores</h1>
-<hr />
+<AuthHead Icon="fa-solid fa-shield-halved" Title="Verificação em duas etapas" Subtitle="Abra o app autenticador no celular e digite o código de 6 dígitos." />
 <StatusMessage Message="@message" />
-<p>Seu login é protegido por um app autenticador. Informe o código do autenticador abaixo.</p>
 <div class="row">
     <div class="col-md-4">
         <EditForm Model="Input" FormName="login-with-2fa" OnValidSubmit="OnValidSubmitAsync" method="post">
@@ -22,27 +20,25 @@
             <input type="hidden" name="RememberMe" value="@RememberMe" />
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.TwoFactorCode" class="form-control" autocomplete="off" />
-                <label for="two-factor-code" class="form-label">Código do autenticador</label>
+            <div class="auth-field">
+                <label class="form-label" for="two-factor-code">Código do autenticador</label>
+                <InputText id="two-factor-code" @bind-Value="Input.TwoFactorCode" class="form-control auth-code" autocomplete="one-time-code" inputmode="numeric" placeholder="000 000" />
                 <ValidationMessage For="() => Input.TwoFactorCode" class="text-danger" />
             </div>
-            <div class="checkbox mb-3">
-                <label for="remember-machine" class="form-label">
-                    <InputCheckbox @bind-Value="Input.RememberMachine" />
-                    Lembrar deste computador
-                </label>
+            <div class="form-check mb-4">
+                <InputCheckbox id="remember-machine" @bind-Value="Input.RememberMachine" class="form-check-input" />
+                <label class="form-check-label fw-normal" for="remember-machine">Não pedir de novo neste computador</label>
             </div>
             <div>
-                <button type="submit" class="w-100 btn btn-lg btn-primary">Entrar</button>
+                <button type="submit" class="w-100 btn btn-lg btn-primary"><i class="fa-solid fa-right-to-bracket"></i> Entrar</button>
             </div>
         </EditForm>
     </div>
 </div>
-<p>
-    Não tem acesso ao seu autenticador? Você pode
-    <a href="Account/LoginWithRecoveryCode?ReturnUrl=@ReturnUrl">entrar com um código de recuperação</a>.
-</p>
+<div class="auth-links">
+    <p>Sem o celular? <a href="Account/LoginWithRecoveryCode?ReturnUrl=@ReturnUrl">Entrar com um código de recuperação</a></p>
+    <p><a href="Account/Login">Voltar para o login</a></p>
+</div>
 
 @code {
     private string? message;

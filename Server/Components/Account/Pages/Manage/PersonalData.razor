@@ -4,23 +4,23 @@
 
 <PageTitle>Dados pessoais</PageTitle>
 
-<StatusMessage />
-<h3>Dados pessoais</h3>
+<AccountPageHead Icon="fa-solid fa-database" Title="Dados pessoais"
+                 Description="Baixe uma cópia dos dados da sua conta ou exclua a conta." />
 
-<div class="row">
-    <div class="col-md-6">
-        <p>Sua conta contém dados pessoais que você nos forneceu. Nesta página você pode baixar ou excluir esses dados.</p>
-        <p>
-            <strong>Excluir esses dados removerá sua conta permanentemente, sem possibilidade de recuperação.</strong>
-        </p>
+<StatusMessage />
+
+<div class="acc-options">
+    <AccountOption Icon="fa-solid fa-file-arrow-down" Title="Baixar meus dados"
+                   Description="Um arquivo .json com os dados guardados na sua conta.">
         <form action="Account/Manage/DownloadPersonalData" method="post">
             <AntiforgeryToken />
-            <button class="btn btn-primary" type="submit">Baixar</button>
+            <button class="btn btn-secondary btn-sm" type="submit"><i class="fa-solid fa-download"></i> Baixar</button>
         </form>
-        <p>
-            <a href="Account/Manage/DeletePersonalData" class="btn btn-danger">Excluir</a>
-        </p>
-    </div>
+    </AccountOption>
+    <AccountOption Icon="fa-solid fa-user-xmark" Title="Excluir minha conta" Tone="danger"
+                   Description="Remove a conta e os seus dados para sempre. Não dá para desfazer.">
+        <a href="Account/Manage/DeletePersonalData" class="btn btn-danger btn-sm">Excluir conta</a>
+    </AccountOption>
 </div>
 
 @code {

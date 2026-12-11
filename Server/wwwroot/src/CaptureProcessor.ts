@@ -41,7 +41,7 @@ export async function ProcessStream(streamingState: StreamingState): Promise<voi
         const imageBlob = streamingState.Buffer.slice(FrameHeaderSize, FrameHeaderSize + imageSize);
 
         if (imageX < 0) {
-            // Vídeo H.264 (experimental): X = -1, Y = 1 no quadro-chave.
+            // Vídeo H.264: X = -1, Y = 1 no quadro-chave.
             const data = await imageBlob.arrayBuffer();
             streamingState.Buffer = streamingState.Buffer.slice(FrameHeaderSize + imageSize);
             VideoStream.Decode(data, imageY > 0, timestamp);

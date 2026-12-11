@@ -32,12 +32,12 @@
         <EditForm Model="Input" OnValidSubmit="OnValidSubmitAsync" FormName="confirmation" method="post">
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Email" class="form-control" autocomplete="email" placeholder="Informe seu e-mail." />
-                <label for="email" class="form-label">E-mail</label>
+            <div class="auth-field">
+                <label class="form-label" for="email">E-mail</label>
+                <InputText id="email" @bind-Value="Input.Email" class="form-control" autocomplete="email" placeholder="Informe seu e-mail." />
                 <ValidationMessage For="() => Input.Email" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Cadastrar</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary"><i class="fa-solid fa-user-plus"></i> Cadastrar</button>
         </EditForm>
     </div>
 </div>

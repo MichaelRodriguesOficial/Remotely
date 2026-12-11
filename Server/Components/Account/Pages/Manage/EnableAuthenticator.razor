@@ -23,55 +23,65 @@
 }
 else
 {
+    <AccountPageHead Icon="fa-solid fa-qrcode" Title="Configurar app autenticador"
+                     Description="Três passos rápidos com o celular na mão." />
+
     <StatusMessage Message="@message" />
-    <h3>Configurar app autenticador</h3>
-    <div>
-        <p>Para usar um app autenticador, siga os passos:</p>
-        <ol class="list">
-            <li>
+
+    <ol class="acc-steps">
+        <li>
+            <span class="acc-step-number" aria-hidden="true">1</span>
+            <div>
+                <strong>Instale um app autenticador no celular</strong>
                 <p>
-                    Baixe um app autenticador de dois fatores, como o Microsoft Authenticator para
-                    <a href="https://go.microsoft.com/fwlink/?Linkid=825072">Android</a> e
-                    <a href="https://go.microsoft.com/fwlink/?Linkid=825073">iOS</a> ou o Google Authenticator para
-                    <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">Android</a> e
-                    <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">iOS</a>.
+                    Microsoft Authenticator
+                    (<a href="https://go.microsoft.com/fwlink/?Linkid=825072" target="_blank" rel="noopener">Android</a>,
+                    <a href="https://go.microsoft.com/fwlink/?Linkid=825073" target="_blank" rel="noopener">iPhone</a>)
+                    ou Google Authenticator
+                    (<a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=pt_BR" target="_blank" rel="noopener">Android</a>,
+                    <a href="https://apps.apple.com/br/app/google-authenticator/id388497605" target="_blank" rel="noopener">iPhone</a>).
                 </p>
-            </li>
-            <li>
-                <p>Leia o QR Code ou digite esta chave <kbd>@sharedKey</kbd> no seu app autenticador. Espaços e maiúsculas/minúsculas não importam.</p>
-                <div>
+            </div>
+        </li>
+        <li>
+            <span class="acc-step-number" aria-hidden="true">2</span>
+            <div>
+                <strong>Leia o QR Code com o app</strong>
+                <div class="acc-qr">
                     @if (!string.IsNullOrWhiteSpace(_qrCodeDataUri))
                     {
-                        <img src="@_qrCodeDataUri" alt="QR Code" class="img-fluid" />
+                        <img src="@_qrCodeDataUri" alt="QR Code para o app autenticador" />
                     }
                     else
                     {
-                        <div class="alert alert-warning">Não foi possível gerar o QR Code.</div>
+                        <div class="alert alert-warning acc-alert mb-0"><i class="fa-solid fa-triangle-exclamation"></i><span>Não foi possível gerar o QR Code. Use a chave ao lado.</span></div>
                     }
-                </div>
-                <div data-url="@authenticatorUri"></div>
-            </li>
-            <li>
-                <p>
-                    Depois de ler o QR Code ou digitar a chave acima, o app autenticador mostrará um código. Digite esse código no campo de confirmação abaixo.
-                </p>
-                <div class="row">
-                    <div class="col-md-6">
-                        <EditForm Model="Input" FormName="send-code" OnValidSubmit="OnValidSubmitAsync" method="post">
-                            <DataAnnotationsValidator />
-                            <div class="form-floating mb-3">
-                                <InputText @bind-Value="Input.Code" class="form-control" autocomplete="off" placeholder="Informe o código." />
-                                <label for="code" class="control-label form-label">Código de verificação</label>
-                                <ValidationMessage For="() => Input.Code" class="text-danger" />
-                            </div>
-                            <button type="submit" class="w-100 btn btn-lg btn-primary">Verificar</button>
-                            <ValidationSummary class="text-danger" role="alert" />
-                        </EditForm>
+                    <div class="acc-qr-key">
+                        <span>Sem câmera? Digite esta chave no app:</span>
+                        <code>@sharedKey</code>
+                        <small>Espaços e maiúsculas/minúsculas não importam.</small>
                     </div>
                 </div>
-            </li>
-        </ol>
-    </div>
+                <div data-url="@authenticatorUri"></div>
+            </div>
+        </li>
+        <li>
+            <span class="acc-step-number" aria-hidden="true">3</span>
+            <div>
+                <strong>Digite o código de 6 dígitos que o app mostra</strong>
+                <EditForm Model="Input" FormName="send-code" OnValidSubmit="OnValidSubmitAsync" method="post" class="acc-code-form">
+                    <DataAnnotationsValidator />
+                    <div>
+                        <label class="form-label visually-hidden" for="code">Código de verificação</label>
+                        <InputText id="code" @bind-Value="Input.Code" class="form-control acc-code-input" autocomplete="one-time-code" inputmode="numeric" placeholder="000 000" />
+                        <ValidationMessage For="() => Input.Code" class="text-danger" />
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Verificar e ligar</button>
+                    <ValidationSummary class="text-danger" role="alert" />
+                </EditForm>
+            </div>
+        </li>
+    </ol>
 }
 
 @code {

@@ -47,7 +47,8 @@
       </Grid>
 
       <Border IsVisible="{Binding HasCountdown}" Background="#EEF2FF" CornerRadius="8" Padding="12,8">
-        <TextBlock Text="{Binding CountdownText}" FontSize="12.5" FontWeight="SemiBold" Foreground="#4338CA" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding CountdownText}" FontSize="12.5" FontWeight="SemiBold" Foreground="#4338CA" TextWrapping="Wrap"
+                   TextAlignment="Center" HorizontalAlignment="Stretch" />
       </Border>
 
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

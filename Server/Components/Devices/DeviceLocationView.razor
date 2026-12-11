@@ -62,7 +62,7 @@
         {
             <div class="lo-map-empty">
                 <i class="fa-solid fa-map-location-dot"></i>
-                <span>@(_loaded ? "Nenhuma posição ainda. Clique em \"Localizar agora\"." : "Carregando...")</span>
+                <span>@(_locating ? "Buscando a posição no computador..." : _loaded ? "Nenhuma posição ainda. Clique em \"Localizar agora\"." : "Carregando...")</span>
             </div>
         }
     </div>
@@ -194,6 +194,10 @@
     private string? _notice;
     private bool _noticeFailed;
     private bool _mapDirty;
+    private bool _autoLocate;
+
+    /// <summary>Posição mais nova que isso não é pedida de novo ao abrir a aba.</summary>
+    private static readonly TimeSpan FreshFor = TimeSpan.FromMinutes(2);
 
     [Parameter, EditorRequired]
     public Device Device { get; set; } = null!;
@@ -207,6 +211,10 @@
         if (!_loaded && RendererInfo.IsInteractive && Permissions.ManageDevices)
         {
             await Load();
+            // Como as outras abas: abriu, já busca a posição atual (se o computador está online
+            // e a última posição não é de agora há pouco).
+            var last = _history.FirstOrDefault();
+            _autoLocate = Device.IsOnline && (last is null || DateTimeOffset.Now - last.CapturedAt > FreshFor);
         }
     }
 
@@ -216,6 +224,12 @@
         {
             _mapDirty = false;
             await DrawMap();
+        }
+        if (_autoLocate && !_locating)
+        {
+            _autoLocate = false;
+            await LocateNow(automatic: true);
+            StateHasChanged();
         }
     }
 
@@ -269,7 +283,9 @@
         _mapDirty = true;
     }
 
-    private async Task Locate()
+    private Task Locate() => LocateNow(automatic: false);
+
+    private async Task LocateNow(bool automatic)
     {
         _locating = true;
         _notice = null;
@@ -281,7 +297,11 @@
             var result = await CircuitConnection.LocateDevice(Device.ID, _enableService);
             if (result.IsSuccess)
             {
-                ShowNotice(result.Value.Note ?? "Posição atualizada.", result.Value.Note is not null);
+                // Ao abrir a aba, só avisa se houver algo a dizer (o mapa já mostra a posição nova).
+                if (!automatic || result.Value.Note is not null)
+                {
+                    ShowNotice(result.Value.Note ?? "Posição atualizada.", result.Value.Note is not null);
+                }
             }
             else
             {

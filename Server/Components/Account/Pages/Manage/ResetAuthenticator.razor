@@ -9,25 +9,26 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<ResetAuthenticator> Logger
 
-<PageTitle>Redefinir chave do autenticador</PageTitle>
+<PageTitle>Trocar a chave do autenticador</PageTitle>
+
+<AccountPageHead Icon="fa-solid fa-rotate" Title="Trocar a chave do autenticador" Tone="danger"
+                 Description="Gera uma chave nova. O app autenticador atual para de funcionar." />
 
 <StatusMessage />
-<h3>Redefinir chave do autenticador</h3>
-<div class="alert alert-warning" role="alert">
-    <p>
-        <span class="glyphicon glyphicon-warning-sign"></span>
-        <strong>Se você redefinir a chave, o app autenticador deixará de funcionar até ser configurado novamente.</strong>
-    </p>
-    <p>
-        Este processo desativa o 2FA até você verificar o app autenticador. Se não concluir a configuração, você pode perder o acesso à conta.
-    </p>
+
+<div class="alert alert-warning acc-alert" role="alert">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>
+        <strong>A verificação em duas etapas fica desligada até você configurar o app de novo.</strong>
+        Se não terminar a configuração, sua conta fica protegida só pela senha.
+    </span>
 </div>
-<div>
-    <form @formname="reset-authenticator" @onsubmit="OnSubmitAsync" method="post">
-        <AntiforgeryToken />
-        <button class="btn btn-danger" type="submit">Redefinir chave do autenticador</button>
-    </form>
-</div>
+
+<form @formname="reset-authenticator" @onsubmit="OnSubmitAsync" method="post" class="acc-actions">
+    <AntiforgeryToken />
+    <a href="Account/Manage/TwoFactorAuthentication" class="btn btn-secondary">Cancelar</a>
+    <button class="btn btn-danger" type="submit"><i class="fa-solid fa-rotate"></i> Trocar a chave</button>
+</form>
 
 @code {
     [CascadingParameter]

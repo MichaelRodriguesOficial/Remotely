@@ -9,64 +9,94 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Autenticação em dois fatores (2FA)</PageTitle>
+<PageTitle>Verificação em duas etapas</PageTitle>
+
+<AccountPageHead Icon="fa-solid fa-shield-halved" Title="Verificação em duas etapas"
+                 Description="Além da senha, o painel pede um código do app autenticador do seu celular ao entrar." />
 
 <StatusMessage />
-<h3>Autenticação em dois fatores (2FA)</h3>
+
 @if (canTrack)
 {
-    if (is2faEnabled)
+    <div class="acc-status @(is2faEnabled ? "on" : "off")">
+        <i class="fa-solid @(is2faEnabled ? "fa-shield-halved" : "fa-shield")" aria-hidden="true"></i>
+        <div>
+            <strong>@(is2faEnabled ? "Ativa" : "Desligada")</strong>
+            <span>
+                @(is2faEnabled
+                    ? "Ao entrar, depois da senha, o painel pede o código do app autenticador."
+                    : "Hoje basta a senha para entrar. Adicione um app autenticador para ligar a verificação.")
+            </span>
+        </div>
+    </div>
+
+    @if (is2faEnabled && recoveryCodesLeft <= 3)
     {
-        if (recoveryCodesLeft == 0)
-        {
-            <div class="alert alert-danger">
-                <strong>Você não tem mais códigos de recuperação.</strong>
-                <p>Você precisa <a href="Account/Manage/GenerateRecoveryCodes">gerar um novo conjunto de códigos de recuperação</a> antes de entrar com um código de recuperação.</p>
-            </div>
-        }
-        else if (recoveryCodesLeft == 1)
-        {
-            <div class="alert alert-danger">
-                <strong>Você tem 1 código de recuperação restante.</strong>
-                <p>Você pode <a href="Account/Manage/GenerateRecoveryCodes">gerar um novo conjunto de códigos de recuperação</a>.</p>
-            </div>
-        }
-        else if (recoveryCodesLeft <= 3)
-        {
-            <div class="alert alert-warning">
-                <strong>Você tem @recoveryCodesLeft códigos de recuperação restantes.</strong>
-                <p>Você deveria <a href="Account/Manage/GenerateRecoveryCodes">gerar um novo conjunto de códigos de recuperação</a>.</p>
-            </div>
-        }
-
-        if (isMachineRemembered)
-        {
-            <form style="display: inline-block" @formname="forget-browser" @onsubmit="OnSubmitForgetBrowserAsync" method="post">
-                <AntiforgeryToken />
-                <button type="submit" class="btn btn-primary">Esquecer este navegador</button>
-            </form>
-        }
-
-        <a href="Account/Manage/Disable2fa" class="btn btn-primary">Desativar 2FA</a>
-        <a href="Account/Manage/GenerateRecoveryCodes" class="btn btn-primary">Redefinir códigos de recuperação</a>
+        <div class="alert @(recoveryCodesLeft <= 1 ? "alert-danger" : "alert-warning") acc-alert" role="alert">
+            <i class="fa-solid fa-life-ring"></i>
+            <span>
+                <strong>
+                    @(recoveryCodesLeft == 0 ? "Você não tem mais códigos de recuperação."
+                        : recoveryCodesLeft == 1 ? "Resta 1 código de recuperação."
+                        : $"Restam {recoveryCodesLeft} códigos de recuperação.")
+                </strong>
+                Gere um conjunto novo para não perder o acesso se ficar sem o celular.
+            </span>
+        </div>
     }
 
-    <h4>App autenticador</h4>
-    @if (!hasAuthenticator)
+    <h4 class="acc-section"><i class="fa-solid fa-mobile-screen"></i> App autenticador</h4>
+    <div class="acc-options">
+        @if (!hasAuthenticator)
+        {
+            <AccountOption Icon="fa-solid fa-qrcode" Title="Adicionar app autenticador"
+                           Description="Leia um QR Code com o Microsoft Authenticator ou o Google Authenticator.">
+                <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Adicionar</a>
+            </AccountOption>
+        }
+        else
+        {
+            <AccountOption Icon="fa-solid fa-qrcode" Title="Configurar de novo"
+                           Description="Mostra o QR Code outra vez, por exemplo para ligar no celular novo.">
+                <a href="Account/Manage/EnableAuthenticator" class="btn btn-secondary btn-sm">Configurar</a>
+            </AccountOption>
+            <AccountOption Icon="fa-solid fa-rotate" Title="Trocar a chave do autenticador" Tone="danger"
+                           Description="O app atual para de funcionar até ser configurado de novo.">
+                <a href="Account/Manage/ResetAuthenticator" class="btn btn-secondary btn-sm">Trocar chave</a>
+            </AccountOption>
+        }
+    </div>
+
+    @if (is2faEnabled)
     {
-        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Adicionar app autenticador</a>
-    }
-    else
-    {
-        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Configurar app autenticador</a>
-        <a href="Account/Manage/ResetAuthenticator" class="btn btn-primary">Redefinir app autenticador</a>
+        <h4 class="acc-section"><i class="fa-solid fa-life-ring"></i> Recuperação e este navegador</h4>
+        <div class="acc-options">
+            <AccountOption Icon="fa-solid fa-list-ol" Title="Códigos de recuperação"
+                           Description="@($"Para entrar sem o celular. Restam {recoveryCodesLeft}. Gerar novos invalida os anteriores.")">
+                <a href="Account/Manage/GenerateRecoveryCodes" class="btn btn-secondary btn-sm">Gerar novos</a>
+            </AccountOption>
+            @if (isMachineRemembered)
+            {
+                <AccountOption Icon="fa-solid fa-laptop" Title="Esquecer este navegador"
+                               Description="Na próxima entrada aqui, o painel volta a pedir o código.">
+                    <form @formname="forget-browser" @onsubmit="OnSubmitForgetBrowserAsync" method="post">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-secondary btn-sm">Esquecer</button>
+                    </form>
+                </AccountOption>
+            }
+            <AccountOption Icon="fa-solid fa-power-off" Title="Desativar a verificação em duas etapas" Tone="danger"
+                           Description="Volta a pedir só a senha para entrar.">
+                <a href="Account/Manage/Disable2fa" class="btn btn-danger btn-sm">Desativar</a>
+            </AccountOption>
+        </div>
     }
 }
 else
 {
-    <div class="alert alert-danger">
-        <strong>A política de privacidade e cookies não foi aceita.</strong>
-        <p>Você precisa aceitar a política antes de ativar a autenticação em dois fatores.</p>
+    <div class="alert alert-danger acc-alert" role="alert">
+        <i class="fa-solid fa-cookie-bite"></i>
+        <span><strong>A política de privacidade e cookies não foi aceita.</strong> Aceite a política antes de ligar a verificação em duas etapas.</span>
     </div>
 }
 

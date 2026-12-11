@@ -1,0 +1,24 @@
+@* Cabeçalho das telas de entrada (login, recuperar senha...): ícone, título e subtítulo. *@
+<div class="auth-head @Tone">
+    <span class="auth-head-icon" aria-hidden="true"><i class="@Icon"></i></span>
+    <h1>@Title</h1>
+    @if (!string.IsNullOrWhiteSpace(Subtitle))
+    {
+        <h2>@Subtitle</h2>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? Subtitle { get; set; }
+
+    [Parameter]
+    public string Icon { get; set; } = "fa-solid fa-right-to-bracket";
+
+    /// <summary>"", "danger", "warning" ou "success".</summary>
+    [Parameter]
+    public string Tone { get; set; } = "";
+}

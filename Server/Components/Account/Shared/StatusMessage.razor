@@ -1,8 +1,9 @@
-﻿@if (!string.IsNullOrEmpty(DisplayMessage))
+@if (!string.IsNullOrEmpty(DisplayMessage))
 {
-    var statusMessageClass = DisplayMessage.StartsWith("Error") || DisplayMessage.StartsWith("Erro") ? "danger" : "success";
-    <div class="alert alert-@statusMessageClass" role="alert">
-        @DisplayMessage
+    var failed = DisplayMessage.StartsWith("Error") || DisplayMessage.StartsWith("Erro");
+    <div class="alert alert-@(failed ? "danger" : "success") acc-alert" role="alert">
+        <i class="fa-solid @(failed ? "fa-circle-exclamation" : "fa-circle-check")"></i>
+        <span>@DisplayMessage</span>
     </div>
 }
 

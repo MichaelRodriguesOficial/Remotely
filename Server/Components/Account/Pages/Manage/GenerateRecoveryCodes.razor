@@ -7,7 +7,7 @@
 @inject IdentityUserAccessor UserAccessor
 @inject ILogger<GenerateRecoveryCodes> Logger
 
-<PageTitle>Gerar códigos de recuperação do 2FA</PageTitle>
+<PageTitle>Códigos de recuperação</PageTitle>
 
 @if (recoveryCodes is not null)
 {
@@ -15,25 +15,22 @@
 }
 else
 {
-    <h3>Gerar códigos de recuperação do 2FA</h3>
-    <div class="alert alert-warning" role="alert">
-        <p>
-            <span class="glyphicon glyphicon-warning-sign"></span>
-            <strong>Guarde estes códigos em um lugar seguro.</strong>
-        </p>
-        <p>
-            Se você perder o dispositivo e não tiver os códigos de recuperação, perderá o acesso à conta.
-        </p>
-        <p>
-            Gerar novos códigos de recuperação não altera as chaves dos apps autenticadores. Se quiser trocar a chave usada no app autenticador, você deve <a href="Account/Manage/ResetAuthenticator">redefinir as chaves do autenticador.</a>
-        </p>
+    <AccountPageHead Icon="fa-solid fa-list-ol" Title="Gerar novos códigos de recuperação" Tone="warning"
+                     Description="Códigos de uso único para entrar quando você estiver sem o celular." />
+
+    <div class="alert alert-warning acc-alert" role="alert">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>
+            <strong>Os códigos antigos param de funcionar.</strong> Guarde os novos em um lugar seguro: sem o celular e sem eles,
+            você perde o acesso à conta. A chave do app autenticador não muda.
+        </span>
     </div>
-    <div>
-        <form @formname="generate-recovery-codes" @onsubmit="OnSubmitAsync" method="post">
-            <AntiforgeryToken />
-            <button class="btn btn-danger" type="submit">Gerar códigos de recuperação</button>
-        </form>
-    </div>
+
+    <form @formname="generate-recovery-codes" @onsubmit="OnSubmitAsync" method="post" class="acc-actions">
+        <AntiforgeryToken />
+        <a href="Account/Manage/TwoFactorAuthentication" class="btn btn-secondary">Cancelar</a>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-list-ol"></i> Gerar códigos</button>
+    </form>
 }
 
 @code {

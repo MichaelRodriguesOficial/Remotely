@@ -1,5 +1,33 @@
 ﻿# Changelog
 
+## v1.50.0 — 2026-12-11
+
+### Janela do computador
+- **Eventos** e **Localização** agora buscam sozinhos ao abrir a aba, como Processos, Serviços, Arquivos, Registro e Contas.
+  - Eventos traz as últimas 24 h do log do Sistema.
+  - Localização pede a posição atual quando o computador está online e a última posição tem mais de 2 minutos. Ao abrir a aba, só aparece aviso se houver algo a dizer.
+  - O botão das duas abas passou a ser "Atualizar", como nas outras.
+
+### Controle remoto
+- O vídeo H.264 deixou de ser "experimental". Ele já funciona nas máquinas reais (Intel Quick Sync, 30 FPS) e, se não der certo, volta sozinho para JPEG. Continua sendo uma opção do técnico, desligada por padrão.
+
+### Computador do usuário
+- No pedido de acesso, o aviso "Sem resposta, o acesso será permitido em…" ficou centralizado.
+
+### Telas de conta no visual novo
+- **Entrar, Esqueci a senha, Criar senha nova, Conta bloqueada, Acesso negado, Verificação em duas etapas e as confirmações**:
+  - cabeçalho com ícone;
+  - campos com o rótulo em cima, em vez do texto que flutuava dentro do campo;
+  - botões com ícone;
+  - link para voltar ao login em todas;
+  - textos mais claros, como "Conta bloqueada por enquanto" com a explicação do motivo, e "Link inválido ou vencido" com o botão para pedir um novo.
+- **Minha conta › E-mail, Senha, Verificação em duas etapas e Dados pessoais** seguem o mesmo padrão da página Perfil: cabeçalho com ícone, seções, campos lado a lado e a barra de salvar.
+  - E-mail mostra o endereço atual com o selo "Confirmado" ou "Não confirmado".
+  - Verificação em duas etapas mostra se está ativa ou desligada e lista as opções, cada uma com o que faz.
+  - Configurar o app autenticador ficou em três passos numerados, com o QR Code e a chave lado a lado.
+  - Os códigos de recuperação aparecem em grade, com o botão "Copiar códigos".
+  - Desativar, trocar chave, gerar códigos e excluir conta pedem confirmação com o botão Cancelar ao lado.
+
 ## v1.49.0 — 2026-12-10
 
 ### Chat e painel no computador do usuário

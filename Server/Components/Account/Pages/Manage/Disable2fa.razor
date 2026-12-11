@@ -8,26 +8,26 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<Disable2fa> Logger
 
-<PageTitle>Desativar autenticação em dois fatores (2FA)</PageTitle>
+<PageTitle>Desativar verificação em duas etapas</PageTitle>
+
+<AccountPageHead Icon="fa-solid fa-power-off" Title="Desativar a verificação em duas etapas" Tone="danger"
+                 Description="Depois disso, basta a senha para entrar no painel." />
 
 <StatusMessage />
-<h3>Desativar autenticação em dois fatores (2FA)</h3>
 
-<div class="alert alert-warning" role="alert">
-    <p>
-        <strong>Esta ação apenas desativa o 2FA.</strong>
-    </p>
-    <p>
-        Desativar o 2FA não altera as chaves usadas nos apps autenticadores. Se quiser trocar a chave usada no app autenticador, você deve <a href="Account/Manage/ResetAuthenticator">redefinir as chaves do autenticador.</a>
-    </p>
+<div class="alert alert-warning acc-alert" role="alert">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>
+        <strong>Isto só desliga a verificação.</strong> A chave do app autenticador continua a mesma.
+        Se quiser trocá-la, use <a href="Account/Manage/ResetAuthenticator">Trocar a chave do autenticador</a>.
+    </span>
 </div>
 
-<div>
-    <form @formname="disable-2fa" @onsubmit="OnSubmitAsync" method="post">
-        <AntiforgeryToken />
-        <button class="btn btn-danger" type="submit">Desativar 2FA</button>
-    </form>
-</div>
+<form @formname="disable-2fa" @onsubmit="OnSubmitAsync" method="post" class="acc-actions">
+    <AntiforgeryToken />
+    <a href="Account/Manage/TwoFactorAuthentication" class="btn btn-secondary">Cancelar</a>
+    <button class="btn btn-danger" type="submit"><i class="fa-solid fa-power-off"></i> Desativar</button>
+</form>
 
 @code {
     private RemotelyUser user = default!;

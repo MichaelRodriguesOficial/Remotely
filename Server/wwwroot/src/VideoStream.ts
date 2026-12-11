@@ -3,7 +3,7 @@ import { Screen2DContext, ScreenViewer, ShowToast, VideoCodecButton } from "./UI
 import { GetSettings, SetSettings } from "./SettingsService.js";
 import { VideoCodecDto } from "./Interfaces/Dtos.js";
 
-// Vídeo H.264 no acesso remoto (experimental). O computador manda H.264 Annex B
+// Vídeo H.264 no acesso remoto. O computador manda H.264 Annex B
 // (SPS/PPS no próprio fluxo), então o decodificador dispensa "description".
 const CodecString = "avc1.42E033";
 
@@ -89,7 +89,7 @@ export function UpdateButton() {
     VideoCodecButton.classList.toggle("toggled", on);
     VideoCodecButton.title = on
         ? (active ? `Usando ${encoderName ?? "H.264"}. Clique para voltar ao JPEG.` : "Pedido ao computador...")
-        : "Experimental. Vídeo H.264 com a placa de vídeo do computador (Windows): menos banda e imagem mais fluida. Precisa de Chrome ou Edge.";
+        : "Vídeo H.264 com a placa de vídeo do computador (Windows): menos banda e imagem mais fluida. Precisa de Chrome ou Edge. Se não der, volta sozinho para JPEG.";
 }
 
 /** A tela do computador chegou: se o técnico deixou ligado, pede H.264. */
@@ -114,7 +114,7 @@ export async function Toggle() {
     if (turnOn) {
         EnsureDecoder();
         await ViewerApp.MessageSender.SendVideoCodec("h264", true);
-        ShowToast("Pedindo vídeo H.264 ao computador (experimental)...");
+        ShowToast("Pedindo vídeo H.264 ao computador...");
     }
     else {
         await FallBack(null);
@@ -129,7 +129,7 @@ export function HandleState(state: VideoCodecDto) {
         active = true;
         encoderName = state.Encoder;
         EnsureDecoder();
-        ShowToast(`Vídeo H.264 ligado: ${state.Encoder ?? "codificador do Windows"} (experimental).`);
+        ShowToast(`Vídeo H.264 ligado: ${state.Encoder ?? "codificador do Windows"}.`);
     }
     else {
         const wasActive = active;

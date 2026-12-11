@@ -1,0 +1,26 @@
+@* Cabeçalho das páginas de "Minha conta": ícone, título e uma linha explicando para que serve. *@
+<div class="acc-page-head @Tone">
+    <span class="acc-page-icon" aria-hidden="true"><i class="@Icon"></i></span>
+    <div class="min-w-0">
+        <h3>@Title</h3>
+        @if (!string.IsNullOrWhiteSpace(Description))
+        {
+            <p>@Description</p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public string Icon { get; set; } = "fa-solid fa-circle-user";
+
+    /// <summary>"", "danger" ou "warning".</summary>
+    [Parameter]
+    public string Tone { get; set; } = "";
+}

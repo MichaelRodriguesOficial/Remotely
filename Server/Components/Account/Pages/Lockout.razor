@@ -2,7 +2,11 @@
 
 <PageTitle>Conta bloqueada</PageTitle>
 
-<header>
-    <h1 class="text-danger">Conta bloqueada</h1>
-    <p class="text-danger">Esta conta foi bloqueada temporariamente. Tente novamente mais tarde.</p>
-</header>
+<AuthHead Icon="fa-solid fa-user-lock" Title="Conta bloqueada por enquanto" Tone="danger"
+          Subtitle="Houve tentativas de senha erradas demais. Por segurança, a conta fica bloqueada por alguns minutos." />
+<div class="auth-callout">
+    <i class="fa-solid fa-circle-info"></i>
+    <div>Espere um pouco e tente de novo. Se esqueceu a senha, crie uma nova pelo link abaixo, ou peça ajuda ao administrador.</div>
+</div>
+<a class="btn btn-primary btn-lg w-100" href="Account/Login"><i class="fa-solid fa-arrow-left"></i> Voltar para o login</a>
+<div class="auth-links"><p><a href="Account/ForgotPassword">Esqueci a senha</a></p></div>
