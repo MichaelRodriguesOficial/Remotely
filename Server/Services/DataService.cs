@@ -1714,14 +1714,8 @@ public class DataService : IDataService
 
         try
         {
-            using (var db = _appDbFactory.GetContext())
-            {
-                // Tudo o que é por computador (localização, chaves do BitLocker, inventário, diagnósticos...).
-                foreach (var chunk in deviceIds.Chunk(200))
-                {
-                    await DeleteWhere(db, "DeviceID", chunk, exclude: ["Devices"]);
-                }
-            }
+            // Tudo o que é por computador (localização, chaves do BitLocker, inventário, diagnósticos...).
+            await DeleteWhere("DeviceID", deviceIds, exclude: [typeof(Device)], passes: 3);
 
             RemoveDevices(deviceIds);
 
@@ -1730,19 +1724,19 @@ public class DataService : IDataService
                 await DeleteUser(orgId, userId);
             }
 
+            // O resto que tem a organização: várias passadas, porque uma tabela pode depender de outra.
+            Type[] exclude = [typeof(Organization), typeof(RemotelyUser), typeof(Device)];
+            await DeleteWhere("OrganizationID", [orgId], exclude, passes: 5);
+            await DeleteWhere("OrganizationId", [orgId], exclude, passes: 5);
+
             using (var db = _appDbFactory.GetContext())
             {
-                var jobIds = await db.DeployJobs.Where(x => x.OrganizationID == orgId).Select(x => x.ID).ToArrayAsync();
-                foreach (var chunk in jobIds.Chunk(200))
+                var org = await db.Organizations.FirstOrDefaultAsync(x => x.ID == orgId);
+                if (org is not null)
                 {
-                    await db.DeployJobTargets.Where(x => chunk.Contains(x.JobID)).ExecuteDeleteAsync();
+                    db.Organizations.Remove(org);
+                    await db.SaveChangesAsync();
                 }
-
-                // O resto que tem a organização: várias passadas, porque uma tabela pode depender de outra.
-                await DeleteWhere(db, "OrganizationID", [orgId], exclude: ["Organizations", "RemotelyUsers", "Devices"], passes: 5);
-                await DeleteWhere(db, "OrganizationId", [orgId], exclude: ["Organizations", "RemotelyUsers", "Devices"], passes: 5);
-
-                await db.Organizations.Where(x => x.ID == orgId).ExecuteDeleteAsync();
             }
 
             return Result.Ok(deviceIds.Length);
@@ -1754,48 +1748,56 @@ public class DataService : IDataService
         }
     }
 
-    /// <summary>Apaga, em toda tabela que tem a coluna, as linhas com um dos valores.</summary>
-    private async Task DeleteWhere(AppDb db, string column, IReadOnlyList<string> values, string[] exclude, int passes = 1)
+    /// <summary>
+    /// Apaga, em toda entidade que tem a propriedade (texto), os registros com um dos valores.
+    /// Pelo EF (vale para todos os bancos e respeita as exclusões em cascata configuradas).
+    /// </summary>
+    private async Task DeleteWhere(string property, IReadOnlyList<string> values, Type[] exclude, int passes = 1)
     {
         if (values.Count == 0)
         {
             return;
         }
 
-        var sqlServer = db.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
-        string Quote(string name) => sqlServer ? $"[{name}]" : $"\"{name}\"";
-
-        var targets = db.Model.GetEntityTypes()
-            .Where(x => !x.IsOwned() && x.GetTableName() is { } table && !exclude.Contains(table, StringComparer.OrdinalIgnoreCase))
-            .Select(x =>
-            {
-                var table = x.GetTableName()!;
-                var store = Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(table, x.GetSchema());
-                var property = x.GetProperties().FirstOrDefault(p => p.GetColumnName(store) == column);
-                return property is null ? null : new { Table = table, Schema = x.GetSchema() };
-            })
-            .Where(x => x is not null)
-            .Select(x => x!)
-            .DistinctBy(x => (x.Schema, x.Table))
-            .ToList();
-
-        var parameters = string.Join(", ", values.Select((_, i) => $"{{{i}}}"));
-        for (var pass = 0; pass < passes && targets.Count > 0; pass++)
+        List<Type> pending;
+        using (var db = _appDbFactory.GetContext())
         {
-            foreach (var target in targets.ToList())
+            pending = db.Model.GetEntityTypes()
+                .Where(x => !x.IsOwned() && !x.HasSharedClrType && !exclude.Contains(x.ClrType))
+                .Where(x => x.FindProperty(property)?.ClrType == typeof(string))
+                .Select(x => x.ClrType)
+                .Distinct()
+                .ToList();
+        }
+
+        var method = typeof(DataService).GetMethod(nameof(DeleteEntities), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        for (var pass = 0; pass < passes && pending.Count > 0; pass++)
+        {
+            foreach (var type in pending.ToList())
             {
-                var name = target.Schema is null ? Quote(target.Table) : $"{Quote(target.Schema)}.{Quote(target.Table)}";
                 try
                 {
-#pragma warning disable EF1002 // Nomes de tabela e coluna vêm do modelo, os valores vão como parâmetros.
-                    await db.Database.ExecuteSqlRawAsync($"DELETE FROM {name} WHERE {Quote(column)} IN ({parameters})", values.Cast<object>().ToArray());
-#pragma warning restore EF1002
-                    targets.Remove(target);
+                    using var db = _appDbFactory.GetContext();
+                    await (Task)method.MakeGenericMethod(type).Invoke(null, [db, property, values])!;
+                    pending.Remove(type);
                 }
                 catch (Exception ex) when (pass < passes - 1)
                 {
-                    _logger.LogDebug(ex, "Delete from {table} postponed (depends on another table).", target.Table);
+                    _logger.LogDebug(ex, "Delete of {type} postponed (depends on another table).", type.Name);
                 }
+            }
+        }
+    }
+
+    private static async Task DeleteEntities<T>(AppDb db, string property, IReadOnlyList<string> values) where T : class
+    {
+        foreach (var chunk in values.Chunk(200))
+        {
+            var items = await db.Set<T>().Where(x => chunk.Contains(EF.Property<string>(x, property))).ToListAsync();
+            if (items.Count > 0)
+            {
+                db.Set<T>().RemoveRange(items);
+                await db.SaveChangesAsync();
             }
         }
     }
