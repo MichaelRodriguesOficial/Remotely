@@ -190,6 +190,8 @@
         var admin = _user?.IsAdministrator == true;
         var scripts = signedIn && AccessProfiles.GetPermissions(_user).Scripts;
         var manage = signedIn && AccessProfiles.GetPermissions(_user).ManageDevices;
+        // Sem login o link do Controle remoto continua (suporte instantâneo por código).
+        var remote = !signedIn || AccessProfiles.GetPermissions(_user).RemoteControl;
 
         var groups = new List<NavGroup>
         {
@@ -203,7 +205,7 @@
                 : []),
             new("remote", "Acesso remoto",
             [
-                new("/Viewer", "Controle remoto", "fa-solid fa-desktop", External: true),
+                .. remote ? new NavItem[] { new("/Viewer", "Controle remoto", "fa-solid fa-desktop", External: true) } : [],
                 .. signedIn ? new NavItem[] { new("remote-sessions", "Sessões remotas", "fa-solid fa-clock-rotate-left") } : []
             ]),
             new("automation", "Automação",

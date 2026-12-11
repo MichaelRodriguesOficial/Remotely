@@ -1,5 +1,24 @@
 ﻿# Changelog
 
+## v1.54.0 — 2026-12-11
+
+### Perfis prontos
+- **Quatro perfis prontos: SuperAdmin, Administrador, Técnico e Somente leitura.** Técnico e Somente leitura existem em toda organização, com permissões fixas e sem poder excluir. Para um meio-termo, use **Duplicar** e ajuste.
+- **Administração › Perfis de acesso mostra uma tabela do que cada perfil pode fazer**, com quantas pessoas há em cada um.
+- **No cadastro do usuário, um campo "Perfil" só** substitui a chave de administrador e a lista de perfis. SuperAdmin só aparece (e só muda) para quem é SuperAdmin.
+- **Quem não estava em perfil nenhum passa a ser Técnico**, com o mesmo acesso de antes. A lista de usuários mostra o perfil de cada um e filtra por Administradores, Técnicos e Somente leitura.
+- **Somente leitura** vê os computadores dos seus grupos, inventário, diagnósticos, monitoramento e histórico. Não conecta, não roda scripts nem diagnósticos e não muda nada. O menu esconde Controle remoto, Deploy, Políticas e Instalar agente.
+
+### Permissões revisadas
+- **Desinstalar o agente agora é só para administradores** (no menu e no servidor), assim como pôr e tirar tags.
+- **Instalar agente é para quem gerencia computadores** (Técnico e acima).
+- Para quem não é administrador, o menu do computador diz "Localização e bloqueio" (apagar dados continua só para administradores).
+
+### Correções
+- **A navegação entre Usuários, Perfis de acesso, Grupos de dispositivos e Atividade não trocava a tela** (só a URL). Agora cada uma é uma página própria.
+- O cadastro inicial de tags podia duplicar tags quando várias partes da tela pediam o cadastro ao mesmo tempo.
+- Tabela de perfis e cabeçalhos ajustados.
+
 ## v1.53.0 — 2026-12-11
 
 ### Tags com cadastro

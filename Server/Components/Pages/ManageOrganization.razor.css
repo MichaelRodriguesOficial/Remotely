@@ -629,7 +629,11 @@
 
     .pf-matrix th[scope="row"] {
         font-weight: 600;
-        min-width: 16rem;
+        font-size: 0.86rem;
+        text-transform: none;
+        letter-spacing: normal;
+        color: var(--rm-text);
+        min-width: 14rem;
     }
 
         .pf-matrix th[scope="row"] > i {
@@ -645,7 +649,14 @@
 
     .pf-matrix td {
         vertical-align: middle;
-        width: 9rem;
+        width: 8.5rem;
+    }
+
+    .pf-matrix thead th {
+        text-transform: none;
+        letter-spacing: normal;
+        font-size: 0.82rem;
+        color: var(--rm-text);
     }
 
 .pf-role {

@@ -1175,7 +1175,8 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     public async Task UpdateTags(string deviceID, string tags)
     {
-        if (!HasPermission(AccessPermission.ManageDevices))
+        // Tags: só administradores (por enquanto).
+        if (!HasPermission(AccessPermission.ManageDevices) || User?.IsAdministrator != true)
         {
             return;
         }
