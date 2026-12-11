@@ -17,9 +17,11 @@
     }
     @if (!Disabled)
     {
-        <input @ref="_input" id="@Id" class="tag-editor-input" type="text" autocomplete="off" spellcheck="false"
+        @* O valor do campo não é reescrito pelo servidor enquanto se digita (isso comia letras):
+           o campo só é recriado, vazio ou com o resto do texto, quando uma tag entra. *@
+        <input @key="_inputKey" @ref="_input" id="@Id" class="tag-editor-input" type="text" autocomplete="off" spellcheck="false"
                placeholder="@(_tags.Count == 0 ? Placeholder : "")" maxlength="@DeviceTags.MaxTagLength"
-               value="@_text" @oninput="OnInput" @onkeydown="OnKeyDown"
+               value="@_seedText" @oninput="OnInput" @onkeydown="OnKeyDown"
                @onfocus="() => _focused = true" @onblur="OnBlur" aria-label="@AriaLabel" />
     }
 </div>
@@ -47,6 +49,9 @@
     private ElementReference _input;
     private List<string> _tags = [];
     private string _text = string.Empty;
+    private string _seedText = string.Empty;
+    private int _inputKey;
+    private bool _refocus;
     private bool _focused;
     private string? _lastValue;
 
@@ -95,6 +100,15 @@
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_refocus)
+        {
+            _refocus = false;
+            try { await _input.FocusAsync(); } catch { }
+        }
+    }
+
     protected override void OnParametersSet()
     {
         if (Value != _lastValue)
@@ -124,6 +138,7 @@
                 await AddTag(part, keepText: true);
             }
             text = parts[^1];
+            ResetInput(text);
         }
         _text = text;
     }
@@ -133,6 +148,7 @@
         if (e.Key == "Enter" || e.Key == "Tab" && !string.IsNullOrWhiteSpace(_text))
         {
             await AddTag(_text);
+            ResetInput(string.Empty);
         }
         else if (e.Key == "Backspace" && string.IsNullOrEmpty(_text) && _tags.Count > 0)
         {
@@ -140,7 +156,7 @@
         }
         else if (e.Key == "Escape")
         {
-            _text = string.Empty;
+            ResetInput(string.Empty);
         }
     }
 
@@ -153,12 +169,21 @@
         }
     }
 
+    /// <summary>Recria o campo com este texto (e devolve o foco a ele).</summary>
+    private void ResetInput(string text)
+    {
+        _text = text;
+        _seedText = text;
+        _inputKey++;
+        _refocus = _focused;
+    }
+
     private async Task AddTag(string tag, bool keepText = false)
     {
         var normalized = DeviceTags.Normalize(tag);
-        if (!keepText)
+        if (!keepText && !string.IsNullOrEmpty(_text))
         {
-            _text = string.Empty;
+            ResetInput(string.Empty);
         }
         if (normalized.Length == 0 || _tags.Contains(normalized, StringComparer.OrdinalIgnoreCase))
         {
