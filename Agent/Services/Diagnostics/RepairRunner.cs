@@ -629,13 +629,9 @@ internal static partial class RepairRunner
     /// No Windows, só apaga o que está de fato dentro da pasta (ver <see cref="SafeFileDelete"/>): links
     /// colocados pelo usuário não fazem o agente apagar arquivos de outro lugar.
     /// </summary>
+    [SupportedOSPlatform("windows")]
     private static (int Files, long Bytes) DeleteContents(IEnumerable<string> directories, TimeSpan olderThan, CancellationToken ct, string? keep = null)
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            throw new PlatformNotSupportedException();
-        }
-
         var files = 0;
         var bytes = 0L;
         var limit = DateTime.Now - olderThan;
