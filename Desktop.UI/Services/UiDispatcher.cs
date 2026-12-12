@@ -179,6 +179,14 @@ internal class UiDispatcher : IUiDispatcher
 
     public void Shutdown()
     {
+        // Fechar a janela só pode ser feito na thread da interface (chamadas do servidor chegam em outra).
+        if (CurrentApp is not null && !Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            _appCts.Cancel();
+            Avalonia.Threading.Dispatcher.UIThread.Post(Shutdown);
+            return;
+        }
+
         _appCts.Cancel();
         if (CurrentApp?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime &&
             lifetime.TryShutdown())

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.58.1 — Correções dos testes no BRA3IT002
+
+- Drivers no Windows Update: o teste dava "Resposta inesperada do Windows Update". A saída de erro do PowerShell (avisos de progresso) vinha colada depois do resultado e estragava a leitura; agora ela é descartada, e se ainda assim falhar a mensagem mostra o começo do que o Windows respondeu.
+- Janela de suporte do usuário: ao fechar depois do botão "Administrador", o app registrava um erro de "thread inválida" (fechava mesmo assim, com código de erro). Agora fecha normalmente.
+
 ## v1.58.0 — Suporte sem senha de administrador e revisão de segurança
 
 **Atalho, ícone e suporte instantâneo sem pedir administrador (modelo AnyDesk)**

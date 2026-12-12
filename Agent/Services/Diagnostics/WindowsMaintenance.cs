@@ -631,7 +631,7 @@ internal static class WindowsMaintenance
     public sealed record DriverUpdate(string Title, string Id, string? Date);
 
     private const string DriverSearchScript = """
-        $ErrorActionPreference = 'Stop'
+        $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
         $s = New-Object -ComObject Microsoft.Update.Session
         $r = $s.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
         $list = @(foreach ($u in $r.Updates) { [pscustomobject]@{ Title = $u.Title; Id = $u.Identity.UpdateID; Date = $(try { $u.DriverVerDate.ToString('yyyy-MM-dd') } catch { $null }) } })
@@ -639,7 +639,7 @@ internal static class WindowsMaintenance
         """;
 
     public const string DriverInstallScript = """
-        $ErrorActionPreference = 'Stop'
+        $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
         $s = New-Object -ComObject Microsoft.Update.Session
         $r = $s.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
         if ($r.Updates.Count -eq 0) { '###' + (ConvertTo-Json -InputObject @{ Count = 0 } -Compress); return }
@@ -680,7 +680,7 @@ internal static class WindowsMaintenance
         }
         catch (JsonException)
         {
-            return (null, "Resposta inesperada do Windows Update.");
+            return (null, $"Resposta inesperada do Windows Update: {Shorten(json)}");
         }
     }
 
@@ -721,7 +721,15 @@ internal static class WindowsMaintenance
         {
             return null;
         }
-        var json = output[(index + 3)..].Trim();
+        // A saída de erro do PowerShell vem colada depois (avisos de progresso em "#< CLIXML"): fica de fora.
+        // O JSON é compacto (sem quebras de linha dentro); quebras que sobrarem são da largura do console.
+        var json = output[(index + 3)..];
+        var clixml = json.IndexOf("#< CLIXML", StringComparison.Ordinal);
+        if (clixml >= 0)
+        {
+            json = json[..clixml];
+        }
+        json = json.Replace("\r", string.Empty).Replace("\n", string.Empty).Trim();
         return json.Length == 0 ? null : json;
     }
 
