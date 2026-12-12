@@ -791,7 +791,7 @@ public class DataService : IDataService
     }
 
     // Execuções concluídas não mudam: o resultado de cada teste pode ficar em memória.
-    private static readonly ConcurrentDictionary<string, Dictionary<string, (string Name, DiagnosticStatus Status, string? Summary)>> _diagnosticTestCache = new();
+    private static readonly ConcurrentDictionary<string, Dictionary<string, (string Name, DiagnosticStatus Status, string? Summary, int? Score)>> _diagnosticTestCache = new();
 
     public async Task<Dictionary<string, DeviceDiagnosticSummary>> GetDiagnosticSummaries(IReadOnlyCollection<string> deviceIds)
     {
@@ -862,7 +862,7 @@ public class DataService : IDataService
                         .FirstOrDefaultAsync();
                     perTest = DiagnosticSerializer.FromJson(data)?.Tests
                         .GroupBy(x => x.Id)
-                        .ToDictionary(x => x.Key, x => (x.First().Name, x.First().Status, x.First().Summary)) ?? [];
+                        .ToDictionary(x => x.Key, x => (x.First().Name, x.First().Status, x.First().Summary, x.First().Score)) ?? [];
                     if (_diagnosticTestCache.Count > 5000)
                     {
                         _diagnosticTestCache.Clear();
