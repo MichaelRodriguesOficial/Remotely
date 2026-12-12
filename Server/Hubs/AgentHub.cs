@@ -91,6 +91,7 @@ public class AgentHub : Hub<IAgentHubClient>
     /// O agente só fala com uma aba do painel de quem enxerga este computador (mesma organização e grupo).
     /// Sem isso, um agente qualquer mandaria chat, logs e avisos para a tela de outra organização.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(Device))]
     private bool CanReachPanel(string? connectionId)
     {
         if (Device is null || string.IsNullOrWhiteSpace(connectionId) ||
