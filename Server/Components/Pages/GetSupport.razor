@@ -95,25 +95,26 @@ else
 
         var alertParts = new string[]
         {
-            $"{Input.Name} is requesting support.",
-            $"Device ID: {DeviceId}",
-            $"Email: {Input.Email}.",
-            $"Phone: {Input.Phone}.",
-            $"Chat OK: {Input.ChatResponseOk}."
+            $"{Input.Name} pediu suporte.",
+            $"Computador: {deviceResult.Value.DeviceName} ({DeviceId})",
+            $"E-mail: {Input.Email}.",
+            $"Telefone: {Input.Phone}.",
+            $"Aceita chat: {(Input.ChatResponseOk ? "sim" : "não")}."
         };
 
         var alertMessage = string.Join("  ", alertParts);
         await DataService.AddAlert(DeviceId, orgId, alertMessage);
 
         var orgUsers = await DataService.GetAllUsersInOrganization(orgId);
-        var emailMessage = string.Join("<br />", alertParts);
+        // O formulário é público: o texto digitado vai codificado, nunca como HTML.
+        var emailMessage = string.Join("<br />", alertParts.Select(x => System.Net.WebUtility.HtmlEncode(x)));
         foreach (var user in orgUsers)
         {
             if (string.IsNullOrWhiteSpace(user.Email))
             {
                 continue;
             }
-            await EmailSender.SendEmailAsync(user.Email, "Support Request", emailMessage);
+            await EmailSender.SendEmailAsync(user.Email, "Pedido de suporte", emailMessage);
         }
 
         _alertClass = "alert-success";
@@ -128,8 +129,10 @@ else
 
         [Required]
         [EmailAddress]
+        [StringLength(200)]
         public string Email { get; set; } = string.Empty;
 
+        [StringLength(30)]
         public string? Phone { get; set; }
         public bool ChatResponseOk { get; set; }
     }

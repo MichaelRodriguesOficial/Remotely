@@ -37,6 +37,30 @@ public class SavedScriptsController : ControllerBase
             return NotFound();
         }
 
+        // Agente: só scripts da organização dos computadores a que o token foi entregue.
+        if (Remotely.Server.Auth.ExpiringTokenFilter.IsTokenOnly(HttpContext))
+        {
+            var devices = Remotely.Server.Auth.ExpiringTokenFilter.GetTokenDevices(HttpContext);
+            if (devices is null)
+            {
+                return NotFound();
+            }
+            var sameOrg = false;
+            foreach (var deviceId in devices)
+            {
+                if (await _dataService.GetDevice(deviceId) is { IsSuccess: true } device &&
+                    device.Value.OrganizationID == result.Value.OrganizationID)
+                {
+                    sameOrg = true;
+                    break;
+                }
+            }
+            if (!sameOrg)
+            {
+                return NotFound();
+            }
+        }
+
         return result.Value;
     }
 }

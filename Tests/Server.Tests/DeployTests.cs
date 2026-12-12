@@ -217,7 +217,7 @@ public class DeployTests
         sessions.Setup(x => x.TryGetConnectionId(_testData.Org1Device1.ID, out connectionId)).Returns(true);
         sessions.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Deploy)).Returns(true);
         var tokens = new Mock<IExpiringTokenService>();
-        tokens.Setup(x => x.GetToken(It.IsAny<DateTimeOffset>())).Returns("token");
+        tokens.Setup(x => x.GetToken(It.IsAny<DateTimeOffset>(), It.IsAny<IEnumerable<string>?>())).Returns("token");
 
         var dispatcher = new DeployDispatcher(
             IoCActivator.ServiceProvider.GetRequiredService<IAppDbFactory>(),

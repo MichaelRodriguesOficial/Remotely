@@ -87,6 +87,22 @@ public class AgentHub : Hub<IAgentHubClient>
         }
     }
 
+    /// <summary>
+    /// O agente só fala com uma aba do painel de quem enxerga este computador (mesma organização e grupo).
+    /// Sem isso, um agente qualquer mandaria chat, logs e avisos para a tela de outra organização.
+    /// </summary>
+    private bool CanReachPanel(string? connectionId)
+    {
+        if (Device is null || string.IsNullOrWhiteSpace(connectionId) ||
+            !_circuitManager.TryGetConnection(connectionId, out var circuit) ||
+            circuit.User is null ||
+            circuit.User.OrganizationID != Device.OrganizationID)
+        {
+            return false;
+        }
+        return _dataService.DoesUserHaveAccessToDevice(Device.ID, circuit.User);
+    }
+
     public async Task Chat(string messageText, bool disconnected, string browserConnectionId)
     {
         if (Device is null)
@@ -94,7 +110,7 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
 
-        if (_circuitManager.TryGetConnection(browserConnectionId, out _))
+        if (CanReachPanel(browserConnectionId))
         {
             var message = new ChatReceivedMessage(Device.ID, $"{Device.DeviceName}", messageText, disconnected);
             await _messenger.Send(message, browserConnectionId);
@@ -119,7 +135,7 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
 
-        if (!_circuitManager.TryGetConnection(browserConnectionId, out _))
+        if (!CanReachPanel(browserConnectionId))
         {
             await Clients.Caller.SendChatMessage(string.Empty, string.Empty, string.Empty, string.Empty, true, browserConnectionId);
             return;
@@ -203,7 +219,7 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
 
-        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(AppConstants.ScriptRunExpirationMinutes));
+        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(AppConstants.ScriptRunExpirationMinutes), [Device.ID]);
         var scriptRuns = await _dataService.GetPendingScriptRuns(Device.ID);
 
         foreach (var run in scriptRuns)
@@ -509,7 +525,7 @@ public class AgentHub : Hub<IAgentHubClient>
 
     public Task DisplayMessage(string consoleMessage, string popupMessage, string className, string requesterId)
     {
-        if (Device is null)
+        if (!CanReachPanel(requesterId))
         {
             return Task.CompletedTask;
         }
@@ -551,7 +567,7 @@ public class AgentHub : Hub<IAgentHubClient>
 
     public Task ReturnPowerShellCompletions(PwshCommandCompletion completion, CompletionIntent intent, string senderConnectionId)
     {
-        if (Device is null)
+        if (!CanReachPanel(senderConnectionId))
         {
             return Task.CompletedTask;
         }
@@ -583,6 +599,12 @@ public class AgentHub : Hub<IAgentHubClient>
             return;
         }
 
+        // O ID da aba vem do próprio agente: só entrega para quem enxerga este computador.
+        if (!CanReachPanel(result.Value.SenderConnectionID))
+        {
+            return;
+        }
+
         var message = new ScriptResultMessage(result.Value);
         await _messenger.Send(message, $"{result.Value.SenderConnectionID}");
     }
@@ -599,17 +621,27 @@ public class AgentHub : Hub<IAgentHubClient>
 
     public Task SendConnectionFailedToViewers(List<string> viewerIDs)
     {
-        if (Device is null)
+        if (Device is null || viewerIDs is null)
         {
             return Task.CompletedTask;
         }
 
-        return _viewerHubContext.Clients.Clients(viewerIDs).ConnectionFailed();
+        // Só os visualizadores das sessões deste computador.
+        var allowed = _remoteControlSessions.Sessions
+            .Where(x => x.DeviceId == Device.ID)
+            .SelectMany(x => x.ViewerList)
+            .ToHashSet();
+        var targets = viewerIDs.Where(allowed.Contains).ToList();
+        if (targets.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+        return _viewerHubContext.Clients.Clients(targets).ConnectionFailed();
     }
 
     public Task SendLogs(string logChunk, string requesterConnectionId)
     {
-        if (Device is null)
+        if (!CanReachPanel(requesterConnectionId))
         {
             return Task.CompletedTask;
         }
@@ -631,7 +663,7 @@ public class AgentHub : Hub<IAgentHubClient>
     /// <summary>Resposta do agente ao "Enviar arquivo": onde salvou ou por que falhou.</summary>
     public Task FileTransferResult(string transferId, string requesterId, bool success, string detail)
     {
-        if (Device is null)
+        if (!CanReachPanel(requesterId))
         {
             return Task.CompletedTask;
         }

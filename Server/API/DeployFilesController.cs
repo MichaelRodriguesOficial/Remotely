@@ -10,7 +10,7 @@ namespace Remotely.Server.API;
 [Route("api/deploy/files")]
 [ApiController]
 [ServiceFilter(typeof(ExpiringTokenFilter))]
-public class DeployFilesController(IDeployService _deployService) : ControllerBase
+public class DeployFilesController(IDeployService _deployService, Remotely.Server.Services.IDataService _dataService) : ControllerBase
 {
     [HttpGet("{id}")]
     public async Task<IActionResult> Get(string id)
@@ -21,9 +21,9 @@ public class DeployFilesController(IDeployService _deployService) : ControllerBa
             return NotFound();
         }
 
-        // Login ou chave de API: só arquivos da própria organização. Token (agente): o servidor
-        // só entrega o token junto com o pacote.
-        if (HttpContext.TryGetOrganizationId(out var organizationId) && organizationId != file.Value.File.OrganizationID)
+        // Login ou chave de API: só arquivos da própria organização. Token (agente): só da organização
+        // do computador que recebeu o pacote junto com o token.
+        if (!await ExpiringTokenFilter.CanAccessOrganization(HttpContext, _dataService, file.Value.File.OrganizationID))
         {
             return NotFound();
         }

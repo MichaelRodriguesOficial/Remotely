@@ -29,7 +29,7 @@ public class AgentScriptRunner(
             return;
         }
 
-        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(AppConstants.ScriptRunExpirationMinutes));
+        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(AppConstants.ScriptRunExpirationMinutes), deviceIds);
         await _agentHub.Clients.Clients(connectionIds).RunScript(savedScriptId, scriptRunId, initiator, inputType, authToken);
     }
 }

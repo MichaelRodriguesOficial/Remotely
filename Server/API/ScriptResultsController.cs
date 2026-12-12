@@ -70,6 +70,28 @@ public class ScriptResultsController : ControllerBase
     [ServiceFilter(typeof(ExpiringTokenFilter))]
     public async Task<ActionResult<ScriptResultResponse>> Post([FromBody] ScriptResultDto result)
     {
+        // Quem envia só fala pelos seus computadores: o agente, pelos computadores a que o token foi
+        // entregue; usuário ou chave de API, pelos computadores da própria organização.
+        if (result is null || string.IsNullOrWhiteSpace(result.DeviceID))
+        {
+            return BadRequest();
+        }
+        if (Remotely.Server.Auth.ExpiringTokenFilter.IsTokenOnly(HttpContext))
+        {
+            var allowed = Remotely.Server.Auth.ExpiringTokenFilter.GetTokenDevices(HttpContext);
+            if (allowed is null || !allowed.Contains(result.DeviceID))
+            {
+                _logger.LogWarning("Script result for {deviceId} rejected: the token was not issued to that device.", result.DeviceID);
+                return Unauthorized();
+            }
+        }
+        else if (!HttpContext.TryGetOrganizationId(out var callerOrg) ||
+            await _dataService.GetDevice(result.DeviceID) is not { IsSuccess: true } callerDevice ||
+            callerDevice.Value.OrganizationID != callerOrg)
+        {
+            return Unauthorized();
+        }
+
         var scriptResult = await _dataService.AddScriptResult(result);
 
         if (!scriptResult.IsSuccess)
@@ -89,6 +111,11 @@ public class ScriptResultsController : ControllerBase
             }
 
             var savedScript = savedScriptResult.Value;
+            // Alerta e e-mail só para um script da mesma organização do computador.
+            if (savedScript.OrganizationID != scriptResult.Value.OrganizationID)
+            {
+                return BadRequest();
+            }
             if (savedScript.GenerateAlertOnError)
             {
                 await _dataService.AddAlert(result.DeviceID,

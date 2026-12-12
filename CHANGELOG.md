@@ -1,5 +1,27 @@
 ﻿# Changelog
 
+## v1.59.1 — Revisão geral de segurança
+
+**Tokens dos agentes amarrados ao computador**
+- O token curto que o servidor manda junto com uma ordem (rodar script, enviar ou baixar arquivo, pacote do Deploy) agora vale só para os computadores que receberam a ordem.
+- Antes, quem tivesse um token válido podia: mandar resultado de script em nome de qualquer computador (inclusive de outra organização) e disparar alertas e e-mails lá; ler scripts salvos de qualquer organização; baixar arquivos compartilhados e instaladores do Deploy de outra organização.
+- Resultado de script só se liga a script, agendamento e execução da mesma organização do computador.
+- Rodar script pelo painel confere que o script é da sua organização.
+
+**Agente, app de suporte e visualizador só falam com quem é da sessão**
+- O agente só manda chat, logs, avisos, resultado de comando e de envio de arquivo para a aba do painel de quem enxerga aquele computador (antes qualquer agente podia mandar mensagem para a tela de alguém de outra organização, se soubesse o ID da conexão).
+- O app de suporte (que conecta sem login) só manda tela, área de transferência, avisos e pedido de consentimento para os técnicos da própria sessão.
+- No visualizador, Ctrl+Alt+Del, reiniciar, trocar sessão do Windows, assumir o controle e gravar a sessão só funcionam depois que a sessão foi aceita pelo usuário. Antes dava para mandar Ctrl+Alt+Del enquanto o pedido de acesso ainda estava na tela, e uma conexão sem sessão podia enviar uma gravação para o disco do servidor.
+- Agente: logs, apagar logs e Wake-on-LAN só depois de verificar o servidor, como as outras ordens.
+
+**Usuários e administradores**
+- Administrador da organização não gera mais link de nova senha para um SuperAdmin (com o link dava para entrar como ele e virar SuperAdmin). Vale no painel e na API.
+- Só SuperAdmin tira ou dá o administrador de outro SuperAdmin, e a organização nunca fica sem administrador.
+
+**Endereços públicos**
+- Cadastro de computador sem login (`POST /api/Devices`, usado pelo instalador com apelido e grupo): limite de tentativas por IP, a organização precisa existir, o ID precisa ser um GUID e apelido e grupo têm tamanho máximo. Antes dava para encher o painel de qualquer organização com computadores falsos.
+- Formulário público "Pedir suporte": limite de envios por IP, campos com tamanho máximo e o texto digitado vai codificado no e-mail (antes dava para pôr HTML no e-mail enviado à equipe). Texto do alerta e do e-mail traduzido.
+
 ## v1.59.0 — App de suporte novo: Instalar ou Apenas executar
 
 **App de suporte (Windows e Linux)**

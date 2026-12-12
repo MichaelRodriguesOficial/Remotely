@@ -362,8 +362,15 @@ public partial class ManageOrganization : AuthComponentBase
 
         if (target.Id != User.Id && editor.IsAdmin != target.IsAdministrator)
         {
-            await DataService.ChangeUserIsAdmin(User.OrganizationID, target.Id, editor.IsAdmin);
-            changes.Add(editor.IsAdmin ? "virou administrador" : "deixou de ser administrador");
+            var adminResult = await DataService.ChangeUserIsAdmin(User.OrganizationID, target.Id, editor.IsAdmin, User.IsServerAdmin);
+            if (adminResult.IsSuccess)
+            {
+                changes.Add(editor.IsAdmin ? "virou administrador" : "deixou de ser administrador");
+            }
+            else
+            {
+                ToastService.ShowToast2(adminResult.Reason, ToastType.Warning);
+            }
         }
 
         // SuperAdmin: só quem já é SuperAdmin dá ou tira (e ninguém tira de si mesmo).
@@ -1094,8 +1101,15 @@ public partial class ManageOrganization : AuthComponentBase
     {
         EnsureUserSet();
 
-        if (!User.IsAdministrator)
+        if (!User.IsAdministrator || user.OrganizationID != User.OrganizationID && !User.IsServerAdmin)
         {
+            return;
+        }
+
+        // Com o link dá para entrar como a pessoa: o administrador da organização não gera para um SuperAdmin.
+        if (user.IsServerAdmin && !User.IsServerAdmin)
+        {
+            ToastService.ShowToast2("Só um SuperAdmin gera o link de senha de outro SuperAdmin.", ToastType.Warning);
             return;
         }
 
@@ -1202,7 +1216,13 @@ public partial class ManageOrganization : AuthComponentBase
             return;
         }
 
-        await DataService.ChangeUserIsAdmin(User.OrganizationID, orgUser.Id, isAdmin);
+        var result = await DataService.ChangeUserIsAdmin(User.OrganizationID, orgUser.Id, isAdmin, User.IsServerAdmin);
+        if (!result.IsSuccess)
+        {
+            ToastService.ShowToast2(result.Reason, ToastType.Warning);
+            await RefreshData();
+            return;
+        }
         ToastService.ShowToast("Permissão de administrador atualizada.");
         await Audit(AuditAreas.Users, isAdmin ? "Tornou administrador" : "Tirou de administrador", orgUser.UserName);
     }

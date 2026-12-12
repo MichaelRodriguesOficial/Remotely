@@ -229,6 +229,12 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
     public async Task DeleteLogs()
     {
+        if (!_isServerVerified)
+        {
+            _logger.LogWarning("Delete logs attempted before server was verified.");
+            return;
+        }
+
         try
         {
             await _fileLogsManager.DeleteLogs(_appLifetime.ApplicationStopping);
@@ -916,6 +922,12 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
     public async Task GetLogs(string senderConnectionId)
     {
+        if (!_isServerVerified)
+        {
+            _logger.LogWarning("Get logs attempted before server was verified.");
+            return;
+        }
+
         try
         {
             EnsureHubConnection();
@@ -1302,6 +1314,12 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
     public async Task WakeDevice(string macAddress)
     {
+        if (!_isServerVerified)
+        {
+            _logger.LogWarning("Wake-on-LAN attempted before server was verified.");
+            return;
+        }
+
         try
         {
             _logger.LogInformation(

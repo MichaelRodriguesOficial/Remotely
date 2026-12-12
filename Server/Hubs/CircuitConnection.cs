@@ -258,7 +258,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
               command,
               string.Join(", ", deviceIDs));
 
-        var authTokenForUploadingResults = _expiringTokenService.GetToken(Time.Now.AddMinutes(5));
+        var authTokenForUploadingResults = _expiringTokenService.GetToken(Time.Now.AddMinutes(5), deviceIDs);
 
         await _agentHubContext.Clients.Clients(connections).ExecuteCommand(
             shell,
@@ -384,6 +384,13 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return;
         }
 
+        // Script de outra organização não sai daqui (o agente também não conseguiria baixá-lo).
+        if (await _dataService.GetSavedScript(savedScriptId) is not { IsSuccess: true } script ||
+            script.Value.OrganizationID != User.OrganizationID)
+        {
+            return;
+        }
+
         var allowed = _dataService.FilterDeviceIdsByUserPermission(deviceIds.ToArray(), User);
         await _scriptRunner.Send(allowed, savedScriptId, scriptRunId, scriptInputType, $"{User.UserName}");
     }
@@ -417,7 +424,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             Kind = kind,
             Attachments = attachments.ToList(),
             // Para o app do usuário baixar os anexos e enviar os dele pelo servidor.
-            FileToken = _expiringTokenService.GetToken(Time.Now.AddHours(12))
+            FileToken = _expiringTokenService.GetToken(Time.Now.AddHours(12), [deviceId])
         };
         if (messageId is not null)
         {
@@ -517,7 +524,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return Result.Fail("O dispositivo está offline.");
         }
 
-        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(5));
+        var authToken = _expiringTokenService.GetToken(Time.Now.AddMinutes(5), [deviceId]);
 
         _logger.LogInformation(
             "User {username} sent {count} file(s) to device {deviceId} ({destination}).",
@@ -818,7 +825,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return Result.Fail<DeviceFileDownload>("Nada selecionado.");
         }
 
-        var token = _expiringTokenService.GetToken(Time.Now.AddMinutes(15));
+        var token = _expiringTokenService.GetToken(Time.Now.AddMinutes(15), [deviceId]);
         var result = await CallFileTool(deviceId, TimeSpan.FromMinutes(12),
             (agent, ct) => agent.UploadPathToServer(path, token, ct));
 

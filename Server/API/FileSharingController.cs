@@ -32,11 +32,9 @@ public class FileSharingController : ControllerBase
 
         var sharedFile = sharedFileResult.Value;
 
-        // When the caller is tied to an organization (logged-in user or API key),
-        // don't allow access to files that belong to another organization.
-        if (HttpContext.TryGetOrganizationId(out var orgId) &&
-            !string.IsNullOrWhiteSpace(sharedFile.OrganizationID) &&
-            sharedFile.OrganizationID != orgId)
+        // Usuário e chave de API: só arquivos da própria organização. Agente (token): só da organização
+        // dos computadores a que o token foi entregue.
+        if (!await ExpiringTokenFilter.CanAccessOrganization(HttpContext, _dataService, sharedFile.OrganizationID))
         {
             return NotFound();
         }
@@ -57,9 +55,10 @@ public class FileSharingController : ControllerBase
 
         var fileIds = new List<string>();
 
+        // Arquivo enviado pelo agente fica na organização do computador que recebeu o token.
         if (!HttpContext.TryGetOrganizationId(out var orgId))
         {
-            orgId = string.Empty;
+            orgId = await ExpiringTokenFilter.GetTokenOrganization(HttpContext, _dataService) ?? string.Empty;
         }
 
         foreach (var file in Request.Form.Files)

@@ -358,7 +358,7 @@ public class DeployDispatcher : BackgroundService, IDeployDispatcher
                 Phase = phase,
                 Files = DeployRules.FilesForPhase(definition, phase),
                 // Dá para baixar durante toda a execução (mais retomadas).
-                DownloadToken = _tokens.GetToken(now.Add(timeout).AddHours(1))
+                DownloadToken = _tokens.GetToken(now.Add(timeout).AddHours(1), [target.DeviceID])
             };
 
             try

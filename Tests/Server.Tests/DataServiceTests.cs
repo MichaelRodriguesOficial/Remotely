@@ -75,6 +75,53 @@ public class DataServiceTests
     }
 
     [TestMethod]
+    public async Task CreateDevice_RejectsUnknownOrganizationAndBadInput()
+    {
+        // Organização que não existe.
+        var unknownOrg = await _dataService.CreateDevice(new DeviceSetupOptions
+        {
+            DeviceID = Guid.NewGuid().ToString(),
+            OrganizationID = Guid.NewGuid().ToString()
+        });
+        Assert.IsFalse(unknownOrg.IsSuccess);
+
+        // ID que não é GUID.
+        var badId = await _dataService.CreateDevice(new DeviceSetupOptions
+        {
+            DeviceID = "qualquer-coisa",
+            OrganizationID = _testData.Org1Id
+        });
+        Assert.IsFalse(badId.IsSuccess);
+
+        // Apelido gigante.
+        var longAlias = await _dataService.CreateDevice(new DeviceSetupOptions
+        {
+            DeviceID = Guid.NewGuid().ToString(),
+            DeviceAlias = new string('x', 500),
+            OrganizationID = _testData.Org1Id
+        });
+        Assert.IsFalse(longAlias.IsSuccess);
+    }
+
+    [TestMethod]
+    public async Task ChangeUserIsAdmin_ProtectsSuperAdminAndLastAdmin()
+    {
+        // Administrador comum não tira o administrador de um SuperAdmin.
+        var bySimpleAdmin = await _dataService.ChangeUserIsAdmin(_testData.Org1Id, _testData.Org1Admin1.Id, false, actorIsServerAdmin: false);
+        Assert.IsFalse(bySimpleAdmin.IsSuccess);
+
+        // A organização não fica sem administrador.
+        var first = await _dataService.ChangeUserIsAdmin(_testData.Org2Id, _testData.Org2Admin2.Id, false);
+        Assert.IsTrue(first.IsSuccess);
+        var last = await _dataService.ChangeUserIsAdmin(_testData.Org2Id, _testData.Org2Admin1.Id, false);
+        Assert.IsFalse(last.IsSuccess);
+
+        // Outra organização: usuário não encontrado.
+        var otherOrg = await _dataService.ChangeUserIsAdmin(_testData.Org1Id, _testData.Org2User1.Id, true);
+        Assert.IsFalse(otherOrg.IsSuccess);
+    }
+
+    [TestMethod]
     public async Task DeviceGroupPermissions()
     {
         var everyone = new[] { _testData.Org1Admin1, _testData.Org1Admin2, _testData.Org1User1, _testData.Org1User2, _testData.Org2User1 }

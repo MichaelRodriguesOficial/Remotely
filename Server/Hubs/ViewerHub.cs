@@ -112,7 +112,7 @@ public class ViewerHub : Hub<IViewerHubClient>
         {
             return Task.FromResult(Result.Fail("Seu perfil de acesso só permite ver a tela."));
         }
-        if (!SessionInfo.ViewerList.Contains(Context.ConnectionId))
+        if (!SessionInfo.ViewerList.Contains(Context.ConnectionId) || !IsSessionActive)
         {
             return Task.FromResult(Result.Fail("A sessão ainda não foi iniciada."));
         }
@@ -125,6 +125,9 @@ public class ViewerHub : Hub<IViewerHubClient>
         }
         return Task.FromResult(Result.Ok());
     }
+
+    /// <summary>A sessão desta conexão já foi aceita (consentimento dado, quando pedido).</summary>
+    private bool IsSessionActive => _activeViewers.ContainsKey(Context.ConnectionId);
 
     private RemoteControlSession SessionInfo
     {
@@ -154,6 +157,11 @@ public class ViewerHub : Hub<IViewerHubClient>
                 return Result.Fail("Seu perfil não permite trocar a sessão do Windows.");
             }
 
+            if (!IsSessionActive || string.IsNullOrWhiteSpace(SessionInfo.AgentConnectionId))
+            {
+                return Result.Fail("A sessão ainda não foi iniciada.");
+            }
+
             if (SessionInfo.Mode != RemoteControlMode.Unattended)
             {
                 return Result.Fail("Disponível apenas no modo autônomo.");
@@ -165,6 +173,7 @@ public class ViewerHub : Hub<IViewerHubClient>
                 .ViewerDisconnected(Context.ConnectionId);
 
             SessionInfo = SessionInfo.CreateNew();
+            SessionInfo.PendingViewerIds.Add(Context.ConnectionId);
             _desktopSessionCache.AddOrUpdate($"{SessionInfo.UnattendedSessionId}", SessionInfo);
 
             await _agentHub.Clients
@@ -291,6 +300,7 @@ public class ViewerHub : Hub<IViewerHubClient>
                 ElevatedFrom = attended
             };
             elevated.Mode = RemoteControlMode.Unattended;
+            elevated.PendingViewerIds.Add(Context.ConnectionId);
             elevated.RequesterUserName = user.UserName ?? string.Empty;
             _desktopSessionCache.AddOrUpdate($"{elevated.UnattendedSessionId}", elevated);
 
@@ -568,7 +578,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             return Result.Fail("Disponível só no acesso aberto pelo painel.");
         }
 
-        if (!session.ViewerList.Contains(Context.ConnectionId))
+        if (!session.ViewerList.Contains(Context.ConnectionId) || !IsSessionActive)
         {
             return Result.Fail("A sessão ainda não foi iniciada.");
         }
@@ -643,7 +653,9 @@ public class ViewerHub : Hub<IViewerHubClient>
 
     public async Task InvokeCtrlAltDel()
     {
-        if (!IsDtoAllowed(DtoType.CtrlAltDel, Permissions, ViewOnlyNow))
+        // Antes do usuário aceitar (ou de entrar na sessão) não manda nada para o computador.
+        if (!IsSessionActive || string.IsNullOrWhiteSpace(SessionInfo.AgentConnectionId) ||
+            !IsDtoAllowed(DtoType.CtrlAltDel, Permissions, ViewOnlyNow))
         {
             return;
         }
@@ -982,6 +994,13 @@ public class ViewerHub : Hub<IViewerHubClient>
 
     public async Task StoreSessionRecording(IAsyncEnumerable<byte[]> webmStream)
     {
+        // O hub aceita conexão sem login (sessão autônoma usa chave): só grava de quem está numa sessão aceita.
+        if (!IsSessionActive)
+        {
+            _logger.LogWarning("Recording rejected: no active session. Viewer: {connectionId}.", Context.ConnectionId);
+            return;
+        }
+
         var settings = await _dataService.GetSettings();
         if (!settings.EnableRemoteControlRecording && !SessionInfo.RecordSession)
         {

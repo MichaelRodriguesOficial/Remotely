@@ -105,6 +105,12 @@ public class RemoteControlSession : IDisposable
     /// </summary>
     public HashSet<string> ViewerList { get; private set; } = new();
 
+    /// <summary>
+    /// Visualizadores que vão reconectar quando o app reabrir (troca de sessão do Windows, elevação).
+    /// O app reaberto só avisa estes e os da <see cref="ViewerList"/>.
+    /// </summary>
+    public HashSet<string> PendingViewerIds { get; private set; } = new();
+
     public bool ViewOnly { get; set; }
     /// <summary>
     /// Creates a new session based off this existing one, but with
@@ -125,6 +131,7 @@ public class RemoteControlSession : IDisposable
         clone.UnattendedSessionId = Guid.NewGuid();
         clone.AccessKey = RandomGenerator.GenerateAccessKey();
         clone.ViewerList = new();
+        clone.PendingViewerIds = new();
         return clone;
     }
 

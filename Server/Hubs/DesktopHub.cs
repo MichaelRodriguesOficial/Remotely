@@ -59,11 +59,18 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     private HashSet<string> ViewerList => SessionInfo.ViewerList;
 
+    /// <summary>
+    /// O hub do app não exige login: o app só fala com os visualizadores da própria sessão. Sem isso,
+    /// qualquer um conectado aqui mandaria tela, área de transferência ou avisos para o técnico de outra sessão.
+    /// </summary>
+    private bool IsMyViewer(string? viewerId) =>
+        !string.IsNullOrWhiteSpace(viewerId) && ViewerList.Contains(viewerId);
+
     public async Task DisconnectViewer(string viewerID, bool notifyViewer)
     {
         var wasViewer = ViewerList.Remove(viewerID);
 
-        if (notifyViewer)
+        if (notifyViewer && wasViewer)
         {
             // O computador encerrou (usuário clicou em "Encerrar acesso" ou o app fechou).
             if (wasViewer)
@@ -116,6 +123,11 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public async Task NotifySessionChanged(SessionSwitchReasonEx reason, int currentSessionId)
     {
+        if (string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId))
+        {
+            return;
+        }
+
         SessionInfo.StreamerState = StreamerState.ChangingSessions | StreamerState.DisconnectExpected;
         await _viewerHub.Clients.Clients(ViewerList).ShowMessage("Trocando de sessão");
         await NotifySessionChangedImpl(reason, currentSessionId);
@@ -123,6 +135,11 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public async Task NotifySessionEnding(SessionEndReasonsEx reason)
     {
+        if (string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId))
+        {
+            return;
+        }
+
         switch (reason)
         {
             case SessionEndReasonsEx.Logoff:
@@ -141,6 +158,15 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public async Task NotifyViewersRelaunchedScreenCasterReady(string[] viewerIDs)
     {
+        // Só depois de entrar na sessão com a chave (ReceiveUnattendedSessionInfo), e só para os visualizadores dela.
+        if (SessionInfo.Mode != RemoteControlMode.Unattended || string.IsNullOrEmpty(SessionInfo.AccessKey))
+        {
+            return;
+        }
+        viewerIDs = (viewerIDs ?? [])
+            .Where(x => IsMyViewer(x) || SessionInfo.PendingViewerIds.Contains(x))
+            .ToArray();
+
         SessionInfo.DesktopConnectionId = Context.ConnectionId;
         await _viewerHub.Clients
             .Clients(viewerIDs)
@@ -210,6 +236,11 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public async Task<Result<string>> PingViewer(string viewerConnectionId)
     {
+        if (!IsMyViewer(viewerConnectionId))
+        {
+            return Result.Fail<string>("Viewer not in this session.");
+        }
+
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -300,10 +331,11 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public async Task SendConnectionRequestDenied(string viewerID)
     {
-        if (SessionInfo.ViewerList.Contains(viewerID))
+        if (!IsMyViewer(viewerID))
         {
-            await _audit.SessionEnded(viewerID, RemoteControlAuditService.DeniedByUser);
+            return;
         }
+        await _audit.SessionEnded(viewerID, RemoteControlAuditService.DeniedByUser);
         await _viewerHub.Clients.Client(viewerID).ConnectionRequestDenied();
     }
 
@@ -329,18 +361,34 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public Task SendDtoToViewer(byte[] dto, string viewerId)
     {
+        if (!IsMyViewer(viewerId))
+        {
+            return Task.CompletedTask;
+        }
         return _viewerHub.Clients.Client(viewerId).SendDtoToViewer(dto);
     }
 
+
     public Task SendMessageToViewer(string viewerId, string message)
     {
-        return _viewerHub.Clients.Client(viewerId).ShowMessage(message);
+        if (!IsMyViewer(viewerId))
+        {
+            return Task.CompletedTask;
+        }
+        message ??= string.Empty;
+        return _viewerHub.Clients.Client(viewerId).ShowMessage(message.Length > 500 ? message[..500] : message);
     }
+
 
     public Task SendConsentRequestToViewer(string viewerId, int autoAcceptSeconds)
     {
-        return _viewerHub.Clients.Client(viewerId).ConsentRequested(Math.Max(0, autoAcceptSeconds));
+        if (!IsMyViewer(viewerId))
+        {
+            return Task.CompletedTask;
+        }
+        return _viewerHub.Clients.Client(viewerId).ConsentRequested(Math.Clamp(autoAcceptSeconds, 0, 600));
     }
+
 
     private async Task RestartScreenCaster()
     {
@@ -362,7 +410,7 @@ public class DesktopHub : Hub<IDesktopHubClient>
     }
     private async Task NotifySessionChangedImpl(SessionSwitchReasonEx reason, int currentSessionId)
     {
-        if (SessionInfo.RequireConsent)
+        if (SessionInfo.RequireConsent || string.IsNullOrWhiteSpace(SessionInfo.AgentConnectionId))
         {
             // Don't restart if consent wasn't granted on the first request.
             return;

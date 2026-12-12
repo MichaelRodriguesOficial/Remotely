@@ -54,7 +54,19 @@ public class OrganizationManagementController : ControllerBase
             }
         }
 
-        await _dataService.ChangeUserIsAdmin(orgId, userId, isAdmin);
+        // Pela chave de API ninguém é SuperAdmin; pela sessão, vale o do usuário logado.
+        var actorIsServerAdmin = false;
+        if (User.Identity?.IsAuthenticated == true &&
+            await _dataService.GetUserByName($"{User.Identity.Name}") is { IsSuccess: true } actor)
+        {
+            actorIsServerAdmin = actor.Value.IsServerAdmin;
+        }
+
+        var result = await _dataService.ChangeUserIsAdmin(orgId, userId, isAdmin, actorIsServerAdmin);
+        if (!result.IsSuccess)
+        {
+            return BadRequest(result.Reason);
+        }
         return NoContent();
     }
 
@@ -234,6 +246,18 @@ public class OrganizationManagementController : ControllerBase
         if (user.OrganizationID != orgId)
         {
             return Unauthorized();
+        }
+
+        // O link deixa entrar como a pessoa: só um SuperAdmin logado gera o de outro SuperAdmin.
+        if (user.IsServerAdmin)
+        {
+            var callerIsServerAdmin = User.Identity?.IsAuthenticated == true &&
+                await _dataService.GetUserByName($"{User.Identity.Name}") is { IsSuccess: true } caller &&
+                caller.Value.IsServerAdmin;
+            if (!callerIsServerAdmin)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden);
+            }
         }
 
         var code = await _userManager.GeneratePasswordResetTokenAsync(user);

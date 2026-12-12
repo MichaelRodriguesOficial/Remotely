@@ -764,7 +764,11 @@ static bool IsAuthenticationRequest(HttpRequest request)
         path.StartsWithSegments("/Account/ResendEmailConfirmation", StringComparison.OrdinalIgnoreCase) ||
         path.StartsWithSegments("/api/Login", StringComparison.OrdinalIgnoreCase) ||
         // Legacy remote control endpoint that accepts email/password in the body.
-        path.Equals("/api/RemoteControl", StringComparison.OrdinalIgnoreCase);
+        path.Equals("/api/RemoteControl", StringComparison.OrdinalIgnoreCase) ||
+        // Cadastro de computador sem login (instalador com -DeviceAlias/-DeviceGroup): limita por IP.
+        path.Equals("/api/Devices", StringComparison.OrdinalIgnoreCase) ||
+        // Formulário público de pedido de suporte (manda e-mail para a organização).
+        path.StartsWithSegments("/get-support", StringComparison.OrdinalIgnoreCase);
 }
 
 void ConfigureStaticFiles()

@@ -84,7 +84,11 @@ public interface IDataService
 
     bool AddUserToDeviceGroup(string orgId, string groupId, string userName, out string resultMessage);
 
-    Task ChangeUserIsAdmin(string organizationId, string targetUserId, bool isAdmin);
+    /// <summary>
+    /// Dá ou tira o administrador da organização. Só um SuperAdmin mexe num SuperAdmin, e a organização
+    /// nunca fica sem administrador.
+    /// </summary>
+    Task<Result> ChangeUserIsAdmin(string organizationId, string targetUserId, bool isAdmin, bool actorIsServerAdmin = false);
 
     Task CleanupOldRecords();
 
@@ -1104,6 +1108,23 @@ public class DataService : IDataService
         var entry = dbContext.Attach(scriptResult);
         entry.CurrentValues.SetValues(dto);
         entry.State = EntityState.Added;
+
+        // As ligações (script, agendamento, execução) só valem dentro da organização do computador.
+        if (scriptResult.SavedScriptId is { } savedScriptId &&
+            !dbContext.SavedScripts.Any(x => x.Id == savedScriptId && x.OrganizationID == device.OrganizationID))
+        {
+            scriptResult.SavedScriptId = null;
+        }
+        if (scriptResult.ScheduleId is { } scheduleId &&
+            !dbContext.ScriptSchedules.Any(x => x.Id == scheduleId && x.OrganizationID == device.OrganizationID))
+        {
+            scriptResult.ScheduleId = null;
+        }
+        if (scriptResult.ScriptRunId is { } runId &&
+            !dbContext.ScriptRuns.Any(x => x.Id == runId && x.OrganizationID == device.OrganizationID))
+        {
+            scriptResult.ScriptRunId = null;
+        }
         await dbContext.ScriptResults.AddAsync(scriptResult);
         await dbContext.SaveChangesAsync();
         return Result.Ok(scriptResult);
@@ -1127,6 +1148,11 @@ public class DataService : IDataService
         if (result is null)
         {
             return Result.Fail("Results not found.");
+        }
+
+        if (result.OrganizationID != run.OrganizationID)
+        {
+            return Result.Fail("Run not found.");
         }
 
         run.Results ??= new List<ScriptResult>();
@@ -1256,7 +1282,7 @@ public class DataService : IDataService
         return true;
     }
 
-    public async Task ChangeUserIsAdmin(string organizationId, string targetUserId, bool isAdmin)
+    public async Task<Result> ChangeUserIsAdmin(string organizationId, string targetUserId, bool isAdmin, bool actorIsServerAdmin = false)
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -1264,11 +1290,27 @@ public class DataService : IDataService
                             x.OrganizationID == organizationId &&
                             x.Id == targetUserId);
 
-        if (targetUser != null)
+        if (targetUser is null)
         {
-            targetUser.IsAdministrator = isAdmin;
-            dbContext.SaveChanges();
+            return Result.Fail("Usuário não encontrado.");
         }
+        if (targetUser.IsAdministrator == isAdmin)
+        {
+            return Result.Ok();
+        }
+        if (targetUser.IsServerAdmin && !actorIsServerAdmin)
+        {
+            return Result.Fail("Só um SuperAdmin muda as permissões de outro SuperAdmin.");
+        }
+        if (!isAdmin && !await dbContext.Users.AnyAsync(x =>
+                x.OrganizationID == organizationId && x.IsAdministrator && x.Id != targetUserId))
+        {
+            return Result.Fail("A organização precisa de pelo menos um administrador.");
+        }
+
+        targetUser.IsAdministrator = isAdmin;
+        await dbContext.SaveChangesAsync();
+        return Result.Ok();
     }
 
     public async Task CleanupOldRecords()
@@ -1342,9 +1384,14 @@ public class DataService : IDataService
 
         try
         {
+            // Sem login (o instalador chama antes do agente subir): ID com formato de GUID, organização
+            // existente e textos curtos, para ninguém encher o painel de outra organização com lixo.
             if (options is null ||
-                string.IsNullOrWhiteSpace(options.DeviceID) ||
+                !Guid.TryParse(options.DeviceID, out _) ||
                 string.IsNullOrWhiteSpace(options.OrganizationID) ||
+                !dbContext.Organizations.Any(x => x.ID == options.OrganizationID) ||
+                options.DeviceAlias?.Length > 100 ||
+                options.DeviceGroupName?.Length > 200 ||
                 dbContext.Devices.Any(x => x.ID == options.DeviceID))
             {
                 return Result.Fail<Device>("Required parameters are missing or incorrect.");
