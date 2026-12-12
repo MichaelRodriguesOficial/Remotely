@@ -81,14 +81,18 @@ public static class IServiceProviderExtensions
     /// <param name="services">The service provider fo rthe app using this library.</param>
     /// <param name="args">The original command line arguments passed into the app.</param>
     /// <param name="commandLineDescription">The description to use for the remote control command.</param>
-    /// <param name="serverUri">If provided, will be used as a fallback if --host option is missing.</param>
-    /// <returns></returns>
+    /// <param name="serverUri">
+    /// Servidor confiável (do agente instalado ou embutido no download). Quando informado, o --host da
+    /// linha de comando é ignorado: o servidor nunca vem de fora (ver <see cref="Utilities.TrustedServer"/>).
+    /// </param>
+    /// <param name="allowHostArgument">Só em desenvolvimento: aceita --host quando não há servidor confiável.</param>
     public static async Task<Result> UseRemoteControlClient(
         this IServiceProvider services,
         string[] args,
         string commandLineDescription,
         string serverUri = "",
-        bool treatUnmatchedArgsAsErrors = true)
+        bool treatUnmatchedArgsAsErrors = true,
+        bool allowHostArgument = false)
     {
         try
         {
@@ -96,10 +100,17 @@ public static class IServiceProviderExtensions
 
             rootCommand.SetAction(async (parseResult, cancellationToken) =>
             {
-                var host = parseResult.GetValue<string>("--host") ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(serverUri))
+                var argumentHost = parseResult.GetValue<string>("--host") ?? string.Empty;
+                var host = serverUri;
+                if (string.IsNullOrWhiteSpace(host) && allowHostArgument)
                 {
-                    host = serverUri;
+                    host = argumentHost;
+                }
+                else if (!string.IsNullOrWhiteSpace(argumentHost) &&
+                    !string.Equals(argumentHost.TrimEnd('/'), host.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+                {
+                    services.GetService<ILogger<IServiceProvider>>()?
+                        .LogWarning("Ignoring --host {argumentHost}: the server comes from the installed agent or the downloaded file.", argumentHost);
                 }
 
                 // Como na versão anterior, uma falha durante a partida não derruba o processo:

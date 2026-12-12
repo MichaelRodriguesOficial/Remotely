@@ -1,20 +1,14 @@
 ﻿@page "/deploy"
-@using Microsoft.Extensions.FileProviders
 @using System.Diagnostics
 @attribute [Authorize]
 @inject NavigationManager NavMan
 @inject IAuthService Auth
 @inject IJsInterop JsInterop
 @inject IToastService Toasts
-@inject IWebHostEnvironment HostEnv
 @inject ILogger<Deploy> Logger
 @inject IDataService DataService
 @inject IAccessProfileService AccessProfiles
 
-@if (_isLoading)
-{
-    <LoadingSignal StatusMessage="@_loadingMessage" />
-}
 
 <PageHeader Title="Instalar agente"
             Subtitle="Copie o comando e execute no computador que você quer gerenciar."
@@ -97,79 +91,14 @@ else
 </div>
 <p class="form-text">O agente se conecta a este servidor e entra automaticamente na sua organização.</p>
 
-<h2 class="section-title">Cliente de suporte assistido personalizado</h2>
-<div class="alert alert-info">
-    <i class="fa-solid fa-circle-info me-1"></i>
-    Você pode enviar uma versão própria do <code>Remotely_Desktop.exe</code> (por exemplo, assinada com um certificado
-    para evitar o aviso do SmartScreen) e mandar o link para os usuários. Os arquivos ficam em <code>AppData</code>,
-    então continuam lá depois de atualizar o servidor ou a imagem Docker.
-</div>
-<div class="row g-3">
-    <div class="col-xl-6">
-    <div class="panel">
-        <div class="panel-header">
-            <div>
-                <h3 class="panel-title"><i class="fa-brands fa-windows"></i> Windows 64 bits</h3>
-                <p class="panel-description">Remotely_Desktop.exe para x64</p>
-            </div>
-            @if (_winX64File?.Exists == true)
-            {
-                <span class="pill success" title="Enviado em @(_winX64CreatedDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))">Personalizado</span>
-            }
-            else
-            {
-                <span class="pill">Padrão</span>
-            }
-        </div>
-        <label class="form-label">Link para enviar aos usuários</label>
-        <div class="code-block mb-3">@_winX64Uri<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar link" @onclick="() => CopyUriToClipboard(_winX64Uri)"><i class="fa-regular fa-copy"></i></button></div>
-        @if (_isServerAdmin)
-        {
-            <FileInputButton ClassNames="btn btn-secondary btn-sm" OnChanged="HandleWin64FileChanged">
-                <ButtonContent>
-                    <i class="fa-solid fa-upload"></i> Enviar binário personalizado
-                </ButtonContent>
-            </FileInputButton>
-        }
-    </div>
-    </div>
-    <div class="col-xl-6">
-    <div class="panel">
-        <div class="panel-header">
-            <div>
-                <h3 class="panel-title"><i class="fa-brands fa-windows"></i> Windows 32 bits</h3>
-                <p class="panel-description">Remotely_Desktop.exe para x86</p>
-            </div>
-            @if (_winX86File?.Exists == true)
-            {
-                <span class="pill success" title="Enviado em @(_winX86CreatedDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))">Personalizado</span>
-            }
-            else
-            {
-                <span class="pill">Padrão</span>
-            }
-        </div>
-        <label class="form-label">Link para enviar aos usuários</label>
-        <div class="code-block mb-3">@_winX86Uri<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar link" @onclick="() => CopyUriToClipboard(_winX86Uri)"><i class="fa-regular fa-copy"></i></button></div>
-        @if (_isServerAdmin)
-        {
-            <FileInputButton ClassNames="btn btn-secondary btn-sm" OnChanged="HandleWin86FileChanged">
-                <ButtonContent>
-                    <i class="fa-solid fa-upload"></i> Enviar binário personalizado
-                </ButtonContent>
-            </FileInputButton>
-        }
-    </div>
-    </div>
-</div>
-@if (_isServerAdmin)
-{
-    <p class="form-text mt-2">Somente administradores do servidor podem enviar binários.</p>
-}
+<h2 class="section-title">Suporte instantâneo</h2>
+<p class="form-text">
+    Para um atendimento pontual, mande ao usuário o link do app de suporte em <a href="downloads">Downloads</a>.
+    O app já vem ligado a este servidor e a esta organização: ele pode instalar o agente ou só abrir uma sessão.
+</p>
 }
 
 @code {
-    private static readonly SemaphoreSlim _writeLock = new(1, 1);
     private string _organizationId = string.Empty;
     private string _windowsScript = string.Empty;
     private string _ubuntuScript = string.Empty;
@@ -179,18 +108,8 @@ else
     private string _groupId = string.Empty;
     private string? _tags;
     private List<(string Tag, int Count)> _knownTags = [];
-    private string _appDataDir = string.Empty;
-    private IFileInfo? _winX64File;
-    private IFileInfo? _winX86File;
-    private string _winX64Uri = string.Empty;
-    private string _winX86Uri = string.Empty;
-    private bool _isLoading = false;
-    private string _loadingMessage = string.Empty;
-    private bool _isServerAdmin;
     private bool _isAdmin;
     private bool _canInstall = true;
-    private DateTime _winX64CreatedDate;
-    private DateTime _winX86CreatedDate;
 
     protected override async Task OnInitializedAsync()
     {
@@ -202,16 +121,10 @@ else
         }
 
         _canInstall = AccessProfiles.GetPermissions(userResult.Value).ManageDevices;
-        _isServerAdmin = userResult.Value.IsServerAdmin;
         _isAdmin = userResult.Value.IsAdministrator;
         _groups = DataService.GetDeviceGroups(userResult.Value.UserName ?? string.Empty);
         _knownTags = await DataService.GetDeviceTagUsage(userResult.Value);
         _organizationId = userResult.Value.OrganizationID;
-        _appDataDir = Path.Combine(HostEnv.ContentRootPath, "AppData");
-        _winX64Uri = $"{NavMan.BaseUri}api/custom-binaries/win-x64/desktop/{_organizationId}";
-        _winX86Uri = $"{NavMan.BaseUri}api/custom-binaries/win-x86/desktop/{_organizationId}";
-
-        SetFileInfos();
 
         SetScriptContent();
 
@@ -232,24 +145,6 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error while copying script to clipboard.");
-        }
-        Toasts.ShowToast2("Não foi possível copiar para a área de transferência", ToastType.Error);
-    }
-
-    private async Task CopyUriToClipboard(string uri)
-    {
-        try
-        {
-            var result = await JsInterop.SetClipboardText(uri);
-            if (result)
-            {
-                Toasts.ShowToast2("Link copiado para a área de transferência", ToastType.Success);
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error while copying URI to clipboard.");
         }
         Toasts.ShowToast2("Não foi possível copiar para a área de transferência", ToastType.Error);
     }
@@ -304,33 +199,6 @@ else
         SetScriptContent();
     }
 
-    private async Task HandleWin64FileChanged(InputFileChangeEventArgs ev)
-    {
-        await TrySaveFile(_winX64File, ev);
-    }
-
-    private async Task HandleWin86FileChanged(InputFileChangeEventArgs ev)
-    {
-        await TrySaveFile(_winX86File, ev);
-    }
-
-    private void SetFileInfos()
-    {
-        _winX64File = HostEnv.ContentRootFileProvider.GetFileInfo("AppData/Win-x64/Remotely_Desktop.exe");
-        if (_winX64File?.Exists == true && _winX64File?.PhysicalPath is not null)
-        {
-            var fileInfo = new FileInfo(_winX64File.PhysicalPath);
-            _winX64CreatedDate = fileInfo.CreationTimeUtc;
-        }
-
-        _winX86File = HostEnv.ContentRootFileProvider.GetFileInfo("AppData/Win-x86/Remotely_Desktop.exe");
-        if (_winX86File?.Exists == true && _winX86File?.PhysicalPath is not null)
-        {
-            var fileInfo = new FileInfo(_winX86File.PhysicalPath);
-            _winX86CreatedDate = fileInfo.CreationTimeUtc;
-        }
-    }
-
     private void SetScriptContent()
     {
         _windowsScript = $"irm '{InstallerUrl("WindowsInstaller")}'|iex";
@@ -338,49 +206,6 @@ else
         _ubuntuScript = GetLinuxScript("UbuntuInstaller-x64");
 
         _macScript = GetMacScript(_macArm ? "MacOSInstaller-arm64" : "MacOSInstaller-x64");
-    }
-
-    private async Task TrySaveFile(IFileInfo? fileInfo, InputFileChangeEventArgs ev)
-    {
-        // Since this is server-side Blazor, it would be impossible to
-        // get to this point without being a server admin.  But we'll add
-        // it here to prevent any issues caused by future changes.
-        if (!_isServerAdmin)
-        {
-            return;
-        }
-
-        await _writeLock.WaitAsync();
-        try
-        {
-            if (fileInfo?.PhysicalPath is null)
-            {
-                Toasts.ShowToast2("Não foi possível encontrar a pasta de destino", ToastType.Error);
-                return;
-            }
-
-            _loadingMessage = "Enviando arquivo";
-            _isLoading = true;
-            await InvokeAsync(StateHasChanged);
-
-            _ = Directory.CreateDirectory(Path.GetDirectoryName(fileInfo.PhysicalPath)!);
-            await using var rs = ev.File.OpenReadStream(500_000_000);
-            await using var fs = File.Open(fileInfo.PhysicalPath, FileMode.Create);
-            await rs.CopyToAsync(fs);
-            Toasts.ShowToast2("Binário personalizado enviado com sucesso", ToastType.Success);
-            SetFileInfos();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error while uploading custom binary.");
-            Toasts.ShowToast2("Falha ao enviar o binário personalizado", ToastType.Error);
-        }
-        finally
-        {
-            _writeLock.Release();
-            _isLoading = false;
-            await InvokeAsync(StateHasChanged);
-        }
     }
 
 }

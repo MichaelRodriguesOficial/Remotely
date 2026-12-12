@@ -17,7 +17,11 @@
 </PageHeader>
 
 <h2 class="section-title mt-0">Suporte instantâneo</h2>
-<p class="text-muted mb-3">Compartilhamento de tela na hora, sem instalação e sem conta. Ideal para atender um usuário pontual.</p>
+<p class="text-muted mb-3">
+    O app de suporte já vem ligado a este servidor (não dá para trocar). Ao abrir, o usuário escolhe
+    <strong>Instalar</strong> (o computador entra no painel, como o agente) ou <strong>Apenas executar</strong>
+    (compartilha a tela só agora, sem instalar nada).
+</p>
 
 <div class="platform-grid mb-4">
     <div class="platform-card">
@@ -105,13 +109,13 @@ else
             <div class="panel h-100">
                 <h3 class="panel-title mb-3"><i class="fa-brands fa-windows"></i> Windows (PowerShell)</h3>
                 <label class="form-label">Instalação silenciosa</label>
-                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -F Install-Remotely.ps1 -install -quiet -organizationid "@_organizationId" -serverurl "@ServerUrl"</div>
+                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Quiet -OrganizationId "@_organizationId" -ServerUrl "@ServerUrl"</div>
                 <label class="form-label">Instalação a partir de um .zip local</label>
-                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -F Install-Remotely.ps1 -install -quiet -organizationid "@_organizationId" -serverurl "@ServerUrl" -path "C:\caminho\Remotely-Win-x64.zip"</div>
+                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Quiet -OrganizationId "@_organizationId" -ServerUrl "@ServerUrl" -Path "C:\caminho\Remotely-Win-x64.zip"</div>
                 <label class="form-label">Todas as opções</label>
-                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -F Install-Remotely.ps1 -install -quiet -supportshortcut -organizationid "@_organizationId" -serverurl "@ServerUrl" -devicegroup "Financeiro" -devicealias "Recepção 01" -deviceuuid "&lt;guid&gt;"</div>
+                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Quiet -OrganizationId "@_organizationId" -ServerUrl "@ServerUrl" -DeviceGroup "Financeiro" -DeviceAlias "Recepção 01" -Tags "Matriz,Financeiro"</div>
                 <label class="form-label">Desinstalação silenciosa</label>
-                <div class="code-block">powershell.exe -ExecutionPolicy Bypass -F Install-Remotely.ps1 -uninstall -quiet</div>
+                <div class="code-block">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Uninstall -Quiet</div>
             </div>
         </div>
         <div class="col-xl-6">

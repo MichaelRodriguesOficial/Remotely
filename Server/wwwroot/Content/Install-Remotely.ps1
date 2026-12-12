@@ -191,19 +191,25 @@ function Install-Remotely {
 		$HostName = $HostName.Substring(0, $HostName.LastIndexOf("/"))
 	}
 
+	# Pasta nova dentro de Arquivos de Programas (so administrador escreve): no TEMP do usuario,
+	# outro programa do usuario poderia trocar o pacote entre o download e a extracao (e rodar como SYSTEM).
+	$DownloadDir = Join-Path $env:ProgramFiles ("Remotely_Install_" + [System.Guid]::NewGuid().ToString("N"))
+	New-Item -ItemType Directory -Path $DownloadDir -Force | Out-Null
+	$PackagePath = Join-Path $DownloadDir "Remotely-Win-$Platform.zip"
+
 	if ($Path) {
 		Write-Log "Copying install files..."
-		Copy-Item -Path $Path -Destination "$env:TEMP\Remotely-Win-$Platform.zip"
+		Copy-Item -Path $Path -Destination $PackagePath
 
 	}
 	else {
 		$ProgressPreference = 'SilentlyContinue'
 		Write-Log "Downloading client..."
-		Invoke-WebRequest -Uri "$HostName/Content/Remotely-Win-$Platform.zip" -OutFile "$env:TEMP\Remotely-Win-$Platform.zip" -UseBasicParsing
+		Invoke-WebRequest -Uri "$HostName/Content/Remotely-Win-$Platform.zip" -OutFile $PackagePath -UseBasicParsing
 		$ProgressPreference = 'Continue'
 	}
 
-	if (!(Test-Path -Path "$env:TEMP\Remotely-Win-$Platform.zip")) {
+	if (!(Test-Path -Path $PackagePath)) {
 		Write-Log "Client files failed to download."
 		Do-Exit
 	}
@@ -211,7 +217,8 @@ function Install-Remotely {
 	Stop-Remotely
 	Get-ChildItem -Path $InstallPath | Where-Object { $_.Name -notlike "ConnectionInfo.json" } | Remove-Item -Recurse -Force
 
-	Expand-Archive -Path "$env:TEMP\Remotely-Win-$Platform.zip" -DestinationPath "$InstallPath" -Force
+	Expand-Archive -Path $PackagePath -DestinationPath "$InstallPath" -Force
+	Remove-Item -Path $DownloadDir -Recurse -Force -ErrorAction SilentlyContinue
 
 	New-Item -ItemType File -Path "$InstallPath\ConnectionInfo.json" -Value (ConvertTo-Json -InputObject $ConnectionInfo) -Force
 

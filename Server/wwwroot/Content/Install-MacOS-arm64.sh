@@ -58,10 +58,10 @@ mkdir -p $InstallDir
 chmod -R 755 $InstallDir
 
 if [ -z "$UpdatePackagePath" ]; then
-    echo  "Downloading client..." >> /tmp/Remotely_Install.log
-    curl $HostName/Content/Remotely-MacOS-arm64.zip --output $InstallDir/Remotely-MacOS-arm64.zip
+    echo  "Downloading client..." >> /var/log/Remotely_Install.log
+    curl -fsSL "$HostName/Content/Remotely-MacOS-arm64.zip" --output "$InstallDir/Remotely-MacOS-arm64.zip"
 else
-    echo  "Copying install files..." >> /tmp/Remotely_Install.log
+    echo  "Copying install files..." >> /var/log/Remotely_Install.log
     cp "$UpdatePackagePath" $InstallDir/Remotely-MacOS-arm64.zip
     rm -f "$UpdatePackagePath"
 fi

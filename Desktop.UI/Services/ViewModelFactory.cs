@@ -12,7 +12,6 @@ public interface IViewModelFactory
     (ChatWindowViewModel ViewModel, PipeChatChannel Channel) CreatePipeChatViewModel(string organizationName, StreamWriter streamWriter);
     ChatWindowViewModel CreateSessionChatViewModel(string technicianName);
     IFileTransferWindowViewModel CreateFileTransferWindowViewModel(IViewer viewer);
-    IHostNamePromptViewModel CreateHostNamePromptViewModel();
     IPromptForAccessWindowViewModel CreatePromptForAccessViewModel(string requesterName, string organizationName, int autoAcceptSeconds = 0);
 }
 
@@ -68,13 +67,5 @@ internal class ViewModelFactory : IViewModelFactory
         var dispatcher = _serviceProvider.GetRequiredService<IUiDispatcher>();
         var logger = _serviceProvider.GetRequiredService<ILogger<PromptForAccessWindowViewModel>>();
         return new PromptForAccessWindowViewModel(requesterName, organizationName, brandingProvider, dispatcher, logger, autoAcceptSeconds);
-    }
-
-    public IHostNamePromptViewModel CreateHostNamePromptViewModel()
-    {
-        var brandingProvider = _serviceProvider.GetRequiredService<IBrandingProvider>();
-        var dispatcher = _serviceProvider.GetRequiredService<IUiDispatcher>();
-        var logger = _serviceProvider.GetRequiredService<ILogger<HostNamePromptViewModel>>();
-        return new HostNamePromptViewModel(brandingProvider, dispatcher, logger);
     }
 }

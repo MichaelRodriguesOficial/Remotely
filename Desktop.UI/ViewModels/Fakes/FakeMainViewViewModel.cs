@@ -10,62 +10,39 @@ using System.Windows.Input;
 namespace Remotely.Desktop.UI.ViewModels.Fakes;
 public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewModel
 {
-
-    public AsyncRelayCommand ChangeServerCommand => new(() => Task.CompletedTask);
-
-    public ICommand CloseCommand => new RelayCommand(() => { });
+    public Avalonia.Media.IBrush AccentBrush => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#4F46E5"));
+    public Avalonia.Media.IBrush AccentSoftBrush => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#224F46E5"));
+    public bool CanStartSessionAfterInstall => true;
+    public AsyncRelayCommand CopyCodeCommand => new(() => Task.CompletedTask);
+    public AsyncRelayCommand CopyInstallCommandCommand => new(() => Task.CompletedTask);
     public AsyncRelayCommand CopyLinkCommand => new(() => Task.CompletedTask);
-    public double CopyMessageOpacity { get; set; }
-
-    public string Host { get; set; } = string.Empty;
-
-    public bool IsAdministrator => true;
-
-    public bool IsCopyMessageVisible { get; set; }
-    public ICommand MinimizeCommand => new RelayCommand(() => { });
-    public ICommand OpenOptionsMenu => new RelayCommand(() => { });
+    public string CopyFeedback { get; set; } = string.Empty;
+    public string ConnectionStatus { get; set; } = "Pronto. Passe este código ao técnico.";
+    public bool HasInstallCommand => false;
+    public bool HasViewers => true;
+    public string Host => "https://suporte.empresa.com.br";
+    public string InstallCommandText { get; set; } = string.Empty;
+    public AsyncRelayCommand InstallAgentCommand => new(() => Task.CompletedTask);
+    public string InstallMessage { get; set; } = string.Empty;
+    public bool InstallSucceeded { get; set; }
+    public bool IsAgentInstalled => false;
+    public bool IsChoiceVisible => State == MainViewState.Choice;
+    public bool IsConnected { get; set; } = true;
+    public bool IsInstallResultVisible => State == MainViewState.InstallResult;
+    public bool IsInstallingVisible => State == MainViewState.Installing;
+    public bool IsLoadingVisible => State == MainViewState.Loading;
+    public bool IsNoServerVisible => State == MainViewState.NoServer;
+    public bool IsSessionVisible => State == MainViewState.Session;
     public AsyncRelayCommand RemoveViewersCommand => new(() => Task.CompletedTask);
-
-    public string StatusMessage { get; set; } = "392 527 094";
-
+    public AsyncRelayCommand RunOnlyCommand => new(() => Task.CompletedTask);
+    public IList<IViewer> SelectedViewers { get; } = new List<IViewer>();
+    public string ServerName => "suporte.empresa.com.br";
+    public string SessionCode { get; set; } = "392 527 094";
+    public ICommand ShowChoiceCommand => new RelayCommand(() => { });
+    public MainViewState State { get; set; } = MainViewState.Session;
     public ObservableCollection<IViewer> Viewers { get; } = new() { new FakeViewer() };
 
-    public IList<IViewer> SelectedViewers { get; } = new List<IViewer>();
-
-    public bool CanRemoveViewers()
-    {
-        return true;
-    }
-
-    public Task ChangeServer()
-    {
-        throw new NotImplementedException();
-    }
-
-    public Task CopyLink()
-    {
-        return Task.CompletedTask;
-    }
-
-    public Task GetSessionID()
-    {
-        return Task.CompletedTask;
-    }
-
-    public Task Init()
-    {
-        return Task.CompletedTask;
-    }
-
-    public Task PromptForHostName()
-    {
-        return Task.CompletedTask;
-    }
-
-    public Task RemoveViewers()
-    {
-        return Task.CompletedTask;
-    }
+    public Task Init() => Task.CompletedTask;
 
     private class FakeViewer : IViewer
     {

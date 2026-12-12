@@ -60,16 +60,6 @@ public class ClientDownloadsController : ControllerBase
                     var filePath = Path.Combine("Content", "Linux-x64", "Remotely_Desktop");
                     return await GetDesktopFile(filePath);
                 }
-            case "MacOS-x64":
-                {
-                    var filePath = Path.Combine("Content", "MacOS-x64", "Remotely_Desktop");
-                    return await GetDesktopFile(filePath);
-                }
-            case "MacOS-arm64":
-                {
-                    var filePath = Path.Combine("Content", "MacOS-arm64", "Remotely_Desktop");
-                    return await GetDesktopFile(filePath);
-                }
             default:
                 return NotFound();
         }
@@ -99,16 +89,6 @@ public class ClientDownloadsController : ControllerBase
             case "UbuntuDesktop":
                 {
                     var filePath = Path.Combine("Content", "Linux-x64", "Remotely_Desktop");
-                    return await GetDesktopFile(filePath, organizationId);
-                }
-            case "MacOS-x64":
-                {
-                    var filePath = Path.Combine("Content", "MacOS-x64", "Remotely_Desktop");
-                    return await GetDesktopFile(filePath, organizationId);
-                }
-            case "MacOS-arm64":
-                {
-                    var filePath = Path.Combine("Content", "MacOS-arm64", "Remotely_Desktop");
                     return await GetDesktopFile(filePath, organizationId);
                 }
             default:
@@ -182,12 +162,11 @@ public class ClientDownloadsController : ControllerBase
         await LogRequest(nameof(GetDesktopFile));
         var defaultOrg = await _dataService.GetDefaultOrganization();
 
-        // The default org will be used if unspecified, so might as well save the
-        // space in the file name.
-        if (defaultOrg.IsSuccess && 
-            defaultOrg.Value.ID.Equals(organizationId, StringComparison.OrdinalIgnoreCase))
+        // A organização vai sempre embutida (a padrão quando o link não diz): o botão "Instalar" do app
+        // usa ela para instalar o agente na organização certa.
+        if (string.IsNullOrWhiteSpace(organizationId) && defaultOrg.IsSuccess)
         {
-            organizationId = null;
+            organizationId = defaultOrg.Value.ID;
         }
 
         var settings = await _dataService.GetSettings();

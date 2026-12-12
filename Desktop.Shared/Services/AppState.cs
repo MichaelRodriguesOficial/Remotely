@@ -17,6 +17,9 @@ public interface IAppState
     string AccessKey { get; }
     Dictionary<string, string> ArgDict { get; }
     string Host { get; set; }
+
+    /// <summary>De onde veio o servidor (agente instalado ou embutido no download).</summary>
+    Remotely.Desktop.Shared.Utilities.TrustedServerSource? ServerSource { get; set; }
     bool IsRelaunch { get; }
     AppMode Mode { get; set; }
     string OrganizationId { get; set; }
@@ -91,6 +94,8 @@ public class AppState : IAppState
             _host = value?.Trim()?.TrimEnd('/') ?? string.Empty;
         }
     }
+
+    public Remotely.Desktop.Shared.Utilities.TrustedServerSource? ServerSource { get; set; }
 
     public bool IsRelaunch { get; private set; }
     public AppMode Mode { get; set; }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Remotely.Desktop.Win.Startup;
 using Remotely.Shared.Services;
 using Remotely.Shared.Utilities;
+using Remotely.Desktop.Shared.Utilities;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using Remotely.Desktop.UI.Startup;
@@ -29,16 +30,19 @@ public class Program
         var version = AppVersionHelper.GetAppVersion();
         var logger = new FileLogger("Remotely_Desktop", version, "Program.cs");
         var filePath = Environment.ProcessPath ?? Environment.GetCommandLineArgs().First();
-        var serverUrl = Debugger.IsAttached ? "https://localhost:5001" : string.Empty;
-        var getEmbeddedResult =  EmbeddedServerDataProvider.Instance.TryGetEmbeddedData(filePath);
-        if (getEmbeddedResult.IsSuccess)
-        {
-            serverUrl = getEmbeddedResult.Value.ServerUrl.AbsoluteUri;
-        }
-        else
+        var getEmbeddedResult = EmbeddedServerDataProvider.Instance.TryGetEmbeddedData(filePath);
+        if (!getEmbeddedResult.IsSuccess && !TrustedServer.IsRunningFromAgent(filePath))
         {
             logger.LogWarning(getEmbeddedResult.Exception, "Failed to extract embedded server data.");
         }
+        // O servidor nunca vem do usuário: do agente instalado ou embutido no download (ver TrustedServer).
+        var isDevelopment = Debugger.IsAttached || EnvironmentHelper.IsDebug;
+        var trusted = TrustedServer.Resolve(
+            filePath,
+            getEmbeddedResult.IsSuccess ? getEmbeddedResult.Value : null,
+            developmentHost: null,
+            isDevelopment: false);
+        var serverUrl = trusted?.Host ?? string.Empty;
         var services = new ServiceCollection();
 
         services.AddSingleton<IEmbeddedServerDataProvider>(EmbeddedServerDataProvider.Instance);
@@ -60,13 +64,13 @@ public class Program
 
         var appState = provider.GetRequiredService<IAppState>();
 
-        if (getEmbeddedResult.IsSuccess)
+        if (trusted is not null)
         {
-            appState.OrganizationId = getEmbeddedResult.Value.OrganizationId;
-            appState.Host = getEmbeddedResult.Value.ServerUrl.AbsoluteUri;
+            appState.OrganizationId = trusted.OrganizationId;
+            appState.Host = trusted.Host;
+            appState.ServerSource = trusted.Source;
         }
-
-        if (appState.ArgDict.TryGetValue("org-id", out var orgId))
+        else if (isDevelopment && appState.ArgDict.TryGetValue("org-id", out var orgId))
         {
             appState.OrganizationId = orgId;
         }
@@ -75,7 +79,8 @@ public class Program
             args,
             "The remote control client for Remotely.",
             serverUrl,
-            false);
+            false,
+            allowHostArgument: isDevelopment);
 
         if (!result.IsSuccess)
         {

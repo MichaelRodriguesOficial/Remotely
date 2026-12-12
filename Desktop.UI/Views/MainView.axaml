@@ -3,78 +3,192 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Remotely.Desktop.UI.ViewModels"
-			 xmlns:fakes="clr-namespace:Remotely.Desktop.UI.ViewModels.Fakes"
-             mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="350"
+             xmlns:fakes="clr-namespace:Remotely.Desktop.UI.ViewModels.Fakes"
+             mc:Ignorable="d" d:DesignWidth="440" d:DesignHeight="560"
              x:Class="Remotely.Desktop.UI.Views.MainView"
-             x:DataType="vm:IMainViewViewModel">
+             x:DataType="vm:IMainViewViewModel"
+             Background="#F8FAFC">
 
-	<Design.DataContext>
-		<fakes:FakeMainViewViewModel />
-	</Design.DataContext>
+  <Design.DataContext>
+    <fakes:FakeMainViewViewModel />
+  </Design.DataContext>
 
-	<Grid ColumnDefinitions="200, *" Margin="10">
-		<StackPanel Grid.Column="0" Margin="0,0,10,0">
-			<TextBlock Classes="SectionHeader">Compartilhar tela</TextBlock>
-			<TextBlock FontSize="16" Margin="0,10,0,5">ID da sessão:</TextBlock>
-			<TextBox Name="SessionIDTextBox" FontSize="16" Text="{Binding StatusMessage}" IsReadOnly="True"/>
-			<Grid Margin="0,10,0,0">
-				<TextBlock VerticalAlignment="Center">
-					Link de convite:
-				</TextBlock>
-				<Button HorizontalAlignment="Right" Classes="NormalButton" Command="{Binding CopyLinkCommand}">
-					Copiar
-				</Button>
-			</Grid>
-			<TextBlock Margin="0,10,0,0" Foreground="DodgerBlue" IsVisible="{Binding IsCopyMessageVisible}" Opacity="{Binding CopyMessageOpacity}" HorizontalAlignment="Right">Copiado!</TextBlock>
-		</StackPanel>
+  <UserControl.Styles>
+    <Style Selector="TextBlock.Muted">
+      <Setter Property="Foreground" Value="#64748B" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.Card">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#E2E8F0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <!-- Cartões grandes de escolha (Instalar / Apenas executar). -->
+    <Style Selector="Button.Choice">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#E2E8F0" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.Choice:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#F8FAFC" />
+      <Setter Property="BorderBrush" Value="#A5B4FC" />
+    </Style>
+    <Style Selector="Button.Link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="4,2" />
+      <Setter Property="Foreground" Value="#4F46E5" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+  </UserControl.Styles>
 
-		<Grid Grid.Column="1" Margin="10,0,0,0" RowDefinitions="Auto, Auto, *, Auto">
-			<TextBlock Grid.Row="0" Classes="SectionHeader" Margin="0,0,0,10">Técnicos conectados</TextBlock>
-			<Grid Grid.Row="1" Margin="0,5,0,0">
-				<TextBlock FontSize="8" Margin="5,0,0,0">Nome</TextBlock>
-				<TextBlock FontSize="8" Margin="0,0,5,0" HorizontalAlignment="Right">Pode controlar</TextBlock>
-			</Grid>
-			<ListBox Grid.Row="2" Name="ViewerListBox" VerticalAlignment="Stretch" ItemsSource="{Binding Viewers}" SelectionMode="Multiple" SelectedItems="{Binding SelectedViewers}">
-				<ListBox.ItemTemplate>
-					<DataTemplate>
-						<Grid VerticalAlignment="Center" ColumnDefinitions="*, Auto">
-							<TextBlock Grid.Column="0" Text="{Binding Name}" VerticalAlignment="Center" HorizontalAlignment="Stretch" TextTrimming="CharacterEllipsis"  />
-							<CheckBox Grid.Column="1" IsChecked="{Binding HasControl}" VerticalAlignment="Center" />
-						</Grid>
-					</DataTemplate>
-				</ListBox.ItemTemplate>
-			</ListBox>
-			<Button Grid.Row="3" Classes="NormalButton" HorizontalAlignment="Right"  Margin="0,5,0,0"
-					Command="{Binding RemoveViewersCommand}">
-				Desconectar
-			</Button>
-		</Grid>
-		
-		<Button x:Name="OptionsButton"
-				BorderThickness="0"
-				Background="Transparent"
-				VerticalAlignment="Bottom"
-				HorizontalAlignment="Left"
-				Cursor="Hand"
-				Height="25"
-				Width="25"
-				Padding="2"
-				VerticalContentAlignment="Stretch"
-				HorizontalContentAlignment="Stretch"
-				Margin="10,5"
-				Command="{Binding OpenOptionsMenu}"
-				CommandParameter="{Binding #OptionsButton}"
-              >
-			<Button.ContextMenu>
-				<ContextMenu>
-					<MenuItem Header="Trocar servidor" Command="{Binding ChangeServerCommand}"></MenuItem>
-				</ContextMenu>
-			</Button.ContextMenu>
-			<Image 
-				Source="avares://Desktop.UI/Assets/Gear.png"
-				VerticalAlignment="Stretch"
-				HorizontalAlignment="Stretch"
-				Stretch="Fill"/>
-		</Button>
-	</Grid>
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Cabeçalho: marca e servidor (o usuário vê com quem está falando). -->
+    <Border Grid.Row="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="18,14">
+      <Grid ColumnDefinitions="Auto,*">
+        <Border Width="40" Height="40" CornerRadius="10" Background="{Binding AccentSoftBrush}">
+          <Image Source="{Binding Icon}" Width="26" Height="26" Stretch="Uniform" />
+        </Border>
+        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ProductName}" FontSize="16" FontWeight="SemiBold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="Muted" IsVisible="{Binding ServerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Run Text="Suporte de " /><Run Text="{Binding ServerName}" FontWeight="SemiBold" />
+          </TextBlock>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Panel Grid.Row="1" Margin="18">
+
+      <!-- Preparando. -->
+      <StackPanel IsVisible="{Binding IsLoadingVisible}" VerticalAlignment="Center" Spacing="12">
+        <ProgressBar IsIndeterminate="True" Width="160" />
+        <TextBlock Classes="Muted" HorizontalAlignment="Center" Text="Preparando..." />
+      </StackPanel>
+
+      <!-- Instalar ou Apenas executar. -->
+      <StackPanel IsVisible="{Binding IsChoiceVisible}" Spacing="12">
+        <TextBlock Text="Como você quer usar?" FontSize="18" FontWeight="SemiBold" Foreground="#0F172A" />
+        <TextBlock Classes="Muted" Text="Escolha uma opção. Você pode instalar depois, se preferir." />
+
+        <Button Classes="Choice" Command="{Binding InstallAgentCommand}" Margin="0,6,0,0">
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Width="40" Height="40" CornerRadius="20" Background="{Binding AccentSoftBrush}" VerticalAlignment="Top">
+              <PathIcon Width="18" Height="18" Foreground="{Binding AccentBrush}"
+                        Data="M12 3v10.6l3.3-3.3 1.4 1.4L12 16.4l-4.7-4.7 1.4-1.4 3.3 3.3V3h0zM5 18h14v2H5z" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="3">
+              <TextBlock Text="Instalar neste computador" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A" />
+              <TextBlock Classes="Muted" Text="O suporte poderá ajudar quando você precisar, sem abrir este app de novo. Pede a senha de administrador do computador." />
+            </StackPanel>
+          </Grid>
+        </Button>
+
+        <Button Classes="Choice" Command="{Binding RunOnlyCommand}">
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Width="40" Height="40" CornerRadius="20" Background="#F1F5F9" VerticalAlignment="Top">
+              <PathIcon Width="16" Height="16" Foreground="#334155" Data="M8 5v14l11-7z" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="3">
+              <TextBlock Text="Apenas executar" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A" />
+              <TextBlock Classes="Muted" Text="Só agora: nada é instalado. Ao fechar este app, o acesso termina." />
+            </StackPanel>
+          </Grid>
+        </Button>
+      </StackPanel>
+
+      <!-- Instalando. -->
+      <StackPanel IsVisible="{Binding IsInstallingVisible}" VerticalAlignment="Center" Spacing="14">
+        <ProgressBar IsIndeterminate="True" Width="200" Foreground="{Binding AccentBrush}" />
+        <TextBlock Text="Instalando..." FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#0F172A" />
+        <TextBlock Classes="Muted" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="320"
+                   Text="Confirme na janela de administrador do computador. Isso pode levar alguns minutos." />
+      </StackPanel>
+
+      <!-- Resultado da instalação. -->
+      <StackPanel IsVisible="{Binding IsInstallResultVisible}" Spacing="14">
+        <Border Classes="Card">
+          <StackPanel Spacing="10">
+            <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="#15803D" Text="Instalado" IsVisible="{Binding InstallSucceeded}" />
+            <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="#B45309" Text="Não instalou" IsVisible="{Binding !InstallSucceeded}" />
+            <TextBlock Text="{Binding InstallMessage}" TextWrapping="Wrap" Foreground="#334155" />
+            <StackPanel IsVisible="{Binding HasInstallCommand}" Spacing="6">
+              <TextBox Text="{Binding InstallCommandText}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="monospace" FontSize="11" />
+              <Button Classes="Ghost" HorizontalAlignment="Left" Content="Copiar comando" Command="{Binding CopyInstallCommandCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="Primary" Background="{Binding AccentBrush}" Content="Iniciar suporte agora"
+                  IsVisible="{Binding CanStartSessionAfterInstall}" Command="{Binding RunOnlyCommand}" />
+          <Button Classes="Ghost" Content="Voltar" IsVisible="{Binding !InstallSucceeded}" Command="{Binding ShowChoiceCommand}" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Sessão de suporte. -->
+      <Grid IsVisible="{Binding IsSessionVisible}" RowDefinitions="Auto,Auto,*">
+        <Border Grid.Row="0" Classes="Card">
+          <StackPanel Spacing="6">
+            <TextBlock Text="SEU CÓDIGO" FontSize="11" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" />
+            <Grid ColumnDefinitions="*,Auto">
+              <SelectableTextBlock Text="{Binding SessionCode}" FontSize="34" FontWeight="Bold" Foreground="#0F172A"
+                                   FontFamily="Consolas, Menlo, monospace" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="Ghost" Content="Copiar" Command="{Binding CopyCodeCommand}" VerticalAlignment="Center" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Ellipse Width="8" Height="8" Fill="#16A34A" IsVisible="{Binding IsConnected}" VerticalAlignment="Center" />
+              <Ellipse Width="8" Height="8" Fill="#F59E0B" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding ConnectionStatus}" FontSize="12" Foreground="#334155" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button Classes="Link" Content="Copiar link para o técnico" Command="{Binding CopyLinkCommand}" />
+              <TextBlock Text="{Binding CopyFeedback}" FontSize="12" Foreground="#16A34A" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Grid.Row="1" Margin="2,16,0,8" Text="Técnicos conectados" FontSize="13" FontWeight="SemiBold" Foreground="#0F172A" />
+
+        <Border Grid.Row="2" Classes="Card" Padding="6">
+          <Grid RowDefinitions="*,Auto">
+            <TextBlock Classes="Muted" Text="Ninguém conectado ainda." Margin="10" IsVisible="{Binding !HasViewers}" />
+            <ListBox Name="ViewerListBox" ItemsSource="{Binding Viewers}" SelectionMode="Multiple"
+                     Background="Transparent" IsVisible="{Binding HasViewers}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <CheckBox Grid.Column="1" IsChecked="{Binding HasControl}" Content="Pode controlar" FontSize="12" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="1" Classes="SoftDanger" HorizontalAlignment="Right" Margin="0,6,4,2"
+                    Content="Desconectar selecionados" IsVisible="{Binding HasViewers}" Command="{Binding RemoveViewersCommand}" />
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Sem servidor confiável. -->
+      <StackPanel IsVisible="{Binding IsNoServerVisible}" VerticalAlignment="Center" Spacing="10">
+        <TextBlock Text="Baixe o app pelo suporte" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#0F172A" />
+        <TextBlock Classes="Muted" TextAlignment="Center" HorizontalAlignment="Center" MaxWidth="320"
+                   Text="Este arquivo não sabe a qual suporte se conectar. Peça o link de download ao suporte da sua empresa e abra o arquivo baixado." />
+      </StackPanel>
+    </Panel>
+
+    <!-- Rodapé. -->
+    <TextBlock Grid.Row="2" Margin="18,0,18,12" Classes="Muted" FontSize="11"
+               Text="Este computador já tem o suporte instalado." IsVisible="{Binding IsAgentInstalled}" />
+  </Grid>
 </UserControl>

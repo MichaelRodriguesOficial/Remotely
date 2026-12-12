@@ -1,5 +1,29 @@
 ﻿# Changelog
 
+## v1.59.0 — App de suporte novo: Instalar ou Apenas executar
+
+**App de suporte (Windows e Linux)**
+- Janela nova: código grande com botão Copiar, status da conexão, técnicos conectados (com "Pode controlar" e "Desconectar") e o endereço do suporte no topo, para o usuário ver com quem está falando.
+- Ao abrir o app baixado do painel num computador sem o agente, o usuário escolhe, como no TeamViewer:
+  - **Instalar neste computador**: instala o agente completo da organização (o computador entra no painel e o técnico acessa sem o usuário abrir o app). Pede administrador (UAC no Windows, janela de senha do pkexec no Linux). O instalador é baixado já com o administrador, direto do servidor, sem passar por arquivo que outro programa possa trocar. Sem pkexec, o app mostra o comando para colar no terminal.
+  - **Apenas executar**: compartilha a tela só agora, sem instalar nada.
+- No Linux o app não precisa mais rodar como root (sudo): roda como o usuário.
+
+**Servidor travado no app**
+- Saíram o botão de engrenagem "Trocar servidor", a janela que pedia o endereço do servidor e o `--host` da linha de comando. O servidor vem só do agente instalado (pasta que só administrador altera) ou do que o painel embute no arquivo na hora do download. Renomear o arquivo também não troca mais o servidor.
+- O download sempre embute a organização (a padrão, quando o link não diz), para o "Instalar" cair na organização certa.
+
+**Removido**
+- "Cliente de suporte assistido personalizado" (enviar um Remotely_Desktop.exe próprio) e o endereço `api/custom-binaries`.
+- Links de app de suporte para macOS, que apontavam para arquivos que não existem (o agente do macOS continua: inventário, scripts, terminal e deploy).
+
+**Segurança dos instaladores**
+- Windows: o pacote do agente é baixado numa pasta nova dentro de Arquivos de Programas (antes no TEMP do usuário, onde outro programa poderia trocá-lo antes da extração e rodar como SYSTEM).
+- Linux: o pacote vai para uma pasta temporária nova do root (`mktemp -d`); antes era `/tmp/Remotely-Linux.zip`, nome fixo que outro usuário poderia criar antes como link ou arquivo trocado.
+- macOS: o log da instalação saiu de `/tmp` e os endereços passaram a ir entre aspas.
+- Downloads: os comandos de exemplo do PowerShell usavam opções que não existem (`-install`, `-supportshortcut`, `-deviceuuid`) e davam erro; corrigidos.
+- Pacotes antigos e desnecessários no .NET 10 removidos do app do Windows (System.Net.Http 4.3.4 e System.Text.RegularExpressions 4.3.1).
+
 ## v1.58.2 — Ajuste da tela de organizações
 
 - Configuração do servidor › Organizações: o botão Excluir não aparece mais na sua própria organização (o servidor já recusava; agora a tela também não oferece).

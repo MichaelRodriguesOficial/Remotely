@@ -28,6 +28,7 @@ public static class IServiceCollectionExtensions
         services.AddSingleton<IDtoMessageHandler, DtoMessageHandler>();
         services.AddSingleton<IBrandingProvider, BrandingProvider>();
         services.AddSingleton<IAppState, AppState>();
+        services.AddSingleton<IAgentInstaller, AgentInstaller>();
         services.AddSingleton<IViewerFactory, ViewerFactory>();
         services.AddTransient<IScreenCaster, ScreenCaster>();
         services.AddSingleton<IPrivacyScreen, UnsupportedPrivacyScreen>();

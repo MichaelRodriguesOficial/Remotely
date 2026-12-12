@@ -10,7 +10,8 @@
 		x:DataType="vm:MainWindowViewModel"
         Icon="{Binding WindowIcon}"
         Title="{Binding ProductName}"
-		Height="325" Width="400">
+		Height="560" Width="440" MinWidth="380" MinHeight="480"
+		WindowStartupLocation="CenterScreen">
 
 	<views:MainView />
 </Window>

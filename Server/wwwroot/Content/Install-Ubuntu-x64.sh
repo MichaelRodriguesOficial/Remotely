@@ -7,6 +7,10 @@ EnrollTags=
 GUID=$(cat /proc/sys/kernel/random/uuid)
 UpdatePackagePath=""
 InstallDir="/usr/local/bin/Remotely"
+# Pasta temporaria nova e so do root: em /tmp com nome fixo, outro usuario poderia trocar o pacote
+# (ou criar um link) antes da instalacao e rodar codigo como root.
+TmpDir=$(mktemp -d)
+trap 'rm -rf "$TmpDir"' EXIT
 
 apt-get update
 apt-get -y install curl
@@ -56,15 +60,15 @@ mkdir -p $InstallDir
 
 if [ -z "$UpdatePackagePath" ]; then
     echo  "Downloading client." | tee -a $LogPath
-    wget -q -O /tmp/Remotely-Linux.zip $HostName/Content/Remotely-Linux.zip
+    wget -q -O "$TmpDir/Remotely-Linux.zip" "$HostName/Content/Remotely-Linux.zip"
 else
     echo  "Copying install files." | tee -a $LogPath
-    cp "$UpdatePackagePath" /tmp/Remotely-Linux.zip
+    cp "$UpdatePackagePath" "$TmpDir/Remotely-Linux.zip"
     rm -f "$UpdatePackagePath"
 fi
 
-unzip -o /tmp/Remotely-Linux.zip -d $InstallDir
-rm -f /tmp/Remotely-Linux.zip
+unzip -o "$TmpDir/Remotely-Linux.zip" -d "$InstallDir"
+rm -rf "$TmpDir"
 chmod +x $InstallDir/Remotely_Agent
 chmod +x $InstallDir/Desktop/Remotely_Desktop
 
