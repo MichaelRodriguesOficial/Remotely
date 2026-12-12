@@ -3,7 +3,7 @@ using Remotely.Shared.Models.Diagnostics;
 namespace Remotely.Server.Models;
 
 /// <summary>Resultado mais recente de um teste num dispositivo.</summary>
-public sealed record DiagnosticTestState(string Id, string Name, DiagnosticStatus Status, DateTimeOffset At, string? Summary);
+public sealed record DiagnosticTestState(string Id, string Name, DiagnosticStatus Status, DateTimeOffset At, string? Summary, int? Score = null);
 
 /// <summary>Último reparo executado num dispositivo.</summary>
 public sealed record DiagnosticRepairState(string Name, DiagnosticStatus Status, DateTimeOffset At, string? RequestedBy);

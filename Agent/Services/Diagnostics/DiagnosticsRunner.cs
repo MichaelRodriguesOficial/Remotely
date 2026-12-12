@@ -313,8 +313,43 @@ public class DiagnosticsRunner : IDiagnosticsRunner
 
     private async Task RunTest(DiagnosticTestResult test, string? serverHost, CancellationToken cancellationToken)
     {
+        if (DiagnosticTests.Get(test.Id)?.WindowsOnly == true && !OperatingSystem.IsWindows())
+        {
+            test.Status = DiagnosticStatus.Skipped;
+            test.Summary = "Disponível só no Windows.";
+            return;
+        }
+
         switch (test.Id)
         {
+            case DiagnosticTests.Health:
+                if (OperatingSystem.IsWindows())
+                {
+                    await Health(test, serverHost, cancellationToken);
+                }
+                break;
+
+            case DiagnosticTests.Startup:
+                if (OperatingSystem.IsWindows())
+                {
+                    WindowsMaintenance.Startup(test);
+                }
+                break;
+
+            case DiagnosticTests.Software:
+                if (OperatingSystem.IsWindows())
+                {
+                    await WindowsMaintenance.Software(test, cancellationToken);
+                }
+                break;
+
+            case DiagnosticTests.Drivers:
+                if (OperatingSystem.IsWindows())
+                {
+                    await WindowsMaintenance.Drivers(test, cancellationToken);
+                }
+                break;
+
             case DiagnosticTests.Disks:
                 if (OperatingSystem.IsWindows())
                 {
@@ -385,6 +420,273 @@ public class DiagnosticsRunner : IDiagnosticsRunner
                 test.Summary = "Disponível só no Windows. No Linux, use o memtest86+ no menu de inicialização.";
                 break;
         }
+    }
+
+    // -----------------------------------------------------------------
+    // Nota de saúde
+    // -----------------------------------------------------------------
+
+    private sealed record HealthStep(string Label, int Weight, DiagnosticStatus Status, string Value, string? Hint, string? Repair = null, string? Target = null);
+
+    /// <summary>
+    /// Confere o computador em 10 etapas, cada uma com um peso, e dá uma nota de 0 a 100 (ideia da
+    /// verificação do WinForge, https://github.com/guilhermehenn/winforge). Etapas sem dados saem da conta.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private async Task Health(DiagnosticTestResult test, string? serverHost, CancellationToken ct)
+    {
+        async Task<DiagnosticTestResult> Sub(string id)
+        {
+            var sub = new DiagnosticTestResult { Id = id, Name = DiagnosticTests.Get(id)?.Name ?? id, Status = DiagnosticStatus.Running };
+            try
+            {
+                await RunTest(sub, serverHost, ct);
+                if (sub.Status == DiagnosticStatus.Running)
+                {
+                    sub.Status = sub.Items.Count == 0 ? DiagnosticStatus.Skipped : Worst(sub.Items);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Health step {test} failed.", id);
+                sub.Status = DiagnosticStatus.Skipped;
+            }
+            return sub;
+        }
+
+        static DiagnosticItem? FirstRepair(IEnumerable<DiagnosticItem> items) =>
+            items.Where(x => x.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error && x.Repair is not null)
+                .OrderByDescending(x => x.Status)
+                .FirstOrDefault();
+
+        static string Problems(IEnumerable<DiagnosticItem> items) =>
+            string.Join("; ", items.Where(x => x.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error)
+                .Take(3).Select(x => string.IsNullOrWhiteSpace(x.Group) ? $"{x.Label}: {x.Value}" : $"{x.Group} · {x.Label}: {x.Value}"));
+
+        var steps = new List<HealthStep>();
+
+        // 1. Discos (saúde e espaço)
+        var disks = await Sub(DiagnosticTests.Disks);
+        {
+            var repair = FirstRepair(disks.Items);
+            steps.Add(new HealthStep("Discos", 20, disks.Status, disks.Summary ?? DefaultSummary(disks),
+                disks.Status is DiagnosticStatus.Ok ? null : Problems(disks.Items), repair?.Repair, repair?.RepairTarget));
+        }
+
+        // 2. Telas azuis (30 dias) e 3. Dispositivos com erro
+        try
+        {
+            var screens = WindowsMaintenance.BlueScreens(30);
+            var status = screens.Count >= 3 ? DiagnosticStatus.Error : screens.Count >= 1 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
+            string? hint = null;
+            string? repair = null;
+            if (screens.Count > 0)
+            {
+                var (cause, advice, causeRepair) = WindowsMaintenance.DescribeCause(WindowsMaintenance.MainCause(screens)!);
+                hint = $"Causa provável: {cause}. {advice}";
+                repair = DiagnosticRepairs.Get(causeRepair)?.Target == RepairTargetKind.None ? causeRepair : null;
+            }
+            steps.Add(new HealthStep("Telas azuis (30 dias)", 15, status, screens.Count == 0 ? "Nenhuma" : $"{screens.Count} tela(s) azul(is)", hint, repair));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not read blue screens.");
+        }
+
+        var devices = await Sub(DiagnosticTests.Devices);
+        {
+            var problems = devices.Items.Where(x => x.Group == "Dispositivos com problema").ToList();
+            var status = problems.Count == 0 ? DiagnosticStatus.Skipped : Worst(problems);
+            var bad = problems.Count(x => x.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error);
+            var repair = FirstRepair(problems);
+            steps.Add(new HealthStep("Dispositivos com erro", 5, status, bad == 0 ? "Nenhum" : $"{bad} dispositivo(s)",
+                bad == 0 ? null : Problems(problems), repair?.Repair, repair?.RepairTarget));
+        }
+
+        // 4. Proteção e 5. Windows (reinício pendente, atualizações, ativação)
+        var system = new DiagnosticTestResult { Id = DiagnosticTests.System, Name = "Sistema", Status = DiagnosticStatus.Running };
+        try
+        {
+            WindowsDiagnostics.SystemHealth(system);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "System checks failed.");
+        }
+        {
+            var protection = system.Items.Where(x => x.Label.StartsWith("Antivírus") || x.Label.StartsWith("Firewall")).ToList();
+            if (protection.Count > 0)
+            {
+                var status = Worst(protection);
+                var repair = FirstRepair(protection);
+                steps.Add(new HealthStep("Proteção (antivírus e firewall)", 15, status,
+                    status == DiagnosticStatus.Ok ? "Ligada e atualizada" : "Com problema", status == DiagnosticStatus.Ok ? null : Problems(protection), repair?.Repair, repair?.RepairTarget));
+            }
+            var windows = system.Items.Where(x => !protection.Contains(x) && !x.Label.StartsWith("BitLocker") &&
+                                                  !x.Label.StartsWith("Último teste") && x.Label != "Tempo ligado").ToList();
+            if (windows.Count > 0)
+            {
+                var status = Worst(windows);
+                var repair = FirstRepair(windows);
+                steps.Add(new HealthStep("Windows (reinício, atualizações, ativação)", 10, status,
+                    status == DiagnosticStatus.Ok ? "Em dia" : "Com pendências", status == DiagnosticStatus.Ok ? null : Problems(windows), repair?.Repair, repair?.RepairTarget));
+            }
+        }
+
+        // 6. Programas desatualizados (winget)
+        try
+        {
+            var (updates, _) = await WindowsMaintenance.ListPackageUpdates(ct);
+            if (updates is not null)
+            {
+                var status = updates.Count > 15 ? DiagnosticStatus.Error : updates.Count > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
+                steps.Add(new HealthStep("Programas desatualizados", 10, status, updates.Count == 0 ? "Todos em dia" : $"{updates.Count} programa(s)",
+                    updates.Count == 0 ? null : string.Join(", ", updates.Take(5).Select(x => x.Name)) + (updates.Count > 5 ? "…" : ""),
+                    updates.Count == 0 ? null : DiagnosticRepairs.ProgramsUpdate, updates.Count == 0 ? null : DiagnosticRepairs.AllPackages));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "winget check failed.");
+        }
+
+        // 7. Inicialização
+        try
+        {
+            var (enabled, orphans) = WindowsMaintenance.StartupCounts();
+            var status = enabled > 25 ? DiagnosticStatus.Error : enabled > 15 || orphans > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
+            steps.Add(new HealthStep("Inicialização", 5, status, $"{enabled} programa(s){(orphans > 0 ? $", {orphans} órfão(s)" : "")}",
+                status == DiagnosticStatus.Ok ? null : "Rode o teste Inicialização para desligar o que não precisa abrir com o Windows."));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Startup check failed.");
+        }
+
+        // 8. Arquivos temporários
+        {
+            var bytes = TempBytes();
+            var gb = bytes / (double)(1L << 30);
+            var status = gb > 8 ? DiagnosticStatus.Error : gb > 2 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
+            steps.Add(new HealthStep("Arquivos temporários", 5, status, gb >= 1 ? $"{gb:0.0} GB".Replace(',', '.') : $"{bytes / (1L << 20)} MB",
+                status == DiagnosticStatus.Ok ? null : "A limpeza de disco libera esse espaço.", status == DiagnosticStatus.Ok ? null : DiagnosticRepairs.Cleanup));
+        }
+
+        // 9. Memória em uso
+        try
+        {
+            var os = Wmi("SELECT FreePhysicalMemory, TotalVisibleMemorySize FROM Win32_OperatingSystem").FirstOrDefault();
+            var free = ToLong(Get(os, "FreePhysicalMemory")) ?? 0;
+            var total = ToLong(Get(os, "TotalVisibleMemorySize")) ?? 0;
+            if (total > 0)
+            {
+                var used = 100.0 * (total - free) / total;
+                var status = used > 97 ? DiagnosticStatus.Error : used > 90 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
+                steps.Add(new HealthStep("Memória em uso", 5, status, $"{used:0}% de {total / 1024.0 / 1024.0:0.#} GB".Replace(',', '.'),
+                    status == DiagnosticStatus.Ok ? null : "Pouca memória livre: veja os processos pesados ou reinicie."));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Memory check failed.");
+        }
+
+        // 10. Tempo ligado
+        {
+            var uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
+            var status = uptime.TotalDays > 30 ? DiagnosticStatus.Error : uptime.TotalDays > 14 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;
+            steps.Add(new HealthStep("Tempo ligado", 10, status, FormatDuration(uptime),
+                status == DiagnosticStatus.Ok ? null : "Reiniciar conclui atualizações e libera memória.", status == DiagnosticStatus.Ok ? null : DiagnosticRepairs.Reboot,
+                status == DiagnosticStatus.Ok ? null : "5"));
+        }
+
+        var counted = steps.Where(x => x.Status is DiagnosticStatus.Ok or DiagnosticStatus.Warning or DiagnosticStatus.Error).ToList();
+        var possible = counted.Sum(x => x.Weight);
+        var points = counted.Sum(x => x.Status switch
+        {
+            DiagnosticStatus.Ok => x.Weight,
+            DiagnosticStatus.Warning => x.Weight / 2.0,
+            _ => 0.0
+        });
+
+        foreach (var step in steps)
+        {
+            var earned = step.Status switch
+            {
+                DiagnosticStatus.Ok => step.Weight,
+                DiagnosticStatus.Warning => step.Weight / 2.0,
+                DiagnosticStatus.Error => 0.0,
+                _ => (double?)null
+            };
+            var item = Item(step.Label, earned is null ? $"Sem dados · {step.Value}" : $"{earned:0.#}/{step.Weight} · {step.Value}".Replace(',', '.'),
+                earned is null ? DiagnosticStatus.Info : step.Status, step.Hint, "Etapas");
+            if (step.Repair is not null)
+            {
+                item.WithRepair(step.Repair, step.Target);
+            }
+            test.Items.Add(item);
+        }
+
+        if (possible == 0)
+        {
+            test.Status = DiagnosticStatus.Skipped;
+            test.Summary = "Não foi possível avaliar o computador.";
+            return;
+        }
+
+        var score = (int)Math.Round(points / possible * 100);
+        test.Score = score;
+        var verdict = score >= 85 ? "ótima" : score >= 70 ? "boa" : score >= 50 ? "regular" : "ruim";
+        test.Status = score >= 85 ? DiagnosticStatus.Ok : score >= 50 ? DiagnosticStatus.Warning : DiagnosticStatus.Error;
+        var worst = steps.Where(x => x.Status is DiagnosticStatus.Error or DiagnosticStatus.Warning)
+            .OrderBy(x => x.Status == DiagnosticStatus.Error ? 0 : 1).ThenByDescending(x => x.Weight)
+            .Take(2).Select(x => x.Label.Split(" (")[0].ToLowerInvariant()).ToList();
+        test.Summary = $"Nota {score} de 100 ({verdict})" + (worst.Count > 0 ? $". Pesam: {string.Join(" e ", worst)}." : ".");
+    }
+
+    /// <summary>Tamanho das pastas temporárias (Windows e de cada perfil), com limite de arquivos lidos.</summary>
+    private static long TempBytes()
+    {
+        var dirs = new List<string> { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp") };
+        var users = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "Users");
+        try
+        {
+            dirs.AddRange(Directory.EnumerateDirectories(users).Select(x => Path.Combine(x, "AppData", "Local", "Temp")).Where(Directory.Exists));
+        }
+        catch
+        {
+            // Sem acesso: conta só a do Windows.
+        }
+        long total = 0;
+        var files = 0;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        foreach (var dir in dirs)
+        {
+            try
+            {
+                foreach (var file in new DirectoryInfo(dir).EnumerateFiles("*", options))
+                {
+                    total += file.Length;
+                    if (++files > 200_000)
+                    {
+                        return total;
+                    }
+                }
+            }
+            catch
+            {
+                // Pasta sumiu ou sem acesso.
+            }
+        }
+        return total;
     }
 
     private static string DefaultSummary(DiagnosticTestResult test)

@@ -18,7 +18,7 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end rm-menu rm-menu-scroll">
                         <li><h6 class="dropdown-header">Executar no dispositivo</h6></li>
-                        @foreach (var repair in DiagnosticRepairs.All.Where(x => x.Target != RepairTargetKind.Device && DiagnosticRepairs.IsAvailable(x, Device.Platform)))
+                        @foreach (var repair in DiagnosticRepairs.All.Where(x => x.Target is not (RepairTargetKind.Device or RepairTargetKind.StartupItem) && DiagnosticRepairs.IsAvailable(x, Device.Platform)))
                         {
                             <li>
                                 <button type="button" class="dropdown-item" @onclick="() => OpenRepair(repair, null)">
@@ -76,7 +76,7 @@
 
     <div class="diag-section-label"><i class="fa-solid fa-bolt"></i> Rápidos <span>segundos, o usuário nem percebe</span></div>
     <div class="diag-tiles">
-        @foreach (var test in DiagnosticTests.All.Where(x => !x.Heavy))
+        @foreach (var test in DiagnosticTests.All.Where(x => !x.Heavy && Supports(x)))
         {
             @TestTile(test)
         }
@@ -84,7 +84,7 @@
 
     <div class="diag-section-label"><i class="fa-solid fa-weight-hanging"></i> Pesados <span>deixam a máquina lenta por alguns minutos ou reiniciam</span></div>
     <div class="diag-tiles">
-        @foreach (var test in DiagnosticTests.All.Where(x => x.Heavy))
+        @foreach (var test in DiagnosticTests.All.Where(x => x.Heavy && Supports(x)))
         {
             @TestTile(test)
         }
@@ -207,6 +207,10 @@
                                 <p>@test.Summary</p>
                             }
                         </div>
+                        @if (test.Score is { } score)
+                        {
+                            <span class="diag-score diag-score-@ScoreTone(score)" title="Nota de saúde de 0 a 100">@score</span>
+                        }
                         <span class="pill @PillClass(test.Status)">@DiagnosticDisplay.StatusText(test.Status)</span>
                     </div>
                     @if (test.Items.Count > 0)
@@ -276,6 +280,16 @@
                 <dd>
                     <input class="form-control form-control-sm rm-dialog-drive" maxlength="2" @bind="_repairTarget" @bind:event="oninput" aria-label="Unidade" />
                 </dd>
+            }
+            else if (dialogRepair.Target == RepairTargetKind.Package)
+            {
+                <dt>Programa</dt>
+                <dd>@(_repairTarget == DiagnosticRepairs.AllPackages ? "Todos com versão nova" : _repairTarget)</dd>
+            }
+            else if (dialogRepair.Target == RepairTargetKind.StartupItem)
+            {
+                <dt>Item</dt>
+                <dd>@DiagnosticRepairs.DescribeTarget(dialogRepair, _repairTarget)</dd>
             }
             else if (dialogRepair.Target == RepairTargetKind.Device)
             {
@@ -367,7 +381,12 @@
     private void OpenRepair(DiagnosticRepairs.RepairInfo repair, string? target)
     {
         _repair = repair;
-        _repairTarget = target ?? (repair.Target == RepairTargetKind.Drive ? "C:" : null);
+        _repairTarget = target ?? repair.Target switch
+        {
+            RepairTargetKind.Drive => "C:",
+            RepairTargetKind.Package => DiagnosticRepairs.AllPackages,
+            _ => null
+        };
         _rebootChoice = "5";
     }
 
@@ -501,11 +520,18 @@
     private void SelectQuick()
     {
         _selected.Clear();
-        foreach (var test in DiagnosticTests.All.Where(x => !x.Heavy))
+        // Programas e drivers consultam winget e Windows Update (podem levar minutos): só quando marcados.
+        foreach (var test in DiagnosticTests.Quick.Where(Supports))
         {
             _selected.Add(test.Id);
         }
     }
+
+    /// <summary>Testes só do Windows não aparecem para Linux e macOS.</summary>
+    private bool Supports(DiagnosticTests.TestInfo test) =>
+        !test.WindowsOnly || string.Equals(Device.Platform, "Windows", StringComparison.OrdinalIgnoreCase);
+
+    private static string ScoreTone(int score) => score >= 85 ? "good" : score >= 50 ? "mid" : "bad";
 
     private void Toggle(string id, bool value)
     {

@@ -283,10 +283,6 @@ internal static class WindowsDiagnostics
         }
 
         const string group = "Log de eventos (últimos 30 dias)";
-        AddEventCount(test, group, "Telas azuis", "System",
-            "*[System[(Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] or Provider[@Name='BugCheck']) and (EventID=1001) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]",
-            warnAt: 1, errorAt: 3, "Telas azuis indicam driver ou hardware com defeito (memória, disco, superaquecimento).");
-
         AddEventCount(test, group, "Desligamentos inesperados", "System",
             "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]",
             warnAt: 2, errorAt: 5, "Quedas de energia, bateria ou fonte com problema, ou travamentos.");
@@ -298,6 +294,9 @@ internal static class WindowsDiagnostics
         DiskErrors(test, group);
 
         CriticalEvents(test, group);
+
+        // Cada tela azul com o código e a causa provável (memória, driver, vídeo, disco...).
+        WindowsMaintenance.AddBlueScreenItems(test);
     }
 
     /// <summary>

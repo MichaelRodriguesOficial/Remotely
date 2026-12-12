@@ -15,7 +15,13 @@ public enum RepairTargetKind
     Device,
 
     /// <summary>Quando reiniciar: minutos ("5") ou horário ("22:00").</summary>
-    RebootTime
+    RebootTime,
+
+    /// <summary>ID de um pacote do winget, ou "all" para todos.</summary>
+    Package,
+
+    /// <summary>Item de inicialização (ver <see cref="StartupItemRef"/>).</summary>
+    StartupItem
 }
 
 /// <summary>
@@ -40,6 +46,16 @@ public static class DiagnosticRepairs
     public const string TimeSync = "time-sync";
     public const string DeviceRestart = "device-restart";
     public const string DeviceRescan = "device-rescan";
+    public const string ProgramsUpdate = "programs-update";
+    public const string DriversInstall = "drivers-install";
+    public const string StartupDisable = "startup-disable";
+    public const string StartupEnable = "startup-enable";
+    public const string StartupRemove = "startup-remove";
+    public const string PrintSpooler = "print-spooler";
+    public const string DnsFlush = "dns-flush";
+
+    /// <summary>"all" no reparo de programas: atualiza tudo o que tiver versão nova.</summary>
+    public const string AllPackages = "all";
 
     public sealed record RepairInfo(
         string Id,
@@ -100,6 +116,27 @@ public static class DiagnosticRepairs
         new(DeviceRescan, "Procurar alterações de hardware",
             "Faz o Windows detectar de novo os dispositivos e instalar drivers que já estejam disponíveis.",
             "fa-solid fa-magnifying-glass", "segundos", Retest: [DiagnosticTests.Devices]),
+        new(ProgramsUpdate, "Atualizar programas (winget)",
+            "Atualiza o programa escolhido (ou todos) pelo winget, em silêncio. Programas abertos podem fechar durante a atualização.",
+            "fa-solid fa-box-open", "1 a 20 minutos", RepairTargetKind.Package, Retest: [DiagnosticTests.Software]),
+        new(DriversInstall, "Instalar drivers do Windows Update",
+            "Baixa e instala os drivers com versão nova no Windows Update. Alguns pedem reinício.",
+            "fa-solid fa-microchip", "2 a 20 minutos", Retest: [DiagnosticTests.Drivers]),
+        new(StartupDisable, "Desligar da inicialização",
+            "Para de abrir o programa junto com o Windows (como no Gerenciador de Tarefas). Dá para ligar de novo.",
+            "fa-solid fa-toggle-off", "segundos", RepairTargetKind.StartupItem, Retest: [DiagnosticTests.Startup]),
+        new(StartupEnable, "Ligar na inicialização",
+            "Volta a abrir o programa junto com o Windows.",
+            "fa-solid fa-toggle-on", "segundos", RepairTargetKind.StartupItem, Retest: [DiagnosticTests.Startup]),
+        new(StartupRemove, "Tirar item órfão da inicialização",
+            "Apaga a entrada de um programa que não existe mais (sobra de desinstalação).",
+            "fa-solid fa-eraser", "segundos", RepairTargetKind.StartupItem, Retest: [DiagnosticTests.Startup]),
+        new(PrintSpooler, "Destravar a impressão",
+            "Para o spooler, limpa a fila de impressão travada e liga de novo. Documentos na fila são descartados.",
+            "fa-solid fa-print", "segundos"),
+        new(DnsFlush, "Limpar só o DNS",
+            "Limpa o cache de DNS sem renovar o IP (a conexão não cai).",
+            "fa-solid fa-globe", "segundos", Retest: [DiagnosticTests.Network]),
     ];
 
     public static RepairInfo? Get(string? id) => All.FirstOrDefault(x => x.Id == id);
@@ -139,6 +176,14 @@ public static class DiagnosticRepairs
 
             case RepairTargetKind.Device:
                 return target is not null && _deviceRegex.IsMatch(target) ? target : null;
+
+            case RepairTargetKind.Package:
+                return target is null ? null
+                    : target.Equals(AllPackages, StringComparison.OrdinalIgnoreCase) ? AllPackages
+                    : _packageRegex.IsMatch(target) ? target : null;
+
+            case RepairTargetKind.StartupItem:
+                return StartupItemRef.TryDecode(target, out _) ? target : null;
 
             case RepairTargetKind.RebootTime:
                 if (target is null)
@@ -186,12 +231,76 @@ public static class DiagnosticRepairs
         return repair.Target switch
         {
             RepairTargetKind.RebootTime => target.Contains(':') ? $"às {target}" : $"em {target} min",
+            RepairTargetKind.Package => target == AllPackages ? "todos" : target,
+            RepairTargetKind.StartupItem => StartupItemRef.TryDecode(target, out var item) ? item.Name : target,
             _ => target
         };
     }
+
+    // IDs do winget: Publicador.Programa, 9NBLGGH4NNS1 (Store), com pontos, hífens e +.
+    private static readonly Regex _packageRegex = new(@"^[A-Za-z0-9][A-Za-z0-9._+\-]{0,127}\z", RegexOptions.CultureInvariant);
 
     private static readonly Regex _driveRegex = new(@"^[A-Za-z]:\z", RegexOptions.CultureInvariant);
 
     // IDs de instância PnP: PCI\VEN_8086&DEV_..., USB\VID_..\5&2C..&0&1, ACPI\..., SWD\...
     private static readonly Regex _deviceRegex = new(@"^[A-Za-z0-9\\&_.#{}\- ]{3,200}\z", RegexOptions.CultureInvariant);
+}
+
+/// <summary>
+/// Um item de inicialização, levado no alvo do reparo como base64url de "local|sid|nome".
+/// Locais: hklm-run, hklm-run32, user-run (com o SID), common-folder e user-folder (com o SID).
+/// </summary>
+public sealed record StartupItemRef(string Location, string? Sid, string Name)
+{
+    public const string HklmRun = "hklm-run";
+    public const string HklmRun32 = "hklm-run32";
+    public const string UserRun = "user-run";
+    public const string CommonFolder = "common-folder";
+    public const string UserFolder = "user-folder";
+
+    private static readonly string[] _locations = [HklmRun, HklmRun32, UserRun, CommonFolder, UserFolder];
+    private static readonly Regex _sidRegex = new(@"^S-1-5-21(-\d{1,10}){3,6}\z", RegexOptions.CultureInvariant);
+
+    public string Encode()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes($"{Location}|{Sid}|{Name}");
+        return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
+
+    public static bool TryDecode(string? value, out StartupItemRef item)
+    {
+        item = new StartupItemRef(string.Empty, null, string.Empty);
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 800 || !value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+        {
+            return false;
+        }
+        try
+        {
+            var base64 = value.Replace('-', '+').Replace('_', '/');
+            base64 = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');
+            var parts = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64)).Split('|', 3);
+            if (parts.Length != 3 || !_locations.Contains(parts[0]))
+            {
+                return false;
+            }
+            var needsSid = parts[0] is UserRun or UserFolder;
+            if (needsSid != (parts[1].Length > 0) || needsSid && !_sidRegex.IsMatch(parts[1]))
+            {
+                return false;
+            }
+            var name = parts[2];
+            // Nome do valor do registro ou do arquivo da pasta Inicializar: sem caminho nem controle.
+            if (name.Length is 0 or > 260 || name.Any(char.IsControl) ||
+                parts[0] is CommonFolder or UserFolder && (name.Contains('\\') || name.Contains('/') || name.Contains("..")))
+            {
+                return false;
+            }
+            item = new StartupItemRef(parts[0], needsSid ? parts[1] : null, name);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
 }

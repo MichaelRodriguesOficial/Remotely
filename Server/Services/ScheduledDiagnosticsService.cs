@@ -103,7 +103,7 @@ public class ScheduledDiagnosticsService : BackgroundService
             .Take(MaxPerTick)
             .ToList();
 
-        var tests = DiagnosticTests.All.Where(x => !x.Heavy).Select(x => x.Id).ToArray();
+        var tests = DiagnosticTests.Quick.Select(x => x.Id).ToArray();
         var started = 0;
         foreach (var device in due)
         {

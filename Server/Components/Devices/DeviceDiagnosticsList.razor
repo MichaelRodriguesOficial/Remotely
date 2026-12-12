@@ -185,7 +185,14 @@ else
                 {
                     <a href="@($"/device-details/{row.Device.ID}/diagnostics")" @onclick:preventDefault @onclick="() => OpenDevice(row.Device.ID)" @onclick:stopPropagation
                        title="@($"{state.Name}: {DiagnosticDisplay.StatusText(state.Status)}{(string.IsNullOrWhiteSpace(state.Summary) ? "" : $" — {state.Summary}")}\n{state.At.ToLocalTime():dd/MM/yyyy HH:mm}")">
-                        <i class="@DiagnosticDisplay.StatusIcon(state.Status)"></i>
+                        @if (state.Score is { } score)
+                        {
+                            <span class="diag-score diag-score-sm diag-score-@(score >= 85 ? "good" : score >= 50 ? "mid" : "bad")">@score</span>
+                        }
+                        else
+                        {
+                            <i class="@DiagnosticDisplay.StatusIcon(state.Status)"></i>
+                        }
                     </a>
                 }
                 else

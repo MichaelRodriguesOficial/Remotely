@@ -117,7 +117,7 @@
         </button>
         <ul class="dropdown-menu dropdown-menu-end rm-menu rm-menu-scroll">
             <li><h6 class="dropdown-header">Reparar @Devices.Count computador(es)</h6></li>
-            @foreach (var repair in DiagnosticRepairs.All.Where(x => x.Target != RepairTargetKind.Device))
+            @foreach (var repair in DiagnosticRepairs.All.Where(x => x.Target is not (RepairTargetKind.Device or RepairTargetKind.StartupItem)))
             {
                 <li>
                     <button type="button" class="dropdown-item" @onclick="() => OpenRepairDialog(repair)">
@@ -372,7 +372,7 @@
     private int Online => Devices.Count(x => x.IsOnline);
     private int Offline => Devices.Count - Online;
 
-    private static string[] QuickTests => DiagnosticTests.All.Where(x => !x.Heavy).Select(x => x.Id).ToArray();
+    private static string[] QuickTests => DiagnosticTests.Quick.Select(x => x.Id).ToArray();
 
     private RenderFragment DialogTile(DiagnosticTests.TestInfo test) => __builder =>
     {
@@ -441,7 +441,7 @@
     private void OpenTestsDialog(bool complete)
     {
         _dialogTests.Clear();
-        foreach (var test in DiagnosticTests.All.Where(x => complete || !x.Heavy))
+        foreach (var test in complete ? DiagnosticTests.All : DiagnosticTests.Quick)
         {
             _dialogTests.Add(test.Id);
         }
@@ -576,7 +576,12 @@
     private void OpenRepairDialog(DiagnosticRepairs.RepairInfo repair)
     {
         _repair = repair;
-        _repairTarget = repair.Target == RepairTargetKind.Drive ? "C:" : null;
+        _repairTarget = repair.Target switch
+        {
+            RepairTargetKind.Drive => "C:",
+            RepairTargetKind.Package => DiagnosticRepairs.AllPackages,
+            _ => null
+        };
         _rebootChoice = "5";
     }
 

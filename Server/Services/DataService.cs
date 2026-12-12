@@ -875,7 +875,7 @@ public class DataService : IDataService
                     // Teste cancelado não substitui o resultado anterior.
                     if (perTest.TryGetValue(testId, out var result) && result.Status != DiagnosticStatus.Canceled)
                     {
-                        tests[testId] = new DiagnosticTestState(testId, result.Name, result.Status, run.StartedAt, result.Summary);
+                        tests[testId] = new DiagnosticTestState(testId, result.Name, result.Status, run.StartedAt, result.Summary, result.Score);
                     }
                 }
 
@@ -903,7 +903,7 @@ public class DataService : IDataService
                     if (partial.TryGetValue(testId, out var test) &&
                         test.Status is not (DiagnosticStatus.Pending or DiagnosticStatus.Running or DiagnosticStatus.Canceled))
                     {
-                        tests[testId] = new DiagnosticTestState(testId, test.Name, test.Status, runningRun.StartedAt, test.Summary);
+                        tests[testId] = new DiagnosticTestState(testId, test.Name, test.Status, runningRun.StartedAt, test.Summary, test.Score);
                     }
                     else
                     {

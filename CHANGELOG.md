@@ -1,5 +1,17 @@
 ﻿# Changelog
 
+## v1.57.0 — Nota de saúde e manutenção do Windows
+
+Ideias adaptadas do projeto WinForge, de Guilherme Henn (github.com/guilhermehenn/winforge, GPLv3).
+
+- **Nota de saúde (0 a 100):** novo teste "Saúde" que soma 10 etapas com pesos (discos, telas azuis, dispositivos com erro, proteção, Windows, programas desatualizados, inicialização, temporários, memória e tempo ligado). A nota aparece em destaque no Diagnóstico do computador e como selo na coluna da lista de Diagnóstico (ordenável pela nota). Cada etapa ruim traz o botão "Corrigir" quando existe reparo.
+- **Telas azuis com causa provável:** o teste de Dispositivos lista as telas azuis dos últimos 90 dias (relatórios do Windows e desligamentos inesperados), com o código, o nome do erro, a causa mais provável, o que fazer e o reparo indicado.
+- **Inicialização:** novo teste que lista os programas que abrem com o Windows (máquina e cada usuário, registro e pasta Inicializar), com ativar e desativar sem apagar nada e remoção apenas de itens órfãos (cujo programa não existe mais).
+- **Programas desatualizados:** novo teste que consulta o winget e permite atualizar um programa ou todos de uma vez.
+- **Drivers:** novo teste que procura drivers novos no Windows Update e instala todos, avisando quando é preciso reiniciar.
+- **Reparos novos e melhores:** "Destravar impressão" (limpa a fila do spooler), "Limpar só o DNS", o SFC agora informa quais arquivos não conseguiu reparar (lido do CBS.log) e a limpeza também remove relatórios de erro antigos e o cache de Otimização de Entrega.
+- Testes que só existem no Windows ficam ocultos em computadores Linux e macOS. Os botões "Rápidos" e o diagnóstico agendado não incluem programas e drivers, que podem levar minutos; eles rodam quando marcados.
+
 ## v1.56.0 — 2026-12-11
 
 ### Agente no Windows com cara de programa instalado

@@ -7,6 +7,7 @@ namespace Remotely.Shared.Models.Diagnostics;
 /// <summary>Testes disponíveis na aba Diagnóstico.</summary>
 public static class DiagnosticTests
 {
+    public const string Health = "health";
     public const string Disks = "disks";
     public const string Battery = "battery";
     public const string Devices = "devices";
@@ -15,13 +16,17 @@ public static class DiagnosticTests
     public const string DiskSpeed = "disk-speed";
     public const string CpuStress = "cpu-stress";
     public const string MemoryTest = "memory-test";
+    public const string Startup = "startup";
+    public const string Software = "software";
+    public const string Drivers = "drivers";
 
     /// <param name="ShortName">Nome curto para cabeçalhos de tabela.</param>
     /// <param name="Icon">Classes do ícone Font Awesome.</param>
-    public sealed record TestInfo(string Id, string Name, string ShortName, string Icon, string Description, bool Heavy, bool RequiresRestart = false);
+    public sealed record TestInfo(string Id, string Name, string ShortName, string Icon, string Description, bool Heavy, bool RequiresRestart = false, bool WindowsOnly = false, bool Slow = false);
 
     public static IReadOnlyList<TestInfo> All { get; } =
     [
+        new(Health, "Nota de saúde", "Nota", "fa-solid fa-heart-pulse", "Confere o computador em 10 etapas (discos, telas azuis, proteção, atualizações, programas, inicialização, lixo, memória, reinício) e dá uma nota de 0 a 100, com o que corrigir.", false, WindowsOnly: true),
         new(Disks, "Saúde dos discos", "Discos", "fa-solid fa-hard-drive", "SMART lido direto do disco (NVMe e SATA): veredito Bom/Atenção/Ruim, setores ruins, vida útil, temperatura e espaço livre.", false),
         new(Battery, "Bateria", "Bateria", "fa-solid fa-battery-three-quarters", "Capacidade real x de fábrica, ciclos, ritmo de desgaste e autonomia estimada, com veredito.", false),
         new(Devices, "Dispositivos com erro", "Dispositivos", "fa-solid fa-microchip", "Drivers com problema, telas azuis, desligamentos inesperados e erros críticos recentes.", false),
@@ -30,9 +35,18 @@ public static class DiagnosticTests
         new(DiskSpeed, "Velocidade do disco", "Vel. do disco", "fa-solid fa-gauge-high", "Grava e lê um arquivo temporário (até 1 GB) e mede MB/s. Cerca de 30 segundos.", true),
         new(CpuStress, "Estresse de CPU", "Estresse de CPU", "fa-solid fa-temperature-high", "CPU a 100% por 60 segundos, medindo frequência e temperatura (superaquecimento).", true),
         new(MemoryTest, "Teste de memória", "Teste de memória", "fa-solid fa-memory", "Agenda o Diagnóstico de Memória do Windows e reinicia o computador em 2 minutos.", true, RequiresRestart: true),
+        new(Startup, "Inicialização", "Inicialização", "fa-solid fa-rocket", "Programas que abrem com o Windows (de todos os usuários logados): ligar, desligar e tirar os que apontam para programas que não existem mais.", false, WindowsOnly: true),
+        new(Software, "Programas desatualizados", "Programas", "fa-solid fa-box-open", "Programas com versão nova pelo winget, com atualização de um por um ou de todos.", false, WindowsOnly: true, Slow: true),
+        new(Drivers, "Drivers no Windows Update", "Drivers", "fa-solid fa-microchip", "Drivers com versão nova no Windows Update, com instalação de todos.", false, WindowsOnly: true, Slow: true),
     ];
 
     public static TestInfo? Get(string id) => All.FirstOrDefault(x => x.Id == id);
+
+    /// <summary>
+    /// Os rápidos do dia a dia (botão "Rápidos", diagnóstico agendado): sem os pesados e sem os que
+    /// consultam winget e Windows Update, que podem levar minutos.
+    /// </summary>
+    public static IEnumerable<TestInfo> Quick => All.Where(x => !x.Heavy && !x.Slow);
 }
 
 public enum DiagnosticStatus
@@ -74,6 +88,9 @@ public class DiagnosticTestResult
 
     /// <summary>Uma frase com a conclusão ("2 discos saudáveis", "Perda de 20% no Wi-Fi").</summary>
     public string? Summary { get; set; }
+
+    /// <summary>Nota de 0 a 100 (só na Nota de saúde).</summary>
+    public int? Score { get; set; }
 
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }

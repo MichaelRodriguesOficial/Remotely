@@ -87,7 +87,9 @@ public partial class DeviceDiagnosticsList : AuthComponentBase, IDisposable
         .. DiagnosticTests.All.Select(test => new ColumnInfo(
             test.Id,
             test.ShortName,
-            r => r.Summary?.Tests.TryGetValue(test.Id, out var state) == true ? StatusRank(state.Status) : 9,
+            r => r.Summary?.Tests.TryGetValue(test.Id, out var state) == true
+                ? (state.Score is { } score ? 100 + score : StatusRank(state.Status))
+                : 999,
             test.Id)),
         new("issues", "Pendências", r => r.Summary?.Issues.Count ?? 0),
         new("lastrun", "Último diagnóstico", r => r.Summary is { HasResults: true } s ? s.LastRunAt : null),

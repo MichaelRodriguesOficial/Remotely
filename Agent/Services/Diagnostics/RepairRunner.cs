@@ -18,7 +18,7 @@ namespace Remotely.Agent.Services.Diagnostics;
 /// do relatório, com o resultado e (quando falha) o final da saída do comando.
 /// Os alvos são validados de novo aqui e passados como argumentos separados, nunca por um shell.
 /// </summary>
-internal static class RepairRunner
+internal static partial class RepairRunner
 {
     public static async Task Run(DiagnosticTestResult test, DiagnosticRepairs.RepairInfo repair, string target, Func<Task> progress, CancellationToken cancellationToken)
     {
@@ -166,6 +166,17 @@ internal static class RepairRunner
                 Step(test, "Cache do Windows Update", $"{wuFiles} arquivo(s), {FormatBytes(wuBytes)}", DiagnosticStatus.Ok);
                 await progress();
 
+                // Relatórios de erro já enviados e cache da Otimização de Entrega (refeitos pelo Windows quando preciso).
+                var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+                var (werFiles, werBytes) = DeleteContents(
+                    [Path.Combine(programData, "Microsoft", "Windows", "WER", "ReportArchive"), Path.Combine(programData, "Microsoft", "Windows", "WER", "ReportQueue")],
+                    TimeSpan.FromDays(7), ct);
+                Step(test, "Relatórios de erro do Windows", $"{werFiles} arquivo(s), {FormatBytes(werBytes)}", DiagnosticStatus.Ok);
+                var (doExit, _) = await Tool(System32(@"WindowsPowerShell\v1.0\powershell.exe"),
+                    ["-NoProfile", "-NonInteractive", "-Command", "Delete-DeliveryOptimizationCache -Force -ErrorAction Stop"], 120, ct);
+                Step(test, "Cache da Otimização de Entrega", doExit == 0 ? "Limpo" : "Não disponível neste Windows", doExit == 0 ? DiagnosticStatus.Ok : DiagnosticStatus.Info);
+                await progress();
+
                 var (dismExit, dismOutput) = await Tool(System32("dism.exe"), ["/Online", "/Cleanup-Image", "/StartComponentCleanup"], 45 * 60, ct);
                 if (dismExit == 0)
                 {
@@ -214,8 +225,12 @@ internal static class RepairRunner
                 }
                 else if (normalized.Contains("unable to fix") || normalized.Contains("nao pode corrigir") || normalized.Contains("nao conseguiu corrigir"))
                 {
+                    var files = SfcUnrepairedFiles();
                     Step(test, "Arquivos de sistema (sfc)", "Há arquivos corrompidos que não foram reparados", DiagnosticStatus.Error,
-                        "Rode de novo depois de reiniciar. Se continuar, a reinstalação/reparo do Windows pode ser necessária. Detalhes em C:\\Windows\\Logs\\CBS\\CBS.log.");
+                        (files.Count > 0 ? $"Não reparados: {string.Join(", ", files)}. " : string.Empty) +
+                        (dismExit == 0
+                            ? "Reinicie e rode de novo. Se continuar, o reparo do Windows (reinstalação mantendo arquivos) pode ser necessário."
+                            : "O DISM também falhou: confira a internet/Windows Update, reinicie e rode de novo."));
                 }
                 else
                 {
@@ -418,6 +433,16 @@ internal static class RepairRunner
                 }
                 break;
             }
+
+            case DiagnosticRepairs.ProgramsUpdate:
+            case DiagnosticRepairs.DriversInstall:
+            case DiagnosticRepairs.StartupDisable:
+            case DiagnosticRepairs.StartupEnable:
+            case DiagnosticRepairs.StartupRemove:
+            case DiagnosticRepairs.PrintSpooler:
+            case DiagnosticRepairs.DnsFlush:
+                await RunMaintenance(test, repair, target, progress, ct);
+                break;
 
             default:
                 Skip(test, "Reparo não disponível no Windows.");
