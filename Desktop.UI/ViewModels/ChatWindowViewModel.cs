@@ -334,8 +334,15 @@ public class ChatWindowViewModel : BrandedViewModelBase
 
     private async Task PickAndAttach()
     {
-        var paths = await _userFiles.PickFiles();
-        await AddFiles(paths);
+        try
+        {
+            var paths = await _userFiles.PickFiles();
+            await AddFiles(paths);
+        }
+        catch (PlatformNotSupportedException ex)
+        {
+            AddSystem(ex.Message);
+        }
     }
 }
 

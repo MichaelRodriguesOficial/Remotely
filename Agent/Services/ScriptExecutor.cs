@@ -52,8 +52,15 @@ public class ScriptExecutor : IScriptExecutor
             result.InputType = ScriptInputType.Api;
             result.SenderUserName = senderUsername;
 
-            _ = await SendResultsToApi(result, authToken);
-            await hubConnection.SendAsync("ScriptResultViaApi", requestID);
+            // O servidor espera o ID do resultado e o da requisição (AgentHub.ScriptResultViaApi):
+            // com um argumento só a chamada falhava e a API sempre respondia 404 depois de 30 s.
+            var response = await SendResultsToApi(result, authToken);
+            if (response is null)
+            {
+                _logger.LogWarning("Could not send API command result {requestId} to the server.", requestID);
+                return;
+            }
+            await hubConnection.SendAsync("ScriptResultViaApi", response.Id, requestID);
         }
         catch (Exception ex)
         {

@@ -13,6 +13,8 @@ public class RemoteControlViewerOptions
     public bool AllowInput { get; init; } = true;
 
     /// <summary>Aberta em "Somente visualizar" e o perfil permite controlar: mostra "Assumir controle".</summary>
+    // Sem [DataMember] o campo não ia para o visualizador e o botão "Assumir controle" nunca aparecia.
+    [DataMember]
     public bool CanTakeControl { get; init; }
 
     /// <summary>Mensagem de boas-vindas (Personalização) que o visualizador manda no chat ao começar. Null = nenhuma.</summary>

@@ -38,7 +38,18 @@ public class ScreenCapturerLinux : IScreenCapturer
 
     public void Dispose()
     {
-        LibX11.XCloseDisplay(Display);
+        // O técnico sai enquanto o laço de captura ainda pode estar no meio de um quadro: fechar a
+        // conexão com o X sem a trava (ou duas vezes) derrubava o app com "Segmentation fault",
+        // fechando o suporte do usuário no modo "Apenas executar".
+        lock (_screenBoundsLock)
+        {
+            if (Display != nint.Zero)
+            {
+                LibX11.XCloseDisplay(Display);
+                Display = nint.Zero;
+            }
+            // Os quadros ficam para o GC: o envio do último quadro pode ainda estar usando.
+        }
         GC.SuppressFinalize(this);
     }
     public IEnumerable<string> GetDisplayNames()
@@ -48,18 +59,26 @@ public class ScreenCapturerLinux : IScreenCapturer
 
     public SKRect GetFrameDiffArea()
     {
-        if (_currentFrame is null)
+        lock (_screenBoundsLock)
         {
-            return SKRect.Empty;
-        }
+            if (_currentFrame is null)
+            {
+                return SKRect.Empty;
+            }
 
-        return _imageHelper.GetDiffArea(_currentFrame, _previousFrame, CaptureFullscreen);
+            return _imageHelper.GetDiffArea(_currentFrame, _previousFrame, CaptureFullscreen);
+        }
     }
 
     public Result<SKBitmap> GetNextFrame()
     {
         lock (_screenBoundsLock)
         {
+            if (Display == nint.Zero)
+            {
+                return Result.Fail<SKBitmap>("O capturador de tela já foi encerrado.");
+            }
+
             try
             {
                 if (_currentFrame != null)
@@ -100,6 +119,11 @@ public class ScreenCapturerLinux : IScreenCapturer
 
     public void Init()
     {
+        if (Display == nint.Zero)
+        {
+            return;
+        }
+
         try
         {
             CaptureFullscreen = true;

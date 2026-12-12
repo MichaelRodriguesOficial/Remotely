@@ -138,9 +138,16 @@ public class Viewer : IViewer
         await CalculateLatency();
     }
 
+    private int _disposed;
+
     public void Dispose()
     {
         DisconnectRequested = true;
+        // O hub (técnico saiu) e o fim do laço de captura chamam Dispose: só a primeira vale.
+        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        {
+            return;
+        }
         _audioCapturer.AudioSampleReady -= AudioCapturer_AudioSampleReady;
         _audioCapturer.SetEnabled(ViewerConnectionId, false);
         Disposer.TryDisposeAll(Capturer);

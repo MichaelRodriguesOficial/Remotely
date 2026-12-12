@@ -31,26 +31,53 @@ public class DefaultUserFiles : IUserFiles
             return [];
         }
 
-        try
+        // GNOME e a maioria das distribuições têm o zenity; KDE tem o kdialog. Sem nenhum dos dois,
+        // avisa (antes o clipe não fazia nada e o usuário ficava sem saber por quê).
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var safeTitle = title.Replace("\"", "");
+        var pickers = new (string File, string[] Args, char Separator)[]
         {
-            using var process = Process.Start(new ProcessStartInfo("zenity",
-                $"--file-selection --multiple --separator=\"|\" --title=\"{title.Replace("\"", "")}\"")
+            ("zenity", ["--file-selection", "--multiple", "--separator=|", $"--title={safeTitle}"], '|'),
+            ("kdialog", ["--getopenfilename", home, "--multiple", "--separate-output", "--title", safeTitle], '\n'),
+        };
+
+        foreach (var picker in pickers)
+        {
+            try
             {
-                RedirectStandardOutput = true,
-                UseShellExecute = false
-            });
-            if (process is null)
+                var info = new ProcessStartInfo(picker.File)
+                {
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false
+                };
+                foreach (var arg in picker.Args)
+                {
+                    info.ArgumentList.Add(arg);
+                }
+                using var process = Process.Start(info);
+                if (process is null)
+                {
+                    continue;
+                }
+                var output = await process.StandardOutput.ReadToEndAsync();
+                await process.WaitForExitAsync();
+                return output.Trim().Split(picker.Separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(File.Exists)
+                    .ToList();
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // Programa não instalado: tenta o próximo.
+            }
+            catch
             {
                 return [];
             }
-            var output = await process.StandardOutput.ReadToEndAsync();
-            await process.WaitForExitAsync();
-            return output.Trim().Split('|', StringSplitOptions.RemoveEmptyEntries).Where(File.Exists).ToList();
         }
-        catch
-        {
-            return [];
-        }
+
+        throw new PlatformNotSupportedException(
+            "Não há janela de escolher arquivos neste computador (instale o zenity). Você pode arrastar o arquivo para a janela do chat.");
     }
 
     public string? SaveToDownloads(string fileName, byte[] data)

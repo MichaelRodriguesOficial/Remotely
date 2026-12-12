@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## v1.59.2 — Correções achadas nos testes em Linux
+
+Testes da v1.59.1 rodados num Linux de teste (servidor, agente e app de suporte do release). O que falhou foi corrigido:
+
+- **App de suporte no Linux fechava sozinho** ("Segmentation fault") quando o técnico saía da sessão no modo "Apenas executar". O fim do acesso fechava a conexão com a tela (X11) enquanto ainda havia um quadro sendo capturado, e às vezes duas vezes. Agora o encerramento espera o quadro e só acontece uma vez.
+- **Botão "Assumir controle" nunca aparecia** na sessão aberta em "Somente visualizar": o servidor calculava, mas o campo não ia para o visualizador.
+- **API `POST /api/Scripting/ExecuteCommand` sempre dava 404** depois de 30 segundos: o agente avisava o fim do comando com um dado a menos e o servidor não reconhecia.
+- **Logs do app de suporte rodando como usuário comum**: sem permissão na pasta do sistema, cada linha de log virava um erro na tela. Agora usa a pasta do próprio usuário (`~/.local/state/remotely/Logs` no Linux, `%LocalAppData%\Remotely\Logs` no Windows).
+- **Anexar arquivo no chat do usuário (Linux)**: sem o zenity o botão não fazia nada. Agora tenta também o kdialog (KDE) e, sem nenhum dos dois, avisa no chat que dá para arrastar o arquivo para a janela.
+- Alerta e e-mail de script com erro agora em português.
+
 ## v1.59.1 — Revisão geral de segurança
 
 **Tokens dos agentes amarrados ao computador**

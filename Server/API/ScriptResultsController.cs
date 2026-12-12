@@ -120,7 +120,7 @@ public class ScriptResultsController : ControllerBase
             {
                 await _dataService.AddAlert(result.DeviceID,
                     savedScript.OrganizationID,
-                    $"Alert triggered while running script {savedScript.Name}.",
+                    $"O script \"{savedScript.Name}\" deu erro.",
                     string.Join("\n", errorOut));
             }
 
@@ -147,14 +147,13 @@ public class ScriptResultsController : ControllerBase
                     static string Enc(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 
                     await _emailSender.SendEmailAsync(savedScript.SendErrorEmailTo,
-                        "Script Run Alert",
-                        $"An alert was triggered while running script {Enc(savedScript.Name)} on device {Enc(device.DeviceName)}. <br /><br />" +
-                            $"Device ID: {Enc(device.ID)} <br /> " +
-                            $"Device Name: {Enc(device.DeviceName)} <br /> " +
-                            $"Device Alias: {Enc(device.Alias)} <br /> " +
-                            $"Device Group (if any): {Enc(groupName)} <br /> " +
-
-                            $"Error Output: <br /> <br /> " +
+                        $"Script com erro: {savedScript.Name}",
+                        $"O script <b>{Enc(savedScript.Name)}</b> deu erro em <b>{Enc(device.DeviceName)}</b>. <br /><br />" +
+                            $"ID do computador: {Enc(device.ID)} <br /> " +
+                            $"Nome: {Enc(device.DeviceName)} <br /> " +
+                            $"Apelido: {Enc(device.Alias)} <br /> " +
+                            $"Grupo: {Enc(groupName)} <br /> " +
+                            $"Saída de erro: <br /> <br /> " +
                             $"{string.Join("<br /> <br />", errorOut.Select(Enc))}");
                 }
             }
