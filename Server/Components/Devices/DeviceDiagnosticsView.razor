@@ -238,12 +238,13 @@
                                             @if (DiagnosticRepairs.Get(item.Repair) is { } itemRepair &&
                                                  Permissions.Repairs &&
                                                  DiagnosticRepairs.IsAvailable(itemRepair, Device.Platform) &&
-                                                 item.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error)
+                                                 (item.Status is DiagnosticStatus.Warning or DiagnosticStatus.Error || DiagnosticRepairs.ActionLabel(item.Repair) is not null))
                                             {
+                                                var actionLabel = DiagnosticRepairs.ActionLabel(item.Repair);
                                                 <button type="button" class="btn btn-sm diag-fix-btn" disabled="@(!CanRepair)"
                                                         title="@(CanRepair ? itemRepair.Name : "Disponível com o dispositivo online")"
                                                         @onclick="() => OpenRepair(itemRepair, item.RepairTarget)">
-                                                    <i class="fa-solid fa-wrench"></i> Corrigir
+                                                    <i class="@(actionLabel is null ? "fa-solid fa-wrench" : itemRepair.Icon)"></i> @(actionLabel ?? "Corrigir")
                                                 </button>
                                             }
                                         </span>
@@ -437,6 +438,12 @@
     {
         await base.OnInitializedAsync();
         EnsureUserSet();
+        if (string.Equals(Device.Platform, "Windows", StringComparison.OrdinalIgnoreCase))
+        {
+            // Nota de saúde e inicialização são rápidas: já vêm marcadas no Windows.
+            _selected.Add(DiagnosticTests.Health);
+            _selected.Add(DiagnosticTests.Startup);
+        }
         _nameFormat = (await DataService.GetSettings()).UserNameDisplayFormat;
         await LoadRuns(selectLatest: true);
 

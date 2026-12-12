@@ -540,7 +540,8 @@ public class DiagnosticsRunner : IDiagnosticsRunner
         // 6. Programas desatualizados (winget)
         try
         {
-            var (updates, _) = await WindowsMaintenance.ListPackageUpdates(ct);
+            // Na nota, o winget tem no máximo 45 s; se demorar mais, a etapa fica de fora.
+            var (updates, _) = await WindowsMaintenance.ListPackageUpdates(ct, 45);
             if (updates is not null)
             {
                 var status = updates.Count > 15 ? DiagnosticStatus.Error : updates.Count > 0 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok;

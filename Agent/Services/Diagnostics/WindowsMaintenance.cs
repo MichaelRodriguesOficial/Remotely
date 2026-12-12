@@ -503,14 +503,14 @@ internal static class WindowsMaintenance
 
     public static readonly string[] WingetCommon = ["--accept-source-agreements", "--disable-interactivity"];
 
-    public static async Task<(List<PackageUpdate>? Updates, string? Error)> ListPackageUpdates(CancellationToken ct)
+    public static async Task<(List<PackageUpdate>? Updates, string? Error)> ListPackageUpdates(CancellationToken ct, int timeoutSeconds = 180)
     {
         var winget = FindWinget();
         if (winget is null)
         {
             return (null, "O winget (Instalador de Aplicativo) não está instalado neste computador.");
         }
-        var (exit, output) = await RunProcess(winget, ["upgrade", "--include-unknown", .. WingetCommon], 180, ct);
+        var (exit, output) = await RunProcess(winget, ["upgrade", "--include-unknown", .. WingetCommon], timeoutSeconds, ct);
         var updates = ParseWingetTable(output);
         if (updates is null)
         {

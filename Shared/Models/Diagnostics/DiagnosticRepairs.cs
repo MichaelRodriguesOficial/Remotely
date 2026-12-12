@@ -57,6 +57,20 @@ public static class DiagnosticRepairs
     /// <summary>"all" no reparo de programas: atualiza tudo o que tiver versão nova.</summary>
     public const string AllPackages = "all";
 
+    /// <summary>
+    /// Reparos que são uma ação pedida pelo técnico (desativar um item, atualizar um programa), e não a
+    /// correção de um problema: o botão aparece mesmo em linhas sem alerta, com o verbo da ação.
+    /// </summary>
+    public static string? ActionLabel(string? repairId) => repairId switch
+    {
+        StartupDisable => "Desativar",
+        StartupEnable => "Ativar",
+        StartupRemove => "Remover",
+        ProgramsUpdate => "Atualizar",
+        DriversInstall => "Instalar",
+        _ => null
+    };
+
     public sealed record RepairInfo(
         string Id,
         string Name,
