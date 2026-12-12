@@ -126,11 +126,15 @@
                                         <i class="fa-regular fa-star"></i> Tornar padrão
                                     </button>
                                 }
-                                <button type="button" class="btn btn-sm btn-ghost text-danger" disabled="@_deletingOrg"
-                                        title="Excluir a organização e tudo dela; os agentes se desinstalam dos computadores"
-                                        @onclick="() => DeleteOrganization(org)">
-                                    <i class="fa-solid fa-trash-can"></i> Excluir
-                                </button>
+                                @* A sua organização não aparece para excluir (sua conta seria apagada junto; o servidor também recusa). *@
+                                @if (!mine)
+                                {
+                                    <button type="button" class="btn btn-sm btn-ghost text-danger" disabled="@_deletingOrg"
+                                            title="Excluir a organização e tudo dela; os agentes se desinstalam dos computadores"
+                                            @onclick="() => DeleteOrganization(org)">
+                                        <i class="fa-solid fa-trash-can"></i> Excluir
+                                    </button>
+                                }
                             </div>
                         </div>
                     }

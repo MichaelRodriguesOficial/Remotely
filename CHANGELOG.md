@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.58.2 — Ajuste da tela de organizações
+
+- Configuração do servidor › Organizações: o botão Excluir não aparece mais na sua própria organização (o servidor já recusava; agora a tela também não oferece).
+
 ## v1.58.1 — Correções dos testes no BRA3IT002
 
 - Drivers no Windows Update: o teste dava "Resposta inesperada do Windows Update". A saída de erro do PowerShell (avisos de progresso) vinha colada depois do resultado e estragava a leitura; agora ela é descartada, e se ainda assim falhar a mensagem mostra o começo do que o Windows respondeu.
