@@ -27,4 +27,10 @@ public interface IDesktopHubClient
     Task SendDtoToClient(byte[] dtoWrapper, string viewerConnectionId);
 
     Task ViewerDisconnected(string viewerId);
+
+    /// <summary>
+    /// Sessão assistida: o técnico pediu permissão de administrador e o agente já abriu a sessão como
+    /// SYSTEM. Esta janela (do usuário) fecha, para não ficarem duas.
+    /// </summary>
+    Task CloseAfterElevation();
 }

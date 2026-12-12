@@ -1,5 +1,19 @@
 ﻿# Changelog
 
+## v1.58.0 — Suporte sem senha de administrador e revisão de segurança
+
+**Atalho, ícone e suporte instantâneo sem pedir administrador (modelo AnyDesk)**
+- O app de suporte abre como o próprio usuário: o atalho da área de trabalho, o ícone ao lado do relógio e o suporte instantâneo não pedem mais senha de administrador (em empresas com AD o usuário não tem). O ícone da bandeja também passa a abrir no login de quem é administrador do computador (antes o Windows bloqueava).
+- Novo botão **Administrador** no visualizador, na sessão assistida de um computador com o agente: o agente (serviço SYSTEM) reabre a sessão na mesma sessão do Windows e o visualizador reconecta sozinho. A partir daí o técnico vê os pedidos do Windows (UAC) e digita a senha de administrador neles; o usuário não precisa saber senha. A janela de suporte do usuário fecha quando a sessão elevada está pronta, e a sessão continua sem pedir aceite de novo.
+- O servidor confere antes de elevar: técnico logado, perfil com teclado/mouse e ações de sistema, acesso ao computador no painel, agente online, mesmo nome de computador e mesma organização. O agente confere que o processo informado é mesmo a janela de suporte numa sessão de usuário. Sem agente instalado, o botão não aparece (o usuário pode abrir o suporte com "Executar como administrador").
+
+**Revisão de segurança e bugs**
+- Limpeza de disco, destravar impressão e limpeza de temporários: arquivos só são apagados se estiverem de fato dentro da pasta limpa (conferido pelo caminho real do arquivo aberto, antes de apagar). Um usuário não consegue mais trocar uma pasta Temp, da Lixeira ou do WER por um link para o System32 e fazer o agente apagar arquivos do sistema. No Linux, /var/tmp é limpo pelo find, sem seguir links.
+- Inicialização e nota de saúde: o agente não segue links do usuário nas pastas de perfil e não consulta caminhos de rede apontados por itens de inicialização (evita capturar a autenticação da conta do computador).
+- "Enviar arquivo ao técnico" no Windows: a janela de escolher arquivos abre como o usuário logado, nunca como SYSTEM (pelo seletor daria para abrir um prompt de comando com poder total).
+- Desinstalação: `Remotely_Agent.exe --uninstall` avisa quando não está como administrador; um computador sai da fila de desinstalação assim que recebe a ordem (reinstalar depois não faz o agente se desinstalar de novo).
+- Excluir organização: o SuperAdmin não pode excluir a própria organização (a conta dele seria apagada junto).
+
 ## v1.57.0 — Nota de saúde e manutenção do Windows
 
 Ideias adaptadas do projeto WinForge, de Guilherme Henn (github.com/guilhermehenn/winforge, GPLv3).

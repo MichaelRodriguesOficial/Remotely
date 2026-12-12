@@ -308,7 +308,8 @@ internal static class WindowsMaintenance
 
     private static void ReadFolder(List<StartupEntry> entries, RegistryKey root, string folder, string approvedPath, string location, string? sid, string owner, string? profile)
     {
-        if (!Directory.Exists(folder))
+        // Pasta do usuário: sem seguir links que ele tenha posto no caminho.
+        if (profile is not null ? !SafeFileDelete.IsPlainPath(profile, folder) : !Directory.Exists(folder))
         {
             return;
         }
@@ -328,7 +329,21 @@ internal static class WindowsMaintenance
     private static string? MissingTarget(string command, string? profile)
     {
         var path = CommandPath(command, profile);
-        if (path is null || !Path.IsPathRooted(path))
+        // Caminho de rede: o agente (SYSTEM) não consulta. Um usuário poderia apontar um item para um
+        // servidor dele e capturar a autenticação da conta do computador.
+        if (path is null || !Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal) ||
+            path.StartsWith("//", StringComparison.Ordinal))
+        {
+            return null;
+        }
+        try
+        {
+            if (new DriveInfo(Path.GetPathRoot(path)!).DriveType is not (DriveType.Fixed or DriveType.Removable))
+            {
+                return null;
+            }
+        }
+        catch
         {
             return null;
         }

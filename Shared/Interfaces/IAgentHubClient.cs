@@ -14,6 +14,20 @@ public interface IAgentHubClient
         string orgId,
         int targetSessionId);
 
+    /// <summary>
+    /// Sessão assistida (atalho ou ícone, como o usuário) que o técnico pediu para elevar: o agente confere o
+    /// processo do app, abre a sessão como SYSTEM na mesma sessão do Windows e o visualizador reconecta.
+    /// </summary>
+    Task ElevateAttendedSession(
+        string viewerConnectionId,
+        string sessionId,
+        string accessKey,
+        string userConnectionId,
+        string requesterName,
+        string orgName,
+        string orgId,
+        int attendedProcessId);
+
     Task SendChatMessage(
         string senderName, 
         string message, 

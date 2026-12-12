@@ -1,4 +1,4 @@
-import { AudioButton, VideoCodecButton, TakeControlButton, ChangeScreenButton, ScreenSelectMenu, ClipboardTransferButton, ClipboardTransferMenu, TypeClipboardButton, ConnectButton, CtrlAltDelButton, DisconnectButton, FileTransferButton, FileTransferInput, FitToScreenButton, ScreenViewer, BlockInputButton, InviteButton, KeyboardButton, TouchKeyboardInput, MenuFrame, MenuButton, ScreenViewerWrapper, WindowsSessionSelect, FileTransferMenu, FileUploadButtton, FileDownloadButton, ViewOnlyButton, FullScreenButton, RequesterNameInput, SessionIDInput, ConnectForm, CloseAllPopupMenus, ExtrasMenu, ExtrasMenuButton, WindowsSessionMenuButton, WindowsSessionMenu, MetricsButton, MetricsFrame, SetStatusMessage, PanelButton, SidePanel, SidePanelClose, RestartButton, ClipboardSyncButton, SendClipboardButton, WaitOverlayCancel, Confirm, PromptText, ShortcutsButton, ShortcutsMenu, RestartSafeButton, SessionEndedClose, ShowWaitOverlay, HideWaitOverlay, PrivacyScreenButton, PromptSessionNote, } from "./UI.js";
+import { AudioButton, VideoCodecButton, TakeControlButton, ElevateButton, ChangeScreenButton, ScreenSelectMenu, ClipboardTransferButton, ClipboardTransferMenu, TypeClipboardButton, ConnectButton, CtrlAltDelButton, DisconnectButton, FileTransferButton, FileTransferInput, FitToScreenButton, ScreenViewer, BlockInputButton, InviteButton, KeyboardButton, TouchKeyboardInput, MenuFrame, MenuButton, ScreenViewerWrapper, WindowsSessionSelect, FileTransferMenu, FileUploadButtton, FileDownloadButton, ViewOnlyButton, FullScreenButton, RequesterNameInput, SessionIDInput, ConnectForm, CloseAllPopupMenus, ExtrasMenu, ExtrasMenuButton, WindowsSessionMenuButton, WindowsSessionMenu, MetricsButton, MetricsFrame, SetStatusMessage, PanelButton, SidePanel, SidePanelClose, RestartButton, ClipboardSyncButton, SendClipboardButton, WaitOverlayCancel, Confirm, PromptText, ShortcutsButton, ShortcutsMenu, RestartSafeButton, SessionEndedClose, ShowWaitOverlay, HideWaitOverlay, PrivacyScreenButton, PromptSessionNote, } from "./UI.js";
 import { SetSettings } from "./SettingsService.js";
 import { Sound } from "./Sound.js";
 import { ViewerApp } from "./App.js";
@@ -71,6 +71,29 @@ var pointerMoveTimeout = -1;
 export function ApplyInputHandlers() {
     var _a, _b;
     InitChatPanel();
+    ElevateButton === null || ElevateButton === void 0 ? void 0 : ElevateButton.addEventListener("click", async () => {
+        if (!confirm("Reabrir esta sessão com permissão de administrador?\n\n" +
+            "O agente do computador assume a sessão (a janela de suporte do usuário fecha) e você passa a ver " +
+            "os pedidos do Windows (UAC), podendo digitar a senha de administrador neles.")) {
+            return;
+        }
+        ElevateButton.disabled = true;
+        const result = await ViewerApp.ViewerHubConnection.ElevateSession();
+        ElevateButton.disabled = false;
+        if (!(result === null || result === void 0 ? void 0 : result.IsSuccess)) {
+            ShowToast((result === null || result === void 0 ? void 0 : result.Reason) || "Não foi possível pedir permissão de administrador.", 8000);
+            return;
+        }
+        ViewerApp.IsWaitingForElevation = true;
+        ShowWaitOverlay("Pedindo permissão de administrador", "O agente está reabrindo a sessão. A imagem volta em alguns segundos.");
+        window.setTimeout(() => {
+            if (ViewerApp.IsWaitingForElevation) {
+                ViewerApp.IsWaitingForElevation = false;
+                HideWaitOverlay();
+                ShowToast("O agente não respondeu. A sessão continua como estava.", 8000);
+            }
+        }, 45000);
+    });
     TakeControlButton === null || TakeControlButton === void 0 ? void 0 : TakeControlButton.addEventListener("click", async () => {
         await ViewerApp.ViewerHubConnection.TakeControl();
     });

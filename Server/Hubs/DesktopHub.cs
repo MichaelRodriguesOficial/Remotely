@@ -139,14 +139,40 @@ public class DesktopHub : Hub<IDesktopHubClient>
         }
     }
 
-    public Task NotifyViewersRelaunchedScreenCasterReady(string[] viewerIDs)
+    public async Task NotifyViewersRelaunchedScreenCasterReady(string[] viewerIDs)
     {
         SessionInfo.DesktopConnectionId = Context.ConnectionId;
-        return _viewerHub.Clients
+        await _viewerHub.Clients
             .Clients(viewerIDs)
             .RelaunchedScreenCasterReady(
                 SessionInfo.UnattendedSessionId,
                 SessionInfo.AccessKey);
+
+        // Sessão assistida elevada pelo técnico: o app do agente está pronto, então o técnico sai da sessão
+        // assistida e a janela do usuário fecha (senão ficariam duas sessões abertas no computador).
+        if (SessionInfo.ElevatedFrom is { } attended)
+        {
+            SessionInfo.ElevatedFrom = null;
+            foreach (var viewerId in viewerIDs)
+            {
+                attended.ViewerList.Remove(viewerId);
+            }
+            if (!string.IsNullOrWhiteSpace(attended.DesktopConnectionId))
+            {
+                try
+                {
+                    foreach (var viewerId in viewerIDs)
+                    {
+                        await Clients.Client(attended.DesktopConnectionId).ViewerDisconnected(viewerId);
+                    }
+                    await Clients.Client(attended.DesktopConnectionId).CloseAfterElevation();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Could not close the attended window after elevation.");
+                }
+            }
+        }
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
@@ -215,6 +241,23 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
         SessionInfo.LoggedOnUserLogin = Clean(login);
         SessionInfo.LoggedOnUserName = Clean(displayName);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Sessão assistida aberta num computador com o agente: guarda o ID do computador e o processo do app,
+    /// para o técnico poder pedir permissão de administrador (ViewerHub.ElevateAttendedSession).
+    /// Nada aqui dá acesso: o servidor confere o perfil e o acesso do técnico ao computador, e o agente confere o processo.
+    /// </summary>
+    public Task ReceiveAttendedDeviceInfo(string? deviceId, int windowsSessionId, int processId)
+    {
+        if (SessionInfo.Mode == RemoteControlMode.Attended &&
+            Guid.TryParse(deviceId, out _) &&
+            processId > 0)
+        {
+            SessionInfo.AttendedDeviceId = deviceId!.Trim();
+            SessionInfo.AttendedProcessId = processId;
+        }
         return Task.CompletedTask;
     }
 

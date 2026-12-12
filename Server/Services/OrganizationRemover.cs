@@ -30,6 +30,11 @@ public class OrganizationRemover(
             return Result.Fail<int>("Só um SuperAdmin exclui uma organização.");
         }
 
+        if (string.Equals(actor.OrganizationID, organizationId, StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Fail<int>("Você não pode excluir a sua própria organização (sua conta seria apagada junto).");
+        }
+
         var org = await dataService.GetOrganizationById(organizationId);
         if (!org.IsSuccess)
         {

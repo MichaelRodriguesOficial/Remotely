@@ -165,6 +165,26 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         }
     }
 
+    public async Task CloseAfterElevation()
+    {
+        // Só a janela assistida (do usuário) fecha: a sessão continua no processo aberto pelo agente.
+        if (_appState.Mode != Remotely.Desktop.Shared.Enums.AppMode.Attended)
+        {
+            return;
+        }
+        _logger.LogInformation("The technician elevated the session through the agent. Closing the attended window.");
+        try
+        {
+            await DisconnectAllViewers();
+            await _serviceProvider.GetRequiredService<Remotely.Desktop.Shared.Abstractions.IShutdownService>().Shutdown();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while closing after elevation.");
+            Environment.Exit(0);
+        }
+    }
+
     public async Task Disconnect(string reason)
     {
         _logger.LogInformation("Disconnecting caster socket.  Reason: {reason}", reason);
@@ -339,6 +359,21 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
             // Servidor antigo (sem o método) ou falha ao ler o nome: o técnico vê "Usuário", como antes.
             _logger.LogDebug(ex, "Could not send the logged-on user to the server.");
         }
+
+        try
+        {
+            // Computador com o agente instalado: o técnico pode pedir permissão de administrador
+            // (o agente reabre a sessão como SYSTEM, sem o usuário precisar de senha).
+            if (Remotely.Desktop.Shared.Utilities.InstalledAgent.GetDeviceId() is { } deviceId)
+            {
+                using var process = System.Diagnostics.Process.GetCurrentProcess();
+                await connection.InvokeAsync("ReceiveAttendedDeviceInfo", deviceId, process.SessionId, Environment.ProcessId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not send the installed agent's device ID to the server.");
+        }
     }
 
     public Task SendConnectionRequestDenied(string viewerID)
@@ -443,6 +478,7 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         connection.On<string, string, bool, Guid>(nameof(RequestScreenCast), RequestScreenCast);
         connection.On<byte[], string>(nameof(SendDtoToClient), SendDtoToClient);
         connection.On<string>(nameof(ViewerDisconnected), ViewerDisconnected);
+        connection.On(nameof(CloseAfterElevation), CloseAfterElevation);
         connection.On<RemoteControlAccessRequest, PromptForAccessResult>(nameof(PromptForAccess), request => PromptForAccess(request, CancellationToken.None));
     }
 

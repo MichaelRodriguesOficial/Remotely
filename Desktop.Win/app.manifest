@@ -16,7 +16,11 @@
             Remove this element if your application requires this virtualization for backwards
             compatibility.
         -->
-		  <requestedExecutionLevel level="highestAvailable" uiAccess="false" />
+		  <!-- asInvoker: o atalho, o ícone da bandeja e o suporte instantâneo abrem sem pedir senha de
+		       administrador (em empresas com AD o usuário não tem). Quando o técnico precisa de administrador,
+		       pede pelo visualizador e o agente (serviço SYSTEM) reabre a sessão elevada, como no AnyDesk.
+		       O acesso pelo painel já roda como SYSTEM, aberto pelo agente. -->
+		  <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

@@ -11,8 +11,8 @@ public class UserFilesWin : IUserFiles
 {
     private static string Explorer => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
 
-    public Task<IReadOnlyList<string>> PickFiles() =>
-        Task.Run(() => UserShellFolders.PickFilesAsUser("Anexar no chat"));
+    public Task<IReadOnlyList<string>> PickFiles(string title = "Anexar no chat") =>
+        Task.Run(() => UserShellFolders.PickFilesAsUser(title));
 
     public string? SaveToDownloads(string fileName, byte[] data)
     {

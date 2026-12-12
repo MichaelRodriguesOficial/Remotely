@@ -9,7 +9,7 @@ namespace Remotely.Desktop.Shared.Abstractions;
 public interface IUserFiles
 {
     /// <summary>Janela "Abrir" do usuário. Vazio quando ele cancela.</summary>
-    Task<IReadOnlyList<string>> PickFiles();
+    Task<IReadOnlyList<string>> PickFiles(string title = "Anexar no chat");
 
     /// <summary>Salva na pasta Downloads do usuário e devolve o caminho.</summary>
     string? SaveToDownloads(string fileName, byte[] data);
@@ -24,7 +24,7 @@ public interface IUserFiles
 /// <summary>Linux e modo sem SYSTEM: o app já roda como o usuário.</summary>
 public class DefaultUserFiles : IUserFiles
 {
-    public async Task<IReadOnlyList<string>> PickFiles()
+    public async Task<IReadOnlyList<string>> PickFiles(string title = "Anexar no chat")
     {
         if (OperatingSystem.IsWindows())
         {
@@ -34,7 +34,7 @@ public class DefaultUserFiles : IUserFiles
         try
         {
             using var process = Process.Start(new ProcessStartInfo("zenity",
-                "--file-selection --multiple --separator=\"|\" --title=\"Anexar no chat\"")
+                $"--file-selection --multiple --separator=\"|\" --title=\"{title.Replace("\"", "")}\"")
             {
                 RedirectStandardOutput = true,
                 UseShellExecute = false

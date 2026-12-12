@@ -142,9 +142,11 @@ internal static partial class RepairRunner
                 var usersRoot = Path.Combine(systemDrive + "\\", "Users");
                 if (Directory.Exists(usersRoot))
                 {
+                    // Só pastas Temp de verdade (nenhum link do usuário no caminho).
                     tempDirs.AddRange(SafeDirectories(usersRoot)
-                        .Select(x => Path.Combine(x, "AppData", "Local", "Temp"))
-                        .Where(Directory.Exists));
+                        .Select(x => (Profile: x, Temp: Path.Combine(x, "AppData", "Local", "Temp")))
+                        .Where(x => SafeFileDelete.IsPlainPath(x.Profile, x.Temp))
+                        .Select(x => x.Temp));
                 }
                 var (tempFiles, tempBytes) = DeleteContents(tempDirs, TimeSpan.FromDays(2), ct);
                 Step(test, "Arquivos temporários", $"{tempFiles} arquivo(s), {FormatBytes(tempBytes)}", DiagnosticStatus.Ok);
@@ -506,8 +508,11 @@ internal static partial class RepairRunner
                         exit == 0 ? DiagnosticStatus.Ok : DiagnosticStatus.Info);
                 }
 
-                var (tmpFiles, tmpBytes) = DeleteContents(["/var/tmp"], TimeSpan.FromDays(30), ct);
-                Step(test, "Temporários antigos (/var/tmp)", $"{tmpFiles} arquivo(s), {FormatBytes(tmpBytes)}", DiagnosticStatus.Ok);
+                // /var/tmp é de todos: o find apaga sem seguir links (um usuário não faz o root apagar outro lugar).
+                var (findExit, findOutput) = await Tool("find", ["/var/tmp", "-xdev", "-mindepth", "1", "-type", "f", "-mtime", "+30", "-print", "-delete"], 600, ct);
+                var tmpFiles = findOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
+                Step(test, "Temporários antigos (/var/tmp)", findExit == 0 ? $"{tmpFiles} arquivo(s)" : $"Falhou (código {findExit})",
+                    findExit == 0 ? DiagnosticStatus.Ok : DiagnosticStatus.Info);
 
                 var freed = Math.Max(0, FreeBytes("/") - before);
                 Step(test, "Espaço liberado em /", FormatBytes(freed), DiagnosticStatus.Ok);
@@ -619,9 +624,18 @@ internal static partial class RepairRunner
         }
     }
 
-    /// <summary>Apaga arquivos (e pastas vazias) mais antigos que <paramref name="olderThan"/>. Ignora os que estão em uso.</summary>
+    /// <summary>
+    /// Apaga arquivos (e pastas vazias) mais antigos que <paramref name="olderThan"/>. Ignora os que estão em uso.
+    /// No Windows, só apaga o que está de fato dentro da pasta (ver <see cref="SafeFileDelete"/>): links
+    /// colocados pelo usuário não fazem o agente apagar arquivos de outro lugar.
+    /// </summary>
     private static (int Files, long Bytes) DeleteContents(IEnumerable<string> directories, TimeSpan olderThan, CancellationToken ct, string? keep = null)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new PlatformNotSupportedException();
+        }
+
         var files = 0;
         var bytes = 0L;
         var limit = DateTime.Now - olderThan;
@@ -634,14 +648,14 @@ internal static partial class RepairRunner
 
         foreach (var directory in directories)
         {
-            if (!Directory.Exists(directory))
+            if (!Directory.Exists(directory) || SafeFileDelete.VerifiedRoot(directory) is not { } root)
             {
                 continue;
             }
 
             try
             {
-                foreach (var file in Directory.EnumerateFiles(directory, "*", options))
+                foreach (var file in Directory.EnumerateFiles(root, "*", options))
                 {
                     ct.ThrowIfCancellationRequested();
                     try
@@ -653,10 +667,11 @@ internal static partial class RepairRunner
                             continue;
                         }
                         var length = info.Length;
-                        info.Attributes = FileAttributes.Normal;
-                        info.Delete();
-                        files++;
-                        bytes += length;
+                        if (SafeFileDelete.TryDelete(file, root))
+                        {
+                            files++;
+                            bytes += length;
+                        }
                     }
                     catch (OperationCanceledException)
                     {
@@ -668,13 +683,13 @@ internal static partial class RepairRunner
                     }
                 }
 
-                foreach (var sub in Directory.EnumerateDirectories(directory, "*", options).OrderByDescending(x => x.Length))
+                foreach (var sub in Directory.EnumerateDirectories(root, "*", options).OrderByDescending(x => x.Length))
                 {
                     try
                     {
                         if (!Directory.EnumerateFileSystemEntries(sub).Any())
                         {
-                            Directory.Delete(sub);
+                            SafeFileDelete.TryDelete(sub, root, directory: true);
                         }
                     }
                     catch

@@ -993,6 +993,57 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
     }
 
+    public async Task ElevateAttendedSession(string viewerConnectionId, string sessionId, string accessKey, string userConnectionId, string requesterName, string orgName, string orgId, int attendedProcessId)
+    {
+        try
+        {
+            EnsureHubConnection();
+
+            if (!_isServerVerified)
+            {
+                _logger.LogWarning("Elevation attempted before server was verified.");
+                return;
+            }
+
+            // A sessão do Windows vem do processo de verdade (não do que o app informou ao servidor):
+            // tem de ser o app de suporte deste computador, aberto numa sessão de usuário.
+            var windowsSession = OperatingSystem.IsWindows() ? AttendedProcessSession(attendedProcessId) : null;
+            if (windowsSession is null)
+            {
+                _logger.LogWarning("Elevation refused: process {pid} is not an attended support window.", attendedProcessId);
+                await _hubConnection.SendAsync("SendConnectionFailedToViewers", new List<string> { viewerConnectionId });
+                return;
+            }
+
+            _logger.LogInformation("Elevating attended session (process {pid}, Windows session {session}) requested by {requester}.",
+                attendedProcessId, windowsSession, requesterName);
+            await _appLauncher.RestartScreenCaster([viewerConnectionId], sessionId, accessKey, userConnectionId, requesterName, orgName, orgId, _hubConnection, windowsSession.Value);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while elevating an attended session.");
+        }
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static int? AttendedProcessSession(int processId)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(processId);
+            var expected = Path.GetFileNameWithoutExtension(Remotely.Shared.Utilities.EnvironmentHelper.DesktopExecutableFileName);
+            if (!string.Equals(process.ProcessName, expected, StringComparison.OrdinalIgnoreCase) || process.SessionId <= 0)
+            {
+                return null;
+            }
+            return process.SessionId;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public async Task RemoteControl(Guid sessionId, string accessKey, string userConnectionId, string requesterName, string orgName, string orgId)
     {
         try
@@ -1336,6 +1387,10 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, string, string, string, string, string, string, int>(
             nameof(ChangeWindowsSession),
             ChangeWindowsSession);
+
+        _hubConnection.On<string, string, string, string, string, string, string, int>(
+            nameof(ElevateAttendedSession),
+            ElevateAttendedSession);
 
         _hubConnection.On<string, string, string, string, bool, string>(nameof(SendChatMessage), SendChatMessage);
         _hubConnection.On<ChatMessage, string, string, string>(nameof(SendChatMessageV2), SendChatMessageV2);

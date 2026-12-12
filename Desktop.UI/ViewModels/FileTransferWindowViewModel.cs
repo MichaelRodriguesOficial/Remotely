@@ -25,16 +25,19 @@ public class FileTransferWindowViewModel : BrandedViewModelBase, IFileTransferWi
 {
     private readonly IFileTransferService _fileTransferService;
     private readonly IViewer _viewer;
+    private readonly IUserFiles _userFiles;
 
     public FileTransferWindowViewModel(
        IViewer viewer,
        IBrandingProvider brandingProvider,
        IUiDispatcher dispatcher,
        IFileTransferService fileTransferService,
+       IUserFiles userFiles,
        ILogger<FileTransferWindowViewModel> logger)
        : base(brandingProvider, dispatcher, logger)
     {
         _viewer = viewer;
+        _userFiles = userFiles;
         _fileTransferService = fileTransferService;
         ViewerName = viewer.Name;
         ViewerConnectionId = viewer.ViewerConnectionId;
@@ -100,6 +103,18 @@ public class FileTransferWindowViewModel : BrandedViewModelBase, IFileTransferWi
     {
         if (window is null)
         {
+            return;
+        }
+
+        // No Windows o app pode estar como SYSTEM (acesso pelo painel ou sessão elevada pelo técnico):
+        // a janela "Abrir" roda como o usuário logado, nunca com poder de SYSTEM (por ela daria para
+        // abrir um prompt de comando como SYSTEM).
+        if (OperatingSystem.IsWindows())
+        {
+            foreach (var path in await _userFiles.PickFiles("Enviar arquivo ao técnico"))
+            {
+                await UploadFile(path);
+            }
             return;
         }
 

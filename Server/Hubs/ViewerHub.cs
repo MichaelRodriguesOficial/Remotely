@@ -188,6 +188,135 @@ public class ViewerHub : Hub<IViewerHubClient>
         }
     }
 
+    /// <summary>
+    /// O que falta para a sessão assistida poder ser elevada (null = pode). Usado no botão e no pedido.
+    /// </summary>
+    private async Task<(string? Problem, Remotely.Shared.Entities.RemotelyUser? User, Remotely.Shared.Entities.Device? Device)> CheckElevation()
+    {
+        var session = SessionInfo;
+        if (session.Mode != RemoteControlMode.Attended)
+        {
+            return ("Disponível só na sessão assistida (aberta pelo atalho ou pelo código).", null, null);
+        }
+        if (!session.ViewerList.Contains(Context.ConnectionId))
+        {
+            return ("A sessão ainda não foi iniciada.", null, null);
+        }
+        if (!Permissions.SystemActions || !Permissions.Input || ViewOnlyNow)
+        {
+            return ("Seu perfil não permite pedir permissão de administrador.", null, null);
+        }
+        if (Context.User?.Identity?.IsAuthenticated != true ||
+            await _dataService.GetUserByName($"{Context.User.Identity.Name}") is not { IsSuccess: true } userResult)
+        {
+            return ("Entre no painel para pedir permissão de administrador.", null, null);
+        }
+        var user = userResult.Value;
+        if (string.IsNullOrWhiteSpace(session.AttendedDeviceId) || session.AttendedProcessId <= 0)
+        {
+            return ("Este computador não tem o agente instalado: peça ao usuário para abrir o suporte com \"Executar como administrador\".", null, null);
+        }
+        if (!_accessProfiles.GetPermissions(user).RemoteControl ||
+            !_dataService.DoesUserHaveAccessToDevice(session.AttendedDeviceId, user))
+        {
+            return ("Você não tem acesso a este computador no painel.", null, null);
+        }
+        if (!_agentCache.TryGetByDeviceId(session.AttendedDeviceId, out var device) ||
+            !_agentCache.TryGetConnectionId(session.AttendedDeviceId, out _))
+        {
+            return ("O agente do computador não está conectado.", null, null);
+        }
+        // O app informou o ID do computador: confere com o que o agente diz (mesmo computador e organização).
+        if (device.OrganizationID != user.OrganizationID ||
+            !string.Equals(device.DeviceName, session.MachineName, StringComparison.OrdinalIgnoreCase))
+        {
+            return ("Não foi possível confirmar que esta sessão é do computador do painel.", null, null);
+        }
+        if (device.Platform?.Contains("Windows", StringComparison.OrdinalIgnoreCase) != true)
+        {
+            return ("Disponível só no Windows.", null, null);
+        }
+        return (null, user, device);
+    }
+
+    /// <summary>
+    /// Sessão assistida (o usuário abriu o atalho ou o ícone, sem ser administrador): o técnico pede permissão
+    /// de administrador, como no AnyDesk. O agente do computador reabre a sessão como SYSTEM na mesma sessão
+    /// do Windows e o visualizador reconecta sozinho. A partir daí o técnico vê os pedidos do UAC e pode
+    /// digitar a senha de administrador neles; o usuário não precisa saber senha nenhuma.
+    /// </summary>
+    public async Task<Result> ElevateAttendedSession()
+    {
+        try
+        {
+            var (problem, user, device) = await CheckElevation();
+            if (problem is not null || user is null || device is null)
+            {
+                return Result.Fail(problem ?? "Não foi possível elevar a sessão.");
+            }
+            if (!_agentCache.TryGetConnectionId(device.ID, out var agentConnectionId))
+            {
+                return Result.Fail("O agente do computador não está conectado.");
+            }
+
+            var attended = SessionInfo;
+            var orgName = await _dataService.GetOrganizationNameById(device.OrganizationID);
+            var settings = await _dataService.GetSettings();
+            Remotely.Shared.Entities.DeviceGroup? group = null;
+            if (!string.IsNullOrWhiteSpace(device.DeviceGroupID) &&
+                await _dataService.GetDeviceGroup(device.DeviceGroupID) is { IsSuccess: true } groupResult)
+            {
+                group = groupResult.Value;
+            }
+
+            var permissions = Permissions;
+            var elevated = new RemoteControlSession
+            {
+                UnattendedSessionId = Guid.NewGuid(),
+                AccessKey = Remotely.Shared.Helpers.RandomGenerator.GenerateAccessKey(),
+                UserConnectionId = Context.ConnectionId,
+                AgentConnectionId = agentConnectionId,
+                DeviceId = device.ID,
+                DeviceGroupId = group?.ID,
+                OrganizationId = device.OrganizationID,
+                OrganizationName = orgName.IsSuccess ? orgName.Value : string.Empty,
+                RequesterName = string.IsNullOrWhiteSpace(RequesterDisplayName) ? $"{user.UserOptions?.DisplayName}" : RequesterDisplayName,
+                Permissions = permissions,
+                ViewOnly = false,
+                // O usuário já aceitou ao passar o código: não pergunta de novo.
+                RequireConsent = false,
+                NotifyUserOnStart = true,
+                PrivacyScreen = RemoteControlPolicy.NormalizePrivacy(group?.PrivacyScreen),
+                RecordSession = attended.RecordSession || settings.EnableRemoteControlRecording || group?.RecordSessions == true,
+                ElevatedFrom = attended
+            };
+            elevated.Mode = RemoteControlMode.Unattended;
+            elevated.RequesterUserName = user.UserName ?? string.Empty;
+            _desktopSessionCache.AddOrUpdate($"{elevated.UnattendedSessionId}", elevated);
+
+            _logger.LogWarning(
+                "Attended session on {machine} elevated through the agent by {user}. Device: {deviceId}. Viewer: {connectionId}.",
+                attended.MachineName, user.UserName, device.ID, Context.ConnectionId);
+
+            await _agentHub.Clients.Client(agentConnectionId).ElevateAttendedSession(
+                Context.ConnectionId,
+                $"{elevated.UnattendedSessionId}",
+                elevated.AccessKey,
+                elevated.UserConnectionId,
+                elevated.RequesterName,
+                elevated.OrganizationName,
+                elevated.OrganizationId,
+                attended.AttendedProcessId);
+
+            return Result.Ok();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while elevating an attended session.");
+            return Result.Fail("Erro ao pedir permissão de administrador.");
+        }
+    }
+
     public async IAsyncEnumerable<byte[]> GetDesktopStream()
     {
         var sessionResult = await _streamCache.WaitForStreamSession(
@@ -346,6 +475,9 @@ public class ViewerHub : Hub<IViewerHubClient>
             onWifi = IsOnlyOnWifi(Remotely.Shared.Models.Inventory.InventorySerializer.FromJson(record?.Data));
         }
         var permissions = Permissions;
+        var canElevate = SessionInfo.Mode == RemoteControlMode.Attended &&
+            !string.IsNullOrWhiteSpace(SessionInfo.AttendedDeviceId) &&
+            (await CheckElevation()).Problem is null;
         var welcome = await GetWelcomeMessage();
         var (remoteUserLogin, remoteUserName) = await GetRemoteUser(settings);
         return new RemoteControlViewerOptions()
@@ -364,6 +496,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             AllowFiles = permissions.Files,
             AllowClipboard = permissions.Clipboard,
             AllowSystemActions = permissions.SystemActions,
+            CanElevate = canElevate,
             IdleTimeoutMinutes = Math.Max(0, settings.RemoteControlIdleMinutes),
             // O painel lateral só existe em sessão aberta pelo painel, com técnico logado.
             // A página do painel confere de novo o acesso ao computador.

@@ -26,6 +26,12 @@ public class Program
         // Desinstalação local (Programas e Recursos ou um administrador do computador).
         if (OperatingSystem.IsWindows() && args.Any(x => x.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
         {
+            if (!new ElevationDetectorWin().IsElevated())
+            {
+                Console.Error.WriteLine("Execute como administrador (clique com o botão direito > Executar como administrador).");
+                Environment.ExitCode = 5;
+                return;
+            }
             Uninstaller.UninstallFromCommandLine();
             return;
         }

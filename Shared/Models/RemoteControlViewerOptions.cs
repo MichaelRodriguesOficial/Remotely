@@ -28,6 +28,10 @@ public class RemoteControlViewerOptions
     [DataMember]
     public bool AllowSystemActions { get; init; } = true;
 
+    /// <summary>Sessão assistida num computador com o agente: mostra "Permissão de administrador".</summary>
+    [DataMember]
+    public bool CanElevate { get; init; }
+
     /// <summary>Minutos sem mouse ou teclado até a sessão ser encerrada (0 = nunca).</summary>
     [DataMember]
     public int IdleTimeoutMinutes { get; init; }

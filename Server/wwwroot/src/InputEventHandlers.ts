@@ -2,6 +2,7 @@ import {
     AudioButton,
     VideoCodecButton,
     TakeControlButton,
+    ElevateButton,
     ChangeScreenButton,
     PopupMenus,
     ScreenSelectMenu,
@@ -134,6 +135,29 @@ var pointerMoveTimeout = -1;
 
 export function ApplyInputHandlers() {
     InitChatPanel();
+    ElevateButton?.addEventListener("click", async () => {
+        if (!confirm("Reabrir esta sessão com permissão de administrador?\n\n" +
+            "O agente do computador assume a sessão (a janela de suporte do usuário fecha) e você passa a ver " +
+            "os pedidos do Windows (UAC), podendo digitar a senha de administrador neles.")) {
+            return;
+        }
+        ElevateButton.disabled = true;
+        const result = await ViewerApp.ViewerHubConnection.ElevateSession();
+        ElevateButton.disabled = false;
+        if (!result?.IsSuccess) {
+            ShowToast(result?.Reason || "Não foi possível pedir permissão de administrador.", 8000);
+            return;
+        }
+        ViewerApp.IsWaitingForElevation = true;
+        ShowWaitOverlay("Pedindo permissão de administrador", "O agente está reabrindo a sessão. A imagem volta em alguns segundos.");
+        window.setTimeout(() => {
+            if (ViewerApp.IsWaitingForElevation) {
+                ViewerApp.IsWaitingForElevation = false;
+                HideWaitOverlay();
+                ShowToast("O agente não respondeu. A sessão continua como estava.", 8000);
+            }
+        }, 45000);
+    });
     TakeControlButton?.addEventListener("click", async () => {
         await ViewerApp.ViewerHubConnection.TakeControl();
     });

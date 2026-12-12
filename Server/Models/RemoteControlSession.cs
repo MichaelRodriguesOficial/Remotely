@@ -44,6 +44,20 @@ public class RemoteControlSession : IDisposable
 
     /// <summary>Nome completo de quem está no computador, informado pelo app no suporte instantâneo.</summary>
     public string? LoggedOnUserName { get; set; }
+
+    /// <summary>
+    /// Sessão assistida num computador com o agente instalado: o ID dele no painel, a sessão do Windows e o
+    /// processo do app (informados pelo próprio app; o servidor e o agente conferem antes de usar).
+    /// </summary>
+    public string? AttendedDeviceId { get; set; }
+
+    public int AttendedProcessId { get; set; }
+
+    /// <summary>
+    /// Sessão criada ao elevar uma assistida: a sessão assistida de origem (o técnico sai dela e a janela
+    /// do usuário fecha quando o app do agente estiver pronto).
+    /// </summary>
+    public RemoteControlSession? ElevatedFrom { get; set; }
     public string RequesterUserName { get; internal set; } = string.Empty;
     /// <summary>
     /// Whether the remote control session requires the end user's consent

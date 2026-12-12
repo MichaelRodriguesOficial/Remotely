@@ -152,6 +152,7 @@ export class ViewerHubConnection {
             UI.ViewOnlyButton.classList.add("toggled");
         }
         UI.TakeControlButton?.classList.toggle("d-none", options.CanTakeControl !== true);
+        UI.ElevateButton?.classList.toggle("d-none", options.CanElevate !== true || ViewerApp.Mode != RemoteControlMode.Attended);
         hide(UI.ViewOnlyButton, noInput);
         hide(UI.KeyboardButton, noInput);
         hide(UI.FileTransferButton, options.AllowFiles === false);
@@ -228,6 +229,23 @@ export class ViewerHubConnection {
     async ChangeWindowsSession(sessionID: number) {
         if (ViewerApp.Mode == RemoteControlMode.Unattended) {
             await this.Connection.invoke("ChangeWindowsSession", sessionID);
+        }
+    }
+
+    /**
+     * Sessão assistida: pede ao agente para reabrir a sessão como administrador (SYSTEM). O visualizador
+     * reconecta sozinho quando o app do agente estiver pronto (RelaunchedScreenCasterReady).
+     */
+    async ElevateSession(): Promise<Result> {
+        if (this.Connection?.state != HubConnectionState.Connected) {
+            return { IsSuccess: false, Reason: "Sem conexão com o servidor." } as Result;
+        }
+        try {
+            return await this.Connection.invoke<Result>("ElevateAttendedSession");
+        }
+        catch (e) {
+            console.error(e);
+            return { IsSuccess: false, Reason: "Não foi possível pedir permissão de administrador." } as Result;
         }
     }
 
@@ -371,6 +389,13 @@ export class ViewerHubConnection {
         });
 
         hubConnection.on("ConnectionFailed", () => {
+            if (ViewerApp.IsWaitingForElevation) {
+                // A elevação falhou: a sessão assistida continua como estava.
+                ViewerApp.IsWaitingForElevation = false;
+                UI.HideWaitOverlay();
+                ShowToast("O agente não conseguiu abrir a sessão como administrador. A sessão continua como estava.", 8000);
+                return;
+            }
             UI.ConnectButton.removeAttribute("disabled");
             UI.ConnectButton.innerText = "Conectar";
             UI.SetStatusMessage("A conexão falhou ou foi negada.");
@@ -409,6 +434,13 @@ export class ViewerHubConnection {
                 UI.ShowWaitOverlay("Computador de volta", "Reconectando a imagem...");
                 ViewerApp.IsWaitingForRestart = false;
             }
+            if (ViewerApp.IsWaitingForElevation) {
+                ViewerApp.IsWaitingForElevation = false;
+                UI.HideWaitOverlay();
+                ShowToast("Sessão com permissão de administrador. Os pedidos do Windows (UAC) agora aparecem aqui.", 8000);
+            }
+            // Daqui em diante é uma sessão do agente (mesmo depois de elevar uma assistida).
+            ViewerApp.Mode = RemoteControlMode.Unattended;
             ViewerApp.SessionId = newSessionId;
             ViewerApp.AccessKey = newAccessKey;
             this.SendScreenCastRequestToDevice();

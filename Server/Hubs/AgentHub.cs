@@ -313,6 +313,9 @@ public class AgentHub : Hub<IAgentHubClient>
             {
                 _logger.LogInformation("Device {name} ({id}) has a pending uninstall. Sending the uninstall command.", device.DeviceName, device.ID);
                 await Clients.Caller.UninstallAgent();
+                // A ordem foi entregue: o computador sai da fila. Se alguém instalar de novo depois
+                // (o instalador reaproveita o ID), o agente não se desinstala outra vez.
+                await _uninstallQueue.RemoveDevice(device.ID);
                 return false;
             }
 

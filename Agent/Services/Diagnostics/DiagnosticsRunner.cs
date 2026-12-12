@@ -654,13 +654,18 @@ public class DiagnosticsRunner : IDiagnosticsRunner
     }
 
     /// <summary>Tamanho das pastas temporárias (Windows e de cada perfil), com limite de arquivos lidos.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static long TempBytes()
     {
         var dirs = new List<string> { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp") };
         var users = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "Users");
         try
         {
-            dirs.AddRange(Directory.EnumerateDirectories(users).Select(x => Path.Combine(x, "AppData", "Local", "Temp")).Where(Directory.Exists));
+            // Sem seguir links do usuário (poderiam levar a outra pasta ou a um compartilhamento de rede).
+            dirs.AddRange(Directory.EnumerateDirectories(users)
+                .Select(x => (Profile: x, Temp: Path.Combine(x, "AppData", "Local", "Temp")))
+                .Where(x => SafeFileDelete.IsPlainPath(x.Profile, x.Temp))
+                .Select(x => x.Temp));
         }
         catch
         {

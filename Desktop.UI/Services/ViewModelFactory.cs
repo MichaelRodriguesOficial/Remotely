@@ -58,7 +58,8 @@ internal class ViewModelFactory : IViewModelFactory
         var dispatcher = _serviceProvider.GetRequiredService<IUiDispatcher>();
         var logger = _serviceProvider.GetRequiredService<ILogger<FileTransferWindowViewModel>>();
         var fileTransfer = _serviceProvider.GetRequiredService<IFileTransferService>();
-        return new FileTransferWindowViewModel(viewer, brandingProvider, dispatcher, fileTransfer, logger);
+        var userFiles = _serviceProvider.GetRequiredService<IUserFiles>();
+        return new FileTransferWindowViewModel(viewer, brandingProvider, dispatcher, fileTransfer, userFiles, logger);
     }
 
     public IPromptForAccessWindowViewModel CreatePromptForAccessViewModel(string requesterName, string organizationName, int autoAcceptSeconds = 0)
