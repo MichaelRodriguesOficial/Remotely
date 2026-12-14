@@ -331,6 +331,7 @@ else
     services.AddScoped<IEmailSenderEx, EmailSenderEx>();
 }
 services.AddSingleton<IAppDbFactory, AppDbFactory>();
+services.AddSingleton<IEmailQueue, EmailQueueService>();
 services.AddSingleton<IAccessProfileService, AccessProfileService>();
 services.AddSingleton<IUninstallQueue, UninstallQueue>();
 services.AddScoped<IOrganizationRemover, OrganizationRemover>();
@@ -340,6 +341,10 @@ services.AddScoped<ApiAuthorizationFilter>();
 services.AddScoped<LocalOnlyFilter>();
 services.AddScoped<ExpiringTokenFilter>();
 services.AddHostedService<DataCleanupService>();
+if (!builder.Environment.IsDevelopment())
+{
+    services.AddHostedService<EmailQueueWorker>();
+}
 services.AddSingleton<ServerResources>();
 services.AddSingleton<IServerResources>(x => x.GetRequiredService<ServerResources>());
 services.AddHostedService(x => x.GetRequiredService<ServerResources>());

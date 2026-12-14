@@ -557,8 +557,8 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
         }
         else
         {
-            ToastService.ShowToast("Erro ao enviar o e-mail. Veja os logs do servidor para detalhes.", classString: "bg-danger");
-            _alertMessage = "Erro ao enviar o e-mail. Veja os logs do servidor para detalhes.";
+            ToastService.ShowToast("Erro ao enviar o e-mail. O motivo está em Servidor › Fila de e-mails.", classString: "bg-danger");
+            _alertMessage = "Erro ao enviar o e-mail. O motivo está em Servidor › Fila de e-mails (a fila tenta de novo sozinha).";
         }
     }
 

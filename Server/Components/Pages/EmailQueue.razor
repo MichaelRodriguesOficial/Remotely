@@ -1,0 +1,269 @@
+@page "/email-queue"
+@attribute [Authorize(Policy = PolicyNames.ServerAdminRequired)]
+@inherits AuthComponentBase
+
+@inject IEmailQueue Queue
+@inject IToastService ToastService
+@inject IJsInterop JsInterop
+@inject IModalService ModalService
+@inject IDataService DataService
+
+<PageHeader Title="Fila de e-mails"
+            Subtitle="Todo e-mail que o servidor manda: o que está esperando, o que saiu e o que falhou (com o motivo)."
+            Icon="fa-solid fa-envelope-open-text">
+    <Actions>
+        <button class="btn btn-secondary" type="button" disabled="@_loading" @onclick="Reload">
+            <i class="fa-solid fa-rotate @(_loading ? "fa-spin" : "")"></i> Atualizar
+        </button>
+        <a class="btn btn-secondary" href="server-config?secao=email"><i class="fa-solid fa-sliders"></i> Configurar e-mail</a>
+    </Actions>
+</PageHeader>
+
+<div class="lg-levels" role="group" aria-label="Situação">
+    <button type="button" class="lg-level @(_status is null ? "on" : "")" aria-pressed="@(_status is null ? "true" : "false")" @onclick="() => SetStatus(null)">
+        <strong>@(_counts.Pending + _counts.Sent + _counts.Failed)</strong><span>Todos</span>
+    </button>
+    <button type="button" class="lg-level lg-warning @(_status == EmailQueueStatus.Pending ? "on" : "")" aria-pressed="@(_status == EmailQueueStatus.Pending ? "true" : "false")" @onclick="() => SetStatus(EmailQueueStatus.Pending)">
+        <strong>@_counts.Pending</strong><span>Na fila</span>
+    </button>
+    <button type="button" class="lg-level lg-success @(_status == EmailQueueStatus.Sent ? "on" : "")" aria-pressed="@(_status == EmailQueueStatus.Sent ? "true" : "false")" @onclick="() => SetStatus(EmailQueueStatus.Sent)">
+        <strong>@_counts.Sent</strong><span>Enviados</span>
+    </button>
+    <button type="button" class="lg-level lg-error @(_status == EmailQueueStatus.Failed ? "on" : "")" aria-pressed="@(_status == EmailQueueStatus.Failed ? "true" : "false")" @onclick="() => SetStatus(EmailQueueStatus.Failed)">
+        <strong>@_counts.Failed</strong><span>Com falha</span>
+    </button>
+</div>
+
+<div class="toolbar">
+    <div class="grow input-icon">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input class="form-control" type="search" placeholder="Buscar por destinatário, assunto ou origem" value="@_search" @onchange="OnSearch" />
+    </div>
+    <span class="text-muted small">
+        @if (_retentionDays > 0)
+        {
+            <span>Enviados e falhos ficam @_retentionDays dias.</span>
+        }
+        else
+        {
+            <span>Guardando tudo (sem limite de dias).</span>
+        }
+    </span>
+</div>
+
+@if (_rows.Count == 0 && !_loading)
+{
+    <div class="empty-state">
+        <div class="empty-icon"><i class="fa-regular fa-envelope"></i></div>
+        <h3>Nenhum e-mail aqui</h3>
+        <p>Alertas, relatórios agendados, convites e recuperação de senha aparecem nesta lista quando o servidor envia.</p>
+    </div>
+}
+else
+{
+    <div class="table-wrap inv-list-table">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Criado</th>
+                    <th>Para</th>
+                    <th>Assunto</th>
+                    <th>Situação</th>
+                    <th>Tentativas</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in _rows)
+                {
+                    <tr @key="row.ID">
+                        <td class="text-nowrap">@row.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-break">@row.To</td>
+                        <td>
+                            <div>@row.Subject</div>
+                            <div class="text-muted small">
+                                @if (!string.IsNullOrWhiteSpace(row.Source))
+                                {
+                                    <span class="pill no-dot me-1">@row.Source</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(row.AttachmentNames))
+                                {
+                                    <span title="@row.AttachmentNames"><i class="fa-solid fa-paperclip"></i> @row.AttachmentNames</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @switch (row.Status)
+                            {
+                                case EmailQueueStatus.Sent:
+                                    <span class="pill success">Enviado</span>
+                                    <div class="text-muted small">@row.SentAt?.ToLocalTime().ToString("dd/MM HH:mm")</div>
+                                    break;
+                                case EmailQueueStatus.Failed:
+                                    <span class="pill danger">Falhou</span>
+                                    <div class="text-muted small text-break" title="@row.LastError">@Short(row.LastError)</div>
+                                    break;
+                                default:
+                                    <span class="pill warning">Na fila</span>
+                                    @if (row.NextAttemptAt is { } next)
+                                    {
+                                        <div class="text-muted small">Próxima tentativa @next.ToLocalTime().ToString("dd/MM HH:mm")</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(row.LastError))
+                                    {
+                                        <div class="text-muted small text-break" title="@row.LastError">@Short(row.LastError)</div>
+                                    }
+                                    break;
+                            }
+                        </td>
+                        <td class="text-nowrap">
+                            @row.Attempts
+                            @if (row.LastAttemptAt is { } last)
+                            {
+                                <div class="text-muted small">última @last.ToLocalTime().ToString("dd/MM HH:mm")</div>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-secondary btn-icon" title="Ver o e-mail" @onclick="() => Preview(row)">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            @if (row.Status != EmailQueueStatus.Sent)
+                            {
+                                <button type="button" class="btn btn-sm btn-secondary btn-icon" title="Enviar agora" disabled="@_busy.Contains(row.ID)" @onclick="() => Resend(row)">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            }
+                            <button type="button" class="btn btn-sm btn-secondary btn-icon" title="Excluir da fila" @onclick="() => Delete(row)">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (_total > PageSize)
+    {
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <span class="text-muted small">@(_page * PageSize + 1)–@Math.Min((_page + 1) * PageSize, _total) de @_total</span>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-secondary" disabled="@(_page == 0)" @onclick="() => GoTo(_page - 1)"><i class="fa-solid fa-chevron-left"></i> Anterior</button>
+                <button type="button" class="btn btn-sm btn-secondary" disabled="@((_page + 1) * PageSize >= _total)" @onclick="() => GoTo(_page + 1)">Próxima <i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private const int PageSize = 50;
+
+    private IReadOnlyList<EmailQueueRow> _rows = [];
+    private EmailQueueCounts _counts = new(0, 0, 0);
+    private EmailQueueStatus? _status;
+    private string? _search;
+    private int _page;
+    private int _total;
+    private bool _loading = true;
+    private double _retentionDays;
+    private readonly HashSet<string> _busy = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _retentionDays = (await DataService.GetSettings()).EmailLogRetentionInDays;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        _loading = true;
+        try
+        {
+            _counts = await Queue.Counts();
+            var (rows, total) = await Queue.List(_status, _search, _page * PageSize, PageSize);
+            _rows = rows;
+            _total = total;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task SetStatus(EmailQueueStatus? status)
+    {
+        _status = status;
+        _page = 0;
+        await Reload();
+    }
+
+    private async Task OnSearch(ChangeEventArgs e)
+    {
+        _search = $"{e.Value}";
+        _page = 0;
+        await Reload();
+    }
+
+    private async Task GoTo(int page)
+    {
+        _page = Math.Max(0, page);
+        await Reload();
+    }
+
+    private async Task Preview(EmailQueueRow row)
+    {
+        var body = await Queue.GetBody(row.ID) ?? "";
+        RenderFragment content = @<div>
+            <div class="small mb-2"><strong>Para:</strong> @row.To</div>
+            <div class="small mb-3"><strong>Assunto:</strong> @row.Subject</div>
+            @if (!string.IsNullOrWhiteSpace(row.LastError))
+            {
+                <div class="alert alert-danger small text-break"><strong>Último erro:</strong> @row.LastError</div>
+            }
+            @* sandbox vazio: o HTML do e-mail não roda script nem navega *@
+            <iframe sandbox="" srcdoc="@body" title="Conteúdo do e-mail" style="width:100%;min-height:320px;border:1px solid var(--border, #ddd);border-radius:8px;background:#fff"></iframe>
+        </div>;
+        await ModalService.ShowModal("E-mail", content);
+    }
+
+    private async Task Resend(EmailQueueRow row)
+    {
+        _busy.Add(row.ID);
+        try
+        {
+            var ok = await Queue.Resend(row.ID);
+            if (ok)
+            {
+                ToastService.ShowToast2($"E-mail enviado para {row.To}.", ToastType.Success);
+            }
+            else
+            {
+                ToastService.ShowToast2("Não saiu. O motivo aparece na linha; a fila tenta de novo sozinha.", ToastType.Warning);
+            }
+        }
+        finally
+        {
+            _busy.Remove(row.ID);
+        }
+        await Reload();
+    }
+
+    private async Task Delete(EmailQueueRow row)
+    {
+        var confirmed = await JsInterop.Confirm(new ConfirmOptions("Excluir da fila",
+            row.Status == EmailQueueStatus.Pending
+                ? $"O e-mail para {row.To} ainda não saiu e não será mais enviado."
+                : $"O registro do e-mail para {row.To} sai da lista.",
+            "Excluir", Danger: true, Icon: "fa-solid fa-trash-can"));
+        if (!confirmed)
+        {
+            return;
+        }
+        await Queue.Delete(row.ID);
+        await Reload();
+    }
+
+    private static string? Short(string? text) =>
+        text is null || text.Length <= 120 ? text : text[..120] + "…";
+}

@@ -1,8 +1,5 @@
-using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
-using MimeKit;
-using MimeKit.Text;
 using Remotely.Shared.Entities;
 
 namespace Remotely.Server.Services;
@@ -19,27 +16,36 @@ public interface IEmailSenderEx
 
 public sealed record EmailAttachment(string FileName, string ContentType, byte[] Content);
 
+/// <summary>
+/// Envia pela fila (Servidor › Fila de e-mails): grava, tenta na hora e, se o SMTP falhar, a fila tenta de novo.
+/// </summary>
 public class EmailSenderEx : IEmailSenderEx, IEmailSender<RemotelyUser>
 {
     private readonly IDataService _dataService;
-    private readonly ILogger<EmailSenderEx> _logger;
+    private readonly IEmailQueue _queue;
 
     public EmailSenderEx(
         IDataService dataService,
-        ILogger<EmailSenderEx> logger)
+        IEmailQueue queue)
     {
         _dataService = dataService;
-        _logger = logger;
+        _queue = queue;
     }
 
     public async Task SendConfirmationLinkAsync(RemotelyUser user, string email, string confirmationLink)
     {
-        await SendEmailAsync(
+        // O link já chega codificado para HTML (páginas de conta).
+        var link = confirmationLink;
+        await _queue.EnqueueAndSend(
             email,
-            "Remotely Account Confirmation",
-            "Please confirm your Remotely account by clicking the following link: " +
-            $"<a href=\"{confirmationLink}\">{confirmationLink}</a>",
-            user.OrganizationID);
+            null,
+            "Confirme sua conta",
+            "Para confirmar sua conta, clique no link abaixo:<br/><br/>" +
+            $"<a href=\"{link}\">{link}</a>",
+            [],
+            user.OrganizationID,
+            "Conta",
+            isSensitive: true);
     }
 
     public Task<bool> SendEmailAsync(
@@ -48,78 +54,10 @@ public class EmailSenderEx : IEmailSenderEx, IEmailSender<RemotelyUser>
         string subject,
         string htmlMessage,
         string? organizationID = null) =>
-        SendCoreAsync(toEmail, replyTo, subject, htmlMessage, []);
+        _queue.EnqueueAndSend(toEmail, replyTo, subject, htmlMessage, [], organizationID, null, isSensitive: false);
 
-    public async Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, IReadOnlyCollection<EmailAttachment> attachments)
-    {
-        var settings = await _dataService.GetSettings();
-        return await SendCoreAsync(email, settings.SmtpEmail, subject, htmlMessage, attachments);
-    }
-
-    private async Task<bool> SendCoreAsync(
-        string toEmail,
-        string replyTo,
-        string subject,
-        string htmlMessage,
-        IReadOnlyCollection<EmailAttachment> attachments)
-    {
-        try
-        {
-            var settings = await _dataService.GetSettings();
-
-            var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(settings.SmtpDisplayName, settings.SmtpEmail));
-            message.To.Add(MailboxAddress.Parse(toEmail));
-            message.ReplyTo.Add(MailboxAddress.Parse(replyTo));
-            message.Subject = subject;
-
-            if (attachments.Count == 0)
-            {
-                message.Body = new TextPart(TextFormat.Html)
-                {
-                    Text = htmlMessage
-                };
-            }
-            else
-            {
-                var builder = new BodyBuilder { HtmlBody = htmlMessage };
-                foreach (var attachment in attachments)
-                {
-                    builder.Attachments.Add(attachment.FileName, attachment.Content, ContentType.Parse(attachment.ContentType));
-                }
-                message.Body = builder.ToMessageBody();
-            }
-
-            using var client = new SmtpClient();
-
-            if (!string.IsNullOrWhiteSpace(settings.SmtpLocalDomain))
-            {
-                client.LocalDomain = settings.SmtpLocalDomain;
-            }
-
-            client.CheckCertificateRevocation = settings.SmtpCheckCertificateRevocation;
-
-            await client.ConnectAsync(settings.SmtpHost, settings.SmtpPort);
-
-            if (!string.IsNullOrWhiteSpace(settings.SmtpUserName) &&
-                !string.IsNullOrWhiteSpace(settings.SmtpPassword))
-            {
-                await client.AuthenticateAsync(settings.SmtpUserName, settings.SmtpPassword);
-            }
-
-            await client.SendAsync(message);
-            await client.DisconnectAsync(true);
-
-            _logger.LogInformation("Email successfully sent to {toEmail}.  Subject: \"{subject}\".", toEmail, subject);
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while sending email.");
-            return false;
-        }
-    }
+    public Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, IReadOnlyCollection<EmailAttachment> attachments) =>
+        _queue.EnqueueAndSend(email, null, subject, htmlMessage, attachments, null, attachments.Count > 0 ? "Relatório" : null, isSensitive: false);
 
     public async Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, string? organizationID = null)
     {
@@ -129,22 +67,31 @@ public class EmailSenderEx : IEmailSenderEx, IEmailSender<RemotelyUser>
 
     public async Task SendPasswordResetCodeAsync(RemotelyUser user, string email, string resetCode)
     {
-        await SendEmailAsync(
+        await _queue.EnqueueAndSend(
             email,
-            "Remotely Password Reset",
-            $"A password reset code has been requested for your account.  Reset Code: {resetCode}",
-            user.OrganizationID);
+            null,
+            "Código para redefinir a senha",
+            $"Foi pedido um código para redefinir a senha da sua conta. Código: <strong>{System.Net.WebUtility.HtmlEncode(resetCode)}</strong>",
+            [],
+            user.OrganizationID,
+            "Senha",
+            isSensitive: true);
     }
 
     public async Task SendPasswordResetLinkAsync(RemotelyUser user, string email, string resetLink)
     {
-        await SendEmailAsync(
+        // O link já chega codificado para HTML (Esqueci a senha).
+        var link = resetLink;
+        await _queue.EnqueueAndSend(
             email,
-            "Remotely Password Reset",
-            "A password reset has been requested for your account.  If this was not requested by you, you can ignore this email.<br/><br/>" +
-            "Otherwise, please follow this link to reset your password: " +
-            $"<a href=\"{resetLink}\">{resetLink}</a>",
-            user.OrganizationID);
+            null,
+            "Redefinir a senha",
+            "Foi pedida a redefinição da senha da sua conta. Se não foi você, ignore este e-mail.<br/><br/>" +
+            $"Para criar uma senha nova, abra o link: <a href=\"{link}\">{link}</a>",
+            [],
+            user.OrganizationID,
+            "Senha",
+            isSensitive: true);
     }
 }
 

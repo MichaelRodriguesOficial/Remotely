@@ -30,6 +30,12 @@ public interface IAppState
     string SessionId { get; }
     ConcurrentDictionary<string, IViewer> Viewers { get; }
 
+    /// <summary>
+    /// Técnicos a caminho: pedido de acesso na tela do usuário ou transmissão começando. Enquanto houver,
+    /// esta cópia do app não cede lugar a uma mais nova (senão o pedido some antes do usuário aceitar).
+    /// </summary>
+    ConcurrentDictionary<string, DateTimeOffset> PendingViewers { get; }
+
     void Configure(
         string host,
         AppMode mode,
@@ -107,6 +113,7 @@ public class AppState : IAppState
     public string RequesterName { get; private set; } = string.Empty;
     public string SessionId { get; private set; } = string.Empty;
     public ConcurrentDictionary<string, IViewer> Viewers { get; } = new();
+    public ConcurrentDictionary<string, DateTimeOffset> PendingViewers { get; } = new();
     public void Configure(
         string host,
         AppMode mode,

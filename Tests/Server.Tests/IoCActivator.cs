@@ -41,6 +41,7 @@ public class IoCActivator
 
         _builder.Services.AddTransient<IAppDbFactory, AppDbFactory>();
         _builder.Services.AddTransient<IDataService, DataService>();
+        _builder.Services.AddSingleton<IEmailQueue, EmailQueueService>();
         _builder.Services.AddTransient<IEmailSenderEx, EmailSenderEx>();
 
         _webApp = _builder.Build();

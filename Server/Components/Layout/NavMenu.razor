@@ -222,14 +222,20 @@
                 new("downloads", "Downloads", "fa-solid fa-download"),
                 .. manage ? new NavItem[] { new("deploy", "Instalar agente", "fa-solid fa-rocket") } : []
             ]),
+            // Pessoas e organização: quem acessa, o que pode, como os computadores se agrupam e a cara do suporte.
             new("admin", "Administração", admin
                 ? [
                     new("users", "Usuários", "fa-solid fa-users"),
-                    new("access-profiles", "Perfis de acesso", "fa-solid fa-id-badge"),
                     new("device-groups", "Grupos de dispositivos", "fa-solid fa-layer-group"),
+                    new("access-profiles", "Perfis de acesso", "fa-solid fa-id-badge"),
                     new("tags", "Tags", "fa-solid fa-tags"),
-                    new("activity", "Atividade", "fa-solid fa-clock-rotate-left"),
                     new("branding", "Personalização", "fa-solid fa-palette"),
+                    new("activity", "Atividade", "fa-solid fa-clock-rotate-left")
+                ]
+                : []),
+            // Para quem liga outros sistemas ao painel (scripts, GLPI, n8n).
+            new("integrations", "Integrações", admin
+                ? [
                     new("api-keys", "Chaves de API", "fa-solid fa-key"),
                     new("/swagger", "Documentação da API", "fa-solid fa-code", External: true)
                 ]
@@ -237,6 +243,7 @@
             new("server", "Servidor", admin && _user?.IsServerAdmin == true
                 ? [
                     new("server-config", "Configuração", "fa-solid fa-sliders"),
+                    new("email-queue", "Fila de e-mails", "fa-solid fa-envelope-open-text"),
                     new("server-logs", "Logs", "fa-solid fa-file-lines")
                 ]
                 : [])

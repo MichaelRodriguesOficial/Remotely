@@ -44,14 +44,27 @@ internal static class InstanceCoordinator
                         continue;
                     }
 
-                    if (appState.Viewers.IsEmpty)
+                    // Um técnico pode estar a caminho: pedido de acesso na tela do usuário ou transmissão
+                    // começando. Antes, a cópia mais nova derrubava a mais velha nesse meio-tempo e o pedido
+                    // de acesso sumia antes do usuário aceitar. Uma cópia recém-aberta também espera o técnico chegar.
+                    var now = DateTimeOffset.Now;
+                    foreach (var pending in appState.PendingViewers)
+                    {
+                        if (appState.Viewers.ContainsKey(pending.Key) || now - pending.Value > TimeSpan.FromSeconds(30))
+                        {
+                            appState.PendingViewers.TryRemove(pending.Key, out _);
+                        }
+                    }
+                    var justStarted = DateTime.Now - myStart < TimeSpan.FromSeconds(20);
+
+                    if (appState.Viewers.IsEmpty && appState.PendingViewers.IsEmpty && !justStarted)
                     {
                         logger.LogInformation("A newer unattended instance started in this session and no viewer is connected here. Shutting down.");
                         await shutdownService.Shutdown();
                         return;
                     }
 
-                    logger.LogInformation("A newer unattended instance started, but this one still has viewers. Staying until they leave.");
+                    logger.LogInformation("A newer unattended instance started, but this one has (or is about to have) viewers. Staying until they leave.");
                 }
             }
         }, CancellationToken.None);

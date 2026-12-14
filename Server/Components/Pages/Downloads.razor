@@ -1,136 +1,91 @@
 ﻿@page "/downloads"
-@using Microsoft.AspNetCore.Hosting
-@using Microsoft.Extensions.Logging 
 
 @inject IAuthService Auth
 @inject IDataService DataService
 @inject NavigationManager NavManager
+@inject IJsInterop JsInterop
+@inject IToastService Toasts
 <PageHeader Title="Downloads"
-            Subtitle="Clientes de suporte instantâneo e agentes para instalar nos computadores."
+            Subtitle="O app de suporte para o usuário abrir e o comando para instalar o agente."
             Icon="fa-solid fa-download">
     <Actions>
         @if (_isAuthenticated)
         {
-            <a class="btn btn-primary" href="deploy"><i class="fa-solid fa-rocket"></i> Script de instalação pronto</a>
+            <a class="btn btn-secondary" href="deploy"><i class="fa-solid fa-rocket"></i> Instalar com grupo e tags</a>
         }
     </Actions>
 </PageHeader>
 
-<h2 class="section-title mt-0">Suporte instantâneo</h2>
+<h2 class="section-title mt-0">App de suporte</h2>
 <p class="text-muted mb-3">
-    O app de suporte já vem ligado a este servidor (não dá para trocar). Ao abrir, o usuário escolhe
-    <strong>Instalar</strong> (o computador entra no painel, como o agente) ou <strong>Apenas executar</strong>
-    (compartilha a tela só agora, sem instalar nada).
+    Um arquivo só, já ligado a este servidor. Ao abrir, o usuário escolhe <strong>Instalar</strong>
+    (o computador entra no painel, com acesso sem acompanhamento) ou <strong>Apenas executar</strong>
+    (compartilha a tela só agora, com um código, sem instalar nada). O app se atualiza sozinho.
 </p>
 
 <div class="platform-grid mb-4">
     <div class="platform-card">
         <div class="platform-card-head">
             <span class="os-icon windows"><i class="fa-brands fa-windows"></i></span>
-            <div><strong>Windows 64 bits</strong><span>Windows 10 e 11</span></div>
+            <div><strong>Windows</strong><span>10 e 11 · 64 ou 32 bits, escolhido sozinho</span></div>
         </div>
         <div class="links">
-            <a class="btn btn-primary btn-sm" target="_blank" href="/api/ClientDownloads/Desktop/WindowsDesktop-x64/@_organizationId"><i class="fa-solid fa-download"></i> Baixar .exe</a>
-        </div>
-    </div>
-    <div class="platform-card">
-        <div class="platform-card-head">
-            <span class="os-icon windows"><i class="fa-brands fa-windows"></i></span>
-            <div><strong>Windows 32 bits</strong><span>Computadores antigos</span></div>
-        </div>
-        <div class="links">
-            <a class="btn btn-primary btn-sm" target="_blank" href="/api/ClientDownloads/Desktop/WindowsDesktop-x86/@_organizationId"><i class="fa-solid fa-download"></i> Baixar .exe</a>
+            <a class="btn btn-primary btn-sm" target="_blank" href="/api/ClientDownloads/Desktop/WindowsDesktop/@_organizationId"><i class="fa-solid fa-download"></i> Baixar para Windows</a>
         </div>
     </div>
     <div class="platform-card">
         <div class="platform-card-head">
             <span class="os-icon linux"><i class="fa-brands fa-linux"></i></span>
-            <div><strong>Linux 64 bits</strong><span>Ubuntu e derivados</span></div>
+            <div><strong>Linux</strong><span>Ubuntu e derivados · 64 bits</span></div>
         </div>
         <div class="links">
-            <a class="btn btn-primary btn-sm" target="_blank" href="/api/ClientDownloads/Desktop/UbuntuDesktop/@_organizationId"><i class="fa-solid fa-download"></i> Baixar executável</a>
+            <a class="btn btn-primary btn-sm" target="_blank" href="/api/ClientDownloads/Desktop/UbuntuDesktop/@_organizationId"><i class="fa-solid fa-download"></i> Baixar para Linux</a>
         </div>
+    </div>
+    <div class="platform-card">
+        <div class="platform-card-head">
+            <span class="os-icon apple"><i class="fa-brands fa-apple"></i></span>
+            <div><strong>macOS</strong><span>Sem app de suporte</span></div>
+        </div>
+        <p class="form-text mb-0">
+            No Mac não há controle remoto. Dá para instalar o agente (inventário e scripts) pelo comando em
+            <a href="deploy">Instalar agente</a>.
+        </p>
     </div>
 </div>
 
-<h2 class="section-title">Agentes residentes</h2>
-<p class="text-muted mb-3">Ficam em segundo plano para acesso sem acompanhamento, inventário e execução de scripts.</p>
-
+<h2 class="section-title">Instalação por comando</h2>
 @if (!_isAuthenticated)
 {
     <div class="empty-state">
         <div class="empty-icon"><i class="fa-solid fa-lock"></i></div>
-        <h3>Entre para baixar os agentes</h3>
-        <p>Os instaladores dos agentes são vinculados à sua organização.</p>
+        <h3>Entre para ver o comando</h3>
+        <p>O comando instala o agente na sua organização.</p>
         <a class="btn btn-primary" href="Account/Login"><i class="fa-solid fa-right-to-bracket"></i> Entrar</a>
     </div>
 }
 else
 {
+    <p class="text-muted mb-3">
+        Para instalar sem o usuário clicar em nada: GPO, script de implantação ou o terminal de um técnico.
+        Rode como administrador; o comando baixa deste servidor o que for preciso (64 ou 32 bits) e instala em silêncio.
+        Para já colocar num grupo e com tags, use <a href="deploy">Instalar agente</a>.
+    </p>
     <div class="platform-grid">
         <div class="platform-card">
             <div class="platform-card-head">
                 <span class="os-icon windows"><i class="fa-brands fa-windows"></i></span>
-                <div><strong>Windows</strong><span>10 e 11 · 64 e 32 bits</span></div>
+                <div><strong>Windows</strong><span>PowerShell como administrador</span></div>
             </div>
-            <div class="links">
-                <a class="btn btn-primary btn-sm" target="_blank" href="/API/ClientDownloads/WindowsInstaller/@_organizationId"><i class="fa-solid fa-download"></i> Instalador PowerShell</a>
-                <a class="btn btn-secondary btn-sm" target="_blank" href="/Content/Remotely-Win-x64.zip">Arquivos x64</a>
-                <a class="btn btn-secondary btn-sm" target="_blank" href="/Content/Remotely-Win-x86.zip">Arquivos x86</a>
-            </div>
+            <div class="code-block">@WindowsCommand<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="() => Copy(WindowsCommand)"><i class="fa-regular fa-copy"></i></button></div>
+            <p class="form-text mb-0 mt-2">Desinstalar: no painel, em <em>Ações › Desinstalar agente</em>.</p>
         </div>
         <div class="platform-card">
             <div class="platform-card-head">
                 <span class="os-icon linux"><i class="fa-brands fa-ubuntu"></i></span>
-                <div><strong>Linux</strong><span>Ubuntu e Debian · x64</span></div>
+                <div><strong>Ubuntu e Debian</strong><span>Terminal · 64 bits</span></div>
             </div>
-            <div class="links">
-                <a class="btn btn-primary btn-sm" target="_blank" href="/API/ClientDownloads/UbuntuInstaller-x64/@_organizationId"><i class="fa-solid fa-download"></i> Ubuntu</a>
-                <a class="btn btn-secondary btn-sm" target="_blank" href="/Content/Remotely-Linux.zip">Arquivos</a>
-            </div>
-        </div>
-        <div class="platform-card">
-            <div class="platform-card-head">
-                <span class="os-icon apple"><i class="fa-brands fa-apple"></i></span>
-                <div><strong>macOS</strong><span>Intel (x64) e Apple Silicon (arm64)</span></div>
-            </div>
-            <div class="links">
-                <a class="btn btn-primary btn-sm" target="_blank" href="/API/ClientDownloads/MacOSInstaller-arm64/@_organizationId"><i class="fa-solid fa-download"></i> Apple Silicon</a>
-                <a class="btn btn-secondary btn-sm" target="_blank" href="/API/ClientDownloads/MacOSInstaller-x64/@_organizationId">Intel</a>
-                <a class="btn btn-secondary btn-sm" target="_blank" href="/Content/Remotely-MacOS-arm64.zip">Arquivos arm64</a>
-                <a class="btn btn-secondary btn-sm" target="_blank" href="/Content/Remotely-MacOS-x64.zip">Arquivos x64</a>
-            </div>
-        </div>
-    </div>
-
-    <h2 class="section-title">Instalação por linha de comando</h2>
-    <div class="row g-3">
-        <div class="col-xl-6">
-            <div class="panel h-100">
-                <h3 class="panel-title mb-3"><i class="fa-brands fa-windows"></i> Windows (PowerShell)</h3>
-                <label class="form-label">Instalação silenciosa</label>
-                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Quiet -OrganizationId "@_organizationId" -ServerUrl "@ServerUrl"</div>
-                <label class="form-label">Instalação a partir de um .zip local</label>
-                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Quiet -OrganizationId "@_organizationId" -ServerUrl "@ServerUrl" -Path "C:\caminho\Remotely-Win-x64.zip"</div>
-                <label class="form-label">Todas as opções</label>
-                <div class="code-block mb-3">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Quiet -OrganizationId "@_organizationId" -ServerUrl "@ServerUrl" -DeviceGroup "Financeiro" -DeviceAlias "Recepção 01" -Tags "Matriz,Financeiro"</div>
-                <label class="form-label">Desinstalação silenciosa</label>
-                <div class="code-block">powershell.exe -ExecutionPolicy Bypass -File Install-Remotely.ps1 -Uninstall -Quiet</div>
-            </div>
-        </div>
-        <div class="col-xl-6">
-            <div class="panel h-100">
-                <h3 class="panel-title mb-3"><i class="fa-brands fa-linux"></i> Linux e macOS (Bash)</h3>
-                <label class="form-label">Instalação</label>
-                <div class="code-block mb-3">sudo ./Install-Ubuntu-x64.sh</div>
-                <label class="form-label">Instalação a partir de um .zip local</label>
-                <div class="code-block mb-3">sudo ./Install-Ubuntu-x64.sh --path ./Remotely-Linux.zip</div>
-                <label class="form-label">Desinstalação</label>
-                <div class="code-block mb-3">sudo ./Install-Ubuntu-x64.sh --uninstall</div>
-                <p class="form-text mb-0">
-                    No macOS use <code>Install-MacOS-arm64.sh</code> ou <code>Install-MacOS-x64.sh</code> com as mesmas opções.
-                </p>
-            </div>
+            <div class="code-block">@LinuxCommand<button class="btn btn-sm btn-secondary btn-icon copy" title="Copiar" @onclick="() => Copy(LinuxCommand)"><i class="fa-regular fa-copy"></i></button></div>
         </div>
     </div>
 }
@@ -140,6 +95,13 @@ else
     private bool _isAuthenticated;
 
     private string ServerUrl => NavManager.BaseUri.TrimEnd('/');
+
+    private string WindowsCommand =>
+        $"irm '{ServerUrl}/api/ClientDownloads/WindowsInstaller/{_organizationId}'|iex";
+
+    private string LinuxCommand =>
+        $"curl -fsSL '{ServerUrl}/api/ClientDownloads/UbuntuInstaller-x64/{_organizationId}' -o /tmp/Install-Remotely.sh && " +
+        "sudo bash /tmp/Install-Remotely.sh";
 
     protected override async Task OnInitializedAsync()
     {
@@ -163,5 +125,17 @@ else
         }
 
         await base.OnInitializedAsync();
+    }
+
+    private async Task Copy(string text)
+    {
+        if (await JsInterop.SetClipboardText(text))
+        {
+            Toasts.ShowToast2("Comando copiado.", ToastType.Success);
+        }
+        else
+        {
+            Toasts.ShowToast2("Não foi possível copiar. Selecione o texto e copie.", ToastType.Warning);
+        }
     }
 }

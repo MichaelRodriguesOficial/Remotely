@@ -60,6 +60,8 @@ public class AppDb : IdentityDbContext
 
     public DbSet<OrganizationAuditEntry> OrganizationAuditEntries { get; set; }
     public DbSet<OrganizationTag> OrganizationTags { get; set; }
+
+    public DbSet<EmailQueueItem> EmailQueue { get; set; }
     public new DbSet<RemotelyUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
@@ -200,6 +202,13 @@ public class AppDb : IdentityDbContext
 
         builder.Entity<RemoteControlSessionLog>()
             .HasIndex(x => new { x.OrganizationID, x.StartedAt });
+
+        builder.Entity<EmailQueueItem>()
+            .ToTable("EmailQueue");
+        builder.Entity<EmailQueueItem>()
+            .HasIndex(x => x.CreatedAt);
+        builder.Entity<EmailQueueItem>()
+            .HasIndex(x => new { x.Status, x.NextAttemptAt });
 
         // Distribuição de software: sem chaves estrangeiras (histórico fica mesmo se o pacote ou o computador sumir).
         builder.Entity<DeployPackage>()

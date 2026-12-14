@@ -284,6 +284,7 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
 
         using var promptCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _pendingPrompts[accessRequest.ViewerConnectionId] = promptCts;
+        _appState.PendingViewers[accessRequest.ViewerConnectionId] = DateTimeOffset.Now;
         try
         {
             // TODO: Add this to Win32Interop service/interface when it's
@@ -318,11 +319,14 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         finally
         {
             _pendingPrompts.TryRemove(accessRequest.ViewerConnectionId, out _);
+            _appState.PendingViewers.TryRemove(accessRequest.ViewerConnectionId, out _);
         }
     }
 
     public Task RequestScreenCast(string viewerId, string requesterName, bool notifyUser, Guid streamId)
     {
+        // Até a transmissão começar (a entrada sai quando o técnico vira viewer ou depois de 30 s).
+        _appState.PendingViewers[viewerId] = DateTimeOffset.Now;
         _appState.InvokeScreenCastRequested(new ScreenCastRequest()
         {
             NotifyUser = notifyUser,

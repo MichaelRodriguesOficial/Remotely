@@ -1,0 +1,42 @@
+.lg-levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.lg-level {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: var(--rm-radius);
+    border: 1px solid var(--rm-border);
+    background: var(--rm-surface);
+    color: var(--rm-text-muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 150ms ease, border-color 150ms ease;
+}
+
+    .lg-level strong {
+        font-size: 1.05rem;
+        color: var(--rm-text-strong);
+    }
+
+    .lg-level.on {
+        opacity: 1;
+        border-color: var(--lg-color, var(--rm-border-strong));
+    }
+
+    .lg-level:focus-visible {
+        outline: none;
+        box-shadow: var(--rm-ring);
+    }
+
+.lg-critical, .lg-error { --lg-color: #ef4444; }
+.lg-warning { --lg-color: #f59e0b; }
+.lg-information { --lg-color: #3b82f6; }
+.lg-success { --lg-color: #22c55e; }
+

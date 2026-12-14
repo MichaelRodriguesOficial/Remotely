@@ -760,7 +760,29 @@
                 </div>
             </div>
         </div>
-        <div class="d-flex justify-content-end pt-2">
+        <div class="setting-row">
+            <div>
+                <label class="setting-label" for="cfg-EmailMaxAttempts">Tentativas de envio</label>
+                <p class="setting-desc">Se o SMTP falhar, a fila tenta de novo depois de 1, 5 e 15 minutos, 1 hora e 4 horas, até este limite.</p>
+            </div>
+            <div class="setting-control flex-column align-items-stretch">
+                <InputNumber id="cfg-EmailMaxAttempts" class="form-control" @bind-Value="Input.EmailMaxAttempts" autocomplete="off" min="1" max="20" />
+            </div>
+        </div>
+        <div class="setting-row">
+            <div>
+                <label class="setting-label" for="cfg-EmailLogRetentionInDays">Guardar a fila de e-mails por</label>
+                <p class="setting-desc">E-mails enviados e com falha mais antigos que isso saem de <a href="email-queue">Fila de e-mails</a>. 0 = guardar tudo.</p>
+            </div>
+            <div class="setting-control flex-column align-items-stretch">
+                <div class="input-group">
+                    <InputNumber id="cfg-EmailLogRetentionInDays" class="form-control" @bind-Value="Input.EmailLogRetentionInDays" autocomplete="off" min="0" />
+                    <span class="input-group-text">dias</span>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 pt-2">
+            <a class="btn btn-secondary" href="email-queue"><i class="fa-solid fa-envelope-open-text"></i> Ver fila de e-mails</a>
             <button id="sendTestEmailButton" type="button" class="btn btn-secondary" @onclick="SaveAndTestSmtpSettings">
                 <i class="fa-solid fa-paper-plane"></i> Salvar e enviar e-mail de teste
             </button>

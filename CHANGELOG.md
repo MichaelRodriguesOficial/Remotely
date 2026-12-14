@@ -1,5 +1,28 @@
 ﻿# Changelog
 
+## v1.61.0 — Fila de e-mails, Downloads mais simples e menu reorganizado
+
+**Fila de e-mails (Servidor › Fila de e-mails)**
+- Como a fila de notificações do GLPI: todo e-mail que o servidor manda (alertas, relatórios, convites, senha, teste) fica registrado com destinatário, assunto, origem, situação, tentativas e o motivo da falha.
+- O e-mail é tentado na hora. Se o SMTP falhar, a fila tenta de novo sozinha depois de 1, 5 e 15 minutos, 1 hora e 4 horas, até o limite de tentativas (padrão 5).
+- Na tela dá para filtrar por Na fila, Enviados e Com falha, buscar, ver o e-mail, enviar de novo na hora e excluir da fila.
+- Em Configuração › E-mail: número de tentativas e por quantos dias a fila guarda os enviados e falhos (padrão 30; 0 = guardar tudo). A limpeza roda junto com a limpeza diária de dados.
+- Segurança: e-mails com link de senha ou de confirmação de conta não mostram o conteúdo na tela, e o conteúdo é apagado assim que o e-mail sai. Anexos de relatório também são apagados depois do envio (fica só o nome). A visualização abre o e-mail numa área isolada, sem rodar script.
+- Os e-mails de conta (confirmação e redefinição de senha) agora estão em português.
+
+**Downloads**
+- Um só app de suporte para Windows: o link escolhe 64 ou 32 bits sozinho pelo navegador. Ao abrir, o app pergunta se é para Instalar ou Apenas executar.
+- Saíram da página o instalador PowerShell avulso e os pacotes .zip x64/x86 (que o comando de instalação já baixa sozinho). Para instalar sem clique (GPO, script), a página mostra o comando pronto para copiar, para Windows e Linux.
+- A tela de login também tem um botão só para Windows.
+
+**Menu**
+- Administração: Usuários, Grupos de dispositivos, Perfis de acesso, Tags, Personalização e Atividade.
+- Novo grupo Integrações com Chaves de API e Documentação da API.
+- Servidor ganhou Fila de e-mails, entre Configuração e Logs.
+
+**App de suporte**
+- Corrigido: o pedido de acesso aparecia para o usuário e fechava sozinho antes de ele aceitar. Abrir o app de novo (ou o agente abrir outra cópia) fazia a cópia antiga se fechar, mesmo com o pedido na tela. Agora a cópia que está pedindo permissão (ou que acabou de abrir) não fecha.
+
 ## v1.60.0 — App de suporte sempre atualizado e Personalização aplicada na hora
 
 **App de suporte**

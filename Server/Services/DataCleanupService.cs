@@ -49,6 +49,7 @@ public class DataCleanupService : BackgroundService, IDisposable
             await RemoveExpiredDbRecords();
             await RemoveExpiredRecordings();
             await RemoveExpiredSessionLogs();
+            await RemoveExpiredEmails();
         }
         catch (Exception ex)
         {
@@ -97,6 +98,18 @@ public class DataCleanupService : BackgroundService, IDisposable
         if (removed > 0)
         {
             _logger.LogInformation("Removed {count} remote control session log(s) older than {days} days.", removed, days);
+        }
+    }
+
+    /// <summary>Fila de e-mails: enviados e falhos saem depois da retenção própria (Servidor › Configuração › E-mail).</summary>
+    private async Task RemoveExpiredEmails()
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var queue = scope.ServiceProvider.GetRequiredService<IEmailQueue>();
+        var removed = await queue.Prune();
+        if (removed > 0)
+        {
+            _logger.LogInformation("Removed {count} e-mail(s) from the queue log.", removed);
         }
     }
 

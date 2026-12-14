@@ -45,6 +45,12 @@ public class ClientDownloadsController : ControllerBase
     {
         switch (platformID)
         {
+            case "WindowsDesktop":
+                {
+                    var arch = IsWindows32Bit(Request.Headers.UserAgent.ToString()) ? "Win-x86" : "Win-x64";
+                    var filePath = Path.Combine("Content", arch, "Remotely_Desktop.exe");
+                    return await GetDesktopFile(filePath);
+                }
             case "WindowsDesktop-x64":
                 {
                     var filePath = Path.Combine("Content", "Win-x64", "Remotely_Desktop.exe");
@@ -76,6 +82,14 @@ public class ClientDownloadsController : ControllerBase
 
         switch (platformId)
         {
+            case "WindowsDesktop":
+                {
+                    // Link único para Windows: o navegador diz a arquitetura. Só manda 32 bits quando
+                    // o Windows é claramente de 32 bits (sem Win64/WOW64/x64/ARM64 no User-Agent).
+                    var arch = IsWindows32Bit(Request.Headers.UserAgent.ToString()) ? "Win-x86" : "Win-x64";
+                    var filePath = Path.Combine("Content", arch, "Remotely_Desktop.exe");
+                    return await GetDesktopFile(filePath, organizationId);
+                }
             case "WindowsDesktop-x64":
                 {
                     var filePath = Path.Combine("Content", "Win-x64", "Remotely_Desktop.exe");
@@ -119,6 +133,18 @@ public class ClientDownloadsController : ControllerBase
         }
 
         return await GetInstallFile(organizationId, platformId);
+    }
+
+    internal static bool IsWindows32Bit(string userAgent)
+    {
+        if (string.IsNullOrWhiteSpace(userAgent) ||
+            !userAgent.Contains("Windows", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        string[] markers64 = ["Win64", "WOW64", "x64", "amd64", "ARM64", "aarch64"];
+        return !markers64.Any(m => userAgent.Contains(m, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task<IActionResult> GetBashInstaller(string fileName, string organizationId)

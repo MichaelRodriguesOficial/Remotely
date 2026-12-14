@@ -20,6 +20,12 @@ public class SettingsModel
     /// <summary>Registros mais antigos que isto podem ser apagados (nunca, se <see cref="KeepsDataForever"/>).</summary>
     public DateTimeOffset RetentionCutoff(DateTimeOffset now) =>
         KeepsDataForever ? DateTimeOffset.MinValue : now.AddDays(-DataRetentionInDays);
+
+    /// <summary>Dias que a fila de e-mails (enviados e com falha) fica guardada. Zero ou menos: para sempre.</summary>
+    public double EmailLogRetentionInDays { get; set; } = 30;
+
+    /// <summary>Tentativas de envio antes de marcar o e-mail como falho.</summary>
+    public int EmailMaxAttempts { get; set; } = 5;
     public bool EnableRemoteControlRecording { get; set; }
     public bool EnableWindowsEventLog { get; set; }
     public bool EnforceAttendedAccess { get; set; }
