@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.62.2 — Ajustes na Aparência dos e-mails
+
+- A cor do cabeçalho mostrava um roxo padrão mesmo quando o e-mail saía na cor da Personalização. Agora mostra a cor que vai sair, com a indicação "da Personalização".
+- Botões da tela de modelos não quebram mais em duas linhas.
+
 ## v1.62.1 — Ajuste na tela de Modelos de e-mail
 
 - Aparência: os textos das opções ficavam espremidos numa coluna fina. Agora os interruptores ficam à direita e os campos de texto embaixo do título.

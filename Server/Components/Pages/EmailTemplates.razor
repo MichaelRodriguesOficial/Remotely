@@ -75,11 +75,15 @@
                         <p class="setting-desc">Vazio usa a cor da Personalização.</p>
                     </div>
                     <div class="setting-control gap-2">
-                        <input id="et-color" type="color" class="form-control form-control-color" value="@(string.IsNullOrWhiteSpace(_layout.AccentColor) ? "#4f46e5" : _layout.AccentColor)"
+                        <input id="et-color" type="color" class="et-color" value="@(string.IsNullOrWhiteSpace(_layout.AccentColor) ? _brandingAccent : _layout.AccentColor)"
                                @oninput="e => { _layout.AccentColor = e.Value?.ToString(); Changed(); }" />
                         @if (!string.IsNullOrWhiteSpace(_layout.AccentColor))
                         {
-                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => { _layout.AccentColor = null; Changed(); }">Usar a da Personalização</button>
+                            <button type="button" class="btn btn-ghost btn-sm text-nowrap" @onclick="() => { _layout.AccentColor = null; Changed(); }">Usar a da Personalização</button>
+                        }
+                        else
+                        {
+                            <span class="text-muted small text-nowrap">da Personalização</span>
                         }
                     </div>
                 </div>
@@ -147,7 +151,7 @@
                         <span class="cfg-dirty"><i class="fa-solid fa-circle"></i> Alterações não salvas</span>
                     }
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap justify-content-end gap-2 et-actions">
                     <button type="button" class="btn btn-ghost" disabled="@(!CanReset)" @onclick="ResetToDefault">
                         <i class="fa-solid fa-rotate-left"></i> Restaurar o padrão
                     </button>
@@ -194,6 +198,7 @@
     private string _previewHtml = string.Empty;
     private string? _previewError;
     private CancellationTokenSource? _previewDelay;
+    private string _brandingAccent = "#4f46e5";
 
     private EmailTemplateDefinition? Current => EmailTemplateCatalog.Get(_selected);
 
@@ -205,6 +210,12 @@
     {
         await base.OnInitializedAsync();
         _settings = await DataService.GetSettings();
+        if (User?.OrganizationID is { Length: > 0 } orgId &&
+            await DataService.GetBrandingInfo(orgId) is { IsSuccess: true } branding &&
+            branding.Value.AccentColor is { Length: 7 } accent && accent.StartsWith('#'))
+        {
+            _brandingAccent = accent;
+        }
         LoadSelection();
         await RefreshPreview();
     }

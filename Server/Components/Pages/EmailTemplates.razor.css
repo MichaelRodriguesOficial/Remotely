@@ -106,3 +106,17 @@
     .et-grid .setting-row.stack {
         grid-template-columns: minmax(0, 1fr);
     }
+
+.et-color {
+    width: 3rem;
+    height: 2.2rem;
+    padding: 0.15rem;
+    border: 1px solid var(--rm-border);
+    border-radius: var(--rm-radius-sm);
+    background: var(--rm-surface);
+    cursor: pointer;
+}
+
+.et-actions .btn {
+    white-space: nowrap;
+}
