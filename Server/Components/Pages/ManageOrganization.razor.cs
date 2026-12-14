@@ -929,10 +929,14 @@ public partial class ManageOrganization : AuthComponentBase
         new("fa-solid fa-layer-group", "Grupos de dispositivos", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-tags", "Tags (cadastro)", null, ["sim", "sim", "não", "não", "não", "não"]),
         new("fa-solid fa-clock-rotate-left", "Atividade", null, ["sim", "sim", "não", "não", "não", "não"]),
-        new("fa-solid fa-palette", "Personalização", null, ["sim", "sim", "não", "não", "não", "não"]),
+        MatrixSection("fa-solid fa-palette", "Personalização"),
+        new("fa-solid fa-palette", "Painel e app", "Nome, logo e cores da organização (também usados nos e-mails)", ["sim", "sim", "não", "não", "não", "não"]),
+        new("fa-solid fa-envelope-circle-check", "Modelos de e-mail", "Texto e aparência dos e-mails de todas as organizações", ["sim", "não", "não", "não", "não", "não"]),
+        MatrixSection("fa-solid fa-plug", "Integrações"),
         new("fa-solid fa-key", "Chaves de API e documentação da API", null, ["sim", "sim", "não", "não", "não", "não"]),
         MatrixSection("fa-solid fa-server", "Servidor"),
         new("fa-solid fa-sliders", "Configuração do servidor e visão geral das organizações", null, ["sim", "não", "não", "não", "não", "não"]),
+        new("fa-solid fa-envelope-open-text", "Fila de e-mails", "O que saiu, o que falhou e reenviar", ["sim", "não", "não", "não", "não", "não"]),
         new("fa-solid fa-file-lines", "Logs do servidor", null, ["sim", "não", "não", "não", "não", "não"]),
         new("fa-solid fa-user-shield", "Dar ou tirar SuperAdmin", null, ["sim", "não", "não", "não", "não", "não"])
     ];
@@ -946,7 +950,7 @@ public partial class ManageOrganization : AuthComponentBase
 
     private string RoleDescription(string role) => role switch
     {
-        BuiltInProfiles.SuperAdminRole => "Tudo de Administrador e mais a configuração e os logs do servidor e todas as organizações.",
+        BuiltInProfiles.SuperAdminRole => "Tudo de Administrador e mais a configuração, os modelos e a fila de e-mails, os logs do servidor e todas as organizações.",
         BuiltInProfiles.AdminRole => "Vê todos os computadores, faz tudo neles e administra a organização (usuários, perfis, grupos, tags, políticas, personalização).",
         _ => _profiles.FirstOrDefault(x => x.Id == role)?.Description ?? "Perfil personalizado."
     };

@@ -229,10 +229,15 @@
                     new("device-groups", "Grupos de dispositivos", "fa-solid fa-layer-group"),
                     new("access-profiles", "Perfis de acesso", "fa-solid fa-id-badge"),
                     new("tags", "Tags", "fa-solid fa-tags"),
-                    new("branding", "Personalização", "fa-solid fa-palette"),
                     new("activity", "Atividade", "fa-solid fa-clock-rotate-left")
                 ]
                 : []),
+            // A cara do suporte: painel e app (por organização) e os e-mails (do servidor todo, só SuperAdmin).
+            new("customization", "Personalização",
+            [
+                .. admin ? new NavItem[] { new("branding", "Painel e app", "fa-solid fa-palette") } : [],
+                .. admin && _user?.IsServerAdmin == true ? new NavItem[] { new("email-templates", "Modelos de e-mail", "fa-solid fa-envelope-circle-check") } : []
+            ]),
             // Para quem liga outros sistemas ao painel (scripts, GLPI, n8n).
             new("integrations", "Integrações", admin
                 ? [
@@ -243,7 +248,6 @@
             new("server", "Servidor", admin && _user?.IsServerAdmin == true
                 ? [
                     new("server-config", "Configuração", "fa-solid fa-sliders"),
-                    new("email-templates", "Modelos de e-mail", "fa-solid fa-envelope-circle-check"),
                     new("email-queue", "Fila de e-mails", "fa-solid fa-envelope-open-text"),
                     new("server-logs", "Logs", "fa-solid fa-file-lines")
                 ]

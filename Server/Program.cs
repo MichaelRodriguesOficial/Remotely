@@ -606,6 +606,18 @@ if (app.Environment.IsDevelopment() || appOptions?.EnableSwagger != false)
             return;
         }
 
+        // Documentação da API: só administradores (é o mesmo público das Chaves de API, em Integrações).
+        if (context.Request.Path.StartsWithSegments("/swagger"))
+        {
+            var authorization = context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
+            var allowed = await authorization.AuthorizeAsync(context.User, PolicyNames.OrganizationAdminRequired);
+            if (!allowed.Succeeded)
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+        }
+
         await next();
     });
 

@@ -1,5 +1,18 @@
 ﻿# Changelog
 
+## v1.63.0 — Menu Personalização e permissões das novidades
+
+**Menu**
+- Nova categoria **Personalização**, com "Painel e app" (nome, logo, cores e textos da organização) e "Modelos de e-mail". A Personalização saiu de Administração, e Modelos de e-mail saiu de Servidor.
+- A página de Personalização tem atalho para os Modelos de e-mail (para SuperAdmin).
+
+**Permissões**
+- Painel e app: Administrador e SuperAdmin (é por organização).
+- Modelos de e-mail: só SuperAdmin, porque o texto vale para os e-mails de todas as organizações (o logo, o nome e a cor continuam vindo da Personalização de cada uma).
+- Fila de e-mails: só SuperAdmin (mostra e-mails de todas as organizações).
+- Integrações (Chaves de API e Documentação da API): Administrador e SuperAdmin. A Documentação da API (/swagger) antes abria para qualquer usuário logado, mesmo sem aparecer no menu; agora só para administradores.
+- A tabela "O que cada perfil pode fazer" (Perfis de acesso) ganhou as seções Personalização e Integrações e a linha Fila de e-mails.
+
 ## v1.62.2 — Ajustes na Aparência dos e-mails
 
 - A cor do cabeçalho mostrava um roxo padrão mesmo quando o e-mail saía na cor da Personalização. Agora mostra a cor que vai sair, com a indicação "da Personalização".

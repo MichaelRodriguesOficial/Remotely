@@ -10,9 +10,16 @@
 @using Remotely.Server.Models
 @using System.Text.Json
 
-<PageHeader Title="Personalização"
+<PageHeader Title="Personalização do painel e do app"
             Subtitle="O que o usuário e a equipe veem: identidade, pedido de acesso, sessão, chat e modo perdido. Campos em branco usam o texto padrão."
-            Icon="fa-solid fa-palette" />
+            Icon="fa-solid fa-palette">
+    <Actions>
+        @if (User?.IsServerAdmin == true)
+        {
+            <a class="btn btn-secondary" href="email-templates"><i class="fa-solid fa-envelope-circle-check"></i> Modelos de e-mail</a>
+        }
+    </Actions>
+</PageHeader>
 
 @if (_loading)
 {
