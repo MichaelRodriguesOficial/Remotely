@@ -63,7 +63,8 @@ public class WindowsIntegration(
             var branding = await GetBranding(host, info.OrganizationID);
             var product = CleanName(branding?.Product) ?? "Remotely";
             var publisher = CleanName(branding?.PanelName) ?? product;
-            var iconFile = WriteIcon(branding?.Icon);
+            // Sem resposta do servidor: mantém o ícone atual. Personalização sem ícone (restaurada): volta ao padrão.
+            var iconFile = branding is null ? CurrentIconFile() : WriteIcon(branding.Icon);
             var icon = iconFile ?? $"{DesktopExe},0";
             var version = FileVersionInfo.GetVersionInfo(AgentExe).FileVersion ?? AppVersionHelper.GetAppVersion();
             var orgArg = string.IsNullOrWhiteSpace(info.OrganizationID) ? string.Empty : $" --org-id {info.OrganizationID}";
@@ -226,14 +227,25 @@ public class WindowsIntegration(
     /// <summary>
     /// Grava o ícone da Personalização (PNG) como .ico (o Windows aceita PNG dentro do .ico). O nome do
     /// arquivo leva um pedaço do hash: logo novo = caminho novo, e o Windows não mostra o ícone antigo do cache.
-    /// Devolve o caminho do .ico, ou nulo sem ícone.
+    /// Devolve o caminho do .ico, ou nulo sem ícone (atalhos e bandeja usam o ícone do próprio app).
     /// </summary>
     private string? WriteIcon(byte[]? png)
     {
         try
         {
-            if (png is not { Length: > 24 } || png[0] != 0x89 || png[1] != 0x50)
+            if (png is null || png.Length == 0)
             {
+                // Personalização sem ícone (ex.: "Restaurar padrão"): apaga o ícone personalizado
+                // para atalhos e bandeja voltarem ao ícone do Remotely.
+                foreach (var old in Directory.EnumerateFiles(InstallDir, "Remotely*.ico"))
+                {
+                    try { File.Delete(old); } catch { }
+                }
+                return null;
+            }
+            if (png.Length <= 24 || png[0] != 0x89 || png[1] != 0x50)
+            {
+                // Ícone em formato inesperado: não mexe no que já está.
                 return CurrentIconFile();
             }
             var width = (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19];

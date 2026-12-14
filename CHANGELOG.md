@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.64.2 — Ícone volta ao padrão ao restaurar a Personalização
+
+- Corrigido: em "Restaurar padrão" da Personalização, o nome do app voltava ao padrão no computador, mas os atalhos e o ícone da bandeja continuavam com o logo personalizado. Sem ícone na Personalização, o agente agora apaga o ícone personalizado e volta ao ícone do Remotely. Se o servidor não responder, o ícone atual continua (não volta ao padrão por engano).
+
 ## v1.64.1 — Pedido de conexão fecha quando o técnico desiste
 
 - Corrigido: no suporte por código, se o técnico fechava a aba antes de o usuário responder, a janela "Pedido de conexão" (Sim/Não) ficava aberta para sempre, e acumulava uma por tentativa. Agora ela fecha sozinha quando o técnico sai.
