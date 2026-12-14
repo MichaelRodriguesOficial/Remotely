@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.62.1 — Ajuste na tela de Modelos de e-mail
+
+- Aparência: os textos das opções ficavam espremidos numa coluna fina. Agora os interruptores ficam à direita e os campos de texto embaixo do título.
+
 ## v1.62.0 — Modelos de e-mail e e-mail "como saiu"
 
 **Modelos de e-mail (Servidor › Modelos de e-mail)**

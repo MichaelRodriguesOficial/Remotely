@@ -83,12 +83,12 @@
                         }
                     </div>
                 </div>
-                <div class="setting-row">
+                <div class="setting-row stack">
                     <div>
                         <label class="setting-label" for="et-header">Texto do cabeçalho</label>
                         <p class="setting-desc">Vazio usa o nome da Personalização. Aceita {{empresa}}.</p>
                     </div>
-                    <div class="setting-control flex-column align-items-stretch">
+                    <div>
                         <input id="et-header" class="form-control" maxlength="80" value="@_layout.HeaderText" @oninput="e => { _layout.HeaderText = e.Value?.ToString(); Changed(); }" />
                     </div>
                 </div>

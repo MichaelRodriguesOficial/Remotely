@@ -97,3 +97,12 @@
     border-radius: 50%;
     background: var(--rm-accent);
 }
+
+/* Coluna estreita: interruptores à direita, campos de texto embaixo do título. */
+.et-grid .setting-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+    .et-grid .setting-row.stack {
+        grid-template-columns: minmax(0, 1fr);
+    }
