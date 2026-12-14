@@ -110,6 +110,9 @@ public interface IAgentHubClient
 
     Task TriggerHeartbeat();
 
+    /// <summary>A Personalização (nome ou logo) mudou: o agente refaz atalhos, ícone e bandeja.</summary>
+    Task BrandingChanged();
+
     /// <summary>Coleta o inventário de hardware e software e envia ao servidor.</summary>
     Task RequestInventory();
 

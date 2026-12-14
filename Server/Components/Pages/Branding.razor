@@ -5,6 +5,7 @@
 @inject IToastService ToastService
 @inject IJsInterop JsInterop
 @inject IPanelBrandingNotifier BrandingNotifier
+@inject IAgentBrandingNotifier AgentBrandingNotifier
 @inject Remotely.Server.Services.Audit.IAuditLog AuditLog
 @using Remotely.Server.Models
 @using System.Text.Json
@@ -507,6 +508,7 @@ else
                 _removeIcon ? "voltou ao ícone padrão" : _newIcon is not null ? "trocou o ícone" : null);
             await LoadBrandingInfo();
             BrandingNotifier.NotifyChanged();
+            _ = AgentBrandingNotifier.NotifyOrganization(User.OrganizationID);
             ToastService.ShowToast2("Personalização salva.", ToastType.Success);
         }
         finally
@@ -544,6 +546,7 @@ else
             await AuditLog.Record(User.OrganizationID, User.UserName, AuditAreas.Branding, "Restaurou a personalização padrão");
             await LoadBrandingInfo();
             BrandingNotifier.NotifyChanged();
+            _ = AgentBrandingNotifier.NotifyOrganization(User.OrganizationID);
             ToastService.ShowToast2("Personalização restaurada.", ToastType.Success);
         }
     }

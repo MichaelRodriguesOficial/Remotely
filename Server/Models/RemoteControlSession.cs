@@ -168,13 +168,26 @@ public class RemoteControlSession : IDisposable
 
     internal void SetSessionReadyState(bool isReady)
     {
-        if (isReady)
+        // A sessão pode já ter saído do cache (e sido descartada) quando o app antigo desconecta,
+        // por exemplo depois de trocar a sessão do Windows: não há mais o que sinalizar.
+        if (_disposedValue)
         {
-            _sessionReadySignal.Set();
+            return;
         }
-        else
+        try
         {
-            _sessionReadySignal.Reset();
+            if (isReady)
+            {
+                _sessionReadySignal.Set();
+            }
+            else
+            {
+                _sessionReadySignal.Reset();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Descartada entre a conferência e a chamada.
         }
     }
 

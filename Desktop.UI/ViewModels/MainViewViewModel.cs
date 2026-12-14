@@ -259,6 +259,16 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
             return;
         }
 
+        // App baixado do painel: se o servidor já tem versão mais nova, troca o arquivo e reabre.
+        if (_appState.ServerSource == TrustedServerSource.Embedded &&
+            _serviceProvider.GetService(typeof(ISelfUpdater)) is ISelfUpdater selfUpdater &&
+            await selfUpdater.UpdateIfNeeded())
+        {
+            _dispatcher.Shutdown();
+            return;
+        }
+
+
         // App baixado do painel num computador sem o agente: o usuário escolhe, como no TeamViewer.
         if (_appState.ServerSource == TrustedServerSource.Embedded &&
             !TrustedServer.IsAgentInstalled() &&

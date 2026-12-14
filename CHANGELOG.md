@@ -1,5 +1,20 @@
 ﻿# Changelog
 
+## v1.60.0 — App de suporte sempre atualizado e Personalização aplicada na hora
+
+**App de suporte**
+- A cópia que vem com o agente (atalho da Área de Trabalho e ícone da bandeja) já era atualizada junto com o agente; nada muda nela.
+- O app baixado pelo painel ("Apenas executar") agora se atualiza sozinho: ao abrir, compara a versão com a do servidor e, se estiver velho, baixa o novo do mesmo servidor e da mesma organização, troca o arquivo e reabre. O arquivo novo só entra se for do mesmo servidor e organização; qualquer falha deixa o app como está.
+
+**Nome e logo (Personalização)**
+- Salvar ou restaurar a Personalização avisa na hora os computadores online da organização. O agente refaz os atalhos, o nome em Programas e Recursos e reabre o ícone da bandeja com o nome e o logo novos. Quem estiver desligado pega a mudança ao ligar.
+- O ícone agora é gravado com um nome que muda junto com o logo. Assim o Windows não continua mostrando o logo antigo guardado em cache.
+- O app de suporte já lia o nome e o logo do servidor a cada abertura e continua assim.
+
+**Correções achadas nos testes no BRA3IT002**
+- O pedido de "Administrador" no visualizador usava a caixa de confirmação do navegador, que congela a aba. Se o técnico demorasse uns 15 segundos para responder, o computador achava que o visualizador tinha caído e encerrava as sessões, inclusive as de outras abas. Agora a confirmação é na própria página. Os avisos de "somente visualização" também viraram mensagens na página.
+- Corrigido o erro no log do servidor quando o app antigo desconectava depois de trocar a sessão do Windows.
+
 ## v1.59.2 — Correções achadas nos testes em Linux
 
 Testes da v1.59.1 rodados num Linux de teste (servidor, agente e app de suporte do release). O que falhou foi corrigido:

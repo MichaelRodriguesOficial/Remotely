@@ -136,9 +136,12 @@ var pointerMoveTimeout = -1;
 export function ApplyInputHandlers() {
     InitChatPanel();
     ElevateButton?.addEventListener("click", async () => {
-        if (!confirm("Reabrir esta sessão com permissão de administrador?\n\n" +
+        // Confirmação na página: o confirm() do navegador congela a aba, o visualizador para de
+        // responder ao computador e, depois de uns 15 s, a sessão cai (inclusive as outras abas do painel).
+        if (!await Confirm("Pedir permissão de administrador?",
             "O agente do computador assume a sessão (a janela de suporte do usuário fecha) e você passa a ver " +
-            "os pedidos do Windows (UAC), podendo digitar a senha de administrador neles.")) {
+            "os pedidos do Windows (UAC), podendo digitar a senha de administrador neles.",
+            "Reabrir como administrador")) {
             return;
         }
         ElevateButton.disabled = true;
@@ -260,7 +263,7 @@ export function ApplyInputHandlers() {
     });
     CtrlAltDelButton.addEventListener("click", async () => {
         if (ViewerApp.ViewOnlyMode) {
-            alert("O modo somente visualização está ativado.");
+            ShowToast("O modo somente visualização está ativado.");
             return;
         }
 
@@ -464,7 +467,7 @@ export function ApplyInputHandlers() {
     });
     BlockInputButton.addEventListener("click", async (ev) => {
         if (ViewerApp.ViewOnlyMode) {
-            alert("O modo somente visualização está ativado.");
+            ShowToast("O modo somente visualização está ativado.");
             return;
         }
         BlockInputButton.classList.toggle("toggled");

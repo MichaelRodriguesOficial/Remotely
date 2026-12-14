@@ -11,6 +11,7 @@ using System.Net.Http.Json;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Remotely.Agent.Services.Windows;
@@ -45,12 +46,16 @@ public class WindowsIntegration(
     private static string InstallDir => AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
     private static string AgentExe => Path.Combine(InstallDir, "Remotely_Agent.exe");
     private static string DesktopExe => Path.Combine(InstallDir, "Desktop", EnvironmentHelper.DesktopExecutableFileName);
-    private static string IconPath => Path.Combine(InstallDir, "Remotely.ico");
+    private static string LegacyIconPath => Path.Combine(InstallDir, "Remotely.ico");
 
     private sealed record BrandingDto(string? Product, byte[]? Icon, string? PanelName);
 
+    private readonly SemaphoreSlim _ensureLock = new(1, 1);
+
     public async Task Ensure()
     {
+        // Na abertura do agente e quando a Personalização muda (BrandingChanged): um de cada vez.
+        await _ensureLock.WaitAsync();
         try
         {
             var info = configService.GetConnectionInfo();
@@ -58,7 +63,8 @@ public class WindowsIntegration(
             var branding = await GetBranding(host, info.OrganizationID);
             var product = CleanName(branding?.Product) ?? "Remotely";
             var publisher = CleanName(branding?.PanelName) ?? product;
-            var icon = WriteIcon(branding?.Icon) ? IconPath : $"{DesktopExe},0";
+            var iconFile = WriteIcon(branding?.Icon);
+            var icon = iconFile ?? $"{DesktopExe},0";
             var version = FileVersionInfo.GetVersionInfo(AgentExe).FileVersion ?? AppVersionHelper.GetAppVersion();
             var orgArg = string.IsNullOrWhiteSpace(info.OrganizationID) ? string.Empty : $" --org-id {info.OrganizationID}";
             var attendedArgs = $"--mode Attended --host \"{host}\"{orgArg}";
@@ -90,10 +96,15 @@ public class WindowsIntegration(
                 }
             }
 
+            // Carimbo do nome e do ícone: mudou na Personalização, refaz atalhos e reabre o ícone da bandeja.
+            var brandingStamp = $"{product}|{Path.GetFileName(iconFile ?? string.Empty)}";
             string? oldShortcut;
+            bool brandingChanged;
             using (var key = hklm.CreateSubKey(AppKeyPath, true))
             {
                 oldShortcut = key.GetValue("ShortcutName") as string;
+                brandingChanged = !string.Equals(key.GetValue("BrandingStamp") as string, brandingStamp, StringComparison.Ordinal);
+                key.SetValue("BrandingStamp", brandingStamp);
                 key.SetValue("InstallPath", InstallDir);
                 key.SetValue("Version", version);
                 key.SetValue("Server", host);
@@ -111,20 +122,38 @@ public class WindowsIntegration(
                 run.SetValue(RunValueName, $"\"{DesktopExe}\" {trayArgs}");
             }
 
-            if (!string.IsNullOrWhiteSpace(oldShortcut) && oldShortcut != product)
+            if (!string.IsNullOrWhiteSpace(oldShortcut) && (oldShortcut != product || brandingChanged))
             {
                 DeleteShortcuts(oldShortcut);
+            }
+            if (brandingChanged)
+            {
+                DeleteShortcuts(product);
             }
             if (File.Exists(DesktopExe))
             {
                 CreateShortcuts(product, attendedArgs, icon.Split(',')[0]);
+                if (brandingChanged)
+                {
+                    // O ícone da bandeja lê nome e logo só ao abrir: fecha o aberto para reabrir já com os novos.
+                    CloseTrayIcons();
+                    logger.LogInformation("Branding changed ({stamp}): shortcuts and tray icon refreshed.", brandingStamp);
+                }
                 // Quem já está logado ganha o ícone agora (quem entrar depois, pelo Run).
                 LaunchTrayInActiveSession(trayArgs);
+                if (brandingChanged)
+                {
+                    SHChangeNotify(0x08000000, 0, nint.Zero, nint.Zero);
+                }
             }
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Error while registering the agent in Windows.");
+        }
+        finally
+        {
+            _ensureLock.Release();
         }
     }
 
@@ -194,14 +223,18 @@ public class WindowsIntegration(
         return clean.Length == 0 ? null : clean.Length > 60 ? clean[..60] : clean;
     }
 
-    /// <summary>Grava o ícone da Personalização (PNG) como .ico (o Windows aceita PNG dentro do .ico).</summary>
-    private bool WriteIcon(byte[]? png)
+    /// <summary>
+    /// Grava o ícone da Personalização (PNG) como .ico (o Windows aceita PNG dentro do .ico). O nome do
+    /// arquivo leva um pedaço do hash: logo novo = caminho novo, e o Windows não mostra o ícone antigo do cache.
+    /// Devolve o caminho do .ico, ou nulo sem ícone.
+    /// </summary>
+    private string? WriteIcon(byte[]? png)
     {
         try
         {
             if (png is not { Length: > 24 } || png[0] != 0x89 || png[1] != 0x50)
             {
-                return File.Exists(IconPath);
+                return CurrentIconFile();
             }
             var width = (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19];
             var height = (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23];
@@ -221,18 +254,59 @@ public class WindowsIntegration(
             writer.Write(png);
             writer.Flush();
             var bytes = stream.ToArray();
-            if (!File.Exists(IconPath) || !File.ReadAllBytes(IconPath).AsSpan().SequenceEqual(bytes))
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..8].ToLowerInvariant();
+            var iconPath = Path.Combine(InstallDir, $"Remotely-{hash}.ico");
+            if (!File.Exists(iconPath) || !File.ReadAllBytes(iconPath).AsSpan().SequenceEqual(bytes))
             {
-                File.WriteAllBytes(IconPath, bytes);
+                File.WriteAllBytes(iconPath, bytes);
             }
-            return true;
+            // Os anteriores saem (um atalho apontando para eles é refeito logo em seguida).
+            foreach (var old in Directory.EnumerateFiles(InstallDir, "Remotely*.ico"))
+            {
+                if (!string.Equals(old, iconPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(old); } catch { }
+                }
+            }
+            return iconPath;
         }
         catch (Exception ex)
         {
             logger.LogDebug(ex, "Could not write the icon.");
-            return File.Exists(IconPath);
+            return CurrentIconFile();
         }
     }
+
+    private static string? CurrentIconFile()
+    {
+        try
+        {
+            return Directory.EnumerateFiles(InstallDir, "Remotely-*.ico").FirstOrDefault()
+                ?? (File.Exists(LegacyIconPath) ? LegacyIconPath : null);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Fecha só os ícones da bandeja (Remotely_Desktop --mode Tray), não as sessões abertas.</summary>
+    private void CloseTrayIcons()
+    {
+        var name = EnvironmentHelper.DesktopExecutableFileName.Replace("'", "''");
+        var script =
+            "Get-CimInstance Win32_Process -Filter \\\"Name='" + name + "'\\\" | " +
+            "Where-Object { $_.CommandLine -like '*--mode Tray*' } | " +
+            "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }";
+        if (!RunHidden("powershell.exe", $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"{script}\"", 30))
+        {
+            logger.LogDebug("Could not close the tray icons.");
+        }
+        Thread.Sleep(1000);
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern void SHChangeNotify(int eventId, uint flags, nint item1, nint item2);
 
     private static int EstimatedSizeKb()
     {

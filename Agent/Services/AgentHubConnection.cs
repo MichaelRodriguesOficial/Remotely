@@ -75,6 +75,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         IWakeOnLanService wakeOnLanService,
         IFileLogsManager fileLogsManager,
         IHostApplicationLifetime appLifetime,
+        IServiceProvider serviceProvider,
         IScriptingShellFactory scriptingShellFactory,
         IInventoryCollector inventoryCollector,
         Remotely.Agent.Services.Diagnostics.IDiagnosticsRunner diagnosticsRunner,
@@ -96,7 +97,25 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _logger = logger;
         _fileLogsManager = fileLogsManager;
         _appLifetime = appLifetime;
+        _serviceProvider = serviceProvider;
         _scriptingShellFactory = scriptingShellFactory;
+    }
+
+    private readonly IServiceProvider _serviceProvider;
+
+    public async Task BrandingChanged()
+    {
+        if (!_isServerVerified)
+        {
+            return;
+        }
+        // No Windows: atalhos, Programas e Recursos e ícone da bandeja com o nome e o logo novos.
+        // O app de suporte busca a Personalização a cada abertura, então não precisa de nada.
+        if (OperatingSystem.IsWindows() &&
+            _serviceProvider.GetService(typeof(Remotely.Agent.Services.Windows.IWindowsIntegration)) is Remotely.Agent.Services.Windows.IWindowsIntegration integration)
+        {
+            await integration.Ensure();
+        }
     }
 
     public async Task ChangeWindowsSession(string viewerConnectionId, string sessionId, string accessKey, string userConnectionId, string requesterName, string orgName, string orgId, int targetSessionId)
@@ -1440,6 +1459,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         _hubConnection.On<string, string[], string, string, string>(nameof(ReceiveFiles), ReceiveFiles);
 
         _hubConnection.On(nameof(TriggerHeartbeat), TriggerHeartbeat);
+        _hubConnection.On(nameof(BrandingChanged), BrandingChanged);
 
         _hubConnection.On(nameof(RequestInventory), RequestInventory);
 
