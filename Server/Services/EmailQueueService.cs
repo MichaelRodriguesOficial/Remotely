@@ -3,6 +3,7 @@ using MailKit.Net.Smtp;
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
 using MimeKit.Text;
+using Remotely.Server.Data;
 using Remotely.Server.Models;
 using Remotely.Shared.Entities;
 
