@@ -1,0 +1,407 @@
+@page "/email-templates"
+@attribute [Authorize(Policy = PolicyNames.ServerAdminRequired)]
+@inherits AuthComponentBase
+@using Remotely.Server.Services.Email
+
+@inject IDataService DataService
+@inject IEmailRenderer Renderer
+@inject IEmailQueue Queue
+@inject IToastService ToastService
+@inject IJsInterop JsInterop
+
+<PageHeader Title="Modelos de e-mail"
+            Subtitle="O texto de cada e-mail que o servidor manda e a aparência de todos eles. A prévia mostra o e-mail como vai sair."
+            Icon="fa-solid fa-envelope-circle-check">
+    <Actions>
+        <a class="btn btn-secondary" href="email-queue"><i class="fa-solid fa-envelope-open-text"></i> Fila de e-mails</a>
+    </Actions>
+</PageHeader>
+
+<div class="settings-layout">
+    <nav class="settings-nav" aria-label="Modelos">
+        <span class="settings-nav-group">Todos os e-mails</span>
+        <button type="button" class="@(_selected == LayoutKey ? "active" : "")" @onclick="() => Select(LayoutKey)">
+            <i class="fa-solid fa-palette"></i> Aparência
+        </button>
+        <span class="settings-nav-group">Modelos</span>
+        @foreach (var template in EmailTemplateCatalog.All)
+        {
+            <button type="button" class="@(_selected == template.Key ? "active" : "")" @onclick="() => Select(template.Key)">
+                <i class="@template.Icon"></i>
+                <span class="flex-grow-1">@template.Name</span>
+                @if (IsCustomized(template.Key))
+                {
+                    <span class="et-dot" title="Editado"></span>
+                }
+            </button>
+        }
+    </nav>
+
+    <div class="et-grid">
+        <section class="panel">
+            @if (_selected == LayoutKey)
+            {
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title"><i class="fa-solid fa-palette"></i> Aparência</h2>
+                        <p class="panel-description">Vale para todos os e-mails. Logo, nome e cor vêm da Personalização da organização de cada e-mail.</p>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <label class="setting-label" for="et-enabled">Usar a moldura</label>
+                        <p class="setting-desc">Cabeçalho colorido com logo e nome, e rodapé. Desligado, o e-mail sai só com o texto.</p>
+                    </div>
+                    <div class="setting-control">
+                        <div class="form-check form-switch">
+                            <input id="et-enabled" class="form-check-input" type="checkbox" role="switch" checked="@_layout.Enabled" @onchange="e => { _layout.Enabled = e.Value is true; Changed(); }" />
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <label class="setting-label" for="et-logo">Mostrar o logo</label>
+                        <p class="setting-desc">O ícone da Personalização vai junto no e-mail (não depende de imagem da internet, que o Outlook costuma bloquear).</p>
+                    </div>
+                    <div class="setting-control">
+                        <div class="form-check form-switch">
+                            <input id="et-logo" class="form-check-input" type="checkbox" role="switch" checked="@_layout.ShowLogo" @onchange="e => { _layout.ShowLogo = e.Value is true; Changed(); }" />
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <label class="setting-label" for="et-color">Cor do cabeçalho</label>
+                        <p class="setting-desc">Vazio usa a cor da Personalização.</p>
+                    </div>
+                    <div class="setting-control gap-2">
+                        <input id="et-color" type="color" class="form-control form-control-color" value="@(string.IsNullOrWhiteSpace(_layout.AccentColor) ? "#4f46e5" : _layout.AccentColor)"
+                               @oninput="e => { _layout.AccentColor = e.Value?.ToString(); Changed(); }" />
+                        @if (!string.IsNullOrWhiteSpace(_layout.AccentColor))
+                        {
+                            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => { _layout.AccentColor = null; Changed(); }">Usar a da Personalização</button>
+                        }
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div>
+                        <label class="setting-label" for="et-header">Texto do cabeçalho</label>
+                        <p class="setting-desc">Vazio usa o nome da Personalização. Aceita {{empresa}}.</p>
+                    </div>
+                    <div class="setting-control flex-column align-items-stretch">
+                        <input id="et-header" class="form-control" maxlength="80" value="@_layout.HeaderText" @oninput="e => { _layout.HeaderText = e.Value?.ToString(); Changed(); }" />
+                    </div>
+                </div>
+                <div class="setting-row stack">
+                    <div>
+                        <label class="setting-label" for="et-footer">Rodapé</label>
+                        <p class="setting-desc">Texto simples. Aceita {{empresa}} e {{painel}}.</p>
+                    </div>
+                    <textarea id="et-footer" class="form-control" rows="3" maxlength="500" value="@_layout.FooterText" @oninput="e => { _layout.FooterText = e.Value?.ToString() ?? string.Empty; Changed(); }"></textarea>
+                </div>
+            }
+            else if (Current is { } template)
+            {
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title"><i class="@template.Icon"></i> @template.Name</h2>
+                        <p class="panel-description">@template.Description</p>
+                    </div>
+                    @if (IsCustomized(template.Key))
+                    {
+                        <span class="pill accent">Editado</span>
+                    }
+                </div>
+
+                <label class="form-label" for="et-subject">Assunto</label>
+                <input id="et-subject" class="form-control mb-3" maxlength="300" value="@_subject" @oninput="e => { _subject = e.Value?.ToString() ?? string.Empty; Changed(); }" />
+
+                <label class="form-label" for="et-body">Texto (HTML)</label>
+                <textarea id="et-body" class="form-control mono et-body" rows="14" spellcheck="false" value="@_body" @oninput="e => { _body = e.Value?.ToString() ?? string.Empty; Changed(); }"></textarea>
+                <p class="form-text">
+                    Classes prontas: <code>botao</code> (botão na cor do cabeçalho), <code>discreto</code>, <code>destaque</code> e
+                    <code>dados</code> (tabela). Os valores das variáveis entram sempre como texto, nunca como HTML.
+                </p>
+
+                <h3 class="et-vars-title">Variáveis <small>clique para copiar</small></h3>
+                <div class="et-vars">
+                    @foreach (var variable in template.Variables.Concat(EmailTemplateCatalog.CommonVariables))
+                    {
+                        var isSecret = template.Secrets?.Contains(variable.Name) == true;
+                        <button type="button" class="et-var" title="@variable.Description" @onclick="() => CopyVariable(variable.Name)">
+                            <code>{{@variable.Name}}</code>
+                            <span>@variable.Description</span>
+                            @if (isSecret)
+                            {
+                                <i class="fa-solid fa-lock" title="Sai no e-mail, mas é tirado do registro da fila"></i>
+                            }
+                        </button>
+                    }
+                </div>
+            }
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-3 border-top">
+                <div>
+                    @if (_dirty)
+                    {
+                        <span class="cfg-dirty"><i class="fa-solid fa-circle"></i> Alterações não salvas</span>
+                    }
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-ghost" disabled="@(!CanReset)" @onclick="ResetToDefault">
+                        <i class="fa-solid fa-rotate-left"></i> Restaurar o padrão
+                    </button>
+                    <button type="button" class="btn btn-secondary" disabled="@_sending" @onclick="SendTest">
+                        <i class="fa-solid fa-paper-plane"></i> Enviar teste para mim
+                    </button>
+                    <button type="button" class="btn btn-primary" disabled="@(!_dirty || _saving)" @onclick="Save">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvar
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel et-preview-panel">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title"><i class="fa-regular fa-eye"></i> Prévia</h2>
+                    <p class="panel-description">Com valores de exemplo e a Personalização da sua organização.</p>
+                </div>
+            </div>
+            <div class="et-subject-preview"><span>Assunto</span> @_previewSubject</div>
+            @if (_previewError is not null)
+            {
+                <div class="alert alert-danger small">@_previewError</div>
+            }
+            @* sandbox vazio: o HTML do modelo não roda script nem navega *@
+            <iframe class="et-frame" sandbox="" srcdoc="@_previewHtml" title="Prévia do e-mail"></iframe>
+        </section>
+    </div>
+</div>
+
+@code {
+    private const string LayoutKey = "aparencia";
+
+    private SettingsModel _settings = new();
+    private string _selected = LayoutKey;
+    private EmailLayoutSettings _layout = new();
+    private string _subject = string.Empty;
+    private string _body = string.Empty;
+    private bool _dirty;
+    private bool _saving;
+    private bool _sending;
+    private string _previewSubject = string.Empty;
+    private string _previewHtml = string.Empty;
+    private string? _previewError;
+    private CancellationTokenSource? _previewDelay;
+
+    private EmailTemplateDefinition? Current => EmailTemplateCatalog.Get(_selected);
+
+    private bool CanReset => _selected == LayoutKey
+        ? !IsDefaultLayout(_layout)
+        : Current is { } t && (_subject != t.DefaultSubject || _body != t.DefaultBody);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _settings = await DataService.GetSettings();
+        LoadSelection();
+        await RefreshPreview();
+    }
+
+    private bool IsCustomized(string key) =>
+        _settings.EmailTemplates.TryGetValue(key, out var saved) &&
+        (!string.IsNullOrWhiteSpace(saved.Subject) || !string.IsNullOrWhiteSpace(saved.Body));
+
+    private static bool IsDefaultLayout(EmailLayoutSettings layout) =>
+        layout.Enabled && layout.ShowLogo && string.IsNullOrWhiteSpace(layout.AccentColor) &&
+        string.IsNullOrWhiteSpace(layout.HeaderText) && layout.FooterText == EmailLayoutSettings.DefaultFooter;
+
+    private async Task Select(string key)
+    {
+        if (_dirty && key != _selected)
+        {
+            var leave = await JsInterop.Confirm(new ConfirmOptions("Descartar alterações?",
+                "O que foi mudado aqui e não foi salvo vai se perder.", "Descartar", Danger: true, Icon: "fa-solid fa-triangle-exclamation"));
+            if (!leave)
+            {
+                return;
+            }
+        }
+        _selected = key;
+        LoadSelection();
+        await RefreshPreview();
+    }
+
+    private void LoadSelection()
+    {
+        _dirty = false;
+        _layout = Clone(_settings.EmailLayout ?? new EmailLayoutSettings());
+        if (Current is { } template)
+        {
+            _settings.EmailTemplates.TryGetValue(template.Key, out var saved);
+            _subject = saved?.Subject is { Length: > 0 } subject ? subject : template.DefaultSubject;
+            _body = saved?.Body is { Length: > 0 } body ? body : template.DefaultBody;
+        }
+    }
+
+    private static EmailLayoutSettings Clone(EmailLayoutSettings layout) => new()
+    {
+        Enabled = layout.Enabled,
+        ShowLogo = layout.ShowLogo,
+        AccentColor = layout.AccentColor,
+        HeaderText = layout.HeaderText,
+        FooterText = layout.FooterText,
+    };
+
+    private void Changed()
+    {
+        _dirty = true;
+        _previewDelay?.Cancel();
+        _previewDelay = new CancellationTokenSource();
+        var token = _previewDelay.Token;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(350, token);
+                await RefreshPreview();
+                StateHasChanged();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        });
+    }
+
+    private Dictionary<string, string?> SampleValues(EmailTemplateDefinition template) =>
+        template.Variables.ToDictionary(x => x.Name, x => (string?)x.Sample, StringComparer.OrdinalIgnoreCase);
+
+    private async Task<RenderedEmail> RenderCurrent()
+    {
+        var template = Current ?? EmailTemplateCatalog.Get(EmailTemplateCatalog.Test)!;
+        var editingTemplate = Current is not null;
+        return await Renderer.Render(
+            template.Key,
+            SampleValues(template),
+            User?.OrganizationID,
+            editingTemplate ? _subject : null,
+            editingTemplate ? _body : null,
+            _layout);
+    }
+
+    private async Task RefreshPreview()
+    {
+        try
+        {
+            var email = await RenderCurrent();
+            _previewSubject = email.Subject;
+            _previewHtml = await Renderer.ForPreview(email.Html, User?.OrganizationID);
+            _previewError = null;
+        }
+        catch (Exception ex)
+        {
+            _previewError = "Não foi possível montar a prévia: " + ex.Message;
+        }
+    }
+
+    private async Task CopyVariable(string name)
+    {
+        var text = "{{" + name + "}}";
+        if (await JsInterop.SetClipboardText(text))
+        {
+            ToastService.ShowToast2($"{text} copiado.", ToastType.Success);
+        }
+    }
+
+    private async Task ResetToDefault()
+    {
+        if (_selected == LayoutKey)
+        {
+            _layout = new EmailLayoutSettings();
+        }
+        else if (Current is { } template)
+        {
+            _subject = template.DefaultSubject;
+            _body = template.DefaultBody;
+        }
+        _dirty = true;
+        await RefreshPreview();
+    }
+
+    private async Task Save()
+    {
+        _saving = true;
+        try
+        {
+            // Relê para não apagar o que outra pessoa salvou em Configuração enquanto esta tela estava aberta.
+            var settings = await DataService.GetSettings();
+            if (_selected == LayoutKey)
+            {
+                settings.EmailLayout = Clone(_layout);
+            }
+            else if (Current is { } template)
+            {
+                if (string.IsNullOrWhiteSpace(_subject) || string.IsNullOrWhiteSpace(_body))
+                {
+                    ToastService.ShowToast2("Assunto e texto não podem ficar vazios. Para voltar ao original, use Restaurar o padrão.", ToastType.Warning);
+                    return;
+                }
+                if (_subject == template.DefaultSubject && _body == template.DefaultBody)
+                {
+                    settings.EmailTemplates.Remove(template.Key);
+                }
+                else
+                {
+                    settings.EmailTemplates[template.Key] = new EmailTemplateOverride
+                    {
+                        Subject = _subject == template.DefaultSubject ? null : _subject,
+                        Body = _body == template.DefaultBody ? null : _body,
+                    };
+                }
+            }
+            await DataService.SaveSettings(settings);
+            _settings = await DataService.GetSettings();
+            _dirty = false;
+            ToastService.ShowToast2("Salvo. Os próximos e-mails já saem assim.", ToastType.Success);
+        }
+        catch (Exception ex)
+        {
+            ToastService.ShowToast2("Não foi possível salvar: " + ex.Message, ToastType.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task SendTest()
+    {
+        EnsureUserSet();
+        if (string.IsNullOrWhiteSpace(User.Email))
+        {
+            ToastService.ShowToast2("Seu usuário não tem e-mail.", ToastType.Warning);
+            return;
+        }
+
+        _sending = true;
+        try
+        {
+            var email = await RenderCurrent();
+            var source = "Teste: " + (Current?.Name ?? "Aparência");
+            var ok = await Queue.EnqueueAndSend(User.Email, null, "[Teste] " + email.Subject, email.Html, [], User.OrganizationID, source);
+            if (ok)
+            {
+                ToastService.ShowToast2($"Teste enviado para {User.Email} (com valores de exemplo, como está na tela).", ToastType.Success);
+            }
+            else
+            {
+                ToastService.ShowToast2("Não saiu. O motivo está em Fila de e-mails.", ToastType.Warning);
+            }
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+}

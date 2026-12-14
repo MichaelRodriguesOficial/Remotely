@@ -303,11 +303,18 @@ public class AgentHub : Hub<IAgentHubClient>
 
             if (script.SendEmailOnError && !string.IsNullOrWhiteSpace(script.SendErrorEmailTo) && _emailSender is not null)
             {
-                static string Enc(string? value) => System.Net.WebUtility.HtmlEncode(value ?? string.Empty);
-                await _emailSender.SendEmailAsync(script.SendErrorEmailTo,
-                    $"Script com erro: {script.Name}",
-                    $"O script <b>{Enc(script.Name)}</b> falhou em <b>{Enc(Device.DeviceName)}</b> ({Enc(Device.ID)}).<br /><br />" +
-                    $"{Enc(report.Message)}<br /><br /><pre>{Enc(output)}</pre>");
+                await _emailSender.SendTemplateAsync(script.SendErrorEmailTo,
+                    Remotely.Server.Services.Email.EmailTemplateCatalog.ScriptError,
+                    new Dictionary<string, string?>
+                    {
+                        ["script"] = script.Name,
+                        ["computador"] = Device.DeviceName,
+                        ["computador_id"] = Device.ID,
+                        ["grupo"] = Device.DeviceGroup?.Name ?? "sem grupo",
+                        ["mensagem"] = report.Message,
+                        ["saida"] = output,
+                    },
+                    script.OrganizationID);
             }
         }
         catch (Exception ex)

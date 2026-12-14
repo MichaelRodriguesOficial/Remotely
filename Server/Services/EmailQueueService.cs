@@ -2,9 +2,9 @@ using System.Text.Json;
 using MailKit.Net.Smtp;
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
-using MimeKit.Text;
 using Remotely.Server.Data;
 using Remotely.Server.Models;
+using Remotely.Server.Services.Email;
 using Remotely.Shared.Entities;
 
 namespace Remotely.Server.Services;
@@ -34,6 +34,7 @@ public sealed record EmailQueueCounts(int Pending, int Sent, int Failed);
 public interface IEmailQueue
 {
     /// <summary>Grava o e-mail e tenta enviar na hora. Retorna se saiu nesta primeira tentativa.</summary>
+    /// <param name="secrets">Links de acesso e códigos: saem no e-mail, mas são tirados do registro assim que ele é enviado.</param>
     Task<bool> EnqueueAndSend(
         string to,
         string? replyTo,
@@ -42,7 +43,7 @@ public interface IEmailQueue
         IReadOnlyCollection<EmailAttachment> attachments,
         string? organizationId,
         string? source,
-        bool isSensitive);
+        IReadOnlyCollection<string>? secrets = null);
 
     /// <summary>Tenta os e-mails pendentes cuja hora de nova tentativa chegou.</summary>
     Task<int> ProcessDue(CancellationToken cancellationToken);
@@ -59,13 +60,17 @@ public interface IEmailQueue
 
     Task<EmailQueueCounts> Counts();
 
-    /// <summary>Corpo do e-mail para a pré-visualização (vazio nos sensíveis).</summary>
+    /// <summary>O e-mail como saiu (com o logo), para abrir na tela. Links de acesso aparecem removidos.</summary>
     Task<string?> GetBody(string id);
 }
 
 public class EmailQueueService : IEmailQueue
 {
     public const string SensitiveBodyPlaceholder = "Conteúdo não guardado: este e-mail tinha um link de acesso (senha ou confirmação de conta).";
+    public const string SecretMask = "[removido por segurança]";
+    private const string PendingSensitiveMessage =
+        "<p style=\"font-family:Segoe UI,Arial,sans-serif\">Este e-mail tem um link de acesso (senha, convite ou confirmação). " +
+        "Ele aparece aqui depois de enviado, já sem o link.</p>";
 
     private static readonly TimeSpan[] _retryDelays =
     [
@@ -79,17 +84,23 @@ public class EmailQueueService : IEmailQueue
     // Um e-mail nunca é enviado por duas tentativas ao mesmo tempo (envio na hora x tarefa de fundo).
     private static readonly SemaphoreSlim _deliveryLock = new(1, 1);
 
+    // Segredos dos e-mails ainda não enviados. Ficam só na memória: depois do envio, saem do corpo gravado.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string[]> _pendingSecrets = new();
+
     private readonly IAppDbFactory _dbFactory;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IEmailRenderer _renderer;
     private readonly ILogger<EmailQueueService> _logger;
 
     public EmailQueueService(
         IAppDbFactory dbFactory,
         IServiceScopeFactory scopeFactory,
+        IEmailRenderer renderer,
         ILogger<EmailQueueService> logger)
     {
         _dbFactory = dbFactory;
         _scopeFactory = scopeFactory;
+        _renderer = renderer;
         _logger = logger;
     }
 
@@ -101,8 +112,10 @@ public class EmailQueueService : IEmailQueue
         IReadOnlyCollection<EmailAttachment> attachments,
         string? organizationId,
         string? source,
-        bool isSensitive)
+        IReadOnlyCollection<string>? secrets = null)
     {
+        var secretList = (secrets ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderByDescending(x => x.Length).ToArray();
+        var isSensitive = secretList.Length > 0;
         var now = DateTimeOffset.UtcNow;
         var item = new EmailQueueItem
         {
@@ -130,6 +143,10 @@ public class EmailQueueService : IEmailQueue
             using var db = _dbFactory.GetContext();
             db.EmailQueue.Add(item);
             await db.SaveChangesAsync();
+            if (isSensitive)
+            {
+                _pendingSecrets[item.ID] = secretList;
+            }
         }
         catch (Exception ex)
         {
@@ -285,7 +302,22 @@ public class EmailQueueService : IEmailQueue
         {
             return null;
         }
-        return item.IsSensitive ? SensitiveBodyPlaceholder : item.Body;
+        if (item.IsSensitive && item.Status != EmailQueueStatus.Sent)
+        {
+            return _pendingSecrets.TryGetValue(item.ID, out var secretValues)
+                ? await _renderer.ForPreview(Mask(item.Body, secretValues), item.OrganizationID)
+                : PendingSensitiveMessage;
+        }
+        return await _renderer.ForPreview(item.Body, item.OrganizationID);
+    }
+
+    private static string Mask(string body, IEnumerable<string> secrets)
+    {
+        foreach (var secret in secrets.OrderByDescending(x => x.Length))
+        {
+            body = body.Replace(secret, SecretMask, StringComparison.Ordinal);
+        }
+        return body;
     }
 
     private async Task<bool> Deliver(string id)
@@ -314,11 +346,13 @@ public class EmailQueueService : IEmailQueue
                 item.SentAt = now;
                 item.NextAttemptAt = null;
                 item.LastError = null;
-                // Não guarda o que não precisa mais: anexos e links de senha.
+                // Não guarda o que não precisa mais: anexos e links de acesso (o resto do e-mail fica para consulta).
                 item.AttachmentsJson = null;
                 if (item.IsSensitive)
                 {
-                    item.Body = SensitiveBodyPlaceholder;
+                    item.Body = _pendingSecrets.TryRemove(item.ID, out var secretValues)
+                        ? Mask(item.Body, secretValues)
+                        : SensitiveBodyPlaceholder;
                 }
             }
             else
@@ -369,19 +403,26 @@ public class EmailQueueService : IEmailQueue
             message.ReplyTo.Add(MailboxAddress.Parse(string.IsNullOrWhiteSpace(item.ReplyTo) ? settings.SmtpEmail : item.ReplyTo));
             message.Subject = item.Subject;
 
-            if (attachments.Count == 0)
+            var builder = new BodyBuilder { HtmlBody = item.Body };
+            if (item.Body.Contains($"cid:{EmailRenderer.LogoContentId}", StringComparison.Ordinal))
             {
-                message.Body = new TextPart(TextFormat.Html) { Text = item.Body };
-            }
-            else
-            {
-                var builder = new BodyBuilder { HtmlBody = item.Body };
-                foreach (var attachment in attachments)
+                // Logo da Personalização vai junto no e-mail: imagem de fora costuma ser bloqueada pelo Outlook e Gmail.
+                var logo = await _renderer.GetLogo(item.OrganizationID);
+                if (logo is not null)
                 {
-                    builder.Attachments.Add(attachment.FileName, attachment.Content, ContentType.Parse(attachment.ContentType));
+                    var resource = builder.LinkedResources.Add("logo.png", logo, new ContentType("image", "png"));
+                    resource.ContentId = EmailRenderer.LogoContentId;
                 }
-                message.Body = builder.ToMessageBody();
+                else
+                {
+                    builder.HtmlBody = item.Body.Replace($"cid:{EmailRenderer.LogoContentId}", "", StringComparison.Ordinal);
+                }
             }
+            foreach (var attachment in attachments)
+            {
+                builder.Attachments.Add(attachment.FileName, attachment.Content, ContentType.Parse(attachment.ContentType));
+            }
+            message.Body = builder.ToMessageBody();
 
             using var client = new SmtpClient { Timeout = 60_000 };
             if (!string.IsNullOrWhiteSpace(settings.SmtpLocalDomain))

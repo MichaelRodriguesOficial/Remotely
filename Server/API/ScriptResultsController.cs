@@ -142,19 +142,19 @@ public class ScriptResultsController : ControllerBase
 
                 if (!string.IsNullOrWhiteSpace(savedScript.SendErrorEmailTo))
                 {
-                    // All values come from the device or users, so they must be
-                    // HTML-encoded to prevent HTML injection in the alert email.
-                    static string Enc(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
-
-                    await _emailSender.SendEmailAsync(savedScript.SendErrorEmailTo,
-                        $"Script com erro: {savedScript.Name}",
-                        $"O script <b>{Enc(savedScript.Name)}</b> deu erro em <b>{Enc(device.DeviceName)}</b>. <br /><br />" +
-                            $"ID do computador: {Enc(device.ID)} <br /> " +
-                            $"Nome: {Enc(device.DeviceName)} <br /> " +
-                            $"Apelido: {Enc(device.Alias)} <br /> " +
-                            $"Grupo: {Enc(groupName)} <br /> " +
-                            $"Saída de erro: <br /> <br /> " +
-                            $"{string.Join("<br /> <br />", errorOut.Select(Enc))}");
+                    // Os valores vêm do computador: o modelo codifica tudo (nada entra como HTML).
+                    await _emailSender.SendTemplateAsync(savedScript.SendErrorEmailTo,
+                        Remotely.Server.Services.Email.EmailTemplateCatalog.ScriptError,
+                        new Dictionary<string, string?>
+                        {
+                            ["script"] = savedScript.Name,
+                            ["computador"] = string.IsNullOrWhiteSpace(device.Alias) ? device.DeviceName : $"{device.DeviceName} ({device.Alias})",
+                            ["computador_id"] = device.ID,
+                            ["grupo"] = groupName ?? "sem grupo",
+                            ["mensagem"] = "Saída de erro:",
+                            ["saida"] = string.Join("\n\n", errorOut),
+                        },
+                        savedScript.OrganizationID);
                 }
             }
         }

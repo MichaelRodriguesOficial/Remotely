@@ -1,5 +1,18 @@
 ﻿# Changelog
 
+## v1.62.0 — Modelos de e-mail e e-mail "como saiu"
+
+**Modelos de e-mail (Servidor › Modelos de e-mail)**
+- Cada e-mail que o servidor manda tem um modelo editável: teste, conta criada, convite, confirmar conta, redefinir senha, código de senha, acesso remoto aberto, monitoramento, script com erro, relatório e pedido de suporte.
+- Assunto e texto em HTML com variáveis (`{{computador}}`, `{{tecnico}}`, `{{link}}`...). A lista de variáveis de cada modelo aparece na tela, e um clique copia. Os valores entram sempre como texto, nunca como HTML (o que vem do computador ou do formulário público não consegue injetar nada).
+- Prévia ao lado, atualizada enquanto digita, com valores de exemplo e a Personalização da organização. "Enviar teste para mim" manda o e-mail como está na tela; "Restaurar o padrão" volta ao texto original.
+- Aparência de todos os e-mails: cabeçalho com o logo e o nome da Personalização, cor do cabeçalho, texto do cabeçalho e rodapé. O logo vai dentro do e-mail (o Outlook não bloqueia).
+- Os e-mails antigos em inglês (convite pela API) passaram a usar os modelos em português. Os relatórios por e-mail ficaram com a tabela formatada para Outlook e Gmail.
+
+**Fila de e-mails**
+- "Ver o e-mail" mostra o e-mail exatamente como saiu: moldura, logo, cores e anexos listados.
+- Nos e-mails com link de acesso ou código (senha, convite, conta), o resto do e-mail continua guardado e só o link ou o código aparece como "[removido por segurança]".
+
 ## v1.61.0 — Fila de e-mails, Downloads mais simples e menu reorganizado
 
 **Fila de e-mails (Servidor › Fila de e-mails)**

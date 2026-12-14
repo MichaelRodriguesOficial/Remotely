@@ -1,0 +1,99 @@
+.et-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (max-width: 1280px) {
+    .et-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.et-preview-panel {
+    position: sticky;
+    top: 1.5rem;
+}
+
+.et-frame {
+    width: 100%;
+    height: 620px;
+    border: 1px solid var(--rm-border);
+    border-radius: var(--rm-radius);
+    background: #f3f4f6;
+}
+
+.et-subject-preview {
+    margin-bottom: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--rm-border);
+    border-radius: var(--rm-radius-sm);
+    background: var(--rm-surface);
+    color: var(--rm-text-strong);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+    .et-subject-preview span {
+        margin-right: 0.5rem;
+        font-size: 0.7rem;
+        font-weight: 650;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--rm-text-subtle);
+    }
+
+.et-body {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    min-height: 240px;
+}
+
+.et-vars-title {
+    margin: 1rem 0 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--rm-text-muted);
+}
+
+    .et-vars-title small {
+        margin-left: 0.4rem;
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 400;
+        color: var(--rm-text-subtle);
+    }
+
+.et-vars {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.4rem;
+}
+
+.et-var {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--rm-border);
+    border-radius: var(--rm-radius-sm);
+    background: var(--rm-surface);
+    color: var(--rm-text-muted);
+    font-size: 0.78rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+    .et-var:hover { border-color: var(--rm-border-strong); color: var(--rm-text-strong); }
+    .et-var:focus-visible { outline: none; box-shadow: var(--rm-ring); }
+    .et-var code { white-space: nowrap; }
+    .et-var span { flex: 1; min-width: 0; }
+    .et-var i { font-size: 0.7rem; color: var(--rm-text-subtle); }
+
+.et-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--rm-accent);
+}

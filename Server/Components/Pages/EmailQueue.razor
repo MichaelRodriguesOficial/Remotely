@@ -15,6 +15,7 @@
         <button class="btn btn-secondary" type="button" disabled="@_loading" @onclick="Reload">
             <i class="fa-solid fa-rotate @(_loading ? "fa-spin" : "")"></i> Atualizar
         </button>
+        <a class="btn btn-secondary" href="email-templates"><i class="fa-solid fa-envelope-circle-check"></i> Modelos</a>
         <a class="btn btn-secondary" href="server-config?secao=email"><i class="fa-solid fa-sliders"></i> Configurar e-mail</a>
     </Actions>
 </PageHeader>
@@ -216,13 +217,24 @@ else
         var body = await Queue.GetBody(row.ID) ?? "";
         RenderFragment content = @<div>
             <div class="small mb-2"><strong>Para:</strong> @row.To</div>
-            <div class="small mb-3"><strong>Assunto:</strong> @row.Subject</div>
+            <div class="small mb-1"><strong>Assunto:</strong> @row.Subject</div>
+            @if (!string.IsNullOrWhiteSpace(row.AttachmentNames))
+            {
+                <div class="small mb-1"><strong>Anexos:</strong> @row.AttachmentNames</div>
+            }
+            <div class="small mb-3 text-muted">
+                @(row.SentAt is { } sentAt ? $"Enviado em {sentAt.ToLocalTime():dd/MM/yyyy HH:mm}" : "Ainda não enviado")
+                @if (row.IsSensitive)
+                {
+                    <span> · links de acesso e códigos aparecem como [removido por segurança]</span>
+                }
+            </div>
             @if (!string.IsNullOrWhiteSpace(row.LastError))
             {
                 <div class="alert alert-danger small text-break"><strong>Último erro:</strong> @row.LastError</div>
             }
             @* sandbox vazio: o HTML do e-mail não roda script nem navega *@
-            <iframe sandbox="" srcdoc="@body" title="Conteúdo do e-mail" style="width:100%;min-height:320px;border:1px solid var(--border, #ddd);border-radius:8px;background:#fff"></iframe>
+            <iframe sandbox="" srcdoc="@body" title="Conteúdo do e-mail" style="width:100%;height:60vh;min-height:360px;border:1px solid #e5e7eb;border-radius:8px;background:#f3f4f6"></iframe>
         </div>;
         await ModalService.ShowModal("E-mail", content);
     }

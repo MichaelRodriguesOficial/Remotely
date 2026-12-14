@@ -166,7 +166,7 @@
         try
         {
             EnsureUserSet();
-            var html = Html();
+            var html = ReportBuilder.ForEmail(Html());
             List<EmailAttachment> attachments = Csv is null
                 ? []
                 : [new EmailAttachment($"{SafeFileName}.csv", "text/csv", Csv())];
@@ -174,7 +174,10 @@
             var failures = new List<string>();
             foreach (var address in addresses)
             {
-                if (!await EmailSender.SendEmailAsync(address, EmailSubject, html, attachments))
+                if (!await EmailSender.SendTemplateAsync(address, Remotely.Server.Services.Email.EmailTemplateCatalog.Report,
+                        new Dictionary<string, string?> { ["relatorio"] = EmailSubject, ["tabela"] = html },
+                        User?.OrganizationID,
+                        attachments))
                 {
                     failures.Add(address);
                 }

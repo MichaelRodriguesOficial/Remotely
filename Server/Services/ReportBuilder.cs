@@ -47,6 +47,72 @@ public static class ReportBuilder
 
     private static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 
+    private static readonly Dictionary<string, string> _emailTagStyles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["h1"] = "font-size:18px;margin:0 0 4px",
+        ["h2"] = "font-size:15px;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid #e5e7eb",
+        ["h3"] = "font-size:12px;margin:12px 0 6px;color:#4b5563;text-transform:uppercase",
+        ["table"] = "border-collapse:collapse;width:100%;margin-bottom:8px;font-size:12px",
+        ["th"] = "text-align:left;padding:6px 8px;border-bottom:1px solid #e5e7eb;background:#f3f4f6;font-size:11px;text-transform:uppercase;color:#4b5563",
+        ["td"] = "text-align:left;padding:6px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top",
+    };
+
+    private static readonly Dictionary<string, string> _emailClassStyles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["meta"] = "color:#6b7280;margin-bottom:12px",
+        ["hint"] = "color:#6b7280;font-size:12px",
+        ["label"] = "width:32%;color:#4b5563",
+        ["badge"] = "display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600",
+        ["ok"] = "background:#dcfce7;color:#166534",
+        ["warning"] = "background:#fef3c7;color:#92400e",
+        ["error"] = "background:#fee2e2;color:#991b1b",
+        ["info"] = "background:#e5e7eb;color:#374151",
+        ["skipped"] = "background:#e5e7eb;color:#374151",
+        ["pending"] = "background:#e5e7eb;color:#374151",
+        ["running"] = "background:#e5e7eb;color:#374151",
+        ["summary"] = "margin:8px 0 4px",
+    };
+
+    /// <summary>
+    /// Conteúdo de um relatório (página HTML completa) pronto para ir dentro do e-mail:
+    /// sem &lt;html&gt;/&lt;style&gt; e com o estilo na própria tag, que é o que o Outlook e o Gmail respeitam.
+    /// </summary>
+    public static string ForEmail(string pageHtml)
+    {
+        var body = pageHtml;
+        var start = body.IndexOf("<body>", StringComparison.OrdinalIgnoreCase);
+        var end = body.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+        if (start >= 0 && end > start)
+        {
+            body = body[(start + "<body>".Length)..end];
+        }
+        body = System.Text.RegularExpressions.Regex.Replace(body, "<div class=\"footer\">.*?</div>", string.Empty,
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+
+        return System.Text.RegularExpressions.Regex.Replace(body, "<(h1|h2|h3|table|th|td|div|span)(\\s[^>]*)?>", match =>
+        {
+            var tag = match.Groups[1].Value;
+            var attrs = match.Groups[2].Value;
+            var css = new List<string>();
+            if (_emailTagStyles.TryGetValue(tag, out var tagCss))
+            {
+                css.Add(tagCss);
+            }
+            var classMatch = System.Text.RegularExpressions.Regex.Match(attrs, "class=\"([^\"]*)\"");
+            if (classMatch.Success)
+            {
+                css.AddRange(classMatch.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Where(_emailClassStyles.ContainsKey).Select(c => _emailClassStyles[c]));
+            }
+            if (css.Count == 0)
+            {
+                return match.Value;
+            }
+            return $"<{tag}{attrs} style=\"{string.Join(";", css)}\">";
+        });
+    }
+
+
     private static string Page(string title, string body) => $"""
         <!DOCTYPE html>
         <html lang="pt-BR">

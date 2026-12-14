@@ -1,16 +1,27 @@
+﻿using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Remotely.Server.Services.Email;
 using Remotely.Shared.Entities;
 
 namespace Remotely.Server.Services;
 
 public interface IEmailSenderEx
 {
+    /// <summary>E-mail de um modelo (Servidor › Modelos de e-mail), com a moldura da organização.</summary>
+    Task<bool> SendTemplateAsync(
+        string to,
+        string templateKey,
+        IReadOnlyDictionary<string, string?> values,
+        string? organizationId,
+        IReadOnlyCollection<EmailAttachment>? attachments = null,
+        string? replyTo = null);
+
     Task<bool> SendEmailAsync(string email, string replyTo, string subject, string htmlMessage, string? organizationID = null);
 
     Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, string? organizationID = null);
 
-    /// <summary>E-mail com anexos (relatórios exportados).</summary>
+    /// <summary>E-mail com anexos.</summary>
     Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, IReadOnlyCollection<EmailAttachment> attachments);
 }
 
@@ -18,85 +29,94 @@ public sealed record EmailAttachment(string FileName, string ContentType, byte[]
 
 /// <summary>
 /// Envia pela fila (Servidor › Fila de e-mails): grava, tenta na hora e, se o SMTP falhar, a fila tenta de novo.
+/// Todo e-mail sai com a moldura (logo, cor e rodapé) e, quando tem modelo, com o texto editado em Modelos de e-mail.
 /// </summary>
 public class EmailSenderEx : IEmailSenderEx, IEmailSender<RemotelyUser>
 {
     private readonly IDataService _dataService;
     private readonly IEmailQueue _queue;
+    private readonly IEmailRenderer _renderer;
 
     public EmailSenderEx(
         IDataService dataService,
-        IEmailQueue queue)
+        IEmailQueue queue,
+        IEmailRenderer renderer)
     {
         _dataService = dataService;
         _queue = queue;
+        _renderer = renderer;
     }
 
-    public async Task SendConfirmationLinkAsync(RemotelyUser user, string email, string confirmationLink)
+    public async Task<bool> SendTemplateAsync(
+        string to,
+        string templateKey,
+        IReadOnlyDictionary<string, string?> values,
+        string? organizationId,
+        IReadOnlyCollection<EmailAttachment>? attachments = null,
+        string? replyTo = null)
     {
-        // O link já chega codificado para HTML (páginas de conta).
-        var link = confirmationLink;
-        await _queue.EnqueueAndSend(
-            email,
-            null,
-            "Confirme sua conta",
-            "Para confirmar sua conta, clique no link abaixo:<br/><br/>" +
-            $"<a href=\"{link}\">{link}</a>",
-            [],
-            user.OrganizationID,
-            "Conta",
-            isSensitive: true);
+        var email = await _renderer.Render(templateKey, values, organizationId);
+        return await _queue.EnqueueAndSend(to, replyTo, email.Subject, email.Html, attachments ?? [], organizationId, email.Source, email.Secrets);
     }
 
-    public Task<bool> SendEmailAsync(
+    // As páginas de conta entregam o link já codificado para HTML; o modelo codifica de novo, então volta ao texto.
+    public Task SendConfirmationLinkAsync(RemotelyUser user, string email, string confirmationLink) =>
+        SendTemplateAsync(email, EmailTemplateCatalog.ConfirmAccount,
+            new Dictionary<string, string?> { ["link"] = WebUtility.HtmlDecode(confirmationLink) },
+            user.OrganizationID);
+
+    public Task SendPasswordResetCodeAsync(RemotelyUser user, string email, string resetCode) =>
+        SendTemplateAsync(email, EmailTemplateCatalog.PasswordResetCode,
+            new Dictionary<string, string?> { ["codigo"] = resetCode },
+            user.OrganizationID);
+
+    public Task SendPasswordResetLinkAsync(RemotelyUser user, string email, string resetLink) =>
+        SendTemplateAsync(email, EmailTemplateCatalog.PasswordResetLink,
+            new Dictionary<string, string?> { ["link"] = WebUtility.HtmlDecode(resetLink) },
+            user.OrganizationID);
+
+    public async Task<bool> SendEmailAsync(
         string toEmail,
         string replyTo,
         string subject,
         string htmlMessage,
-        string? organizationID = null) =>
-        _queue.EnqueueAndSend(toEmail, replyTo, subject, htmlMessage, [], organizationID, null, isSensitive: false);
+        string? organizationID = null)
+    {
+        var html = await _renderer.ApplyLayout(subject, htmlMessage, organizationID);
+        return await _queue.EnqueueAndSend(toEmail, replyTo, subject, html, [], organizationID, null);
+    }
 
-    public Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, IReadOnlyCollection<EmailAttachment> attachments) =>
-        _queue.EnqueueAndSend(email, null, subject, htmlMessage, attachments, null, attachments.Count > 0 ? "Relatório" : null, isSensitive: false);
+    public async Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, IReadOnlyCollection<EmailAttachment> attachments)
+    {
+        var html = await _renderer.ApplyLayout(subject, htmlMessage, null);
+        return await _queue.EnqueueAndSend(email, null, subject, html, attachments, null, null);
+    }
 
     public async Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, string? organizationID = null)
     {
         var settings = await _dataService.GetSettings();
         return await SendEmailAsync(email, settings.SmtpEmail, subject, htmlMessage, organizationID);
     }
-
-    public async Task SendPasswordResetCodeAsync(RemotelyUser user, string email, string resetCode)
-    {
-        await _queue.EnqueueAndSend(
-            email,
-            null,
-            "Código para redefinir a senha",
-            $"Foi pedido um código para redefinir a senha da sua conta. Código: <strong>{System.Net.WebUtility.HtmlEncode(resetCode)}</strong>",
-            [],
-            user.OrganizationID,
-            "Senha",
-            isSensitive: true);
-    }
-
-    public async Task SendPasswordResetLinkAsync(RemotelyUser user, string email, string resetLink)
-    {
-        // O link já chega codificado para HTML (Esqueci a senha).
-        var link = resetLink;
-        await _queue.EnqueueAndSend(
-            email,
-            null,
-            "Redefinir a senha",
-            "Foi pedida a redefinição da senha da sua conta. Se não foi você, ignore este e-mail.<br/><br/>" +
-            $"Para criar uma senha nova, abra o link: <a href=\"{link}\">{link}</a>",
-            [],
-            user.OrganizationID,
-            "Senha",
-            isSensitive: true);
-    }
 }
 
 public class EmailSenderFake(ILogger<EmailSenderFake> _logger) : IEmailSenderEx
 {
+    public Task<bool> SendTemplateAsync(
+        string to,
+        string templateKey,
+        IReadOnlyDictionary<string, string?> values,
+        string? organizationId,
+        IReadOnlyCollection<EmailAttachment>? attachments = null,
+        string? replyTo = null)
+    {
+        _logger.LogInformation(
+            "Fake email (template {template}) sent to {email}. Values: {values}",
+            templateKey,
+            to,
+            string.Join(", ", values.Select(x => $"{x.Key}={x.Value}")));
+        return Task.FromResult(true);
+    }
+
     public Task<bool> SendEmailAsync(string email, string subject, string htmlMessage, IReadOnlyCollection<EmailAttachment> attachments)
     {
         _logger.LogInformation(

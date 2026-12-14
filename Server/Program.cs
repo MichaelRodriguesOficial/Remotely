@@ -331,6 +331,7 @@ else
     services.AddScoped<IEmailSenderEx, EmailSenderEx>();
 }
 services.AddSingleton<IAppDbFactory, AppDbFactory>();
+services.AddSingleton<Remotely.Server.Services.Email.IEmailRenderer, Remotely.Server.Services.Email.EmailRenderer>();
 services.AddSingleton<IEmailQueue, EmailQueueService>();
 services.AddSingleton<IAccessProfileService, AccessProfileService>();
 services.AddSingleton<IUninstallQueue, UninstallQueue>();

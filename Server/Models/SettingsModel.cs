@@ -26,6 +26,12 @@ public class SettingsModel
 
     /// <summary>Tentativas de envio antes de marcar o e-mail como falho.</summary>
     public int EmailMaxAttempts { get; set; } = 5;
+
+    /// <summary>Textos editados em Servidor › Modelos de e-mail, por tipo. Tipo ausente = texto padrão.</summary>
+    public Dictionary<string, Remotely.Server.Services.Email.EmailTemplateOverride> EmailTemplates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Moldura de todos os e-mails (logo, cor e rodapé).</summary>
+    public Remotely.Server.Services.Email.EmailLayoutSettings EmailLayout { get; set; } = new();
     public bool EnableRemoteControlRecording { get; set; }
     public bool EnableWindowsEventLog { get; set; }
     public bool EnforceAttendedAccess { get; set; }

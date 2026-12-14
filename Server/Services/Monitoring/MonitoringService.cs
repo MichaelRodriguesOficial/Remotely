@@ -690,11 +690,11 @@ public class MonitoringService : IMonitoringService
             if (emails.Count > 0)
             {
                 var sender = scope.ServiceProvider.GetRequiredService<IEmailSenderEx>();
-                var html = EmailBody(rule, incident, deviceName, groupName, deviceUrl, @event);
+                var values = EmailValues(rule, incident, deviceName, groupName, deviceUrl, @event, title);
                 var sent = 0;
                 foreach (var email in emails)
                 {
-                    if (await sender.SendEmailAsync(email, title, html, rule.OrganizationID))
+                    if (await sender.SendTemplateAsync(email, Remotely.Server.Services.Email.EmailTemplateCatalog.Monitoring, values, rule.OrganizationID))
                     {
                         sent++;
                     }
@@ -793,9 +793,9 @@ public class MonitoringService : IMonitoringService
         }
     }
 
-    private static string EmailBody(MonitorRule rule, MonitorIncident incident, string deviceName, string? groupName, string? deviceUrl, string @event)
+    /// <summary>Valores do modelo "Monitoramento" (Servidor › Modelos de e-mail).</summary>
+    private static Dictionary<string, string?> EmailValues(MonitorRule rule, MonitorIncident incident, string deviceName, string? groupName, string? deviceUrl, string @event, string title)
     {
-        static string Enc(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
         var color = @event == MonitorEvents.Resolved ? "#16a34a" : rule.Severity == MonitorSeverities.Critical ? "#dc2626" : "#d97706";
         var heading = @event switch
         {
@@ -805,21 +805,21 @@ public class MonitoringService : IMonitoringService
             _ => MonitorSeverities.Label(rule.Severity)
         };
         var duration = MonitorLogic.Duration(((incident.ResolvedAt ?? DateTimeOffset.Now) - incident.StartedAt).TotalMinutes);
-        var link = deviceUrl is null ? string.Empty : $"<p><a href=\"{Enc(deviceUrl)}\">Abrir o computador no Remotely</a></p>";
-        return $"""
-            <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#111">
-              <p style="margin:0 0 12px"><span style="background:{color};color:#fff;border-radius:4px;padding:2px 8px;font-weight:600">{Enc(heading)}</span></p>
-              <p style="font-size:16px;margin:0 0 8px"><strong>{Enc(MonitorKinds.Label(rule.Kind))}</strong> em <strong>{Enc(deviceName)}</strong></p>
-              <p style="margin:0 0 12px">{Enc(incident.Message)}</p>
-              <ul style="padding-left:18px;margin:0 0 12px">
-                <li>Regra: {Enc(rule.Name)} ({Enc(MonitorLogic.Describe(rule))})</li>
-                <li>Grupo: {Enc(groupName ?? "sem grupo")}</li>
-                <li>Início: {incident.StartedAt.ToLocalTime():dd/MM/yyyy HH:mm}</li>
-                <li>Duração: {Enc(duration)}</li>
-              </ul>
-              {link}
-            </div>
-            """;
+        return new Dictionary<string, string?>
+        {
+            ["titulo"] = title,
+            ["situacao"] = heading,
+            ["cor"] = color,
+            ["tipo"] = MonitorKinds.Label(rule.Kind),
+            ["computador"] = deviceName,
+            ["mensagem"] = incident.Message,
+            ["regra"] = rule.Name,
+            ["regra_detalhe"] = MonitorLogic.Describe(rule),
+            ["grupo"] = groupName ?? "sem grupo",
+            ["inicio"] = $"{incident.StartedAt.ToLocalTime():dd/MM/yyyy HH:mm}",
+            ["duracao"] = duration,
+            ["link"] = deviceUrl ?? string.Empty,
+        };
     }
 
     private static async Task CloseIncidents(AppDb db, string ruleId, DateTimeOffset now)

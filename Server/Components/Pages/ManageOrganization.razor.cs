@@ -319,14 +319,13 @@ public partial class ManageOrganization : AuthComponentBase
         var emailSent = false;
         if (editor.SendEmail)
         {
-            var orgName = HtmlEncoder.Default.Encode(_organization?.OrganizationName ?? "Remotely");
-            var greeting = HtmlEncoder.Default.Encode(string.IsNullOrWhiteSpace(editor.Profile.FirstName) ? "Olá!" : $"Olá, {editor.Profile.FirstName.Trim()}!");
-            emailSent = await EmailSender.SendEmailAsync(email, $"Sua conta no Remotely ({_organization?.OrganizationName})",
-                $@"{greeting}
-                <br><br>
-                Uma conta foi criada para você na organização <strong>{orgName}</strong> no Remotely.
-                <br><br>
-                Seu login é <strong>{HtmlEncoder.Default.Encode(email)}</strong>. Para criar sua senha, <a href='{HtmlEncoder.Default.Encode(resetUrl)}'>clique aqui</a>.",
+            emailSent = await EmailSender.SendTemplateAsync(email, Remotely.Server.Services.Email.EmailTemplateCatalog.AccountCreated,
+                new Dictionary<string, string?>
+                {
+                    ["nome"] = string.IsNullOrWhiteSpace(editor.Profile.FirstName) ? email : editor.Profile.FirstName.Trim(),
+                    ["login"] = email,
+                    ["link"] = resetUrl,
+                },
                 User!.OrganizationID);
         }
 
@@ -1153,16 +1152,8 @@ public partial class ManageOrganization : AuthComponentBase
         _invites.Sort((a, b) => string.Compare(a.InvitedUser, b.InvitedUser, StringComparison.OrdinalIgnoreCase));
 
         var inviteURL = InviteUrl(newInvite.Value);
-        var orgName = HtmlEncoder.Default.Encode(_organization?.OrganizationName ?? "Remotely");
-        var emailResult = await EmailSender.SendEmailAsync(invite.InvitedUser, $"Convite para a organização {_organization?.OrganizationName} no Remotely",
-                $@"<img src='{NavManager.BaseUri}images/Remotely_Logo.png'/>
-                        <br><br>
-                        Olá!
-                        <br><br>
-                        Você foi convidado para a organização <strong>{orgName}</strong> no Remotely.
-                        <br><br>
-                        Entre com a sua conta e <a href='{HtmlEncoder.Default.Encode(inviteURL)}'>clique aqui</a> para aceitar.
-                        Ao aceitar, você sai da organização atual. O convite vale 7 dias.",
+        var emailResult = await EmailSender.SendTemplateAsync(invite.InvitedUser, Remotely.Server.Services.Email.EmailTemplateCatalog.Invite,
+                new Dictionary<string, string?> { ["link"] = inviteURL, ["validade"] = "7 dias" },
                 User.OrganizationID);
         await Audit(AuditAreas.Invites, emailResult ? "Enviou o convite" : "Criou o convite (o e-mail falhou)", invite.InvitedUser,
             invite.IsAdmin ? "administrador" : null, emailResult);

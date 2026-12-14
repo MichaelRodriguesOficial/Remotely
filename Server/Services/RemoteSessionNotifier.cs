@@ -83,21 +83,19 @@ public class RemoteSessionNotifier : IRemoteSessionNotifier
             if (recipients.Count > 0)
             {
                 var sender = scope.ServiceProvider.GetRequiredService<IEmailSenderEx>();
-                var subject = $"Acesso remoto: {deviceName} ({groupResult.Value.Name})";
-                var html = $"""
-                    <p><strong>{Enc(technician)}</strong> abriu uma sessão de controle remoto em <strong>{Enc(deviceName)}</strong>.</p>
-                    <ul>
-                      <li>Grupo: {Enc(groupResult.Value.Name)}</li>
-                      <li>Login: {Enc(session.RequesterUserName)}</li>
-                      <li>Modo: {(session.ViewOnly ? "só visualizar" : "controle")}</li>
-                      <li>IP do técnico: {Enc(viewerIp)}</li>
-                      <li>Início: {started:dd/MM/yyyy HH:mm}</li>
-                    </ul>
-                    <p>O histórico completo fica em Sessões remotas.</p>
-                    """;
+                var values = new Dictionary<string, string?>
+                {
+                    ["tecnico"] = technician,
+                    ["computador"] = deviceName,
+                    ["grupo"] = groupResult.Value.Name,
+                    ["login"] = session.RequesterUserName,
+                    ["modo"] = session.ViewOnly ? "só visualizar" : "controle",
+                    ["ip"] = viewerIp,
+                    ["inicio"] = $"{started:dd/MM/yyyy HH:mm}",
+                };
                 foreach (var recipient in recipients)
                 {
-                    await sender.SendEmailAsync(recipient, subject, html, session.OrganizationId);
+                    await sender.SendTemplateAsync(recipient, Remotely.Server.Services.Email.EmailTemplateCatalog.RemoteSession, values, session.OrganizationId);
                 }
             }
         }
@@ -106,6 +104,4 @@ public class RemoteSessionNotifier : IRemoteSessionNotifier
             _logger.LogError(ex, "Error while sending the remote session notification.");
         }
     }
-
-    private static string Enc(string? value) => WebUtility.HtmlEncode(value ?? "—");
 }

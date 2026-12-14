@@ -549,7 +549,9 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             return;
         }
 
-        var success = await EmailSender.SendEmailAsync(User.Email, "Remotely: e-mail de teste", "Tudo certo: o servidor consegue enviar e-mails.", User.OrganizationID);
+        var success = await EmailSender.SendTemplateAsync(User.Email, Remotely.Server.Services.Email.EmailTemplateCatalog.Test,
+            new Dictionary<string, string?> { ["nome"] = User.UserOptions?.DisplayName is { Length: > 0 } displayName ? displayName : User.UserName },
+            User.OrganizationID);
         if (success)
         {
             ToastService.ShowToast($"E-mail de teste enviado para {User.Email}. Verifique a caixa de entrada (ou o spam).");

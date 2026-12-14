@@ -106,15 +106,22 @@ else
         await DataService.AddAlert(DeviceId, orgId, alertMessage);
 
         var orgUsers = await DataService.GetAllUsersInOrganization(orgId);
-        // O formulário é público: o texto digitado vai codificado, nunca como HTML.
-        var emailMessage = string.Join("<br />", alertParts.Select(x => System.Net.WebUtility.HtmlEncode(x)));
+        // O formulário é público: o modelo codifica tudo o que foi digitado (nada entra como HTML).
+        var values = new Dictionary<string, string?>
+        {
+            ["nome"] = Input.Name,
+            ["computador"] = $"{deviceResult.Value.DeviceName} ({DeviceId})",
+            ["email"] = Input.Email,
+            ["telefone"] = Input.Phone,
+            ["chat"] = Input.ChatResponseOk ? "sim" : "não",
+        };
         foreach (var user in orgUsers)
         {
             if (string.IsNullOrWhiteSpace(user.Email))
             {
                 continue;
             }
-            await EmailSender.SendEmailAsync(user.Email, "Pedido de suporte", emailMessage);
+            await EmailSender.SendTemplateAsync(user.Email, Remotely.Server.Services.Email.EmailTemplateCatalog.SupportRequest, values, orgId);
         }
 
         _alertClass = "alert-success";

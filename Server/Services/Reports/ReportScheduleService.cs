@@ -223,8 +223,8 @@ public class ReportScheduleService : IReportScheduleService
         var emails = MonitorLogic.SplitEmails(schedule.EmailTo);
         if (emails.Count > 0)
         {
-            var html = ReportBuilder.TableHtml(table.Title, table.Subtitle, table.Columns, table.Rows.Take(500).Select(x => (IReadOnlyList<string?>)x)) +
-                       (table.Rows.Count > 500 ? $"<p style=\"font-family:sans-serif;color:#64748b\">Mostrando 500 de {table.Rows.Count} linhas. A lista completa está no anexo.</p>" : "");
+            var html = ReportBuilder.ForEmail(ReportBuilder.TableHtml(table.Title, table.Subtitle, table.Columns, table.Rows.Take(500).Select(x => (IReadOnlyList<string?>)x))) +
+                       (table.Rows.Count > 500 ? $"<p style=\"color:#64748b\">Mostrando 500 de {table.Rows.Count} linhas. A lista completa está no anexo.</p>" : "");
             var csv = ReportBuilder.Csv(table.Columns, table.Rows.Select(x => (IReadOnlyList<string?>)x));
             var file = $"{Slug(schedule.Name)}-{now:yyyy-MM-dd}.csv";
             var sent = 0;
@@ -232,7 +232,10 @@ public class ReportScheduleService : IReportScheduleService
             var sender = scope.ServiceProvider.GetRequiredService<IEmailSenderEx>();
             foreach (var email in emails)
             {
-                if (await sender.SendEmailAsync(email, $"[Remotely] {schedule.Name}", html, [new EmailAttachment(file, "text/csv", csv)]))
+                if (await sender.SendTemplateAsync(email, Remotely.Server.Services.Email.EmailTemplateCatalog.Report,
+                        new Dictionary<string, string?> { ["relatorio"] = schedule.Name, ["tabela"] = html },
+                        schedule.OrganizationID,
+                        [new EmailAttachment(file, "text/csv", csv)]))
                 {
                     sent++;
                 }
