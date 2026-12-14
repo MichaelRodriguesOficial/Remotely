@@ -14,17 +14,15 @@ public partial class MainView : UserControl
         }
 
         InitializeComponent();
-        ViewerListBox.SelectionChanged += ViewerListBox_SelectionChanged;
         Loaded += MainView_Loaded;
     }
 
-    private void ViewerListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private async void DisconnectViewer_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is MainViewViewModel viewModel &&
-            sender is ListBox viewerListBox &&
-            viewerListBox.SelectedItems is not null)
+            sender is Button { DataContext: IViewer viewer })
         {
-            viewModel.SelectedViewers = viewerListBox.SelectedItems.OfType<IViewer>().ToList();
+            await viewModel.DisconnectViewer(viewer);
         }
     }
 

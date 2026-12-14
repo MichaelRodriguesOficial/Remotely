@@ -419,6 +419,12 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
         }
     }
 
+    /// <summary>Botão "Desconectar" de cada técnico na lista.</summary>
+    public async Task DisconnectViewer(IViewer viewer)
+    {
+        await _hubConnection.DisconnectViewer(viewer, true);
+    }
+
     private async Task RemoveViewers()
     {
         foreach (var viewer in SelectedViewers.ToList())

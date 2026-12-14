@@ -10,8 +10,9 @@
 		x:DataType="vm:MainWindowViewModel"
         Icon="{Binding WindowIcon}"
         Title="{Binding ProductName}"
-		Height="560" Width="440" MinWidth="380" MinHeight="480"
+		Width="420" SizeToContent="Height" CanResize="False"
 		WindowStartupLocation="CenterScreen">
+	<!-- Altura segue o conteúdo: a janela cresce só quando aparece técnico, resultado etc. -->
 
 	<views:MainView />
 </Window>

@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.64.0 — App de suporte mais compacto
+
+- A janela do app agora tem a altura do conteúdo, em vez de 560 px fixos. A escolha entre Instalar e Apenas executar, a instalação e o código ficam sem espaço vazio embaixo.
+- "Técnicos conectados" não ocupa mais uma caixa grande vazia. Sem técnico, aparece uma linha só. Cada técnico que entra acrescenta uma linha, com "Pode controlar" e o próprio botão "Desconectar". A partir de 5 técnicos, a lista ganha rolagem.
+- Cabeçalho e espaçamentos um pouco menores.
+
 ## v1.63.0 — Menu Personalização e permissões das novidades
 
 **Menu**
