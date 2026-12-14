@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.64.1 — Pedido de conexão fecha quando o técnico desiste
+
+- Corrigido: no suporte por código, se o técnico fechava a aba antes de o usuário responder, a janela "Pedido de conexão" (Sim/Não) ficava aberta para sempre, e acumulava uma por tentativa. Agora ela fecha sozinha quando o técnico sai.
+
 ## v1.64.0 — App de suporte mais compacto
 
 - A janela do app agora tem a altura do conteúdo, em vez de 560 px fixos. A escolha entre Instalar e Apenas executar, a instalação e o código ficam sem espaço vazio embaixo.

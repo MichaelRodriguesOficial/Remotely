@@ -55,6 +55,9 @@ public interface IAppState
     /// <summary>O técnico desse viewer fechou a conexão (pode ter sido antes de a sessão começar).</summary>
     void MarkViewerGone(string viewerId);
 
+    /// <summary>Disparado em <see cref="MarkViewerGone"/>: fecha o pedido de conexão daquele técnico, se estiver aberto.</summary>
+    event EventHandler<string>? ViewerGone;
+
     /// <summary>Verdadeiro se o técnico já saiu: a transmissão não deve começar.</summary>
     bool IsViewerGone(string viewerId);
 }
@@ -160,6 +163,8 @@ public class AppState : IAppState
 
     private readonly ConcurrentDictionary<string, DateTimeOffset> _goneViewers = new();
 
+    public event EventHandler<string>? ViewerGone;
+
     public void MarkViewerGone(string viewerId)
     {
         if (string.IsNullOrWhiteSpace(viewerId))
@@ -169,6 +174,14 @@ public class AppState : IAppState
 
         var now = DateTimeOffset.Now;
         _goneViewers[viewerId] = now;
+        try
+        {
+            ViewerGone?.Invoke(this, viewerId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error while notifying that viewer {viewerId} left.", viewerId);
+        }
 
         // IDs de conexão não se repetem; guarda só os recentes para a lista não crescer.
         foreach (var old in _goneViewers.Where(x => now - x.Value > TimeSpan.FromHours(1)).Select(x => x.Key).ToList())

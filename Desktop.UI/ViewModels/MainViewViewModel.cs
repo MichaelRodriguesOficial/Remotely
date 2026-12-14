@@ -469,12 +469,41 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
 
     private async void ScreenCastRequested(object? sender, ScreenCastRequest screenCastRequest)
     {
+        // Se o técnico desistir (fechar a aba ou cancelar) antes da resposta, o pedido some da tela.
+        using var viewerGone = new CancellationTokenSource();
+        void OnViewerGone(object? _, string viewerId)
+        {
+            if (viewerId == screenCastRequest.ViewerId)
+            {
+                try
+                {
+                    viewerGone.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
+        }
+
+        _appState.ViewerGone += OnViewerGone;
         try
         {
+            if (_appState.IsViewerGone(screenCastRequest.ViewerId))
+            {
+                return;
+            }
+
             var result = await _dialogProvider.Show(
                 $"{screenCastRequest.RequesterName} quer ver e controlar este computador. Permitir?",
                 "Pedido de conexão",
-                MessageBoxType.YesNo);
+                MessageBoxType.YesNo,
+                viewerGone.Token);
+
+            if (viewerGone.IsCancellationRequested)
+            {
+                _logger.LogInformation("Connection request from {name} closed: the technician left before an answer.", screenCastRequest.RequesterName);
+                return;
+            }
 
             if (result == MessageBoxResult.Yes && _appState.IsViewerGone(screenCastRequest.ViewerId))
             {
@@ -496,6 +525,10 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while handling a screen cast request.");
+        }
+        finally
+        {
+            _appState.ViewerGone -= OnViewerGone;
         }
     }
 

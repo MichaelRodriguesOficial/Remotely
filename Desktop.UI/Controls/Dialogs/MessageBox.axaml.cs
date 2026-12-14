@@ -21,7 +21,7 @@ public partial class MessageBox : Window
         };
     }
 
-    public static async Task<MessageBoxResult> Show(string message, string caption, MessageBoxType type)
+    public static async Task<MessageBoxResult> Show(string message, string caption, MessageBoxType type, CancellationToken cancellationToken = default)
     {
         Guard.IsNotNull(StaticServiceProvider.Instance, nameof(StaticServiceProvider.Instance));
 
@@ -49,9 +49,22 @@ public partial class MessageBox : Window
                     break;
             }
 
+            // Ex.: o técnico desistiu antes de o usuário responder: o pedido some da tela.
+            using var registration = cancellationToken.Register(() =>
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    viewModel.Result = MessageBoxResult.Cancel;
+                    messageBox.Close();
+                }));
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return MessageBoxResult.Cancel;
+            }
+
             await dispatcher.ShowDialog(messageBox);
 
-            return viewModel.Result;
+            return cancellationToken.IsCancellationRequested ? MessageBoxResult.Cancel : viewModel.Result;
         });
     }
 }
