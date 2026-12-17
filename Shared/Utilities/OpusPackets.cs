@@ -106,10 +106,6 @@ public sealed class AudioResampler48k
             return;
         }
 
-        // Quadro "-1" é o último da chamada anterior: assim a interpolação não tem emenda.
-        float Sample(int frame, int channel) =>
-            frame < 0 ? _last[channel] : interleaved[frame * _inputChannels + channel];
-
         if (!_hasLast)
         {
             for (var c = 0; c < OutputChannels; c++)
@@ -126,8 +122,9 @@ public sealed class AudioResampler48k
             var fraction = (float)(_position - Math.Floor(_position));
             for (var c = 0; c < OutputChannels; c++)
             {
-                var a = Sample(index, c);
-                var b = Sample(index + 1, c);
+                // Quadro "-1" é o último da chamada anterior: assim a interpolação não tem emenda.
+                var a = index < 0 ? _last[c] : interleaved[index * _inputChannels + c];
+                var b = interleaved[(index + 1) * _inputChannels + c];
                 var value = a + (b - a) * fraction;
                 output.Add((short)Math.Clamp(Math.Round(value * short.MaxValue), short.MinValue, short.MaxValue));
             }
