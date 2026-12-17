@@ -304,6 +304,22 @@ export class ViewerHubConnection {
         }
     }
 
+    /**
+     * Teclado e mouse: manda sem esperar a volta do servidor. A conexão mantém a ordem das mensagens,
+     * então não precisa esperar uma tecla chegar para mandar a próxima. Com invoke, cada tecla esperava
+     * a ida e volta inteira (com ~150 ms de rede, umas 3 teclas por segundo).
+     */
+    async SendInputToClient<T>(dto: T, type: DtoType): Promise<void> {
+        if (this.Connection?.state != HubConnectionState.Connected) {
+            return;
+        }
+
+        const chunks = ChunkDto(dto, type);
+        for (let i = 0; i < chunks.length; i++) {
+            await this.Connection.send("SendDtoToClient", MsgPack.encode(chunks[i]));
+        }
+    }
+
     // Subject is an interface that comes from the SignalR library.
     // But we can't use the TypeScript library like we would in
     // React/Vue, so we have to use "any" here.  This won't be an

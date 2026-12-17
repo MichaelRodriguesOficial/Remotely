@@ -6,6 +6,7 @@ import { FileTransferProgress } from "./UI.js";
 import { DtoType } from "./Enums/DtoType.js";
 import { RemoteControlMode } from "./Enums/RemoteControlMode.js";
 import { FileSliceBytes } from "./Contracts.js";
+import { SupportsOpus } from "./Sound.js";
 export class MessageSender {
     async GetWindowsSessions() {
         if (ViewerApp.Mode == RemoteControlMode.Unattended) {
@@ -26,39 +27,39 @@ export class MessageSender {
     }
     async SendMouseMove(percentX, percentY) {
         var dto = new MouseMoveDto(percentX, percentY);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.MouseMove);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.MouseMove);
     }
     async SendMouseDown(button, percentX, percentY) {
         var dto = new MouseDownDto(button, percentX, percentY);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.MouseDown);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.MouseDown);
     }
     async SendMouseUp(button, percentX, percentY) {
         var dto = new MouseUpDto(button, percentX, percentY);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.MouseUp);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.MouseUp);
     }
     async SendTap(percentX, percentY) {
         var dto = new TapDto(percentX, percentY);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.Tap);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.Tap);
     }
     async SendMouseWheel(deltaX, deltaY) {
         var dto = new MouseWheelDto(deltaX, deltaY);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.MouseWheel);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.MouseWheel);
     }
     async SendKeyDown(key) {
         var dto = new KeyDownDto(key);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.KeyDown);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.KeyDown);
     }
     async SendKeyUp(key) {
         var dto = new KeyUpDto(key);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.KeyUp);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.KeyUp);
     }
     async SendKeyPress(key) {
         var dto = new KeyPressDto(key);
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.KeyPress);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.KeyPress);
     }
     async SendSetKeyStatesUp() {
         var dto = new EmptyDto();
-        await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.SetKeyStatesUp);
+        await ViewerApp.ViewerHubConnection.SendInputToClient(dto, DtoType.SetKeyStatesUp);
     }
     async SendCtrlAltDel() {
         var dto = new CtrlAltDelDto();
@@ -106,7 +107,7 @@ export class MessageSender {
         await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.DownloadFilesRequest);
     }
     async SendToggleAudio(toggleOn) {
-        var dto = new ToggleAudioDto(toggleOn);
+        var dto = new ToggleAudioDto(toggleOn, toggleOn && await SupportsOpus());
         await ViewerApp.ViewerHubConnection.SendDtoToClient(dto, DtoType.ToggleAudio);
     }
     ;

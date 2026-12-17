@@ -11,7 +11,7 @@ public class AudioCapturerLinux : IAudioCapturer
     // Som do computador ainda não existe no Linux.
     public bool IsEnabled(string viewerId) => false;
 
-    public void SetEnabled(string viewerId, bool enabled)
+    public void SetEnabled(string viewerId, bool enabled, bool opus = false)
     {
     }
 }

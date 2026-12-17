@@ -28,6 +28,33 @@ export interface DecodedAudio {
     data: Float32Array[];
 }
 
+/** Pacote "RO": quadros Opus de 20 ms (ver OpusPackets.cs), decodificados pelo AudioDecoder do navegador. */
+export function IsOpusPacket(buffer: Uint8Array): boolean {
+    return buffer.length >= HeaderSize && buffer[0] == 0x52 && buffer[1] == 0x4F && buffer[2] == 1;
+}
+
+let opusSupport: Promise<boolean> | null = null;
+
+/** O navegador toca Opus (WebCodecs)? Chrome e Edge atuais sim; sem isso o som vai em ADPCM. */
+export function SupportsOpus(): Promise<boolean> {
+    if (!opusSupport) {
+        opusSupport = (async () => {
+            try {
+                const Decoder = (window as any).AudioDecoder;
+                if (typeof Decoder !== "function") {
+                    return false;
+                }
+                const result = await Decoder.isConfigSupported({ codec: "opus", sampleRate: 48000, numberOfChannels: 2 });
+                return !!result?.supported;
+            }
+            catch {
+                return false;
+            }
+        })();
+    }
+    return opusSupport;
+}
+
 export function IsAdpcmPacket(buffer: Uint8Array): boolean {
     return buffer.length >= HeaderSize && buffer[0] == 0x52 && buffer[1] == 0x41 && buffer[2] == 1;
 }
@@ -76,6 +103,9 @@ export const Sound = new class {
     private _context: AudioContext;
     private _gain: GainNode;
     private _nextTime = 0;
+    private _opusDecoder: any = null;
+    private _opusChannels = 0;
+    private _opusTimestamp = 0;
 
     Init() {
         if (this._context) {
@@ -97,10 +127,112 @@ export const Sound = new class {
     /** Recomeça a fila (ao desligar o áudio): o próximo pacote não herda atraso antigo. */
     Reset() {
         this._nextTime = 0;
+        this.CloseOpus();
+    }
+
+    private CloseOpus() {
+        try {
+            this._opusDecoder?.close();
+        }
+        catch { }
+        this._opusDecoder = null;
+        this._opusChannels = 0;
+    }
+
+    /** Decodifica os quadros Opus; cada quadro pronto entra na mesma fila contínua do ADPCM. */
+    private PlayOpus(buffer: Uint8Array) {
+        const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+        const channels = buffer[3];
+        const sampleRate = view.getUint32(4, true);
+        const frameMs = view.getUint16(8, true);
+        const count = view.getUint16(10, true);
+        if (channels < 1 || channels > 2 || sampleRate <= 0) {
+            return;
+        }
+
+        if (!this._opusDecoder || this._opusChannels != channels || this._opusDecoder.state == "closed") {
+            this.CloseOpus();
+            const Decoder = (window as any).AudioDecoder;
+            this._opusDecoder = new Decoder({
+                output: (data: any) => this.PlayDecoded(data),
+                error: (e: any) => {
+                    console.warn("Opus decoder error.", e);
+                    this.CloseOpus();
+                }
+            });
+            this._opusDecoder.configure({ codec: "opus", sampleRate: sampleRate, numberOfChannels: channels });
+            this._opusChannels = channels;
+        }
+
+        const Chunk = (window as any).EncodedAudioChunk;
+        let offset = HeaderSize;
+        for (let i = 0; i < count; i++) {
+            if (offset + 2 > buffer.length) {
+                return;
+            }
+            const length = view.getUint16(offset, true);
+            offset += 2;
+            if (offset + length > buffer.length) {
+                return;
+            }
+            this._opusDecoder.decode(new Chunk({
+                type: "key",
+                timestamp: this._opusTimestamp,
+                data: buffer.subarray(offset, offset + length)
+            }));
+            this._opusTimestamp += frameMs * 1000;
+            offset += length;
+        }
+    }
+
+    private PlayDecoded(data: any) {
+        try {
+            if (!this._context) {
+                return;
+            }
+            const frames = data.numberOfFrames;
+            const channels = data.numberOfChannels;
+            const audioBuffer = this._context.createBuffer(channels, frames, data.sampleRate);
+            for (let c = 0; c < channels; c++) {
+                const samples = new Float32Array(frames);
+                data.copyTo(samples, { planeIndex: c, format: "f32-planar" });
+                audioBuffer.copyToChannel(samples, c);
+            }
+            this.Schedule(audioBuffer);
+        }
+        catch (ex) {
+            console.warn("Could not play Opus audio.", ex);
+        }
+        finally {
+            data.close();
+        }
+    }
+
+    private Schedule(audioBuffer: AudioBuffer) {
+        const now = this._context.currentTime;
+        if (this._nextTime < now || this._nextTime - now > MaxLagSeconds) {
+            this._nextTime = now + StartDelaySeconds;
+        }
+        const source = this._context.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(this._gain);
+        source.start(this._nextTime);
+        this._nextTime += audioBuffer.duration;
     }
 
     async Play(buffer: Uint8Array) {
         if (!this._context) {
+            return;
+        }
+
+        if (IsOpusPacket(buffer)) {
+            try {
+                this.PlayOpus(buffer);
+            }
+            catch (ex) {
+                console.warn("Could not decode Opus audio.", ex);
+                this.CloseOpus();
+            }
             return;
         }
 
@@ -124,16 +256,7 @@ export const Sound = new class {
             return;
         }
 
-        const now = this._context.currentTime;
-        if (this._nextTime < now || this._nextTime - now > MaxLagSeconds) {
-            // Faltou som (silêncio no computador, rede lenta) ou acumulou atraso: recomeça com uma folga curta.
-            this._nextTime = now + StartDelaySeconds;
-        }
-
-        const source = this._context.createBufferSource();
-        source.buffer = audioBuffer;
-        source.connect(this._gain);
-        source.start(this._nextTime);
-        this._nextTime += audioBuffer.duration;
+        // Faltou som (silêncio no computador, rede lenta) ou acumulou atraso: a fila recomeça com uma folga curta.
+        this.Schedule(audioBuffer);
     }
 }

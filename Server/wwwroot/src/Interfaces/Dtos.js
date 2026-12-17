@@ -105,8 +105,9 @@ export class TapDto {
     }
 }
 export class ToggleAudioDto {
-    constructor(toggleOn) {
+    constructor(toggleOn, opus = false) {
         this.ToggleOn = toggleOn;
+        this.Opus = opus;
     }
 }
 export class ToggleBlockInputDto {

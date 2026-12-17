@@ -309,11 +309,14 @@ export class TapDto {
 }
 
 export class ToggleAudioDto {
-    constructor(toggleOn: boolean) {
+    constructor(toggleOn: boolean, opus: boolean = false) {
         this.ToggleOn = toggleOn;
+        this.Opus = opus;
     }
 
     ToggleOn: boolean;
+    /** O navegador toca Opus (AudioDecoder). */
+    Opus: boolean;
 }
 
 

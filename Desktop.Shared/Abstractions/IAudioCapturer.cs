@@ -11,5 +11,6 @@ public interface IAudioCapturer
 
     bool IsEnabled(string viewerId);
 
-    void SetEnabled(string viewerId, bool enabled);
+    /// <param name="opus">O visualizador toca Opus. O som sai em Opus só quando todos os que estão ouvindo tocam.</param>
+    void SetEnabled(string viewerId, bool enabled, bool opus = false);
 }

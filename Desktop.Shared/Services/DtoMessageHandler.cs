@@ -393,7 +393,7 @@ public class DtoMessageHandler : IDtoMessageHandler
             return;
         }
 
-        _audioCapturer.SetEnabled(viewer.ViewerConnectionId, dto!.ToggleOn);
+        _audioCapturer.SetEnabled(viewer.ViewerConnectionId, dto!.ToggleOn, dto.Opus);
     }
 
     /// <summary>O visualizador pede JPEG ou H.264 (experimental). Sem codificador, responde que ficou no JPEG.</summary>

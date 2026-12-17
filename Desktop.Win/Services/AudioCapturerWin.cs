@@ -1,4 +1,6 @@
-﻿using NAudio.Wave;
+﻿using Concentus;
+using Concentus.Enums;
+using NAudio.Wave;
 using Remotely.Desktop.Shared.Abstractions;
 using Remotely.Shared.Utilities;
 using System.Buffers.Binary;
@@ -6,9 +8,9 @@ using System.Buffers.Binary;
 namespace Remotely.Desktop.Win.Services;
 
 /// <summary>
-/// Captura o som que o Windows está tocando (WASAPI loopback) e manda em pacotes de ~40 ms:
-/// 16 bits, ~24 kHz, estéreo, compactado em ADPCM (≈ 200 kbps). Antes ia em 8 bits, 16 kHz e mono,
-/// cada pedaço convertido separadamente (com estalos entre eles).
+/// Captura o som que o Windows está tocando (WASAPI loopback) e manda em pacotes de ~40 ms.
+/// Em Opus (48 kHz, estéreo, ~96 kbps, quadros de 20 ms) quando todos os visualizadores que estão ouvindo
+/// tocam Opus; senão, como antes: 16 bits, ~24 kHz, estéreo, em ADPCM (≈ 200 kbps).
 /// </summary>
 public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
 {
@@ -19,7 +21,14 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
 
     private readonly ILogger<AudioCapturerWin> _logger;
     private readonly object _sync = new();
+    private const int OpusBitrate = 96_000;
+
     private readonly HashSet<string> _viewers = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _opusViewers = new(StringComparer.Ordinal);
+    private bool _opusMode;
+    private AudioResampler48k? _resampler;
+    private IOpusEncoder? _opus;
+    private readonly byte[] _opusBuffer = new byte[4000];
     private readonly List<short> _pending = new();
     private WasapiLoopbackCapture? _capturer;
     private AudioDownsampler? _downsampler;
@@ -44,7 +53,7 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
         }
     }
 
-    public void SetEnabled(string viewerId, bool enabled)
+    public void SetEnabled(string viewerId, bool enabled, bool opus = false)
     {
         WasapiLoopbackCapture? stopped = null;
         lock (_sync)
@@ -52,11 +61,34 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
             if (enabled)
             {
                 _viewers.Add(viewerId);
+                if (opus)
+                {
+                    _opusViewers.Add(viewerId);
+                }
+                else
+                {
+                    _opusViewers.Remove(viewerId);
+                }
             }
             else
             {
                 _viewers.Remove(viewerId);
+                _opusViewers.Remove(viewerId);
             }
+
+            // Um só formato para todos: Opus só se todo mundo que está ouvindo toca Opus.
+            var opusMode = _viewers.Count > 0 && _viewers.All(_opusViewers.Contains);
+            if (opusMode != _opusMode)
+            {
+                _opusMode = opusMode;
+                _pending.Clear();
+                _states = [];
+                if (_downsampler is not null)
+                {
+                    _states = new AudioPackets.ChannelState[_downsampler.OutputChannels];
+                }
+            }
+
 
             if (_viewers.Count > 0)
             {
@@ -103,6 +135,9 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
 
             _downsampler = new AudioDownsampler(format.SampleRate, format.Channels);
             _states = new AudioPackets.ChannelState[_downsampler.OutputChannels];
+            _resampler = new AudioResampler48k(format.SampleRate, format.Channels);
+            _opus?.Dispose();
+            _opus = null;
             _pending.Clear();
             capturer.DataAvailable += Capturer_DataAvailable;
             capturer.RecordingStopped += Capturer_RecordingStopped;
@@ -130,6 +165,8 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
         var capturer = _capturer;
         _capturer = null;
         _pending.Clear();
+        _opus?.Dispose();
+        _opus = null;
         if (capturer is not null)
         {
             capturer.DataAvailable -= Capturer_DataAvailable;
@@ -170,7 +207,33 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
                 _floats = new float[samples];
             }
             var count = _convert(args.Buffer, args.BytesRecorded, _bytesPerSample, _floats);
-            _downsampler.Process(_floats.AsSpan(0, count), _pending);
+            if (_opusMode && _resampler is not null)
+            {
+                _resampler.Process(_floats.AsSpan(0, count), _pending);
+                EncodeOpus(packets);
+            }
+            else
+            {
+                EncodeAdpcm(_floats.AsSpan(0, count), packets);
+            }
+            _restarts = 0;
+        }
+
+        foreach (var packet in packets)
+        {
+            AudioSampleReady?.Invoke(this, packet);
+        }
+    }
+
+    // Chamado com _sync travado.
+    private void EncodeAdpcm(ReadOnlySpan<float> samples, List<byte[]> packets)
+    {
+        if (_downsampler is null)
+        {
+            return;
+        }
+        {
+            _downsampler.Process(samples, _pending);
 
             var channels = _downsampler.OutputChannels;
             var packetSamples = _downsampler.OutputRate * PacketMilliseconds / 1000 * channels;
@@ -187,12 +250,6 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
                 packets.Add(AudioPackets.Encode(chunk, channels, _downsampler.OutputRate, _states));
             }
             _pending.RemoveRange(0, offset);
-            _restarts = 0;
-        }
-
-        foreach (var packet in packets)
-        {
-            AudioSampleReady?.Invoke(this, packet);
         }
     }
 
@@ -219,6 +276,67 @@ public sealed class AudioCapturerWin : IAudioCapturer, IDisposable
             }
             Release(stopped);
         });
+    }
+
+    // Chamado com _sync travado. Junta 2 quadros de 20 ms por pacote (40 ms, como o ADPCM).
+    private void EncodeOpus(List<byte[]> packets)
+    {
+        if (_resampler is null)
+        {
+            return;
+        }
+        var channels = _resampler.OutputChannels;
+        if (_opus is null)
+        {
+            try
+            {
+                _opus = OpusCodecFactory.CreateEncoder(OpusPackets.SampleRate, channels, OpusApplication.OPUS_APPLICATION_AUDIO);
+                _opus.Bitrate = channels == 2 ? OpusBitrate : OpusBitrate / 2;
+                _opus.Complexity = 5;
+                _opus.SignalType = OpusSignal.OPUS_SIGNAL_AUTO;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Could not start the Opus encoder. Falling back to ADPCM.");
+                _opusMode = false;
+                _opusViewers.Clear();
+                _pending.Clear();
+                return;
+            }
+        }
+
+        var frameSamples = OpusPackets.FrameSamples * channels;
+        var frames = new List<byte[]>(2);
+        var offset = 0;
+        while (_pending.Count - offset >= frameSamples)
+        {
+            var chunk = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_pending).Slice(offset, frameSamples);
+            offset += frameSamples;
+            if (IsSilent(chunk))
+            {
+                if (frames.Count > 0)
+                {
+                    packets.Add(OpusPackets.Build(frames, channels));
+                    frames = new List<byte[]>(2);
+                }
+                continue;
+            }
+            var length = _opus.Encode(chunk, OpusPackets.FrameSamples, _opusBuffer, _opusBuffer.Length);
+            if (length > 0)
+            {
+                frames.Add(_opusBuffer.AsSpan(0, length).ToArray());
+            }
+            if (frames.Count == 2)
+            {
+                packets.Add(OpusPackets.Build(frames, channels));
+                frames = new List<byte[]>(2);
+            }
+        }
+        if (frames.Count > 0)
+        {
+            packets.Add(OpusPackets.Build(frames, channels));
+        }
+        _pending.RemoveRange(0, offset);
     }
 
     private static bool IsSilent(ReadOnlySpan<short> samples)
