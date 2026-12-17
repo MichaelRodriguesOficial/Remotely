@@ -14,10 +14,12 @@ const StepTable = [
 ];
 const HeaderSize = 12;
 const ChannelHeaderSize = 4;
-/** Folga ao (re)começar: absorve a variação da rede sem atrasar muito o som em relação à imagem. */
+/** Folga inicial ao (re)começar: absorve a variação da rede sem atrasar muito o som em relação à imagem. */
 const StartDelaySeconds = 0.12;
+/** Folga máxima: numa rede instável a folga cresce até aqui (som um pouco mais atrasado, mas sem picotar). */
+const MaxDelaySeconds = 0.36;
 /** Atraso máximo acumulado: passou disso, descarta e recomeça perto do agora. */
-const MaxLagSeconds = 0.6;
+const MaxLagSeconds = 0.8;
 /** Pacote "RO": quadros Opus de 20 ms (ver OpusPackets.cs), decodificados pelo AudioDecoder do navegador. */
 export function IsOpusPacket(buffer) {
     return buffer.length >= HeaderSize && buffer[0] == 0x52 && buffer[1] == 0x4F && buffer[2] == 1;
@@ -89,6 +91,9 @@ export function DecodeAdpcm(buffer) {
 export const Sound = new class {
     constructor() {
         this._nextTime = 0;
+        /** Folga atual (adapta à rede: cresce quando o som falta, volta devagar quando estabiliza). */
+        this._delay = StartDelaySeconds;
+        this._lastUnderrun = 0;
         this._opusDecoder = null;
         this._opusChannels = 0;
         this._opusTimestamp = 0;
@@ -194,8 +199,22 @@ export const Sound = new class {
             return;
         }
         const now = this._context.currentTime;
-        if (this._nextTime < now || this._nextTime - now > MaxLagSeconds) {
-            this._nextTime = now + StartDelaySeconds;
+        if (this._nextTime < now) {
+            // Faltou som no meio da reprodução (não é o começo depois de silêncio): a rede atrasou.
+            // Aumenta a folga para a próxima vez não picotar.
+            if (this._nextTime > 0 && now - this._nextTime < 1) {
+                this._delay = Math.min(MaxDelaySeconds, this._delay + 0.06);
+                this._lastUnderrun = now;
+            }
+            this._nextTime = now + this._delay;
+        }
+        else if (this._nextTime - now > MaxLagSeconds) {
+            this._nextTime = now + this._delay;
+        }
+        else if (this._delay > StartDelaySeconds && now - this._lastUnderrun > 20) {
+            // 20 s sem faltar som: diminui a folga aos poucos (menos atraso).
+            this._delay = Math.max(StartDelaySeconds, this._delay - 0.02);
+            this._lastUnderrun = now;
         }
         const source = this._context.createBufferSource();
         source.buffer = audioBuffer;

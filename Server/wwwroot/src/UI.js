@@ -553,19 +553,24 @@ export function UpdateWindowsSessions(windowsSessions) {
     while (WindowsSessionSelect.options.length > 0) {
         WindowsSessionSelect.options.remove(0);
     }
-    WindowsSessionSelect.options.add(document.createElement("option"));
+    const placeholder = document.createElement("option");
+    placeholder.text = "Escolha a sessão...";
+    placeholder.value = "";
+    placeholder.disabled = true;
+    placeholder.selected = true;
+    WindowsSessionSelect.options.add(placeholder);
     windowsSessions.forEach(x => {
-        var sessionType = "";
-        if (typeof x.Type == "number") {
-            sessionType = x.Type == WindowsSessionType.Console ? "Console" : "RDP";
-        }
-        else {
-            sessionType = x.Type;
-        }
-        var option = document.createElement("option");
+        const type = typeof x.Type == "number" ? x.Type : WindowsSessionType[x.Type];
+        const where = type == WindowsSessionType.Console ? "Na tela"
+            : type == WindowsSessionType.Disconnected ? "Fora da tela"
+                : "Área de trabalho remota";
+        const user = x.Username || "ninguém logado";
+        const option = document.createElement("option");
         option.value = String(x.ID);
-        option.text = `${sessionType} (ID: ${x.ID} | User: ${x.Username})`;
-        option.title = `Sessão ${sessionType} (ID: ${x.ID} | Usuário: ${x.Username})`;
+        option.text = `${user} · ${where} (sessão ${x.ID})`;
+        option.title = type == WindowsSessionType.Disconnected
+            ? `${user} está logado, mas fora da tela. Ao escolher, aparece a tela de entrada do Windows (como o "Trocar usuário"): escolha ${user} e digite a senha. Quem está na tela continua logado.`
+            : `Sessão ${x.ID} de ${user} (${where}).`;
         WindowsSessionSelect.options.add(option);
     });
 }

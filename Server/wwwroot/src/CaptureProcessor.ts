@@ -27,6 +27,7 @@ async function HandleFrame(header: DataView, imageBlob: Blob): Promise<void> {
         const isKeyFrame = imageY > 0;
         if (!isKeyFrame && timestamp < lastVideoTimestamp) {
             ViewerApp.MessageSender.SendFrameReceived(timestamp);
+            VideoStream.WaitForKeyFrame();
             return;
         }
         lastVideoTimestamp = Math.max(lastVideoTimestamp, timestamp);

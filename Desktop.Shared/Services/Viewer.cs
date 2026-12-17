@@ -330,7 +330,7 @@ public class Viewer : IViewer
     {
         if (OperatingSystem.IsWindows())
         {
-            var dto = new WindowsSessionsDto(Win32Interop.GetActiveSessions());
+            var dto = new WindowsSessionsDto(Win32Interop.GetSwitchableSessions());
             await TrySendToViewer(dto, DtoType.WindowsSessions, ViewerConnectionId);
         }
     }

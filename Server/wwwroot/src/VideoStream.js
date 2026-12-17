@@ -94,6 +94,18 @@ function EnsureDecoder() {
     decoder.configure({ codec: currentCodec == "hevc" ? HevcCodecString : H264CodecString, optimizeForLatency: true });
     waitingKeyFrame = true;
 }
+/**
+ * O caminho da imagem mudou (conexão direta abriu ou caiu) ou um quadro chegou fora de ordem e foi
+ * descartado: os quadros seguintes dependem dele. Espera o próximo quadro-chave e pede um, senão a
+ * imagem fica borrada ou com blocos cinza até o próximo quadro-chave.
+ */
+export function WaitForKeyFrame() {
+    if (!active) {
+        return;
+    }
+    waitingKeyFrame = true;
+    RequestKeyFrame();
+}
 function RequestKeyFrame() {
     const now = Date.now();
     if (now - lastKeyRequest < 1000) {
@@ -115,7 +127,7 @@ export function UpdateButton() {
     if (!VideoCodecButton) {
         return;
     }
-    const on = GetSettings().VideoH264 !== false;
+    const on = true;
     VideoCodecButton.classList.toggle("toggled", on);
     VideoCodecButton.title = on
         ? "Vídeo ligado: imagem fluida com a placa de vídeo do computador. Clique para desligar."
@@ -128,7 +140,8 @@ export function UpdateButton() {
 /** A tela do computador chegou: se o técnico deixou ligado, pede H.264. */
 export async function OnScreenReady() {
     UpdateButton();
-    if (GetSettings().VideoH264 !== false && await IsSupported()) {
+    // Vídeo sempre ligado e sem botão: H.265, H.264 ou JPEG, conforme o computador e o navegador.
+    if (await IsSupported()) {
         await ViewerApp.MessageSender.SendVideoCodec(await PreferredCodec(), true);
     }
 }

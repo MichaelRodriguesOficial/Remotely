@@ -57,6 +57,77 @@ public class Win32Interop
         return sessions;
     }
 
+    /// <summary>
+    /// Sessões para o técnico escolher: a da tela (console), as de área de trabalho remota ativas e as de
+    /// usuários logados que estão fora da tela ("Trocar usuário"). Antes só apareciam as ativas, e quem
+    /// trocou de usuário sumia da lista.
+    /// </summary>
+    public static List<WindowsSession> GetSwitchableSessions()
+    {
+        var sessions = GetActiveSessions();
+        nint ppSessionInfo = nint.Zero;
+        var count = 0;
+        if (WTSAPI32.WTSEnumerateSessions(WTSAPI32.WTS_CURRENT_SERVER_HANDLE, 0, 1, ref ppSessionInfo, ref count) == 0)
+        {
+            return sessions;
+        }
+
+        try
+        {
+            var dataSize = Marshal.SizeOf(typeof(WTSAPI32.WTS_SESSION_INFO));
+            var current = ppSessionInfo;
+            for (var i = 0; i < count; i++)
+            {
+                var info = (WTSAPI32.WTS_SESSION_INFO)Marshal.PtrToStructure(current, typeof(WTSAPI32.WTS_SESSION_INFO))!;
+                current += dataSize;
+                if (info.SessionID == 0 ||
+                    info.State != WTSAPI32.WTS_CONNECTSTATE_CLASS.WTSDisconnected ||
+                    sessions.Any(x => x.Id == info.SessionID))
+                {
+                    continue;
+                }
+                var user = GetUsernameFromSessionId(info.SessionID);
+                if (string.IsNullOrWhiteSpace(user))
+                {
+                    continue;
+                }
+                sessions.Add(new WindowsSession
+                {
+                    Id = info.SessionID,
+                    Name = "Desconectada",
+                    Type = WindowsSessionType.Disconnected,
+                    Username = user
+                });
+            }
+        }
+        finally
+        {
+            WTSAPI32.WTSFreeMemory(ppSessionInfo);
+        }
+        return sessions;
+    }
+
+    /// <summary>A sessão está logada mas fora da tela?</summary>
+    public static bool IsSessionDisconnected(uint sessionId) =>
+        GetSwitchableSessions().Any(x => x.Id == sessionId && x.Type == WindowsSessionType.Disconnected);
+
+    /// <summary>
+    /// "Trocar usuário": tira da tela a sessão de quem está nela (continua logado) e mostra a tela de
+    /// entrada do Windows, com os usuários logados. Para entrar na sessão de outro usuário é preciso a
+    /// senha dele, como no próprio Windows. Retorna o erro do Windows (0 = deu certo).
+    /// </summary>
+    public static int ShowSwitchUserScreen()
+    {
+        var console = Kernel32.WTSGetActiveConsoleSessionId();
+        if (console == 0xFFFFFFFF)
+        {
+            return -1;
+        }
+        return WTSAPI32.WTSDisconnectSession(WTSAPI32.WTS_CURRENT_SERVER_HANDLE, console, true)
+            ? 0
+            : Marshal.GetLastWin32Error();
+    }
+
     public static string GetCommandLine()
     {
         var commandLinePtr = Kernel32.GetCommandLine();

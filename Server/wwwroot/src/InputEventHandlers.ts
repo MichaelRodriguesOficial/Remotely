@@ -1043,6 +1043,9 @@ export function ApplyInputHandlers() {
         await ViewerApp.MessageSender.GetWindowsSessions();
     });
     WindowsSessionSelect.addEventListener("change", async () => {
+        if (!WindowsSessionSelect.selectedOptions[0]?.value) {
+            return;
+        }
         SetStatusMessage("Trocando de sessão");
         ShowToast("Trocando de sessão");
         await ViewerApp.MessageSender.ChangeWindowsSession(

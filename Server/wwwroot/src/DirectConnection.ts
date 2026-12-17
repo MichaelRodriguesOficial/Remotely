@@ -1,6 +1,7 @@
 import { ViewerApp } from "./App.js";
 import { ProcessDirectFrame } from "./CaptureProcessor.js";
 import { ShowToast } from "./UI.js";
+import * as VideoStream from "./VideoStream.js";
 
 /**
  * Conexão direta (beta): a imagem e o som vêm do computador direto para este navegador (WebRTC),
@@ -64,11 +65,15 @@ export async function Start(): Promise<void> {
 
     dc.onopen = () => {
         wasOpen = true;
+        VideoStream.WaitForKeyFrame();
         ShowToast("Conexão direta ativa: a imagem vem direto do computador.");
     };
     dc.onclose = () => {
         if (wasOpen && peer === pc) {
             ShowToast("Conexão direta encerrada. A imagem continua pelo servidor.");
+        }
+        if (wasOpen) {
+            VideoStream.WaitForKeyFrame();
         }
         wasOpen = false;
     };

@@ -155,8 +155,23 @@ public class AppLauncherWin : IAppLauncher
             _logger.LogInformation("Restarting screen caster.");
             if (WindowsIdentity.GetCurrent().IsSystem)
             {
+                // Sessão de um usuário que está fora da tela ("Trocar usuário"): o app não pode abrir nela (não
+                // tem imagem, e o técnico ficava em "Tempo esgotado"). Mostra a tela de entrada do Windows,
+                // como o "Trocar usuário": o técnico escolhe o usuário e digita a senha dele.
+                if (targetSessionID > 0 && Win32Interop.IsSessionDisconnected((uint)targetSessionID))
+                {
+                    var error = Win32Interop.ShowSwitchUserScreen();
+                    _logger.LogInformation(
+                        "Showing the Windows sign-in screen to switch to session {sessionId}. Error: {error}.",
+                        targetSessionID,
+                        error);
+                    targetSessionID = -1;
+                    await Task.Delay(2500);
+                }
+
                 // Give a little time for session changing, etc.
                 await Task.Delay(1000);
+
 
                 var result = StartAsSystemInSession(
                     sessionId,

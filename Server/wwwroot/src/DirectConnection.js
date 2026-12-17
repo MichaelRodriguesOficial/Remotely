@@ -1,6 +1,7 @@
 import { ViewerApp } from "./App.js";
 import { ProcessDirectFrame } from "./CaptureProcessor.js";
 import { ShowToast } from "./UI.js";
+import * as VideoStream from "./VideoStream.js";
 const FrameTag = 1;
 const DtoTag = 2;
 let peer = null;
@@ -43,11 +44,15 @@ export async function Start() {
     channel = dc;
     dc.onopen = () => {
         wasOpen = true;
+        VideoStream.WaitForKeyFrame();
         ShowToast("Conexão direta ativa: a imagem vem direto do computador.");
     };
     dc.onclose = () => {
         if (wasOpen && peer === pc) {
             ShowToast("Conexão direta encerrada. A imagem continua pelo servidor.");
+        }
+        if (wasOpen) {
+            VideoStream.WaitForKeyFrame();
         }
         wasOpen = false;
     };

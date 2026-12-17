@@ -1,1 +1,1 @@
-{"version":3,"file":"WindowsSessionType.js","sourceRoot":"","sources":["WindowsSessionType.ts"],"names":[],"mappings":"AAAA,MAAM,CAAN,IAAY,kBAGX;AAHD,WAAY,kBAAkB;IAC1B,iEAAW,CAAA;IACX,yDAAO,CAAA;AACX,CAAC,EAHW,kBAAkB,KAAlB,kBAAkB,QAG7B"}
+{"version":3,"file":"WindowsSessionType.js","sourceRoot":"","sources":["WindowsSessionType.ts"],"names":[],"mappings":"AAAA,MAAM,CAAN,IAAY,kBAIX;AAJD,WAAY,kBAAkB;IAC1B,iEAAW,CAAA;IACX,yDAAO,CAAA;IACP,2EAAgB,CAAA;AACpB,CAAC,EAJW,kBAAkB,KAAlB,kBAAkB,QAI7B"}

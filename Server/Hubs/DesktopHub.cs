@@ -64,10 +64,24 @@ public class DesktopHub : Hub<IDesktopHubClient>
     /// qualquer um conectado aqui mandaria tela, área de transferência ou avisos para o técnico de outra sessão.
     /// </summary>
     private bool IsMyViewer(string? viewerId) =>
-        !string.IsNullOrWhiteSpace(viewerId) && ViewerList.Contains(viewerId);
+        IsCurrentDesktop && !string.IsNullOrWhiteSpace(viewerId) && ViewerList.Contains(viewerId);
+
+    /// <summary>
+    /// A sessão do servidor passa para uma cópia nova do app quando o Windows troca de sessão ou o app é
+    /// reaberto. A cópia antiga não fala mais pela sessão: antes ela continuava respondendo ao "ping" (e nunca
+    /// fechava, aparecendo como técnico fantasma), pedia outro reinício a cada troca de sessão e, ao fechar,
+    /// derrubava a sessão da cópia nova ("Tempo esgotado" depois do login).
+    /// </summary>
+    private bool IsCurrentDesktop =>
+        !string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId) &&
+        SessionInfo.DesktopConnectionId == Context.ConnectionId;
 
     public async Task DisconnectViewer(string viewerID, bool notifyViewer)
     {
+        if (!IsCurrentDesktop)
+        {
+            return;
+        }
         var wasViewer = ViewerList.Remove(viewerID);
 
         if (notifyViewer && wasViewer)
@@ -123,7 +137,8 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public async Task NotifySessionChanged(SessionSwitchReasonEx reason, int currentSessionId)
     {
-        if (string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId))
+        // Sem técnico nesta sessão (ex.: ele já foi para outra sessão do Windows): não reabre o app.
+        if (!IsCurrentDesktop || ViewerList.Count == 0)
         {
             return;
         }
@@ -135,7 +150,7 @@ public class DesktopHub : Hub<IDesktopHubClient>
 
     public async Task NotifySessionEnding(SessionEndReasonsEx reason)
     {
-        if (string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId))
+        if (!IsCurrentDesktop)
         {
             return;
         }
@@ -206,6 +221,14 @@ public class DesktopHub : Hub<IDesktopHubClient>
         _logger.LogDebug("Desktop app disconnected. Streamer State: {state}.  Viewer Count: {count}",
             SessionInfo.StreamerState,
             ViewerList.Count);
+
+        // Cópia antiga (a sessão já passou para outra): só sai, sem mexer na sessão.
+        if (!string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId) && !IsCurrentDesktop)
+        {
+            _logger.LogInformation("Old desktop app instance disconnected; the session belongs to a newer instance.");
+            await base.OnDisconnectedAsync(exception);
+            return;
+        }
 
         SessionInfo.SetSessionReadyState(false);
 
@@ -325,6 +348,16 @@ public class DesktopHub : Hub<IDesktopHubClient>
         {
             _logger.LogWarning("Desktop app tried to join unattended session {sessionId} with the wrong access key.", unattendedSessionId);
             return Task.FromResult(Result.Fail("Chave de acesso inválida."));
+        }
+
+        // A cópia anterior do app (outra sessão do Windows ou antes do reinício) solta os técnicos e fecha.
+        var previousDesktop = serverSession.DesktopConnectionId;
+        if (!string.IsNullOrWhiteSpace(previousDesktop) && previousDesktop != Context.ConnectionId)
+        {
+            foreach (var viewerId in serverSession.ViewerList.ToArray())
+            {
+                _ = Clients.Client(previousDesktop).ViewerDisconnected(viewerId);
+            }
         }
 
         SessionInfo = serverSession;

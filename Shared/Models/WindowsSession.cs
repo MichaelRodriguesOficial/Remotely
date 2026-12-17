@@ -6,7 +6,9 @@ namespace Remotely.Shared.Models;
 public enum WindowsSessionType
 {
     Console = 1,
-    RDP = 2
+    RDP = 2,
+    /// <summary>Usuário logado, mas fora da tela (outro usuário entrou por cima, "Trocar usuário").</summary>
+    Disconnected = 3
 }
 
 [DataContract]

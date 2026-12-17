@@ -6,6 +6,10 @@ public static class WTSAPI32
 {
     public static nint WTS_CURRENT_SERVER_HANDLE = nint.Zero;
 
+    /// <summary>Tira a sessão da tela (o usuário continua logado), como o "Trocar usuário" do Windows.</summary>
+    [DllImport("wtsapi32.dll", SetLastError = true)]
+    public static extern bool WTSDisconnectSession(nint server, uint sessionId, bool wait);
+
     public enum WTS_CONNECTSTATE_CLASS
     {
         WTSActive,

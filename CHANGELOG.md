@@ -1,5 +1,18 @@
 ﻿# Changelog
 
+## v1.68.0 — Troca de sessão, técnicos fantasmas e melhorias de vídeo e som
+
+**Acesso remoto**
+- Corrigido: depois de reiniciar ou trocar de usuário no Windows, sobravam cópias antigas do app abertas (no BRA3IT002 havia três ao mesmo tempo para a mesma sessão). Elas continuavam respondendo pela sessão, apareciam como técnicos "pelo painel" no app do usuário, pediam outro reinício a cada troca de sessão e podiam derrubar a sessão da cópia nova ("Tempo esgotado" depois do login). Agora só a cópia mais nova fala pela sessão; a antiga solta o técnico e fecha sozinha.
+- Trocar sessão do Windows: a lista agora mostra também os usuários logados que estão fora da tela ("Trocar usuário"), com nomes claros ("Na tela", "Fora da tela", "Área de trabalho remota"). Ao escolher alguém que está fora da tela, aparece a tela de entrada do Windows, como no "Trocar usuário": escolhe o usuário e digita a senha dele. Quem estava na tela continua logado.
+
+**Vídeo**
+- O botão "Vídeo" saiu do menu: o vídeo fica sempre ligado e escolhe sozinho H.265, H.264 ou JPEG, sem avisos.
+- Quando a conexão direta abre ou cai no meio da sessão, ou um quadro chega fora de ordem, o navegador espera o próximo quadro-chave e pede um na hora. Antes a imagem podia ficar borrada ou com blocos até o próximo quadro-chave.
+
+**Som**
+- Menos cortes: a folga do som se ajusta à rede. Quando falta som no meio da reprodução, a folga cresce (até cerca de um terço de segundo) e volta a diminuir devagar quando a rede estabiliza.
+
 ## v1.67.1 — Conexão direta liberada no firewall
 
 - Corrigido: a conexão direta nunca abria no Windows. O Firewall do Windows bloqueava a entrada de UDP no app de suporte, e a imagem continuava pelo servidor. O agente agora cria a regra "Remotely Desktop Unattended", só para UDP de entrada e só para o executável do app. Quem entra ainda precisa das credenciais da sessão, trocadas pelo servidor. A regra sai na desinstalação.
