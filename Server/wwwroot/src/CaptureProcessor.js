@@ -6,9 +6,6 @@ const FrameHeaderSize = 28;
 // Quadros de vídeo que chegam atrasados por outro caminho (servidor x conexão direta) são
 // descartados: decodificar um quadro antigo depois de um novo estraga a imagem.
 let lastVideoTimestamp = 0;
-export function ResetVideoOrder() {
-    lastVideoTimestamp = 0;
-}
 async function HandleFrame(header, imageBlob) {
     const imageX = header.getFloat32(4, true);
     const imageY = header.getFloat32(8, true);

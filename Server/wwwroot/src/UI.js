@@ -4,7 +4,6 @@ import { WindowsSessionType } from "./Enums/WindowsSessionType.js";
 import { RemoteControlMode } from "./Enums/RemoteControlMode.js";
 import { GlpiModes, SessionNoteMaxLength } from "./Contracts.js";
 export var AudioButton = document.getElementById("audioButton");
-export var VideoCodecButton = document.getElementById("videoCodecButton");
 export var TakeControlButton = document.getElementById("takeControlButton");
 export var ElevateButton = document.getElementById("elevateButton");
 export var MenuButton = document.getElementById("menuButton");
@@ -197,7 +196,6 @@ function FormatElapsed(ms) {
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
 var sessionStartedAt = 0;
-var sessionTimer = -1;
 /** Mostra o nome do computador e começa a contar o tempo de sessão (uma vez por página). */
 export function SetSessionIdentity(machineName) {
     if (MachineNameLabel && machineName) {
@@ -206,7 +204,7 @@ export function SetSessionIdentity(machineName) {
     }
     if (sessionStartedAt == 0) {
         sessionStartedAt = Date.now();
-        sessionTimer = window.setInterval(() => {
+        window.setInterval(() => {
             if (SessionTimerLabel) {
                 SessionTimerLabel.textContent = `Conectado há ${FormatElapsed(Date.now() - sessionStartedAt)}`;
             }

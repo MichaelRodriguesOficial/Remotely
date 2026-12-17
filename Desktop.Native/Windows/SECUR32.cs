@@ -14,17 +14,6 @@ public static class SECUR32
     {
         NO_ERROR = 0,
     }
-    public enum WinLogonType
-    {
-        LOGON32_LOGON_INTERACTIVE = 2,
-        LOGON32_LOGON_NETWORK = 3,
-        LOGON32_LOGON_BATCH = 4,
-        LOGON32_LOGON_SERVICE = 5,
-        LOGON32_LOGON_UNLOCK = 7,
-        LOGON32_LOGON_NETWORK_CLEARTEXT = 8,
-        LOGON32_LOGON_NEW_CREDENTIALS = 9
-    }
-
     // SECURITY_LOGON_TYPE
     public enum SecurityLogonType
     {
@@ -40,14 +29,6 @@ public static class SECUR32
         CachedInteractive,  // Try cached credentials without hitting the net.
         CachedRemoteInteractive, // Same as RemoteInteractive, this is used internally for auditing purpose
         CachedUnlock    // Cached Unlock workstation
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct LSA_UNICODE_STRING
-    {
-        public UInt16 Length;
-        public UInt16 MaximumLength;
-        public IntPtr Buffer;
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -1,5 +1,16 @@
 ﻿# Changelog
 
+## v1.69.0 — Vídeo depois de reiniciar e limpeza do código
+
+**Vídeo**
+- Corrigido: depois de reiniciar o computador (ou trocar de usuário, ou a tela mudar de tamanho), a imagem podia ficar borrada, com blocos ou verde, e travar. O app reaberto no computador começa um vídeo novo, mas o navegador continuava com o decodificador do vídeo anterior. Agora, a cada vídeo novo, o navegador abre um decodificador novo e espera o primeiro quadro-chave.
+
+**Limpeza**
+- Removido o código que não era mais usado: o botão e a preferência de vídeo do visualizador, a antiga janela de grupos por usuário (Organização), funções de usuários que a tela não chamava mais e declarações do Windows sem uso. Nada muda no que aparece ou funciona.
+
+**Segurança**
+- Aviso: o SIPSorcery 8.0.11 (conexão direta) tem uma falha conhecida (GHSA-28gm-jrmw-xx93): um pacote UDP malformado derruba a conexão direta. O efeito é só a sessão voltar a passar pelo servidor, sem acesso ao computador. A correção existe só nas versões novas, cuja licença não é compatível com a GPL; se isso incomodar, dá para desligar a conexão direta em Configuração do servidor › Acesso remoto.
+
 ## v1.68.0 — Troca de sessão, técnicos fantasmas e melhorias de vídeo e som
 
 **Acesso remoto**

@@ -1,6 +1,5 @@
 import { ViewerApp } from "./App.js";
-import { Screen2DContext, ScreenViewer, ShowToast, VideoCodecButton } from "./UI.js";
-import { GetSettings, SetSettings } from "./SettingsService.js";
+import { Screen2DContext, ScreenViewer, ShowToast } from "./UI.js";
 // Vídeo no acesso remoto: H.265 (HEVC) quando o computador e o navegador têm, senão H.264.
 // O computador manda Annex B (VPS/SPS/PPS no próprio fluxo), então o decodificador dispensa "description".
 const H264CodecString = "avc1.42E033";
@@ -12,7 +11,6 @@ let hevcSupport = null;
 let active = false;
 let waitingKeyFrame = true;
 let lastKeyRequest = 0;
-let encoderName = null;
 function BrowserHasDecoder() {
     return typeof window.VideoDecoder === "function";
 }
@@ -121,59 +119,24 @@ async function FallBack(message) {
     if (message) {
         ShowToast(message, 8000);
     }
-    UpdateButton();
 }
-export function UpdateButton() {
-    if (!VideoCodecButton) {
-        return;
-    }
-    const on = true;
-    VideoCodecButton.classList.toggle("toggled", on);
-    VideoCodecButton.title = on
-        ? "Vídeo ligado: imagem fluida com a placa de vídeo do computador. Clique para desligar."
-        : "Vídeo com a placa de vídeo do computador (Windows): menos banda e imagem mais fluida, até 60 quadros por segundo. Precisa de Chrome ou Edge.";
-    // O formato em uso (H.265 ou H.264) fica só no console, para diagnóstico.
-    if (active) {
-        console.debug(`Video: ${CodecLabel(currentCodec)} (${encoderName !== null && encoderName !== void 0 ? encoderName : "?"})`);
-    }
-}
-/** A tela do computador chegou: se o técnico deixou ligado, pede H.264. */
+/** A tela do computador chegou: vídeo sempre ligado (H.265, H.264 ou JPEG, conforme o computador e o navegador). */
 export async function OnScreenReady() {
-    UpdateButton();
-    // Vídeo sempre ligado e sem botão: H.265, H.264 ou JPEG, conforme o computador e o navegador.
     if (await IsSupported()) {
         await ViewerApp.MessageSender.SendVideoCodec(await PreferredCodec(), true);
     }
 }
-export async function Toggle() {
-    const settings = GetSettings();
-    const turnOn = settings.VideoH264 === false;
-    if (turnOn && !await IsSupported()) {
-        ShowToast("Este navegador não mostra vídeo. Use Chrome ou Edge atualizados.", 7000);
-        return;
-    }
-    settings.VideoH264 = turnOn;
-    SetSettings(settings);
-    ViewerApp.Settings = settings;
-    if (turnOn) {
-        const codec = await PreferredCodec();
-        await ViewerApp.MessageSender.SendVideoCodec(codec, true);
-    }
-    else {
-        await FallBack(null);
-    }
-    UpdateButton();
-}
 /** Resposta do computador: o formato em uso. */
 export function HandleState(state) {
+    var _a;
     if (state.Codec == "h264" || state.Codec == "hevc") {
-        if (currentCodec != state.Codec) {
-            // Trocou de formato: o decodificador precisa ser outro.
-            CloseDecoder();
-            currentCodec = state.Codec;
-        }
+        // Codificador novo no computador (outro formato, tela de outro tamanho, app reaberto depois de
+        // reiniciar ou trocar de usuário): decodificador novo, esperando o primeiro quadro-chave. Antes o
+        // decodificador antigo continuava e mostrava blocos, borrões ou tela verde até o próximo quadro-chave.
+        CloseDecoder();
+        currentCodec = state.Codec;
         active = true;
-        encoderName = state.Encoder;
+        console.debug(`Video: ${CodecLabel(currentCodec)} (${(_a = state.Encoder) !== null && _a !== void 0 ? _a : "?"})`);
         EnsureDecoder();
     }
     else {
@@ -184,7 +147,6 @@ export function HandleState(state) {
             console.info(state.Message);
         }
     }
-    UpdateButton();
 }
 /** Quadro H.264 recebido no fluxo da tela. */
 export function Decode(data, isKeyFrame, timestampMs) {

@@ -11,9 +11,7 @@ const FrameHeaderSize = 28;
 // descartados: decodificar um quadro antigo depois de um novo estraga a imagem.
 let lastVideoTimestamp = 0;
 
-export function ResetVideoOrder() {
-    lastVideoTimestamp = 0;
-}
+
 
 async function HandleFrame(header: DataView, imageBlob: Blob): Promise<void> {
     const imageX = header.getFloat32(4, true);

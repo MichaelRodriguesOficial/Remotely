@@ -12,9 +12,6 @@ let remoteSet = false;
 let wasOpen = false;
 // Um quadro por vez, na ordem em que chegaram.
 let frameQueue = Promise.resolve();
-export function IsDirect() {
-    return (channel === null || channel === void 0 ? void 0 : channel.readyState) == "open";
-}
 export async function Start() {
     Stop();
     if (typeof RTCPeerConnection === "undefined") {

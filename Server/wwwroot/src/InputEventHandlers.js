@@ -1,4 +1,4 @@
-import { AudioButton, VideoCodecButton, TakeControlButton, ElevateButton, ChangeScreenButton, ScreenSelectMenu, ClipboardTransferButton, ClipboardTransferMenu, TypeClipboardButton, ConnectButton, CtrlAltDelButton, DisconnectButton, FileTransferButton, FileTransferInput, FitToScreenButton, ScreenViewer, BlockInputButton, InviteButton, KeyboardButton, TouchKeyboardInput, MenuFrame, MenuButton, ScreenViewerWrapper, WindowsSessionSelect, FileTransferMenu, FileUploadButtton, FileDownloadButton, ViewOnlyButton, FullScreenButton, RequesterNameInput, SessionIDInput, ConnectForm, CloseAllPopupMenus, ExtrasMenu, ExtrasMenuButton, WindowsSessionMenuButton, WindowsSessionMenu, MetricsButton, MetricsFrame, SetStatusMessage, PanelButton, SidePanel, SidePanelClose, RestartButton, ClipboardSyncButton, SendClipboardButton, WaitOverlayCancel, Confirm, PromptText, ShortcutsButton, ShortcutsMenu, RestartSafeButton, SessionEndedClose, ShowWaitOverlay, HideWaitOverlay, PrivacyScreenButton, PromptSessionNote, } from "./UI.js";
+import { AudioButton, TakeControlButton, ElevateButton, ChangeScreenButton, ScreenSelectMenu, ClipboardTransferButton, ClipboardTransferMenu, TypeClipboardButton, ConnectButton, CtrlAltDelButton, DisconnectButton, FileTransferButton, FileTransferInput, FitToScreenButton, ScreenViewer, BlockInputButton, InviteButton, KeyboardButton, TouchKeyboardInput, MenuFrame, MenuButton, ScreenViewerWrapper, WindowsSessionSelect, FileTransferMenu, FileUploadButtton, FileDownloadButton, ViewOnlyButton, FullScreenButton, RequesterNameInput, SessionIDInput, ConnectForm, CloseAllPopupMenus, ExtrasMenu, ExtrasMenuButton, WindowsSessionMenuButton, WindowsSessionMenu, MetricsButton, MetricsFrame, SetStatusMessage, PanelButton, SidePanel, SidePanelClose, RestartButton, ClipboardSyncButton, SendClipboardButton, WaitOverlayCancel, Confirm, PromptText, ShortcutsButton, ShortcutsMenu, RestartSafeButton, SessionEndedClose, ShowWaitOverlay, HideWaitOverlay, PrivacyScreenButton, PromptSessionNote, } from "./UI.js";
 import { GetSettings, SetSettings } from "./SettingsService.js";
 import { Sound } from "./Sound.js";
 import { ViewerApp } from "./App.js";
@@ -9,7 +9,6 @@ import { GetDistanceBetween } from "./Utilities.js";
 import { InitChatPanel } from "./ChatPanel.js";
 import { ShowToast } from "./UI.js";
 import { GlpiModes, UnattendedViewerQuery, ViewerQuery } from "./Contracts.js";
-import * as VideoStream from "./VideoStream.js";
 var isDragging;
 var currentPointerDevice;
 var currentTouchCount;
@@ -97,9 +96,6 @@ export function ApplyInputHandlers() {
     });
     TakeControlButton === null || TakeControlButton === void 0 ? void 0 : TakeControlButton.addEventListener("click", async () => {
         await ViewerApp.ViewerHubConnection.TakeControl();
-    });
-    VideoCodecButton === null || VideoCodecButton === void 0 ? void 0 : VideoCodecButton.addEventListener("click", async () => {
-        await VideoStream.Toggle();
     });
     AudioButton.addEventListener("click", async (ev) => {
         AudioButton.classList.toggle("toggled");

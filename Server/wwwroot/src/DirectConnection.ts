@@ -27,9 +27,7 @@ let wasOpen = false;
 // Um quadro por vez, na ordem em que chegaram.
 let frameQueue: Promise<void> = Promise.resolve();
 
-export function IsDirect(): boolean {
-    return channel?.readyState == "open";
-}
+
 
 export async function Start(): Promise<void> {
     Stop();

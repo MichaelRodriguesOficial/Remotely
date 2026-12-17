@@ -7,7 +7,7 @@ import { SessionMetricsDto } from "./Interfaces/Dtos.js";
 import { GlpiMode, GlpiModes, SessionNoteMaxLength } from "./Contracts.js";
 
 export var AudioButton = document.getElementById("audioButton") as HTMLButtonElement;
-export var VideoCodecButton = document.getElementById("videoCodecButton") as HTMLButtonElement;
+
 export var TakeControlButton = document.getElementById("takeControlButton") as HTMLButtonElement;
 export var ElevateButton = document.getElementById("elevateButton") as HTMLButtonElement;
 export var MenuButton = document.getElementById("menuButton") as HTMLButtonElement;
@@ -208,7 +208,7 @@ function FormatElapsed(ms: number): string {
 }
 
 var sessionStartedAt = 0;
-var sessionTimer = -1;
+
 
 /** Mostra o nome do computador e começa a contar o tempo de sessão (uma vez por página). */
 export function SetSessionIdentity(machineName: string) {
@@ -219,7 +219,7 @@ export function SetSessionIdentity(machineName: string) {
 
     if (sessionStartedAt == 0) {
         sessionStartedAt = Date.now();
-        sessionTimer = window.setInterval(() => {
+        window.setInterval(() => {
             if (SessionTimerLabel) {
                 SessionTimerLabel.textContent = `Conectado há ${FormatElapsed(Date.now() - sessionStartedAt)}`;
             }

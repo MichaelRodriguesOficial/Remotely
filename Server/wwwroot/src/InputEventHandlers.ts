@@ -1,10 +1,10 @@
 import {
     AudioButton,
-    VideoCodecButton,
+
     TakeControlButton,
     ElevateButton,
     ChangeScreenButton,
-    PopupMenus,
+
     ScreenSelectMenu,
     ClipboardTransferButton,
     ClipboardTransferMenu,
@@ -69,7 +69,6 @@ import { GetDistanceBetween } from "./Utilities.js";
 import { InitChatPanel } from "./ChatPanel.js";
 import { ShowToast } from "./UI.js";
 import { GlpiModes, UnattendedViewerQuery, ViewerQuery } from "./Contracts.js";
-import * as VideoStream from "./VideoStream.js";
 
 var isDragging: boolean;
 var currentPointerDevice: string;
@@ -164,9 +163,7 @@ export function ApplyInputHandlers() {
     TakeControlButton?.addEventListener("click", async () => {
         await ViewerApp.ViewerHubConnection.TakeControl();
     });
-    VideoCodecButton?.addEventListener("click", async () => {
-        await VideoStream.Toggle();
-    });
+
     AudioButton.addEventListener("click", async (ev) => {
         AudioButton.classList.toggle("toggled");
         var toggleOn = AudioButton.classList.contains("toggled");

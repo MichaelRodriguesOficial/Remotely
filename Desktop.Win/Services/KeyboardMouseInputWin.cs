@@ -28,17 +28,7 @@ public class KeyboardMouseInputWin(
     private PhysicalInputBlocker _physicalBlocker => _physicalBlockerInstance ??= new PhysicalInputBlocker(_logger);
     private Thread? _inputProcessingThread;
 
-    [Flags]
-    private enum ShiftState : byte
-    {
-        None = 0,
-        ShiftPressed = 1 << 0,
-        CtrlPressed = 1 << 1,
-        AltPressed = 1 << 2,
-        HankakuPressed = 1 << 3,
-        Reserved1 = 1 << 4,
-        Reserved2 = 1 << 5,
-    }
+
 
     public void Init()
     {
@@ -653,15 +643,5 @@ public class KeyboardMouseInputWin(
             }
         });
         _inputReadySignal.Set();
-    }
-    [StructLayout(LayoutKind.Explicit)]
-    private struct ShortHelper(short value)
-    {
-        [FieldOffset(0)]
-        public short Value = value;
-        [FieldOffset(0)]
-        public byte Low;
-        [FieldOffset(1)]
-        public byte High;
     }
 }

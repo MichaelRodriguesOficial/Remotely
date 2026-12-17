@@ -785,20 +785,6 @@ public partial class ManageOrganization : AuthComponentBase
         ToastService.ShowToast("Usuário excluído.");
     }
 
-    private async Task EditDeviceGroups(RemotelyUser user)
-    {
-        void editDeviceGroupsModal(RenderTreeBuilder builder)
-        {
-            var deviceGroups = DataService.GetDeviceGroupsForOrganization(user.OrganizationID);
-
-            builder.OpenComponent<EditDeviceGroup>(0);
-            builder.AddAttribute(1, EditDeviceGroup.EditUserPropName, user);
-            builder.AddAttribute(2, EditDeviceGroup.DeviceGroupsPropName, deviceGroups);
-            builder.CloseComponent();
-        }
-        await ModalService.ShowModal("Grupos de dispositivos", editDeviceGroupsModal);
-    }
-
     private async Task RefreshData()
     {
         EnsureUserSet();
@@ -1070,36 +1056,6 @@ public partial class ManageOrganization : AuthComponentBase
         LoadProfiles();
     }
 
-    private async Task ChangeUserProfile(RemotelyUser orgUser, ChangeEventArgs args)
-    {
-        EnsureUserSet();
-        if (!User.IsAdministrator)
-        {
-            return;
-        }
-
-        var profileId = $"{args.Value}";
-        var result = await AccessProfiles.AssignUser(
-            User.OrganizationID,
-            orgUser.Id,
-            string.IsNullOrWhiteSpace(profileId) ? null : profileId);
-
-        if (!result.IsSuccess)
-        {
-            ToastService.ShowToast2(result.Reason, Enums.ToastType.Error);
-            return;
-        }
-
-        var profileName = _profiles.FirstOrDefault(x => x.Id == profileId)?.Name;
-        ToastService.ShowToast2(
-            profileName is null
-                ? $"{orgUser.UserName} agora não tem perfil (acesso total aos seus grupos)."
-                : $"{orgUser.UserName} agora usa o perfil {profileName}.",
-            Enums.ToastType.Success);
-        await Audit(AuditAreas.Users, "Mudou o perfil de acesso", orgUser.UserName, profileName ?? "sem perfil (acesso total aos grupos)");
-
-        await RefreshData();
-    }
     private async Task ResetPassword(RemotelyUser user)
     {
         EnsureUserSet();
@@ -1195,31 +1151,6 @@ public partial class ManageOrganization : AuthComponentBase
     {
         await JsInterop.SetClipboardText(InviteUrl(invite));
         ToastService.ShowToast2("Link do convite copiado.", ToastType.Success);
-    }
-
-    private async Task SetUserIsAdmin(ChangeEventArgs args, RemotelyUser orgUser)
-    {
-        EnsureUserSet();
-
-        if (!User.IsAdministrator)
-        {
-            return;
-        }
-
-        if (args.Value is not bool isAdmin)
-        {
-            return;
-        }
-
-        var result = await DataService.ChangeUserIsAdmin(User.OrganizationID, orgUser.Id, isAdmin, User.IsServerAdmin);
-        if (!result.IsSuccess)
-        {
-            ToastService.ShowToast2(result.Reason, ToastType.Warning);
-            await RefreshData();
-            return;
-        }
-        ToastService.ShowToast("Permissão de administrador atualizada.");
-        await Audit(AuditAreas.Users, isAdmin ? "Tornou administrador" : "Tirou de administrador", orgUser.UserName);
     }
 
     private Task Audit(string area, string action, string? target = null, string? details = null, bool success = true) =>

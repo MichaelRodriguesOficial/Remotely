@@ -16,7 +16,7 @@ import {
     TextTransferDto,
     FileDto,
     WindowsSessionsDto,
-    DtoWrapper,
+
     EmptyDto,
     FrameReceivedDto,
     FolderListRequestDto,
