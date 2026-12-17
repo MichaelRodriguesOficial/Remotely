@@ -282,6 +282,10 @@ public class DesktopHub : Hub<IDesktopHubClient>
     /// </summary>
     public Task ReceiveLoggedOnUser(string? login, string? displayName)
     {
+        if (!IsCurrentDesktop)
+        {
+            return Task.CompletedTask;
+        }
         static string? Clean(string? value)
         {
             value = value?.Trim();

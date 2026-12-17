@@ -17,6 +17,9 @@ public interface IViewer : IDisposable
     double CurrentFps { get; }
     double CurrentMbps { get; }
     bool DisconnectRequested { get; set; }
+
+    /// <summary>O mesmo técnico pediu a imagem de novo: esta transmissão para, sem desligar o som dele.</summary>
+    bool Superseded { get; set; }
     bool HasControl { get; set; }
     int ImageQuality { get; }
 
@@ -109,6 +112,7 @@ public class Viewer : IViewer
         }
     }
     public bool HasControl { get; set; } = true;
+    public bool Superseded { get; set; }
     public int ImageQuality { get; private set; } = DefaultQuality;
     public string VideoCodec { get; set; } = VideoCodecs.Jpeg;
     public bool KeyFrameRequested { get; set; }
@@ -156,8 +160,11 @@ public class Viewer : IViewer
             return;
         }
         _audioCapturer.AudioSampleReady -= AudioCapturer_AudioSampleReady;
-        _audioCapturer.SetEnabled(ViewerConnectionId, false);
-        _rtcPeers?.Close(ViewerConnectionId);
+        if (!Superseded)
+        {
+            _audioCapturer.SetEnabled(ViewerConnectionId, false);
+            _rtcPeers?.Close(ViewerConnectionId);
+        }
         Disposer.TryDisposeAll(Capturer);
         GC.SuppressFinalize(this);
     }

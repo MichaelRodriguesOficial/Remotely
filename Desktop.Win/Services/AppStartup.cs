@@ -139,6 +139,11 @@ internal class AppStartup : IAppStartup
             return;
         }
 
+        // Depois de trocar de usuário, o nome que o técnico vê (barra e chat) é o desta sessão do Windows,
+        // não o que o agente informou antes da troca.
+        await _desktopHub.SendLoggedOnUser(Win32Interop.GetCurrentSessionUsername(), null);
+
+
         try
         {
             if (Win32Interop.GetCurrentDesktop(out var currentDesktopName))

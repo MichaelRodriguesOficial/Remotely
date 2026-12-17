@@ -107,6 +107,13 @@ public class Win32Interop
         return sessions;
     }
 
+    /// <summary>Usuário logado na sessão do Windows deste processo (o app do painel roda como SYSTEM).</summary>
+    public static string GetCurrentSessionUsername()
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        return GetUsernameFromSessionId((uint)current.SessionId);
+    }
+
     /// <summary>A sessão está logada mas fora da tela?</summary>
     public static bool IsSessionDisconnected(uint sessionId) =>
         GetSwitchableSessions().Any(x => x.Id == sessionId && x.Type == WindowsSessionType.Disconnected);

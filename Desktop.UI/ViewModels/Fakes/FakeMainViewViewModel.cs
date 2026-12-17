@@ -55,6 +55,8 @@ public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewMode
         public double CurrentMbps => default;
 
         public bool DisconnectRequested { get; set; } = false;
+
+        public bool Superseded { get; set; }
         public bool HasControl { get; set; } = true;
 
         public int ImageQuality => 80;

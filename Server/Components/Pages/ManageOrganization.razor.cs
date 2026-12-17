@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Remotely.Server.Components.ModalContents;
 using Remotely.Server.Enums;
 using Remotely.Server.Models;
 using Remotely.Server.Services;

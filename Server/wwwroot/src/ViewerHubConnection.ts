@@ -331,8 +331,19 @@ export class ViewerHubConnection {
         await this.Connection.send("StoreSessionRecording", subject);
     }
 
+    /**
+     * Cada pedido de imagem é uma "geração". Numa troca de usuário o Windows avisa várias vezes e o app é
+     * reaberto em seguida mais de uma vez; o fluxo antigo que acabava (ou "Tempo esgotado") desmontava a
+     * tela do fluxo novo, e o técnico ficava fora com a sessão ainda aberta no computador.
+     */
+    private _streamGeneration = 0;
+    private _streamSubscription: any = null;
+    private _streamingState: StreamingState | null = null;
+
     async SendScreenCastRequestToDevice() {
+        const generation = ++this._streamGeneration;
         const viewerOptions = await this.GetRemoteControlViewerOptions();
+
 
         const result = await this.Connection.invoke<Result>(
             "SendScreenCastRequestToDevice",
@@ -362,20 +373,36 @@ export class ViewerHubConnection {
             QueueWelcome(sessionOptions.WelcomeMessage);
         }
 
+        if (generation != this._streamGeneration) {
+            // Chegou um pedido mais novo enquanto este esperava: ele cuida da imagem.
+            return;
+        }
+
+        // Fluxo anterior (de uma cópia do app que já foi fechada): para de ouvir sem desmontar a tela.
+        if (this._streamingState) {
+            this._streamingState.StreamEnded = true;
+        }
+        try { this._streamSubscription?.dispose(); } catch { }
+        this._streamSubscription = null;
+
         const streamingState = new StreamingState();
+        this._streamingState = streamingState;
         ProcessStream(streamingState);
 
         if (sessionOptions?.ShouldRecordSession || viewerOptions?.ShouldRecordSession) {
             ViewerApp.SessionRecorder.Start();
         }
 
-        this.Connection.stream("GetDesktopStream")
+        this._streamSubscription = this.Connection.stream("GetDesktopStream")
             .subscribe({
                 next: (chunk: Uint8Array) => {
                     streamingState.ReceivedChunks.push(chunk);
                 },
                 complete: () => {
                     streamingState.StreamEnded = true;
+                    if (generation != this._streamGeneration) {
+                        return;
+                    }
                     DirectConnection.Stop();
                     ViewerApp.SessionRecorder.Stop();
                     if (ViewerApp.IsWaitingForRestart) {
@@ -389,6 +416,9 @@ export class ViewerHubConnection {
                 error: (err) => {
                     console.warn(err);
                     streamingState.StreamEnded = true;
+                    if (generation != this._streamGeneration) {
+                        return;
+                    }
                     DirectConnection.Stop();
                     ViewerApp.SessionRecorder.Stop();
                     if (ViewerApp.IsWaitingForRestart) {

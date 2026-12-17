@@ -117,7 +117,17 @@ internal class ScreenCaster : IScreenCaster
                 viewer.ViewerConnectionId,
                 _appState.Mode);
 
-            _appState.Viewers.AddOrUpdate(viewer.ViewerConnectionId, viewer, (id, v) => viewer);
+            // O mesmo técnico pediu a imagem de novo (reconexão depois de trocar de sessão): a transmissão
+            // anterior para. Antes ela continuava codificando para ninguém.
+            _appState.Viewers.AddOrUpdate(viewer.ViewerConnectionId, viewer, (id, previous) =>
+            {
+                if (!ReferenceEquals(previous, viewer))
+                {
+                    previous.Superseded = true;
+                    previous.DisconnectRequested = true;
+                }
+                return viewer;
+            });
 
             if (_appState.Mode == AppMode.Attended)
             {
@@ -171,7 +181,8 @@ internal class ScreenCaster : IScreenCaster
                 viewer.DisconnectRequested,
                 _isWindowsSessionEnding);
 
-            _appState.Viewers.TryRemove(viewer.ViewerConnectionId, out _);
+            // Só tira da lista se ainda for esta (uma transmissão nova do mesmo técnico pode ter entrado no lugar).
+            _appState.Viewers.TryRemove(new KeyValuePair<string, IViewer>(viewer.ViewerConnectionId, viewer));
             Disposer.TryDisposeAll(viewer);
 
             // Sem ninguém conectado, o teclado e o mouse do usuário nunca podem ficar bloqueados

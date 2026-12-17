@@ -35,6 +35,9 @@ public interface IDesktopHubConnection
 
     Task SendMessageToViewer(string viewerID, string message);
     Task<Result> SendUnattendedSessionInfo(string sessionId, string accessKey, string machineName, string requesterName, string organizationName);
+
+    /// <summary>Quem está logado nesta sessão do Windows (o nome que o técnico vê na barra e no chat).</summary>
+    Task SendLoggedOnUser(string? login, string? displayName);
 }
 
 public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
@@ -422,6 +425,22 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         }
 
         return Connection.SendAsync("SendMessageToViewer", viewerID, message);
+    }
+
+    public async Task SendLoggedOnUser(string? login, string? displayName)
+    {
+        if (Connection is null || string.IsNullOrWhiteSpace(login))
+        {
+            return;
+        }
+        try
+        {
+            await Connection.InvokeAsync("ReceiveLoggedOnUser", login, displayName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Could not send the logged-on user to the server.");
+        }
     }
 
     public async Task<Result> SendUnattendedSessionInfo(string unattendedSessionId, string accessKey, string machineName, string requesterName, string organizationName)

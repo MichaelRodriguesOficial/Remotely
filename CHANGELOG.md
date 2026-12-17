@@ -5,6 +5,11 @@
 **Vídeo**
 - Corrigido: depois de reiniciar o computador (ou trocar de usuário, ou a tela mudar de tamanho), a imagem podia ficar borrada, com blocos ou verde, e travar. O app reaberto no computador começa um vídeo novo, mas o navegador continuava com o decodificador do vídeo anterior. Agora, a cada vídeo novo, o navegador abre um decodificador novo e espera o primeiro quadro-chave.
 
+**Troca de usuário**
+- Corrigido: depois de trocar de usuário, o técnico podia cair com "Tempo esgotado" enquanto a sessão continuava aberta no computador (com o chat). Numa troca, o Windows avisa várias vezes e o app é reaberto mais de uma vez em seguida; a imagem do pedido anterior, que já não ia chegar, desmontava a tela do pedido novo. Agora só o pedido mais recente conta, e o servidor não mostra "Tempo esgotado" quando já há um pedido mais novo. No computador, a transmissão antiga para assim que o técnico pede a imagem de novo.
+- Corrigido: depois da troca, o nome do usuário na barra e no chat continuava sendo o de quem estava logado antes. O app da sessão agora informa quem está logado nela.
+- O som continua ligado depois de reiniciar ou trocar de usuário (o app novo do computador recebe o pedido de som de novo).
+
 **Limpeza**
 - Removido o código que não era mais usado: o botão e a preferência de vídeo do visualizador, a antiga janela de grupos por usuário (Organização), funções de usuários que a tela não chamava mais e declarações do Windows sem uso. Nada muda no que aparece ou funciona.
 

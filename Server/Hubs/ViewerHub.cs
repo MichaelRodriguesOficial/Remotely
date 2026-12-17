@@ -374,15 +374,20 @@ public class ViewerHub : Hub<IViewerHubClient>
             yield break;
         }
 
+        var streamId = SessionInfo.StreamId;
         var sessionResult = await _streamCache.WaitForStreamSession(
-            SessionInfo.StreamId,
+            streamId,
             Context.ConnectionId,
             TimeSpan.FromSeconds(30));
 
         if (!sessionResult.IsSuccess)
         {
             _logger.LogError("Timed out while waiting for desktop stream.");
-            await Clients.Caller.ShowMessage("Tempo esgotado");
+            // Já há um pedido mais novo (o app foi reaberto de novo): não assusta o técnico.
+            if (SessionInfo.StreamId == streamId)
+            {
+                await Clients.Caller.ShowMessage("Tempo esgotado");
+            }
             yield break;
         }
 
@@ -600,13 +605,22 @@ public class ViewerHub : Hub<IViewerHubClient>
             device = stored.Value;
         }
 
+        // O app da sessão informa quem está logado agora (troca de usuário): vale mais que o último inventário.
+        var sessionUser = SessionInfo.LoggedOnUserLogin;
+        static string Bare(string? value) => (value ?? string.Empty).Split('\\').Last().Trim();
+
         if (device is null || string.IsNullOrWhiteSpace(device.CurrentUser))
         {
-            return (null, null);
+            return string.IsNullOrWhiteSpace(sessionUser) ? (null, null) : (sessionUser, sessionUser);
         }
 
         var (login, fullName) = Remotely.Server.Components.Devices.DeviceDisplay.GetUser(device, settings.UserNameDisplayFormat);
         login = string.IsNullOrWhiteSpace(login) ? null : login;
+        if (!string.IsNullOrWhiteSpace(sessionUser) &&
+            !string.Equals(Bare(sessionUser), Bare(login), StringComparison.OrdinalIgnoreCase))
+        {
+            return (sessionUser, sessionUser);
+        }
         return (login, string.IsNullOrWhiteSpace(fullName) ? login : fullName);
     }
 

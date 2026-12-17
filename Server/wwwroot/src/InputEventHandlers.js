@@ -1061,7 +1061,13 @@ async function SendShortcut(keys) {
 }
 /** A tela chegou: liga o som (padrão), a menos que o técnico tenha desligado. */
 export async function StartAudioIfEnabled() {
-    if (!AudioButton || AudioButton.classList.contains("toggled") || GetSettings().Audio === false) {
+    if (!AudioButton || GetSettings().Audio === false) {
+        return;
+    }
+    if (AudioButton.classList.contains("toggled")) {
+        // Já ligado (reconexão depois de trocar de sessão ou reiniciar): o app novo do computador
+        // precisa do pedido de novo, senão o som some.
+        await ViewerApp.MessageSender.SendToggleAudio(true);
         return;
     }
     AudioButton.classList.add("toggled");
