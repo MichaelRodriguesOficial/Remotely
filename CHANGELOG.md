@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## v1.65.0 — Digitação rápida e áudio em Opus
+
+**Controle remoto**
+- Corrigido: digitar no controle remoto era lento (cerca de 3 teclas por segundo com a rede normal). Cada tecla esperava a ida e volta inteira até o servidor antes de mandar a próxima. Agora teclado e mouse saem na hora, na mesma ordem, sem esperar resposta. As permissões continuam sendo conferidas no servidor (somente visualizar, controle, tela preta).
+
+**Áudio**
+- O som do computador vai em Opus (48 kHz, estéreo, cerca de 96 kbps): mais qualidade com menos da metade da banda do formato anterior.
+- Só nos navegadores que tocam Opus (Chrome e Edge atuais, pelo WebCodecs). Nos outros, e se mais alguém estiver ouvindo sem Opus, o som continua no formato anterior (ADPCM).
+- Codificador Opus: Concentus (licença BSD-3, código C# puro, sem biblioteca nativa).
+
 ## v1.64.2 — Ícone volta ao padrão ao restaurar a Personalização
 
 - Corrigido: em "Restaurar padrão" da Personalização, o nome do app voltava ao padrão no computador, mas os atalhos e o ícone da bandeja continuavam com o logo personalizado. Sem ícone na Personalização, o agente agora apaga o ícone personalizado e volta ao ícone do Remotely. Se o servidor não responder, o ícone atual continua (não volta ao padrão por engano).
