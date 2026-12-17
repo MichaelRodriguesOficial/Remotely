@@ -21,7 +21,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.*" />
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
     <!-- Conexão direta (beta). Fixo na 8.0.11: última versão só com licença BSD-3, compatível com a GPL. -->
-    <PackageReference Include="SIPSorcery" Version="8.0.11" />
+    <PackageReference Include="SIPSorcery" Version="10.0.14" />
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <!-- Avalonia 11 traz o nativo 2.88 do Linux; o 3.x precisa do nativo da mesma versão. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
