@@ -32,10 +32,13 @@ public class SettingsModel
     /// sem passar pelo servidor. Teclado, mouse e permissões continuam passando pelo servidor.
     /// Se a conexão direta não abrir, tudo segue pelo servidor como antes.
     /// </summary>
-    public bool RemoteControlDirectConnection { get; set; }
+    public bool RemoteControlDirectConnection { get; set; } = true;
 
-    /// <summary>Servidores STUN (ex.: stun:turn.empresa.com.br:3478). Vazio: só a rede local/VPN.</summary>
-    public string RtcStunUrls { get; set; } = string.Empty;
+    /// <summary>
+    /// Servidores STUN: ajudam a achar caminho direto quando o técnico está fora da rede (ex.: 4G).
+    /// Vazio: só a rede local/VPN.
+    /// </summary>
+    public string RtcStunUrls { get; set; } = "stun:stun.l.google.com:19302";
 
     /// <summary>Servidores TURN (ex.: turn:turn.empresa.com.br:3478?transport=udp), para quando não há caminho direto.</summary>
     public string RtcTurnUrls { get; set; } = string.Empty;

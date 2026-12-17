@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.66.1 — Conexão direta ligada por padrão
+
+- A conexão direta (imagem, som e cursor direto do computador para o navegador do técnico) agora vem ligada. Na mesma rede ou VPN funciona sem configurar nada; se não abrir, a imagem segue pelo servidor como antes. Dá para desligar em Configuração do servidor › Acesso remoto.
+- STUN padrão: stun.l.google.com, para achar caminho direto também quando o técnico está fora da rede. Os campos de STUN e TURN ficaram em "Avançado" e são opcionais: o TURN (coturn) não é necessário para atualizar nem para usar a conexão direta.
+- Quem já salvou a Configuração do servidor com a conexão direta desligada continua com ela desligada até ligar no painel.
+
 ## v1.66.0 — Vídeo H.265, 60 quadros/s e conexão direta (beta)
 
 **Vídeo**

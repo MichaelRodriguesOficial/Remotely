@@ -562,6 +562,9 @@
         </div>
         @if (Input.RemoteControlDirectConnection)
         {
+            <details class="mt-2">
+            <summary class="setting-label" style="cursor:pointer">Avançado: STUN e TURN (opcional)</summary>
+            <p class="setting-desc mt-2">Não precisa mexer. Na mesma rede ou VPN a conexão direta funciona sem nada aqui. O TURN só serve para técnico fora da rede e sem VPN quando o caminho direto não abre; sem ele, a imagem segue pelo servidor como sempre.</p>
             <div class="setting-row">
                 <div>
                     <label class="setting-label" for="cfg-RtcStunUrls">Servidores STUN</label>
@@ -592,6 +595,7 @@
                     </button>
                 </div>
             </div>
+            </details>
         }
     </section>
 
