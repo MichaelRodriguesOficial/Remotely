@@ -123,6 +123,8 @@ public class WindowsIntegration(
                 run.SetValue(RunValueName, $"\"{DesktopExe}\" {trayArgs}");
             }
 
+            EnsureFirewallRule();
+
             if (!string.IsNullOrWhiteSpace(oldShortcut) && (oldShortcut != product || brandingChanged))
             {
                 DeleteShortcuts(oldShortcut);
@@ -159,6 +161,32 @@ public class WindowsIntegration(
     }
 
     public void Remove() => RemoveAll(logger);
+
+    /// <summary>
+    /// Conexão direta: o Firewall do Windows bloqueia a entrada de UDP no app de suporte, e a conexão
+    /// direta nunca abria (a imagem ficava pelo servidor). A regra libera só UDP de entrada e só para o
+    /// executável do app; quem entra ainda precisa das credenciais da sessão (ICE) e do certificado (DTLS)
+    /// trocados pelo servidor. Refeita a cada abertura do agente (o caminho pode mudar numa atualização).
+    /// </summary>
+    private void EnsureFirewallRule()
+    {
+        if (!File.Exists(DesktopExe))
+        {
+            return;
+        }
+
+        RunHidden("netsh.exe", $"advfirewall firewall delete rule name=\"{FirewallRuleName}\"", 15);
+        var added = RunHidden(
+            "netsh.exe",
+            $"advfirewall firewall add rule name=\"{FirewallRuleName}\" dir=in action=allow " +
+            $"program=\"{DesktopExe}\" protocol=UDP profile=any enable=yes " +
+            "description=\"Remotely: conexão direta (WebRTC) entre o computador e o navegador do técnico.\"",
+            15);
+        if (!added)
+        {
+            logger.LogWarning("Could not add the firewall rule for the direct connection.");
+        }
+    }
 
     /// <summary>Tira registro, atalhos, ícone da bandeja e regra do firewall.</summary>
     public static void RemoveAll(ILogger log)

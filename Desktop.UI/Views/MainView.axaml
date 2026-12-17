@@ -188,7 +188,7 @@
                   <Grid ColumnDefinitions="*,Auto" Margin="8,4">
                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#0F172A" />
                     <TextBlock Grid.Column="1" Classes="Muted" FontSize="12" VerticalAlignment="Center" Margin="8,0"
-                               Text="Pelo painel · encerre no aviso do canto da tela" />
+                               Text="pelo painel" ToolTip.Tip="Conectado pelo painel. Para encerrar, use o aviso no canto da tela." />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.67.1 — Conexão direta liberada no firewall
+
+- Corrigido: a conexão direta nunca abria no Windows. O Firewall do Windows bloqueava a entrada de UDP no app de suporte, e a imagem continuava pelo servidor. O agente agora cria a regra "Remotely Desktop Unattended", só para UDP de entrada e só para o executável do app. Quem entra ainda precisa das credenciais da sessão, trocadas pelo servidor. A regra sai na desinstalação.
+- App de suporte: o técnico conectado pelo painel aparece com o nome inteiro e "pelo painel" (a dica de como encerrar fica ao passar o mouse).
+
 ## v1.67.0 — Revisão do acesso remoto
 
 **App de suporte**
