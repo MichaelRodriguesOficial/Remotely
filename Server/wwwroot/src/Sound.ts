@@ -209,6 +209,11 @@ export const Sound = new class {
     }
 
     private Schedule(audioBuffer: AudioBuffer) {
+        // Som ainda bloqueado pelo navegador (antes do primeiro clique): descarta, para não acumular atraso.
+        if (this._context.state !== "running") {
+            this._nextTime = 0;
+            return;
+        }
         const now = this._context.currentTime;
         if (this._nextTime < now || this._nextTime - now > MaxLagSeconds) {
             this._nextTime = now + StartDelaySeconds;

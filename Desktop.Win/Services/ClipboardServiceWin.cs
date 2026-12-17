@@ -58,18 +58,20 @@ public sealed class ClipboardServiceWin : IClipboardService, IDisposable
         {
             try
             {
-                WriteText(clipboardText ?? string.Empty);
+                if (!WriteText(clipboardText ?? string.Empty))
+                {
+                    done.TrySetException(new InvalidOperationException("Could not write to the clipboard."));
+                    return;
+                }
                 // O que nós mesmos colocamos não volta para o técnico.
                 _lastText = clipboardText ?? string.Empty;
                 _lastSequence = GetClipboardSequenceNumber();
+                done.TrySetResult();
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Error while setting clipboard text.");
-            }
-            finally
-            {
-                done.TrySetResult();
+                done.TrySetException(ex);
             }
         });
         return done.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -226,12 +228,12 @@ public sealed class ClipboardServiceWin : IClipboardService, IDisposable
         }
     }
 
-    private void WriteText(string text)
+    private bool WriteText(string text)
     {
         if (!Open())
         {
             _logger.LogWarning("Could not open the clipboard to set text.");
-            return;
+            return false;
         }
 
         try
@@ -239,14 +241,14 @@ public sealed class ClipboardServiceWin : IClipboardService, IDisposable
             EmptyClipboard();
             if (text.Length == 0)
             {
-                return;
+                return true;
             }
 
             var bytes = (text.Length + 1) * 2;
             var handle = GlobalAlloc(GMEM_MOVEABLE, (nuint)bytes);
             if (handle == 0)
             {
-                return;
+                return false;
             }
             var pointer = GlobalLock(handle);
             try
@@ -262,7 +264,9 @@ public sealed class ClipboardServiceWin : IClipboardService, IDisposable
             if (SetClipboardData(CF_UNICODETEXT, handle) == 0)
             {
                 GlobalFree(handle);
+                return false;
             }
+            return true;
         }
         finally
         {

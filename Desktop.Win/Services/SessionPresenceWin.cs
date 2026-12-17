@@ -33,18 +33,32 @@ public sealed class SessionPresenceWin : ISessionPresence
     private static string Folder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Remotely", "Presence");
 
+    private sealed record PresenceFile(long Updated, PresenceEntry[] Viewers);
+
+    private static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(15);
+
     public void StartPublishing(IAppState appState)
     {
         try
         {
             using var current = Process.GetCurrentProcess();
-            Directory.CreateDirectory(Folder);
+            PrepareFolder();
             _myFile = Path.Combine(Folder, $"{current.SessionId}_{current.Id}.json");
 
             appState.ViewerAdded += (_, _) => Publish(appState);
             appState.ViewerRemoved += (_, _) => Publish(appState);
             AppDomain.CurrentDomain.ProcessExit += (_, _) => Remove();
             Publish(appState);
+
+            // Renova a cada 3 segundos: se esta cópia for encerrada à força, o arquivo vence sozinho.
+            _ = Task.Run(async () =>
+            {
+                while (true)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(3));
+                    Publish(appState);
+                }
+            });
         }
         catch (Exception ex)
         {
@@ -74,7 +88,7 @@ public sealed class SessionPresenceWin : ISessionPresence
                 }
 
                 var temp = _myFile + ".tmp";
-                File.WriteAllText(temp, JsonSerializer.Serialize(entries));
+                File.WriteAllText(temp, JsonSerializer.Serialize(new PresenceFile(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), entries)));
                 File.Move(temp, _myFile, true);
             }
             catch (Exception ex)
@@ -103,7 +117,7 @@ public sealed class SessionPresenceWin : ISessionPresence
     {
         try
         {
-            if (!Directory.Exists(Folder))
+            if (!Directory.Exists(Folder) || !IsTrustedOwner(new DirectoryInfo(Folder).GetAccessControl()))
             {
                 return [];
             }
@@ -129,8 +143,13 @@ public sealed class SessionPresenceWin : ISessionPresence
                     continue;
                 }
 
-                var entries = JsonSerializer.Deserialize<PresenceEntry[]>(File.ReadAllText(path)) ?? [];
-                result.AddRange(entries
+                var file = JsonSerializer.Deserialize<PresenceFile>(File.ReadAllText(path));
+                if (file?.Viewers is null ||
+                    DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(file.Updated) > MaxAge)
+                {
+                    continue;
+                }
+                result.AddRange(file.Viewers
                     .Where(x => !string.IsNullOrWhiteSpace(x.Name))
                     .Take(20)
                     .Select(x => x with { Name = x.Name.Length > 80 ? x.Name[..80] : x.Name }));
@@ -148,9 +167,10 @@ public sealed class SessionPresenceWin : ISessionPresence
     {
         try
         {
+            // Sem HasExited: um usuário comum não consegue abrir um processo do SYSTEM, e o
+            // GetProcessById já falha se o processo terminou. Nome e sessão vêm da lista do sistema.
             using var process = Process.GetProcessById(pid);
-            return !process.HasExited &&
-                process.SessionId == sessionId &&
+            return process.SessionId == sessionId &&
                 process.ProcessName.StartsWith("Remotely", StringComparison.OrdinalIgnoreCase);
         }
         catch
@@ -163,12 +183,51 @@ public sealed class SessionPresenceWin : ISessionPresence
     {
         try
         {
-            var owner = new FileInfo(path).GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-            return owner is not null && (owner.Equals(SystemSid) || owner.Equals(AdminsSid));
+            return IsTrustedOwner(new FileInfo(path).GetAccessControl());
         }
         catch
         {
             return false;
+        }
+    }
+
+    private static bool IsTrustedOwner(FileSystemSecurity security)
+    {
+        var owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+        return owner is not null && (owner.Equals(SystemSid) || owner.Equals(AdminsSid));
+    }
+
+    /// <summary>
+    /// Pasta só do SYSTEM e dos Administradores (usuários só leem). Se alguém criou a pasta antes,
+    /// ela é apagada e recriada com essas permissões.
+    /// </summary>
+    private static void PrepareFolder()
+    {
+        var folder = new DirectoryInfo(Folder);
+        if (folder.Exists && !IsTrustedOwner(folder.GetAccessControl()))
+        {
+            folder.Delete(true);
+            folder.Refresh();
+        }
+
+        var security = new DirectorySecurity();
+        security.SetAccessRuleProtection(true, false);
+        security.SetOwner(SystemSid);
+        var inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+        security.AddAccessRule(new FileSystemAccessRule(SystemSid, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(AdminsSid, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(
+            new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
+            FileSystemRights.ReadAndExecute, inherit, PropagationFlags.None, AccessControlType.Allow));
+
+        if (!folder.Exists)
+        {
+            folder.Parent?.Create();
+            folder.Create(security);
+        }
+        else
+        {
+            folder.SetAccessControl(security);
         }
     }
 }

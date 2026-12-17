@@ -3,12 +3,12 @@
 ## v1.67.0 — Revisão do acesso remoto
 
 **App de suporte**
-- Corrigido: o botão "Copiar" (código e link) não copiava nada e não dava sinal. Agora usa a área de transferência do próprio Windows e mostra "Código copiado" (ou "Não foi possível copiar").
-- Corrigido: com o técnico conectado pelo painel, o app aberto pelo usuário dizia "Nenhum técnico conectado". Agora mostra o técnico, com a indicação "Pelo painel" (para encerrar, o aviso no canto da tela). Só valem informações gravadas pelo próprio agente (SYSTEM): um usuário comum não consegue forjar nem esconder um técnico.
+- Corrigido: o botão "Copiar" (código e link) não copiava nada e não dava sinal. Agora usa a área de transferência do próprio Windows e mostra "Código copiado" só quando gravou de verdade (senão, "Não foi possível copiar").
+- Corrigido: com o técnico conectado pelo painel, o app aberto pelo usuário dizia "Nenhum técnico conectado". Agora mostra o técnico, com a indicação "Pelo painel" (para encerrar, o aviso no canto da tela). As informações ficam numa pasta em ProgramData em que só o SYSTEM e os Administradores gravam, e o app só aceita arquivos e pasta cujo dono seja um deles.
 - Com "Pode controlar" desmarcado, o técnico também não envia nem baixa arquivos e não liga a tela preta.
 
 **Visualizador**
-- O som já começa ligado ao conectar (Opus). Se o técnico desligar, a escolha fica guardada no navegador.
+- O som já começa ligado ao conectar (Opus). Se o técnico desligar, a escolha fica guardada no navegador. Atenção: o som é tudo o que o computador toca, inclusive chamadas do Teams. Até o primeiro clique na página o navegador mantém o som mudo; o que chega nesse tempo é descartado, para não ficar atrasado depois.
 - O botão agora se chama só "Vídeo" e vem ligado: usa H.265 quando o computador e o navegador permitem e, se não der, H.264 ou JPEG, sem avisos na tela.
 
 **Segurança**
