@@ -9,6 +9,7 @@ import { TryComplete } from "./DtoChunker.js";
 import { ReceiveChatMessage, ReceiveChatTyping, ReceiveChatRead, OnSessionReady } from "./ChatPanel.js";
 import { PrivacyScreenModes } from "./Contracts.js";
 import * as VideoStream from "./VideoStream.js";
+import { StartAudioIfEnabled } from "./InputEventHandlers.js";
 const MsgPack = window["MessagePack"];
 /**
  * Grupo com "tela preta liga sozinha ao conectar": pede assim que a tela chega e as opções da
@@ -151,6 +152,7 @@ export class DtoMessageHandler {
         ViewerApp.ScreenReady = true;
         RequestAutoPrivacy();
         VideoStream.OnScreenReady();
+        StartAudioIfEnabled();
         OnSessionReady();
     }
     HandlePrivacyScreenState(wrapper) {

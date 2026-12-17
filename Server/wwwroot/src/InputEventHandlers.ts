@@ -58,7 +58,7 @@ import {
     PrivacyScreenButton,
     PromptSessionNote,
 } from "./UI.js";
-import { SetSettings } from "./SettingsService.js";
+import { GetSettings, SetSettings } from "./SettingsService.js";
 import { Sound } from "./Sound.js";
 import { ViewerApp } from "./App.js";
 import { Point } from "./Models/Point.js";
@@ -170,6 +170,10 @@ export function ApplyInputHandlers() {
     AudioButton.addEventListener("click", async (ev) => {
         AudioButton.classList.toggle("toggled");
         var toggleOn = AudioButton.classList.contains("toggled");
+        const settings = GetSettings();
+        settings.Audio = toggleOn;
+        SetSettings(settings);
+        ViewerApp.Settings = settings;
         if (toggleOn) {
             Sound.Init();
         }
@@ -1310,4 +1314,23 @@ async function SendShortcut(keys: string) {
         await ViewerApp.MessageSender.SendKeyUp(key);
         await new Promise(resolve => window.setTimeout(resolve, 20));
     }
+}
+
+
+/** A tela chegou: liga o som (padrão), a menos que o técnico tenha desligado. */
+export async function StartAudioIfEnabled() {
+    if (!AudioButton || AudioButton.classList.contains("toggled") || GetSettings().Audio === false) {
+        return;
+    }
+    AudioButton.classList.add("toggled");
+    Sound.Init();
+    // O navegador só deixa tocar som depois de um clique ou tecla na página: retoma no primeiro.
+    const resume = () => {
+        if (AudioButton.classList.contains("toggled")) {
+            Sound.Init();
+        }
+    };
+    document.addEventListener("pointerdown", resume, { once: true, capture: true });
+    document.addEventListener("keydown", resume, { once: true, capture: true });
+    await ViewerApp.MessageSender.SendToggleAudio(true);
 }

@@ -37,6 +37,7 @@ public static class IServiceCollectionExtensions
         services.AddSingleton<IVideoEncoderFactory, UnsupportedVideoEncoderFactory>();
         services.AddSingleton<ISessionChat, SessionChat>();
         services.AddSingleton<IUserFiles, DefaultUserFiles>();
+        services.AddSingleton<ISessionPresence, UnsupportedSessionPresence>();
         services.AddTransient<IHubConnectionBuilder>(s => new HubConnectionBuilder());
     }
 }

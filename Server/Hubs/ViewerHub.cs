@@ -368,6 +368,12 @@ public class ViewerHub : Hub<IViewerHubClient>
 
     public async IAsyncEnumerable<byte[]> GetDesktopStream()
     {
+        // Só quem já está numa sessão aceita recebe a imagem.
+        if (!IsSessionActive || !SessionInfo.ViewerList.Contains(Context.ConnectionId))
+        {
+            yield break;
+        }
+
         var sessionResult = await _streamCache.WaitForStreamSession(
             SessionInfo.StreamId,
             Context.ConnectionId,
@@ -826,7 +832,11 @@ public class ViewerHub : Hub<IViewerHubClient>
 
     public Task SendDtoToClient(byte[] dtoWrapper)
     {
-        if (string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId))
+        // Só depois de a sessão ser aceita (pedido de acesso respondido) e para quem está nela.
+        if (string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId) ||
+            !IsSessionActive ||
+            !SessionInfo.ViewerList.Contains(Context.ConnectionId) ||
+            dtoWrapper is null || dtoWrapper.Length > 1_000_000)
         {
             return Task.CompletedTask;
         }
@@ -897,7 +907,7 @@ public class ViewerHub : Hub<IViewerHubClient>
         }
 
         if (session.Mode == RemoteControlMode.Unattended &&
-            accessKey != session.AccessKey)
+            !FixedTimeEquals(accessKey, session.AccessKey))
         {
             RegisterFailedSessionAttempt();
             _logger.LogError("Access key does not match for unattended session.  " +
@@ -1029,6 +1039,17 @@ public class ViewerHub : Hub<IViewerHubClient>
         }
 
         return Result.Ok();
+    }
+
+    private static bool FixedTimeEquals(string? a, string? b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
+        {
+            return false;
+        }
+        return CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(a),
+            System.Text.Encoding.UTF8.GetBytes(b));
     }
 
     public async Task StoreSessionRecording(IAsyncEnumerable<byte[]> webmStream)

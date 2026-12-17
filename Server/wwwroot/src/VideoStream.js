@@ -88,7 +88,7 @@ function EnsureDecoder() {
                 ViewerApp.MessageSender.SendVideoCodec("h264", true);
                 return;
             }
-            FallBack("O navegador não conseguiu mostrar o vídeo H.264. Voltando para JPEG.");
+            FallBack(null);
         }
     });
     decoder.configure({ codec: currentCodec == "hevc" ? HevcCodecString : H264CodecString, optimizeForLatency: true });
@@ -115,24 +115,28 @@ export function UpdateButton() {
     if (!VideoCodecButton) {
         return;
     }
-    const on = GetSettings().VideoH264 === true;
+    const on = GetSettings().VideoH264 !== false;
     VideoCodecButton.classList.toggle("toggled", on);
     VideoCodecButton.title = on
-        ? (active ? `Usando ${encoderName !== null && encoderName !== void 0 ? encoderName : CodecLabel(currentCodec)}. Clique para voltar ao JPEG.` : "Pedido ao computador...")
-        : "Vídeo com a placa de vídeo do computador (Windows): H.265 quando der, senão H.264. Menos banda e imagem mais fluida, até 60 quadros por segundo. Precisa de Chrome ou Edge. Se não der, volta sozinho para JPEG.";
+        ? "Vídeo ligado: imagem fluida com a placa de vídeo do computador. Clique para desligar."
+        : "Vídeo com a placa de vídeo do computador (Windows): menos banda e imagem mais fluida, até 60 quadros por segundo. Precisa de Chrome ou Edge.";
+    // O formato em uso (H.265 ou H.264) fica só no console, para diagnóstico.
+    if (active) {
+        console.debug(`Video: ${CodecLabel(currentCodec)} (${encoderName !== null && encoderName !== void 0 ? encoderName : "?"})`);
+    }
 }
 /** A tela do computador chegou: se o técnico deixou ligado, pede H.264. */
 export async function OnScreenReady() {
     UpdateButton();
-    if (GetSettings().VideoH264 === true && await IsSupported()) {
+    if (GetSettings().VideoH264 !== false && await IsSupported()) {
         await ViewerApp.MessageSender.SendVideoCodec(await PreferredCodec(), true);
     }
 }
 export async function Toggle() {
     const settings = GetSettings();
-    const turnOn = settings.VideoH264 !== true;
+    const turnOn = settings.VideoH264 === false;
     if (turnOn && !await IsSupported()) {
-        ShowToast("Este navegador não mostra vídeo H.264 (WebCodecs). Use Chrome ou Edge atualizados.", 7000);
+        ShowToast("Este navegador não mostra vídeo. Use Chrome ou Edge atualizados.", 7000);
         return;
     }
     settings.VideoH264 = turnOn;
@@ -141,17 +145,14 @@ export async function Toggle() {
     if (turnOn) {
         const codec = await PreferredCodec();
         await ViewerApp.MessageSender.SendVideoCodec(codec, true);
-        ShowToast(`Pedindo vídeo ${CodecLabel(codec)} ao computador...`);
     }
     else {
         await FallBack(null);
-        ShowToast("Voltando para JPEG.");
     }
     UpdateButton();
 }
 /** Resposta do computador: o formato em uso. */
 export function HandleState(state) {
-    var _a;
     if (state.Codec == "h264" || state.Codec == "hevc") {
         if (currentCodec != state.Codec) {
             // Trocou de formato: o decodificador precisa ser outro.
@@ -161,17 +162,13 @@ export function HandleState(state) {
         active = true;
         encoderName = state.Encoder;
         EnsureDecoder();
-        ShowToast(`Vídeo ${CodecLabel(currentCodec)} ligado: ${(_a = state.Encoder) !== null && _a !== void 0 ? _a : "codificador do Windows"}.`);
     }
     else {
-        const wasActive = active;
+        // Sem vídeo (codificador indisponível): segue em JPEG sem incomodar o técnico.
         active = false;
         CloseDecoder();
         if (state.Message) {
-            ShowToast(state.Message, 8000);
-        }
-        else if (wasActive) {
-            ShowToast("Imagem em JPEG.");
+            console.info(state.Message);
         }
     }
     UpdateButton();
@@ -179,7 +176,7 @@ export function HandleState(state) {
 /** Quadro H.264 recebido no fluxo da tela. */
 export function Decode(data, isKeyFrame, timestampMs) {
     if (!BrowserHasDecoder()) {
-        FallBack("Este navegador não mostra vídeo H.264. Voltando para JPEG.");
+        FallBack(null);
         return;
     }
     EnsureDecoder();

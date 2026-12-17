@@ -292,11 +292,18 @@ public class DesktopHub : Hub<IDesktopHubClient>
         return Task.CompletedTask;
     }
 
+    /// <summary>Nome do computador como o app informou: sem caracteres de controle e com no máximo 64 letras.</summary>
+    private static string CleanMachineName(string? machineName)
+    {
+        var value = new string((machineName ?? string.Empty).Where(c => !char.IsControl(c)).ToArray()).Trim();
+        return value.Length > 64 ? value[..64] : value;
+    }
+
     public Task ReceiveAttendedSessionInfo(string machineName)
     {
         SessionInfo.DesktopConnectionId = Context.ConnectionId;
         SessionInfo.StartTime = DateTimeOffset.Now;
-        SessionInfo.MachineName = machineName;
+        SessionInfo.MachineName = CleanMachineName(machineName);
 
         return Task.CompletedTask;
     }
@@ -324,7 +331,7 @@ public class DesktopHub : Hub<IDesktopHubClient>
         SessionInfo.Mode = RemoteControlMode.Unattended;
         SessionInfo.DesktopConnectionId = Context.ConnectionId;
         SessionInfo.StartTime = DateTimeOffset.Now;
-        SessionInfo.MachineName = machineName;
+        SessionInfo.MachineName = CleanMachineName(machineName);
 
         return Task.FromResult(Result.Ok());
     }

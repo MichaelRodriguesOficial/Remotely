@@ -181,6 +181,18 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
+            <!-- Conectados pelo painel (outra cópia do app): para encerrar, o aviso no canto da tela. -->
+            <ItemsControl ItemsSource="{Binding PanelViewers}" IsVisible="{Binding HasPanelViewers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto" Margin="8,4">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#0F172A" />
+                    <TextBlock Grid.Column="1" Classes="Muted" FontSize="12" VerticalAlignment="Center" Margin="8,0"
+                               Text="Pelo painel · encerre no aviso do canto da tela" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </Border>
       </StackPanel>

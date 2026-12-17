@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Remotely.Desktop.Shared.Reactive;
 using Microsoft.Extensions.DependencyInjection;
 using Remotely.Desktop.UI.Controls.Dialogs;
+using Remotely.Desktop.Shared.Abstractions;
 
 namespace Remotely.Desktop.UI.ViewModels;
 
@@ -46,6 +47,8 @@ public interface IMainViewViewModel : IBrandedViewModelBase
     string ConnectionStatus { get; set; }
     bool HasInstallCommand { get; }
     bool HasViewers { get; }
+    ObservableCollection<PresenceEntry> PanelViewers { get; }
+    bool HasPanelViewers { get; }
     string Host { get; }
     string InstallCommandText { get; set; }
     AsyncRelayCommand InstallAgentCommand { get; }
@@ -113,6 +116,56 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
         RemoveViewersCommand = new AsyncRelayCommand(RemoveViewers, () => SelectedViewers.Any());
         ShowChoiceCommand = new RelayCommand(() => State = MainViewState.Choice);
         Viewers.CollectionChanged += (_, _) => NotifyPropertyChanged(nameof(HasViewers));
+        PanelViewers.CollectionChanged += (_, _) =>
+        {
+            NotifyPropertyChanged(nameof(HasViewers));
+            NotifyPropertyChanged(nameof(HasPanelViewers));
+        };
+    }
+
+    /// <summary>Técnicos conectados pelo painel (outra cópia do app neste computador).</summary>
+    public ObservableCollection<PresenceEntry> PanelViewers { get; } = new();
+
+    public bool HasPanelViewers => PanelViewers.Count > 0;
+
+    private bool _watchingPresence;
+
+    /// <summary>A cada 2 segundos, confere quem está conectado pelas outras cópias do app.</summary>
+    private void WatchPanelViewers()
+    {
+        if (_watchingPresence || _serviceProvider.GetService(typeof(ISessionPresence)) is not ISessionPresence presence)
+        {
+            return;
+        }
+        _watchingPresence = true;
+
+        _ = Task.Run(async () =>
+        {
+            var token = _dispatcher.ApplicationExitingToken;
+            while (!token.IsCancellationRequested)
+            {
+                var others = presence.ReadOthers();
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    if (!others.SequenceEqual(PanelViewers))
+                    {
+                        PanelViewers.Clear();
+                        foreach (var entry in others)
+                        {
+                            PanelViewers.Add(entry);
+                        }
+                    }
+                });
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2), token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+            }
+        });
     }
 
     public IBrush AccentBrush => new SolidColorBrush(AccentColor());
@@ -148,7 +201,7 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
 
     public bool HasInstallCommand => !string.IsNullOrWhiteSpace(InstallCommandText);
 
-    public bool HasViewers => Viewers.Count > 0;
+    public bool HasViewers => Viewers.Count > 0 || PanelViewers.Count > 0;
 
     public string Host => _appState.Host;
 
@@ -290,6 +343,7 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
         }
         _sessionStarted = true;
         NotifyPropertyChanged(nameof(CanStartSessionAfterInstall));
+        WatchPanelViewers();
         State = MainViewState.Session;
         SessionCode = "··· ··· ···";
         ConnectionStatus = "Conectando ao suporte...";
@@ -398,12 +452,33 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
 
     private async Task CopyText(string text, string feedback)
     {
-        if (_dispatcher?.Clipboard is null || string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text))
         {
             return;
         }
 
-        await _dispatcher.Clipboard.SetTextAsync(text);
+        // A área de transferência própria do app (no Windows, direto pela API do sistema) funciona
+        // em qualquer modo; a do Avalonia às vezes não gravava nada e o botão não dava sinal.
+        try
+        {
+            if (_serviceProvider.GetService(typeof(IClipboardService)) is IClipboardService clipboard)
+            {
+                await clipboard.SetText(text);
+            }
+            else if (_dispatcher?.Clipboard is { } avaloniaClipboard)
+            {
+                await avaloniaClipboard.SetTextAsync(text);
+            }
+            else
+            {
+                feedback = "Não foi possível copiar";
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not copy to the clipboard.");
+            feedback = "Não foi possível copiar";
+        }
 
         _copyFeedbackCts?.Cancel();
         var cts = _copyFeedbackCts = new CancellationTokenSource();

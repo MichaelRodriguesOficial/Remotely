@@ -21,6 +21,7 @@ internal class AppStartup : IAppStartup
     private readonly IShutdownService _shutdownService;
     private readonly IBrandingProvider _brandingProvider;
     private readonly ITrayIconService _trayIconService;
+    private readonly ISessionPresence _sessionPresence;
     private readonly ILogger<AppStartup> _logger;
 
     public AppStartup(
@@ -36,8 +37,10 @@ internal class AppStartup : IAppStartup
         IShutdownService shutdownService,
         IBrandingProvider brandingProvider,
         ITrayIconService trayIconService,
+        ISessionPresence sessionPresence,
         ILogger<AppStartup> logger)
     {
+        _sessionPresence = sessionPresence;
         _trayIconService = trayIconService;
         _appState = appState;
         _inputService = inputService;
@@ -76,6 +79,8 @@ internal class AppStartup : IAppStartup
                         return;
                     }
                     InstanceCoordinator.Start(_appState, _shutdownService, _logger, _uiDispatcher.ApplicationExitingToken);
+                    // A janela do usuário (se aberta) mostra quem está conectado por aqui.
+                    _sessionPresence.StartPublishing(_appState);
                     await StartScreenCasting().ConfigureAwait(false);
                     break;
                 }

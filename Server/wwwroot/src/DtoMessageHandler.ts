@@ -27,6 +27,7 @@ import { ChatMessageDto, ChatSignalDto } from "./Interfaces/Dtos.js";
 import { PrivacyScreenModes } from "./Contracts.js";
 import { VideoCodecDto } from "./Interfaces/Dtos.js";
 import * as VideoStream from "./VideoStream.js";
+import { StartAudioIfEnabled } from "./InputEventHandlers.js";
 
 const MsgPack: MessagePack = window["MessagePack"];
 
@@ -186,6 +187,7 @@ export class DtoMessageHandler {
         ViewerApp.ScreenReady = true;
         RequestAutoPrivacy();
         VideoStream.OnScreenReady();
+        StartAudioIfEnabled();
         OnSessionReady();
     }
 

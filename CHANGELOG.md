@@ -1,5 +1,23 @@
 ﻿# Changelog
 
+## v1.67.0 — Revisão do acesso remoto
+
+**App de suporte**
+- Corrigido: o botão "Copiar" (código e link) não copiava nada e não dava sinal. Agora usa a área de transferência do próprio Windows e mostra "Código copiado" (ou "Não foi possível copiar").
+- Corrigido: com o técnico conectado pelo painel, o app aberto pelo usuário dizia "Nenhum técnico conectado". Agora mostra o técnico, com a indicação "Pelo painel" (para encerrar, o aviso no canto da tela). Só valem informações gravadas pelo próprio agente (SYSTEM): um usuário comum não consegue forjar nem esconder um técnico.
+- Com "Pode controlar" desmarcado, o técnico também não envia nem baixa arquivos e não liga a tela preta.
+
+**Visualizador**
+- O som já começa ligado ao conectar (Opus). Se o técnico desligar, a escolha fica guardada no navegador.
+- O botão agora se chama só "Vídeo" e vem ligado: usa H.265 quando o computador e o navegador permitem e, se não der, H.264 ou JPEG, sem avisos na tela.
+
+**Segurança**
+- O servidor só repassa teclado, mouse e demais comandos do técnico depois que a sessão foi aceita, e só para quem está nela. Mensagens grandes demais são descartadas.
+- A imagem da tela só é entregue a quem está numa sessão aceita.
+- A chave de acesso das sessões pelo painel é comparada em tempo constante.
+- O nome do computador enviado pelo app é limpo (sem caracteres de controle, até 64 letras).
+- Dependabot: o SIPSorcery fica fixo na 8.0.11 (versões novas têm licença incompatível com a GPL). O pedido automático de atualização (#93) foi fechado.
+
 ## v1.66.1 — Conexão direta ligada por padrão
 
 - A conexão direta (imagem, som e cursor direto do computador para o navegador do técnico) agora vem ligada. Na mesma rede ou VPN funciona sem configurar nada; se não abrir, a imagem segue pelo servidor como antes. Dá para desligar em Configuração do servidor › Acesso remoto.

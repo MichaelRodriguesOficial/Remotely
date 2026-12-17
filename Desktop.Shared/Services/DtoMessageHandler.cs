@@ -71,6 +71,12 @@ public class DtoMessageHandler : IDtoMessageHandler
                 case DtoType.TextTransfer:
                 case DtoType.KeyPress:
                 case DtoType.SetKeyStatesUp:
+                // Sem "Pode controlar" (desmarcado pelo usuário), também não mexe em arquivos nem na tela preta.
+                case DtoType.File:
+                case DtoType.FolderListRequest:
+                case DtoType.DownloadFilesRequest:
+                case DtoType.OpenFileTransferWindow:
+                case DtoType.TogglePrivacyScreen:
                     {
                         if (!viewer.HasControl)
                         {

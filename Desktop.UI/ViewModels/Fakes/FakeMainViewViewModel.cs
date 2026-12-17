@@ -20,6 +20,8 @@ public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewMode
     public string ConnectionStatus { get; set; } = "Pronto. Passe este código ao técnico.";
     public bool HasInstallCommand => false;
     public bool HasViewers => true;
+    public ObservableCollection<Remotely.Desktop.Shared.Abstractions.PresenceEntry> PanelViewers { get; } = new();
+    public bool HasPanelViewers => false;
     public string Host => "https://suporte.empresa.com.br";
     public string InstallCommandText { get; set; } = string.Empty;
     public AsyncRelayCommand InstallAgentCommand => new(() => Task.CompletedTask);

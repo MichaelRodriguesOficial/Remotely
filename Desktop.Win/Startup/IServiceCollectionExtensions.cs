@@ -29,6 +29,7 @@ public static class IServiceCollectionExtensions
         services.AddSingleton<IPrivacyScreen, PrivacyScreenWin>();
         services.AddSingleton<IVideoEncoderFactory, Remotely.Desktop.Win.Services.Video.VideoEncoderFactoryWin>();
         services.AddSingleton<IUserFiles, UserFilesWin>();
+        services.AddSingleton<ISessionPresence, SessionPresenceWin>();
         services.AddSingleton<IAudioCapturer, AudioCapturerWin>();
         services.AddSingleton<IShutdownService, ShutdownServiceWin>();
         services.AddSingleton<IMessageLoop, MessageLoop>();
