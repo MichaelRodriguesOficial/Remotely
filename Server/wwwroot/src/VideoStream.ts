@@ -3,11 +3,15 @@ import { Screen2DContext, ScreenViewer, ShowToast, VideoCodecButton } from "./UI
 import { GetSettings, SetSettings } from "./SettingsService.js";
 import { VideoCodecDto } from "./Interfaces/Dtos.js";
 
-// Vídeo H.264 no acesso remoto. O computador manda H.264 Annex B
-// (SPS/PPS no próprio fluxo), então o decodificador dispensa "description".
-const CodecString = "avc1.42E033";
+// Vídeo no acesso remoto: H.265 (HEVC) quando o computador e o navegador têm, senão H.264.
+// O computador manda Annex B (VPS/SPS/PPS no próprio fluxo), então o decodificador dispensa "description".
+const H264CodecString = "avc1.42E033";
+const HevcCodecString = "hev1.1.6.L153.B0";
 
 let decoder: VideoDecoder | null = null;
+/** Formato que o computador está mandando ("h264" ou "hevc"). */
+let currentCodec = "h264";
+let hevcSupport: Promise<boolean> | null = null;
 let active = false;
 let waitingKeyFrame = true;
 let lastKeyRequest = 0;
@@ -22,12 +26,44 @@ async function IsSupported(): Promise<boolean> {
         return false;
     }
     try {
-        const result = await VideoDecoder.isConfigSupported({ codec: CodecString, optimizeForLatency: true });
+        const result = await VideoDecoder.isConfigSupported({ codec: H264CodecString, optimizeForLatency: true });
         return result.supported === true;
     }
     catch {
         return false;
     }
+}
+
+/** O navegador decodifica H.265? (Chrome/Edge com placa de vídeo que decodifica HEVC.) */
+function SupportsHevc(): Promise<boolean> {
+    if (!hevcSupport) {
+        hevcSupport = (async () => {
+            if (!BrowserHasDecoder()) {
+                return false;
+            }
+            try {
+                const result = await VideoDecoder.isConfigSupported({
+                    codec: HevcCodecString,
+                    optimizeForLatency: true,
+                    hardwareAcceleration: "prefer-hardware"
+                } as any);
+                return result.supported === true;
+            }
+            catch {
+                return false;
+            }
+        })();
+    }
+    return hevcSupport;
+}
+
+/** O que pedir ao computador: H.265 se o navegador mostra, senão H.264. */
+async function PreferredCodec(): Promise<string> {
+    return await SupportsHevc() ? "hevc" : "h264";
+}
+
+function CodecLabel(codec: string): string {
+    return codec == "hevc" ? "H.265" : "H.264";
 }
 
 function CloseDecoder() {
@@ -54,11 +90,18 @@ function EnsureDecoder() {
             }
         },
         error: err => {
-            console.error("H.264 decode error.", err);
+            console.error(`${CodecLabel(currentCodec)} decode error.`, err);
+            if (currentCodec == "hevc") {
+                // H.265 não deu neste navegador: pede H.264 e não tenta H.265 de novo nesta página.
+                hevcSupport = Promise.resolve(false);
+                CloseDecoder();
+                ViewerApp.MessageSender.SendVideoCodec("h264", true);
+                return;
+            }
             FallBack("O navegador não conseguiu mostrar o vídeo H.264. Voltando para JPEG.");
         }
     });
-    decoder.configure({ codec: CodecString, optimizeForLatency: true });
+    decoder.configure({ codec: currentCodec == "hevc" ? HevcCodecString : H264CodecString, optimizeForLatency: true });
     waitingKeyFrame = true;
 }
 
@@ -68,7 +111,7 @@ function RequestKeyFrame() {
         return;
     }
     lastKeyRequest = now;
-    ViewerApp.MessageSender.SendVideoCodec("h264", true);
+    ViewerApp.MessageSender.SendVideoCodec(currentCodec, true);
 }
 
 async function FallBack(message: string | null) {
@@ -88,16 +131,15 @@ export function UpdateButton() {
     const on = GetSettings().VideoH264 === true;
     VideoCodecButton.classList.toggle("toggled", on);
     VideoCodecButton.title = on
-        ? (active ? `Usando ${encoderName ?? "H.264"}. Clique para voltar ao JPEG.` : "Pedido ao computador...")
-        : "Vídeo H.264 com a placa de vídeo do computador (Windows): menos banda e imagem mais fluida. Precisa de Chrome ou Edge. Se não der, volta sozinho para JPEG.";
+        ? (active ? `Usando ${encoderName ?? CodecLabel(currentCodec)}. Clique para voltar ao JPEG.` : "Pedido ao computador...")
+        : "Vídeo com a placa de vídeo do computador (Windows): H.265 quando der, senão H.264. Menos banda e imagem mais fluida, até 60 quadros por segundo. Precisa de Chrome ou Edge. Se não der, volta sozinho para JPEG.";
 }
 
 /** A tela do computador chegou: se o técnico deixou ligado, pede H.264. */
 export async function OnScreenReady() {
     UpdateButton();
     if (GetSettings().VideoH264 === true && await IsSupported()) {
-        EnsureDecoder();
-        await ViewerApp.MessageSender.SendVideoCodec("h264", true);
+        await ViewerApp.MessageSender.SendVideoCodec(await PreferredCodec(), true);
     }
 }
 
@@ -112,9 +154,9 @@ export async function Toggle() {
     SetSettings(settings);
     ViewerApp.Settings = settings;
     if (turnOn) {
-        EnsureDecoder();
-        await ViewerApp.MessageSender.SendVideoCodec("h264", true);
-        ShowToast("Pedindo vídeo H.264 ao computador...");
+        const codec = await PreferredCodec();
+        await ViewerApp.MessageSender.SendVideoCodec(codec, true);
+        ShowToast(`Pedindo vídeo ${CodecLabel(codec)} ao computador...`);
     }
     else {
         await FallBack(null);
@@ -125,11 +167,16 @@ export async function Toggle() {
 
 /** Resposta do computador: o formato em uso. */
 export function HandleState(state: VideoCodecDto) {
-    if (state.Codec == "h264") {
+    if (state.Codec == "h264" || state.Codec == "hevc") {
+        if (currentCodec != state.Codec) {
+            // Trocou de formato: o decodificador precisa ser outro.
+            CloseDecoder();
+            currentCodec = state.Codec;
+        }
         active = true;
         encoderName = state.Encoder;
         EnsureDecoder();
-        ShowToast(`Vídeo H.264 ligado: ${state.Encoder ?? "codificador do Windows"}.`);
+        ShowToast(`Vídeo ${CodecLabel(currentCodec)} ligado: ${state.Encoder ?? "codificador do Windows"}.`);
     }
     else {
         const wasActive = active;

@@ -102,6 +102,45 @@ public class ViewerHub : Hub<IViewerHubClient>
     /// <summary>Sessão só de visualização agora (aberta assim e ainda sem assumir o controle).</summary>
     private bool ViewOnlyNow => SessionInfo.ViewOnly && !ControlTaken(Context);
 
+    /// <summary>Conexão direta (beta): servidores STUN/TURN e se está ligada (JSON). Só para a sessão já aceita.</summary>
+    public async Task<string> GetRtcConfig()
+    {
+        if (!SessionInfo.ViewerList.Contains(Context.ConnectionId) || !IsSessionActive)
+        {
+            return "{\"Enabled\":false,\"IceServers\":[]}";
+        }
+        var settings = await _dataService.GetSettings();
+        return RtcIceConfig.Build(settings, Context.ConnectionId);
+    }
+
+    /// <summary>
+    /// Conexão direta (beta): oferta e candidatos do navegador para o computador desta sessão.
+    /// O certificado da conexão direta vai dentro da oferta, por este canal já autenticado: só este
+    /// visualizador consegue abrir a conexão direta com o computador.
+    /// </summary>
+    public async Task SendRtcSignal(string kind, string payload)
+    {
+        if (kind is not ("offer" or "candidate") || payload is null || payload.Length > 64_000)
+        {
+            return;
+        }
+        if (!SessionInfo.ViewerList.Contains(Context.ConnectionId) || !IsSessionActive ||
+            string.IsNullOrWhiteSpace(SessionInfo.DesktopConnectionId))
+        {
+            return;
+        }
+        var settings = await _dataService.GetSettings();
+        if (!settings.RemoteControlDirectConnection)
+        {
+            return;
+        }
+        // Os servidores STUN/TURN vão junto com a oferta: o computador não pede nada ao servidor.
+        var iceConfig = kind == "offer" ? RtcIceConfig.Build(settings, Context.ConnectionId) : string.Empty;
+        await _desktopHub.Clients
+            .Client(SessionInfo.DesktopConnectionId)
+            .ReceiveRtcSignal(Context.ConnectionId, kind, payload, iceConfig);
+    }
+
     /// <summary>
     /// Em "Somente visualizar", passa a controlar o computador (se o perfil permitir teclado e mouse).
     /// Vale só para esta conexão: convidados que só veem continuam só vendo.

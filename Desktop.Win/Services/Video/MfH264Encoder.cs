@@ -20,6 +20,7 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     private static readonly Guid MFT_CATEGORY_VIDEO_ENCODER = new("f79eac7d-e545-4387-bdee-d647d7bde42a");
     private static readonly Guid MFMediaType_Video = new("73646976-0000-0010-8000-00AA00389B71");
     private static readonly Guid MFVideoFormat_H264 = new("34363248-0000-0010-8000-00AA00389B71");
+    private static readonly Guid MFVideoFormat_HEVC = new("43564548-0000-0010-8000-00AA00389B71");
     private static readonly Guid MFVideoFormat_NV12 = new("3231564E-0000-0010-8000-00AA00389B71");
     private static readonly Guid MF_MT_MAJOR_TYPE = new("48eba18e-f8c9-4687-bf11-0a74c9f96a8f");
     private static readonly Guid MF_MT_SUBTYPE = new("f7e34c9a-42e8-4714-b74b-cb29d72c35e5");
@@ -61,6 +62,7 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     private const int MF_E_NOTACCEPTING = unchecked((int)0xC00D36B5);
     private const int MF_E_INVALIDMEDIATYPE = unchecked((int)0xC00D36B4);
     private const uint eAVEncH264VProfile_Base = 66;
+    private const uint eAVEncH265VProfile_Main_420_8 = 1;
     private const uint eAVEncCommonRateControlMode_LowDelayVBR = 4;
 
     private static readonly object _startupLock = new();
@@ -69,6 +71,7 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     private readonly int _bitrate;
     private readonly int _frameRate;
     private readonly bool _allowHardware;
+    private readonly bool _hevc;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
     private IntPtr _activate;
@@ -81,13 +84,15 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     private int _pendingNeedInput;
     private byte[] _sequenceHeader = [];
 
-    public MfH264Encoder(int width, int height, int bitrate, int frameRate, bool allowHardware = true)
+    /// <param name="hevc">H.265 em vez de H.264 (só codificador da placa de vídeo).</param>
+    public MfH264Encoder(int width, int height, int bitrate, int frameRate, bool allowHardware = true, bool hevc = false)
     {
         Width = width;
         Height = height;
         _bitrate = bitrate;
         _frameRate = Math.Clamp(frameRate, 5, 60);
         _allowHardware = allowHardware;
+        _hevc = hevc;
         Open();
     }
 
@@ -99,10 +104,10 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     public bool IsHardware { get; private set; }
 
     /// <summary>Codificadores H.264 instalados (placa de vídeo primeiro), para diagnóstico e testes.</summary>
-    public static List<string> ListEncoders(bool allowHardware = true)
+    public static List<string> ListEncoders(bool allowHardware = true, bool hevc = false)
     {
         EnsureStarted();
-        using var candidates = new Candidates(allowHardware);
+        using var candidates = new Candidates(allowHardware, hevc);
         return candidates.List.Select(x => (x.Hardware ? "hardware: " : "software: ") + x.Name).ToList();
     }
 
@@ -111,6 +116,19 @@ internal sealed unsafe class MfH264Encoder : IDisposable
         try
         {
             return ListEncoders().Count > 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>A placa de vídeo tem codificador H.265 (HEVC).</summary>
+    public static bool IsHevcAvailable()
+    {
+        try
+        {
+            return ListEncoders(true, hevc: true).Count > 0;
         }
         catch
         {
@@ -154,8 +172,8 @@ internal sealed unsafe class MfH264Encoder : IDisposable
         }
 
         var data = Concat(output);
-        isKeyFrame = data.Length > 0 && VideoFrames.IsKeyFrame(data);
-        if (isKeyFrame && !VideoFrames.HasParameterSets(data) && _sequenceHeader.Length > 0)
+        isKeyFrame = data.Length > 0 && VideoFrames.IsKeyFrame(data, _hevc);
+        if (isKeyFrame && !VideoFrames.HasParameterSets(data, _hevc) && _sequenceHeader.Length > 0)
         {
             // Alguns codificadores só põem o SPS/PPS no tipo de saída: o navegador precisa dele no fluxo.
             data = [.. _sequenceHeader, .. data];
@@ -180,7 +198,8 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     {
         EnsureStarted();
         var errors = new List<string>();
-        using var candidates = new Candidates(_allowHardware);
+        using var candidates = new Candidates(_allowHardware, _hevc);
+        var codecName = _hevc ? "H.265" : "H.264";
         foreach (var candidate in candidates.List)
         {
             try
@@ -188,7 +207,7 @@ internal sealed unsafe class MfH264Encoder : IDisposable
                 Configure(candidate.Activate);
                 _activate = candidates.Keep(candidate.Activate);
                 IsHardware = candidate.Hardware;
-                Name = candidate.Hardware ? $"H.264 por hardware ({candidate.Name})" : "H.264 por software (Windows)";
+                Name = candidate.Hardware ? $"{codecName} por hardware ({candidate.Name})" : $"{codecName} por software (Windows)";
                 return;
             }
             catch (Exception ex)
@@ -200,8 +219,8 @@ internal sealed unsafe class MfH264Encoder : IDisposable
             }
         }
         throw new InvalidOperationException(errors.Count == 0
-            ? "Nenhum codificador H.264 encontrado no Windows."
-            : "Nenhum codificador H.264 aceitou a tela: " + string.Join("; ", errors));
+            ? $"Nenhum codificador {codecName} encontrado no Windows."
+            : $"Nenhum codificador {codecName} aceitou a tela: " + string.Join("; ", errors));
     }
 
     private void Configure(IntPtr activate)
@@ -288,12 +307,12 @@ internal sealed unsafe class MfH264Encoder : IDisposable
         Check(MFCreateMediaType(out var type), "MFCreateMediaType");
         try
         {
-            FillVideoType(type, MFVideoFormat_H264);
+            FillVideoType(type, _hevc ? MFVideoFormat_HEVC : MFVideoFormat_H264);
             Check(SetUInt32(type, MF_MT_AVG_BITRATE, (uint)_bitrate), "MF_MT_AVG_BITRATE");
             SetUInt32(type, MF_MT_MAX_KEYFRAME_SPACING, (uint)(_frameRate * 10));
             if (withProfile)
             {
-                SetUInt32(type, MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_Base);
+                SetUInt32(type, MF_MT_MPEG2_PROFILE, _hevc ? eAVEncH265VProfile_Main_420_8 : eAVEncH264VProfile_Base);
             }
             return Call(_transform, Transform_SetOutputType, 0u, type, 0u);
         }
@@ -637,14 +656,18 @@ internal sealed unsafe class MfH264Encoder : IDisposable
     {
         private readonly HashSet<IntPtr> _kept = [];
 
-        public Candidates(bool allowHardware)
+        public Candidates(bool allowHardware, bool hevc = false)
         {
-            var output = new MFT_REGISTER_TYPE_INFO { guidMajorType = MFMediaType_Video, guidSubtype = MFVideoFormat_H264 };
+            var output = new MFT_REGISTER_TYPE_INFO { guidMajorType = MFMediaType_Video, guidSubtype = hevc ? MFVideoFormat_HEVC : MFVideoFormat_H264 };
             if (allowHardware)
             {
                 Add(MFT_ENUM_FLAG_HARDWARE | MFT_ENUM_FLAG_ASYNCMFT | MFT_ENUM_FLAG_SORTANDFILTER, true, ref output);
             }
-            Add(MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER, false, ref output);
+            // H.265 por software é lento demais para a tela: só o da placa de vídeo.
+            if (!hevc)
+            {
+                Add(MFT_ENUM_FLAG_SYNCMFT | MFT_ENUM_FLAG_LOCALMFT | MFT_ENUM_FLAG_SORTANDFILTER, false, ref output);
+            }
         }
 
         public List<Candidate> List { get; } = [];

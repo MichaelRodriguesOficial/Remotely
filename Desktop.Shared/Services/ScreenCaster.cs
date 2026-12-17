@@ -240,12 +240,16 @@ internal class ScreenCaster : IScreenCaster
                     continue;
                 }
 
-                if (viewer.VideoCodec == VideoCodecs.H264)
+                if (VideoCodecs.IsVideo(viewer.VideoCodec))
                 {
                     var videoFrame = await EncodeVideoFrame(viewer, result.Value, video);
                     if (videoFrame is null)
                     {
                         await Task.Yield();
+                        continue;
+                    }
+                    if (await viewer.TrySendFrameDirect(videoFrame))
+                    {
                         continue;
                     }
                     foreach (var chunk in videoFrame.Chunk(50_000))
@@ -294,8 +298,14 @@ internal class ScreenCaster : IScreenCaster
                 writer.Write(encodedImageBytes);
 
                 frameStream.Seek(0, SeekOrigin.Begin);
+                var jpegFrame = frameStream.ToArray();
 
-                foreach (var chunk in frameStream.ToArray().Chunk(50_000))
+                if (await viewer.TrySendFrameDirect(jpegFrame))
+                {
+                    continue;
+                }
+
+                foreach (var chunk in jpegFrame.Chunk(50_000))
                 {
                     yield return chunk;
                 }
@@ -312,6 +322,9 @@ internal class ScreenCaster : IScreenCaster
     /// Quadro H.264 pronto para enviar (cabeçalho + dados), ou null quando não há o que mandar.
     /// Qualquer erro volta o visualizador para JPEG, com o motivo.
     /// </summary>
+    /// <summary>Quadros por segundo pedidos ao codificador (a tela manda no máximo o que o monitor atualiza).</summary>
+    private const int VideoFrameRate = 60;
+
     private async Task<byte[]?> EncodeVideoFrame(IViewer viewer, SKBitmap frame, VideoState video)
     {
         var diffArea = viewer.Capturer.GetFrameDiffArea();
@@ -327,26 +340,53 @@ internal class ScreenCaster : IScreenCaster
         try
         {
             var (width, height) = VideoFrames.EvenSize(frame.Width, frame.Height);
-            if (video.Encoder is null || video.Encoder.Width != width || video.Encoder.Height != height)
+            var wantHevc = viewer.VideoCodec == VideoCodecs.Hevc;
+            if (video.Encoder is null || video.Encoder.Width != width || video.Encoder.Height != height ||
+                (video.Encoder.Codec == VideoCodecs.Hevc) != wantHevc)
             {
                 video.Reset();
-                video.Encoder = _videoEncoders.Create(width, height, VideoFrames.Bitrate(width, height, viewer.ImageQuality), 30, out var error);
+                var bitrate = VideoFrames.Bitrate(width, height, viewer.ImageQuality);
+                string? error = null;
+                if (wantHevc && _videoEncoders.SupportsHevc)
+                {
+                    // H.265 precisa de bem menos banda para a mesma imagem.
+                    video.Encoder = _videoEncoders.CreateHevc(width, height, bitrate * 6 / 10, VideoFrameRate, out error);
+                    if (video.Encoder is null)
+                    {
+                        _logger.LogWarning("H.265 unavailable ({error}). Trying H.264.", error);
+                    }
+                }
                 if (video.Encoder is null)
                 {
-                    await FallBackToJpeg(viewer, video, error ?? "Não foi possível abrir o codificador H.264.");
+                    video.Encoder = _videoEncoders.Create(width, height, bitrate, VideoFrameRate, out error);
+                }
+                if (video.Encoder is null)
+                {
+                    await FallBackToJpeg(viewer, video, error ?? "Não foi possível abrir o codificador de vídeo.");
                     return null;
                 }
+                // O visualizador decodifica o que realmente saiu (pode ter pedido H.265 e recebido H.264).
+                viewer.VideoCodec = video.Encoder.Codec;
                 forceKey = true;
-                _logger.LogInformation("H.264 encoder {name} started at {width}x{height}.", video.Encoder.Name, width, height);
-                await viewer.SendDto(new VideoCodecDto { Codec = VideoCodecs.H264, Encoder = video.Encoder.Name }, DtoType.VideoCodecState);
+                _logger.LogInformation("{codec} encoder {name} started at {width}x{height}.", video.Encoder.Codec, video.Encoder.Name, width, height);
+                await viewer.SendDto(new VideoCodecDto { Codec = video.Encoder.Codec, Encoder = video.Encoder.Name }, DtoType.VideoCodecState);
             }
 
             packet = video.Encoder.Encode(frame, forceKey, out isKeyFrame);
         }
+        catch (Exception ex) when (video.Encoder?.Codec == VideoCodecs.Hevc)
+        {
+            // H.265 falhou no meio: segue em H.264 em vez de voltar direto ao JPEG.
+            _logger.LogError(ex, "H.265 encoding failed. Switching to H.264.");
+            video.Reset();
+            viewer.VideoCodec = VideoCodecs.H264;
+            viewer.KeyFrameRequested = true;
+            return null;
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "H.264 encoding failed. Falling back to JPEG.");
-            await FallBackToJpeg(viewer, video, "O codificador H.264 falhou (" + ex.Message + "). Continuando em JPEG.");
+            _logger.LogError(ex, "Video encoding failed. Falling back to JPEG.");
+            await FallBackToJpeg(viewer, video, "O codificador de vídeo falhou (" + ex.Message + "). Continuando em JPEG.");
             return null;
         }
 

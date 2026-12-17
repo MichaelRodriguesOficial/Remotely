@@ -1,5 +1,21 @@
 ﻿# Changelog
 
+## v1.66.0 — Vídeo H.265, 60 quadros/s e conexão direta (beta)
+
+**Vídeo**
+- H.265 (HEVC) por hardware: no Windows com codificador de vídeo da placa (Intel Quick Sync, NVIDIA, AMD) e navegador que mostra H.265 (Chrome e Edge atuais), a imagem usa H.265, com menos banda que o H.264 na mesma qualidade. Sem codificador H.265 por hardware, ou se o navegador não mostrar, segue em H.264, como antes. Se o H.265 der erro no meio da sessão, volta sozinho para H.264.
+- Até 60 quadros por segundo (antes 30). O limite é 60: a tela só manda quadros novos no ritmo do monitor, e 120 só faria diferença em monitores de 120 Hz, com o dobro de uso de placa e de rede.
+- O navegador agora mostra todos os quadros que chegaram juntos de uma vez, em vez de um por atualização da tela, e descarta quadros atrasados que chegam fora de ordem.
+
+**Conexão direta (beta, desligada por padrão)**
+- Em Configuração do servidor › Acesso remoto › Conexão direta: a imagem, o som e o cursor vão do computador direto para o navegador do técnico (WebRTC), sem passar pelo servidor. Menos atraso e menos uso do servidor.
+- Teclado, mouse e permissões continuam passando pelo servidor (somente visualizar, controle, tela preta e limite de inatividade valem como antes).
+- A negociação passa pelo servidor, e só o técnico já aceito na sessão consegue abrir a conexão direta com aquele computador.
+- Se a conexão direta não abrir em alguns segundos, ou cair, tudo continua pelo servidor, sem o técnico fazer nada. Um aviso mostra quando a conexão direta está ativa.
+- TURN próprio: o docker-compose traz o coturn (perfil "turn": `docker compose --profile turn up -d`), com senhas que valem 12 horas por sessão, geradas a partir de um segredo que fica só no servidor. Sem repasse por TCP e sem repasse para o próprio servidor.
+- Biblioteca WebRTC do app: SIPSorcery 8.0.11, a última versão só com licença BSD-3 (compatível com a GPL do projeto). Ela traz junto uma biblioteca de criptografia antiga (Portable.BouncyCastle 1.9.0), usada só na conexão direta; por isso a opção fica em beta e desligada por padrão. O app de suporte fica alguns MB maior mesmo com a opção desligada.
+- No Windows, o app abre uma porta UDP para a conexão direta; em alguns computadores o Firewall do Windows pode mostrar um aviso na primeira vez.
+
 ## v1.65.0 — Digitação rápida e áudio em Opus
 
 **Controle remoto**

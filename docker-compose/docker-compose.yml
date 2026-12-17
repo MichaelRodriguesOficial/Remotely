@@ -4,6 +4,15 @@
 #   cp .env.example .env      # ajuste os valores
 #   docker compose up -d
 #
+# Conexão direta (beta) com TURN próprio (coturn):
+#   preencha TURN_SECRET e TURN_REALM no .env e rode
+#   docker compose --profile turn up -d
+#   Depois, em Configuração do servidor › Acesso remoto › Conexão direta, ligue a opção e use
+#   STUN  stun:SEU_DOMINIO:3478
+#   TURN  turn:SEU_DOMINIO:3478?transport=udp, turn:SEU_DOMINIO:3478?transport=tcp
+#   Segredo do TURN = o mesmo TURN_SECRET.
+#   Libere no firewall: 3478 UDP e TCP e as portas de repasse (TURN_MIN_PORT a TURN_MAX_PORT, UDP).
+#
 # Acesse http://SEU_IP:5000 (ou o domínio configurado no proxy reverso).
 # A primeira conta registrada vira administrador do servidor.
 
@@ -56,3 +65,44 @@ services:
       - Remotely_ApplicationOptions__EnableSwagger=${REMOTELY_ENABLE_SWAGGER:-true}
       - Remotely_ApplicationOptions__AllowedFrameAncestors=${REMOTELY_ALLOWED_FRAME_ANCESTORS:-}
       - Remotely_ApplicationOptions__AuthRateLimitPerMinute=${REMOTELY_AUTH_RATE_LIMIT:-20}
+
+  # TURN (coturn) para a conexão direta (beta). Só sobe com "--profile turn".
+  # Usa a rede do host: o repasse precisa de uma faixa grande de portas UDP.
+  # Cada sessão usa cerca de 2 portas de repasse: 49160-49200 dá para umas 20 sessões ao mesmo tempo.
+  coturn:
+    image: ${TURN_IMAGE:-coturn/coturn}:${TURN_TAG:-4.6}
+    container_name: remotely-turn
+    restart: unless-stopped
+    profiles: ["turn"]
+    network_mode: host
+    command:
+      - -n
+      - --log-file=stdout
+      - --listening-port=${TURN_PORT:-3478}
+      - --min-port=${TURN_MIN_PORT:-49160}
+      - --max-port=${TURN_MAX_PORT:-49200}
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-}
+      - --realm=${TURN_REALM:-remotely}
+      - --no-cli
+      - --no-tlsv1
+      - --no-tlsv1_1
+      - --no-multicast-peers
+      # O WebRTC só precisa de repasse UDP.
+      - --no-tcp-relay
+      - --stale-nonce=600
+      - --user-quota=12
+      - --total-quota=200
+      # Não repassa para o próprio servidor nem para a rede interna do Docker.
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.28.0.0-172.28.255.255
+      - --denied-peer-ip=::1
+      # Se os computadores ficam numa rede interna que o técnico só alcança pelo TURN,
+      # deixe como está; para bloquear também a rede interna, acrescente, por exemplo:
+      # - --denied-peer-ip=10.0.0.0-10.255.255.255
+      # - --denied-peer-ip=192.168.0.0-192.168.255.255
+      # Servidor atrás de NAT: descomente e ponha IP público/IP interno.
+      # - --external-ip=200.200.200.200/10.0.0.5

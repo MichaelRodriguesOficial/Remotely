@@ -27,6 +27,7 @@ internal class ViewerFactory : IViewerFactory
         var audioCapturer = _serviceProvider.GetRequiredService<IAudioCapturer>();
         var systemTime = _serviceProvider.GetRequiredService<ISystemTime>();
         var logger = _serviceProvider.GetRequiredService<ILogger<Viewer>>();
+        var rtcPeers = _serviceProvider.GetRequiredService<IRtcPeerService>();
 
         return new Viewer(
             viewerName,
@@ -36,6 +37,7 @@ internal class ViewerFactory : IViewerFactory
             clipboardService,
             audioCapturer,
             systemTime,
-            logger);
+            logger,
+            rtcPeers);
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Remotely.Desktop.Shared.Abstractions;
+using Remotely.Shared.Models.Dtos;
 using SkiaSharp;
 using System.Collections.Concurrent;
 using System.Runtime.Versioning;
@@ -12,6 +13,7 @@ public sealed class VideoEncoderFactoryWin : IVideoEncoderFactory
 {
     private readonly ILogger<VideoEncoderFactoryWin> _logger;
     private readonly Lazy<bool> _supported;
+    private readonly Lazy<bool> _hevc;
 
     public VideoEncoderFactoryWin(ILogger<VideoEncoderFactoryWin> logger)
     {
@@ -23,9 +25,37 @@ public sealed class VideoEncoderFactoryWin : IVideoEncoderFactory
             _logger.LogInformation("H.264 encoder available: {available}.", available);
             return available;
         });
+        _hevc = new Lazy<bool>(() =>
+        {
+            using var thread = new MtaThread("H.265 probe");
+            var available = thread.Run(MfH264Encoder.IsHevcAvailable);
+            _logger.LogInformation("H.265 (HEVC) hardware encoder available: {available}.", available);
+            return available;
+        });
     }
 
     public bool IsSupported => _supported.Value;
+
+    public bool SupportsHevc => _hevc.Value;
+
+    public IVideoEncoder? CreateHevc(int width, int height, int bitrate, int frameRate, out string? error)
+    {
+        var thread = new MtaThread("H.265 encoder");
+        try
+        {
+            var encoder = thread.Run(() => new MfH264Encoder(width, height, bitrate, frameRate, allowHardware: true, hevc: true));
+            error = null;
+            _logger.LogInformation("H.265 encoder: {name} ({width}x{height}, {bitrate} bps).", encoder.Name, width, height, bitrate);
+            return new VideoEncoderWin(encoder, thread, VideoCodecs.Hevc);
+        }
+        catch (Exception ex)
+        {
+            thread.Dispose();
+            _logger.LogWarning(ex, "Could not open an H.265 encoder.");
+            error = "Não foi possível abrir o codificador H.265: " + ex.Message;
+            return null;
+        }
+    }
 
     public IVideoEncoder? Create(int width, int height, int bitrate, int frameRate, out string? error)
     {
@@ -110,11 +140,14 @@ internal sealed class VideoEncoderWin : IVideoEncoder
     private MfH264Encoder _encoder;
     private readonly MtaThread _thread;
 
-    public VideoEncoderWin(MfH264Encoder encoder, MtaThread thread)
+    public VideoEncoderWin(MfH264Encoder encoder, MtaThread thread, string codec = VideoCodecs.H264)
     {
         _encoder = encoder;
         _thread = thread;
+        Codec = codec;
     }
+
+    public string Codec { get; }
 
     public int Width => _encoder.Width;
     public int Height => _encoder.Height;
@@ -147,7 +180,7 @@ internal sealed class VideoEncoderWin : IVideoEncoder
                     var bytes = _encoder.Encode(pixels, stride, forceKeyFrame, out var isKey);
                     return (bytes, isKey);
                 }
-                catch when (_encoder.IsHardware)
+                catch when (_encoder.IsHardware && Codec == VideoCodecs.H264)
                 {
                     // A placa de vídeo falhou no meio: tenta o de software da Microsoft antes de voltar ao JPEG.
                     var software = new MfH264Encoder(_encoder.Width, _encoder.Height, _encoder.Bitrate, _encoder.FrameRate, allowHardware: false);

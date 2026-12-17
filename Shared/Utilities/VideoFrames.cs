@@ -39,6 +39,36 @@ public static class VideoFrames
         return types.Contains(NalSps) && types.Contains(NalPps);
     }
 
+    /// <summary>Tipos de NAL do H.265 (HEVC): 6 bits depois do primeiro bit do cabeçalho.</summary>
+    public static List<int> HevcNalTypes(ReadOnlySpan<byte> data)
+    {
+        var types = new List<int>();
+        for (var i = 0; i + 3 < data.Length; i++)
+        {
+            if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1)
+            {
+                types.Add((data[i + 3] >> 1) & 0x3F);
+                i += 3;
+            }
+        }
+        return types;
+    }
+
+    /// <summary>Quadro-chave do H.265: IDR ou CRA (tipos 16 a 21, "IRAP").</summary>
+    public static bool IsKeyFrame(ReadOnlySpan<byte> data, bool hevc) =>
+        hevc ? HevcNalTypes(data).Any(x => x is >= 16 and <= 21) : IsKeyFrame(data);
+
+    /// <summary>H.265 precisa de VPS (32), SPS (33) e PPS (34) no fluxo para o navegador começar.</summary>
+    public static bool HasParameterSets(ReadOnlySpan<byte> data, bool hevc)
+    {
+        if (!hevc)
+        {
+            return HasParameterSets(data);
+        }
+        var types = HevcNalTypes(data);
+        return types.Contains(32) && types.Contains(33) && types.Contains(34);
+    }
+
     /// <summary>
     /// Taxa em bits/s para a tela: cerca de 3 bits por pixel por segundo na qualidade padrão (80),
     /// entre 1,5 e 20 Mbps.

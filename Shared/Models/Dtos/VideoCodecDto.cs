@@ -29,4 +29,9 @@ public static class VideoCodecs
 {
     public const string Jpeg = "jpeg";
     public const string H264 = "h264";
+
+    /// <summary>H.265 (HEVC): metade da banda do H.264 na mesma qualidade. Só com placa de vídeo que codifica HEVC.</summary>
+    public const string Hevc = "hevc";
+
+    public static bool IsVideo(string? codec) => codec is H264 or Hevc;
 }

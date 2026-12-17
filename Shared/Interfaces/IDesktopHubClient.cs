@@ -33,4 +33,10 @@ public interface IDesktopHubClient
     /// SYSTEM. Esta janela (do usuário) fecha, para não ficarem duas.
     /// </summary>
     Task CloseAfterElevation();
+
+    /// <summary>
+    /// Conexão direta (beta): oferta e candidatos do navegador do técnico (kind: "offer" ou "candidate").
+    /// Na oferta, <paramref name="iceConfig"/> traz os servidores STUN/TURN (JSON).
+    /// </summary>
+    Task ReceiveRtcSignal(string viewerConnectionId, string kind, string payload, string iceConfig);
 }

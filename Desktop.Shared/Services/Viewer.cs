@@ -38,6 +38,9 @@ public interface IViewer : IDisposable
     Task SendClipboardText(string clipboardText);
     Task SendCursorChange(CursorInfo cursorInfo);
     Task SendDesktopStream(IAsyncEnumerable<byte[]> asyncEnumerable, Guid streamId);
+
+    /// <summary>Conexão direta (beta): manda o quadro inteiro pelo canal direto. Falso: mande pelo servidor.</summary>
+    Task<bool> TrySendFrameDirect(byte[] frame);
     Task SendFile(FileUpload fileUpload, Action<double> progressUpdateCallback, CancellationToken cancelToken);
     Task SendScreenData(string selectedDisplay, IEnumerable<string> displayNames, int screenWidth, int screenHeight);
     Task SendScreenSize(int width, int height);
@@ -65,6 +68,8 @@ public class Viewer : IViewer
     private DateTimeOffset _lastFrameReceived = DateTimeOffset.Now;
     private DateTimeOffset _lastFrameSent = DateTimeOffset.Now;
     private int _pingFailures;
+    private readonly IRtcPeerService? _rtcPeers;
+
 
     public Viewer(
         string requesterName,
@@ -74,8 +79,10 @@ public class Viewer : IViewer
         IClipboardService clipboardService,
         IAudioCapturer audioCapturer,
         ISystemTime systemTime,
-        ILogger<Viewer> logger)
+        ILogger<Viewer> logger,
+        IRtcPeerService? rtcPeers = null)
     {
+        _rtcPeers = rtcPeers;
         Name = requesterName;
         ViewerConnectionId = viewerHubConnectionId;
         Capturer = screenCapturer;
@@ -150,6 +157,7 @@ public class Viewer : IViewer
         }
         _audioCapturer.AudioSampleReady -= AudioCapturer_AudioSampleReady;
         _audioCapturer.SetEnabled(ViewerConnectionId, false);
+        _rtcPeers?.Close(ViewerConnectionId);
         Disposer.TryDisposeAll(Capturer);
         GC.SuppressFinalize(this);
     }
@@ -180,6 +188,35 @@ public class Viewer : IViewer
 
         var dto = new CursorChangeDto(cursorInfo.ImageBytes, cursorInfo.HotSpot.X, cursorInfo.HotSpot.Y, cursorInfo.CssOverride);
         await TrySendToViewer(dto, DtoType.CursorChange, ViewerConnectionId);
+    }
+
+    /// <summary>Mensagem do canal direto com um pedaço de quadro: [1][último?][dados].</summary>
+    private const byte DirectFrameTag = 1;
+    /// <summary>Mensagem do canal direto com um DTO inteiro: [2][DtoWrapper].</summary>
+    private const byte DirectDtoTag = 2;
+    private const int DirectFramePart = 60_000;
+
+    public async Task<bool> TrySendFrameDirect(byte[] frame)
+    {
+        if (_rtcPeers is null || !_rtcPeers.IsOpen(ViewerConnectionId))
+        {
+            return false;
+        }
+        for (var offset = 0; offset < frame.Length; offset += DirectFramePart)
+        {
+            var length = Math.Min(DirectFramePart, frame.Length - offset);
+            var message = new byte[length + 2];
+            message[0] = DirectFrameTag;
+            message[1] = offset + length >= frame.Length ? (byte)1 : (byte)0;
+            Buffer.BlockCopy(frame, offset, message, 2, length);
+            if (!await _rtcPeers.TrySend(ViewerConnectionId, message))
+            {
+                // Só o primeiro pedaço pode cair para o servidor; no meio, o quadro se perde e o
+                // canal fechado pede um quadro-chave novo.
+                return offset > 0;
+            }
+        }
+        return true;
     }
 
     public async Task SendDesktopStream(IAsyncEnumerable<byte[]> stream, Guid streamId)
@@ -421,7 +458,25 @@ public class Viewer : IViewer
                 return;
             }
 
-            foreach (var chunk in DtoChunker.ChunkDto(dto, type))
+            var chunks = DtoChunker.ChunkDto(dto, type).ToArray();
+
+            // Conexão direta (beta): só som e cursor (pequenos, e perder um não estraga nada).
+            // O resto continua pelo servidor.
+            if (_rtcPeers is not null && chunks.Length == 1 &&
+                type is DtoType.AudioSample or DtoType.CursorChange &&
+                _rtcPeers.IsOpen(viewerConnectionId))
+            {
+                var serialized = MessagePack.MessagePackSerializer.Serialize(chunks[0]);
+                var message = new byte[serialized.Length + 1];
+                message[0] = DirectDtoTag;
+                serialized.CopyTo(message, 1);
+                if (await _rtcPeers.TrySend(viewerConnectionId, message))
+                {
+                    return;
+                }
+            }
+
+            foreach (var chunk in chunks)
             {
                 await _desktopHubConnection.SendDtoToViewer(chunk, viewerConnectionId);
             }

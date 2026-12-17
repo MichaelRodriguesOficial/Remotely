@@ -483,6 +483,9 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         connection.On<byte[], string>(nameof(SendDtoToClient), SendDtoToClient);
         connection.On<string>(nameof(ViewerDisconnected), ViewerDisconnected);
         connection.On(nameof(CloseAfterElevation), CloseAfterElevation);
+        // Sequencial de propósito: os candidatos só valem depois que a oferta criou a conexão.
+        connection.On<string, string, string, string>("ReceiveRtcSignal", (viewerId, kind, payload, iceConfig) =>
+            _serviceProvider.GetRequiredService<IRtcPeerService>().HandleSignal(viewerId, kind, payload, iceConfig));
         connection.On<RemoteControlAccessRequest, PromptForAccessResult>(nameof(PromptForAccess), request => PromptForAccess(request, CancellationToken.None));
     }
 

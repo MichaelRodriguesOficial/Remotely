@@ -404,7 +404,7 @@ public class DtoMessageHandler : IDtoMessageHandler
             return;
         }
 
-        if (dto.Codec == VideoCodecs.H264 && !_videoEncoders.IsSupported)
+        if (VideoCodecs.IsVideo(dto.Codec) && !_videoEncoders.IsSupported)
         {
             viewer.VideoCodec = VideoCodecs.Jpeg;
             await viewer.SendDto(new VideoCodecDto
@@ -416,7 +416,13 @@ public class DtoMessageHandler : IDtoMessageHandler
         }
 
         var changed = viewer.VideoCodec != dto.Codec;
-        viewer.VideoCodec = dto.Codec == VideoCodecs.H264 ? VideoCodecs.H264 : VideoCodecs.Jpeg;
+        // H.265 só se a placa de vídeo codificar; senão H.264. O ScreenCaster confirma o que abriu.
+        viewer.VideoCodec = dto.Codec switch
+        {
+            VideoCodecs.Hevc => _videoEncoders.SupportsHevc ? VideoCodecs.Hevc : VideoCodecs.H264,
+            VideoCodecs.H264 => VideoCodecs.H264,
+            _ => VideoCodecs.Jpeg
+        };
         viewer.KeyFrameRequested = viewer.KeyFrameRequested || dto.RequestKeyFrame || changed;
         _logger.LogInformation("Viewer {viewer} asked for {codec} (key frame: {key}).", viewer.Name, viewer.VideoCodec, dto.RequestKeyFrame);
 

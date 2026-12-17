@@ -11,6 +11,9 @@ public interface IVideoEncoder : IDisposable
     /// <summary>Nome para mostrar ao técnico (ex.: "H.264 por hardware (Intel)").</summary>
     string Name { get; }
 
+    /// <summary><see cref="Remotely.Shared.Models.Dtos.VideoCodecs.H264"/> ou <see cref="Remotely.Shared.Models.Dtos.VideoCodecs.Hevc"/>.</summary>
+    string Codec => Remotely.Shared.Models.Dtos.VideoCodecs.H264;
+
     /// <summary>
     /// Codifica a tela inteira. Devolve o trecho H.264 (Annex B) ou vazio quando o codificador ainda
     /// não tem saída (alguns seguram um quadro). Lança exceção em erro: quem chama volta para JPEG.
@@ -23,8 +26,18 @@ public interface IVideoEncoderFactory
     /// <summary>Este sistema tem codificador H.264.</summary>
     bool IsSupported { get; }
 
+    /// <summary>A placa de vídeo codifica H.265 (HEVC).</summary>
+    bool SupportsHevc => false;
+
     /// <summary>Cria o codificador para o tamanho da tela. Null (com o motivo) quando não deu.</summary>
     IVideoEncoder? Create(int width, int height, int bitrate, int frameRate, out string? error);
+
+    /// <summary>Codificador H.265. Null (com o motivo) quando não deu: quem chama tenta o H.264.</summary>
+    IVideoEncoder? CreateHevc(int width, int height, int bitrate, int frameRate, out string? error)
+    {
+        error = "Este computador não tem codificador H.265.";
+        return null;
+    }
 }
 
 /// <summary>Sistemas sem codificador (Linux, macOS): fica no JPEG.</summary>

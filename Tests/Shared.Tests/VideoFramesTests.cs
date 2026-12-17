@@ -20,6 +20,21 @@ public class VideoFramesTests
     }
 
     [TestMethod]
+    public void HevcNalTypes_FindsIrapAndParameterSets()
+    {
+        // VPS (32 → 0x40), SPS (33 → 0x42), PPS (34 → 0x44), IDR_W_RADL (19 → 0x26).
+        byte[] key = [0, 0, 0, 1, 0x40, 0x01, 0, 0, 0, 1, 0x42, 0x01, 0, 0, 0, 1, 0x44, 0x01, 0, 0, 1, 0x26, 0x01, 0xAF];
+        // TRAIL_R (1 → 0x02).
+        byte[] delta = [0, 0, 0, 1, 0x02, 0x01, 0xD0];
+
+        CollectionAssert.AreEqual(new[] { 32, 33, 34, 19 }, VideoFrames.HevcNalTypes(key));
+        Assert.IsTrue(VideoFrames.IsKeyFrame(key, hevc: true));
+        Assert.IsTrue(VideoFrames.HasParameterSets(key, hevc: true));
+        Assert.IsFalse(VideoFrames.IsKeyFrame(delta, hevc: true));
+        Assert.IsFalse(VideoFrames.HasParameterSets(delta, hevc: true));
+    }
+
+    [TestMethod]
     public void Bitrate_StaysInRange()
     {
         Assert.AreEqual(6_220_800, VideoFrames.Bitrate(1920, 1080, 80));
