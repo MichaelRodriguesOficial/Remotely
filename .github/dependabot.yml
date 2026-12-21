@@ -9,13 +9,6 @@ updates:
       time: "06:00"
       timezone: "America/Sao_Paulo"
     open-pull-requests-limit: 10
-    ignore:
-      # Fixo na 8.0.11: a partir da 8.0.12 a licença ganhou restrição incompatível com a GPL.
-      - dependency-name: "SIPSorcery"
-      - dependency-name: "SIPSorceryMedia.*"
-      # Concentus: mantido junto com o SIPSorcery fixo.
-      - dependency-name: "Concentus"
-        update-types: ["version-update:semver-major"]
     groups:
       microsoft:
         patterns:

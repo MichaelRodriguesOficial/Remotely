@@ -392,12 +392,6 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         return Connection.SendAsync("SendConnectionRequestDenied", viewerID);
     }
 
-    public Task ReceiveRtcSignal(string viewerConnectionId, string kind, string payload, string iceConfig)
-    {
-        return _serviceProvider.GetRequiredService<IRtcPeerService>()
-            .HandleSignal(viewerConnectionId, kind, payload, iceConfig);
-    }
-
     public async Task SendDtoToClient(byte[] dtoWrapper, string viewerConnectionId)
     {
         if (_appState.Viewers.TryGetValue(viewerConnectionId, out var viewer))
@@ -508,8 +502,6 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         connection.On<byte[], string>(nameof(SendDtoToClient), SendDtoToClient);
         connection.On<string>(nameof(ViewerDisconnected), ViewerDisconnected);
         connection.On(nameof(CloseAfterElevation), CloseAfterElevation);
-        // Sequencial de propósito: os candidatos só valem depois que a oferta criou a conexão.
-        connection.On<string, string, string, string>(nameof(ReceiveRtcSignal), ReceiveRtcSignal);
         connection.On<RemoteControlAccessRequest, PromptForAccessResult>(nameof(PromptForAccess), request => PromptForAccess(request, CancellationToken.None));
     }
 

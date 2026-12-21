@@ -121,10 +121,6 @@ public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewMode
             return Task.CompletedTask;
         }
 
-        public Task<bool> TrySendFrameDirect(byte[] frame)
-        {
-            return Task.FromResult(false);
-        }
 
 
         public Task SendFile(FileUpload fileUpload, Action<double> progressUpdateCallback, CancellationToken cancelToken)

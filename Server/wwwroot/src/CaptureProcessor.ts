@@ -7,7 +7,7 @@ import * as VideoStream from "./VideoStream.js";
 const FrameHeaderSize = 28;
 
 
-// Quadros de vídeo que chegam atrasados por outro caminho (servidor x conexão direta) são
+// Quadros de vídeo que chegam fora de ordem (ex.: de um fluxo anterior, depois de reconectar) são
 // descartados: decodificar um quadro antigo depois de um novo estraga a imagem.
 let lastVideoTimestamp = 0;
 
@@ -39,24 +39,6 @@ async function HandleFrame(header: DataView, imageBlob: Blob): Promise<void> {
     Screen2DContext.drawImage(bitmap, imageX, imageY, imageWidth, imageHeight);
     bitmap.close();
     ViewerApp.MessageSender.SendFrameReceived(timestamp);
-}
-
-/** Conexão direta (beta): um quadro inteiro, com cabeçalho. */
-export async function ProcessDirectFrame(frame: Blob): Promise<void> {
-    try {
-        if (frame.size < FrameHeaderSize) {
-            return;
-        }
-        const header = new DataView(await frame.slice(0, FrameHeaderSize).arrayBuffer());
-        const imageSize = header.getInt32(0, true);
-        if (frame.size - FrameHeaderSize < imageSize) {
-            return;
-        }
-        await HandleFrame(header, frame.slice(FrameHeaderSize, FrameHeaderSize + imageSize));
-    }
-    catch (ex) {
-        console.error("Direct frame processing error.", ex);
-    }
 }
 
 export async function ProcessStream(streamingState: StreamingState): Promise<void> {

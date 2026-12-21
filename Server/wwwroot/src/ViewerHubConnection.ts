@@ -14,7 +14,6 @@ import { RemoteControlViewerOptions } from "./Interfaces/Dtos.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
 import { QueueWelcome, SetRemoteUser } from "./ChatPanel.js";
 import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
-import * as DirectConnection from "./DirectConnection.js";
 
 const MsgPack: MessagePack = window["MessagePack"];
 
@@ -31,7 +30,6 @@ export class ViewerHubConnection {
         if (this.Connection) {
             this.Connection.stop();
         }
-        DirectConnection.Stop();
 
 
         this.Connection = new signalR.HubConnectionBuilder()
@@ -403,7 +401,6 @@ export class ViewerHubConnection {
                     if (generation != this._streamGeneration) {
                         return;
                     }
-                    DirectConnection.Stop();
                     ViewerApp.SessionRecorder.Stop();
                     if (ViewerApp.IsWaitingForRestart) {
                         return;
@@ -419,7 +416,6 @@ export class ViewerHubConnection {
                     if (generation != this._streamGeneration) {
                         return;
                     }
-                    DirectConnection.Stop();
                     ViewerApp.SessionRecorder.Stop();
                     if (ViewerApp.IsWaitingForRestart) {
                         return;
@@ -431,21 +427,10 @@ export class ViewerHubConnection {
                 },
             });
 
-        // Conexão direta (beta): tenta abrir depois que a imagem começou a chegar pelo servidor.
-        setTimeout(() => {
-            if (!streamingState.StreamEnded) {
-                DirectConnection.Start();
-            }
-        }, 1500);
-
     }
 
 
     private ApplyMessageHandlers(hubConnection) {
-        hubConnection.on("ReceiveRtcSignal", (kind: string, payload: string) => {
-            DirectConnection.HandleSignal(kind, payload);
-        });
-
         hubConnection.on("SendDtoToViewer", async (dto: ArrayBuffer) => {
             await ViewerApp.DtoMessageHandler.ParseBinaryMessage(dto);
         });

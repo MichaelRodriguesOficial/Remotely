@@ -259,10 +259,6 @@ internal class ScreenCaster : IScreenCaster
                         await Task.Yield();
                         continue;
                     }
-                    if (await viewer.TrySendFrameDirect(videoFrame))
-                    {
-                        continue;
-                    }
                     foreach (var chunk in videoFrame.Chunk(50_000))
                     {
                         yield return chunk;
@@ -310,11 +306,6 @@ internal class ScreenCaster : IScreenCaster
 
                 frameStream.Seek(0, SeekOrigin.Begin);
                 var jpegFrame = frameStream.ToArray();
-
-                if (await viewer.TrySendFrameDirect(jpegFrame))
-                {
-                    continue;
-                }
 
                 foreach (var chunk in jpegFrame.Chunk(50_000))
                 {

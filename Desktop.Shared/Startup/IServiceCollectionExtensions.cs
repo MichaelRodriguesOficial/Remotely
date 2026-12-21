@@ -31,7 +31,6 @@ public static class IServiceCollectionExtensions
         services.AddSingleton<IAgentInstaller, AgentInstaller>();
         services.AddSingleton<ISelfUpdater, SelfUpdater>();
         services.AddSingleton<IViewerFactory, ViewerFactory>();
-        services.AddSingleton<IRtcPeerService, RtcPeerService>();
         services.AddTransient<IScreenCaster, ScreenCaster>();
         services.AddSingleton<IPrivacyScreen, UnsupportedPrivacyScreen>();
         services.AddSingleton<IVideoEncoderFactory, UnsupportedVideoEncoderFactory>();

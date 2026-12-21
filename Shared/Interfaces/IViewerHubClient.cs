@@ -24,7 +24,4 @@ public interface IViewerHubClient
     Task ShowMessage(string message);
 
     Task ViewerRemoved();
-
-    /// <summary>Conexão direta (beta): resposta e candidatos do computador (kind: "answer" ou "candidate").</summary>
-    Task ReceiveRtcSignal(string kind, string payload);
 }

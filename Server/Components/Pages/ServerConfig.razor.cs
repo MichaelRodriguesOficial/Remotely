@@ -81,7 +81,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
         new("seguranca", "Segurança", "fa-solid fa-shield-halved", "Segurança", "duas etapas 2fa login controle remoto api https hsts chave agentes senha política tamanho maiúscula minúscula número símbolo validade vencer bloqueio tentativas"),
         new("banidos", "Dispositivos banidos", "fa-solid fa-ban", "Segurança", "banir bloquear id nome ip"),
         new("rede", "Rede e registros", "fa-solid fa-network-wired", "Segurança", "proxies cors origens http requisições log eventos windows"),
-        new("acesso-remoto", "Acesso remoto", "fa-solid fa-desktop", "Acesso remoto", "aceite usuário segundos sessão parada minutos avisar e-mail webhook gravar sessões conexão direta webrtc p2p stun turn coturn"),
+        new("acesso-remoto", "Acesso remoto", "fa-solid fa-desktop", "Acesso remoto", "aceite usuário segundos sessão parada minutos avisar e-mail webhook gravar sessões"),
         new("glpi", "GLPI", "fa-solid fa-ticket", "Integrações", "glpi endereço app-token token usuário chamado"),
         new("email", "E-mail (SMTP)", "fa-solid fa-envelope", "Integrações", "smtp e-mail remetente servidor porta domínio usuário senha certificado testar"),
         new("conformidade", "Conformidade", "fa-solid fa-clipboard-check", "Recursos", "bitlocker chaves recuperação"),
@@ -145,9 +145,6 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             .Select(x => x.Name)
             .ToList();
     }
-
-    private void GenerateTurnSecret() =>
-        Input.RtcTurnSecret = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 
     private void TakeSnapshot() => _snapshot = System.Text.Json.JsonSerializer.Serialize(Input);
 

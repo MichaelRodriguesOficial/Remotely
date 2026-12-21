@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## v1.70.0 — Sai a conexão direta
+
+- A conexão direta (WebRTC, desde a v1.66.0) foi retirada, junto com a biblioteca SIPSorcery. Tudo volta a passar pelo servidor, como antes da v1.66.0. Continuam o vídeo H.265/H.264 por hardware, o som em Opus, os 60 quadros por segundo e as demais melhorias.
+- Motivos: a única versão do SIPSorcery com licença compatível com a GPL (8.0.11) tem uma falha conhecida (GHSA-28gm-jrmw-xx93), e as versões corrigidas têm uma restrição de uso incompatível com a licença do projeto.
+- O app de suporte fica menor (sai a biblioteca e as dependências dela).
+- O agente apaga a regra do Firewall do Windows que a v1.67.1 criou para a conexão direta ("Remotely Desktop Unattended").
+- Configuração do servidor › Acesso remoto: saem a opção "Conexão direta" e os campos de STUN e TURN. O serviço coturn e as variáveis TURN_* saíram do docker-compose e do .env de exemplo.
+
 ## v1.69.0 — Vídeo depois de reiniciar e limpeza do código
 
 **Vídeo**

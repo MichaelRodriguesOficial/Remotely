@@ -547,56 +547,6 @@
                 </div>
             </div>
         </div>
-
-        <h4 class="acc-section mt-4"><i class="fa-solid fa-bolt"></i> Conexão direta (beta)</h4>
-        <div class="setting-row">
-            <div>
-                <label class="setting-label" for="cfg-RemoteControlDirectConnection">Imagem e som direto do computador</label>
-                <p class="setting-desc">A imagem e o som vão do computador direto para o navegador do técnico (WebRTC), sem passar pelo servidor: menos atraso e menos uso do servidor. Teclado, mouse e permissões continuam passando pelo servidor. Se a conexão direta não abrir, tudo segue pelo servidor como antes.</p>
-            </div>
-            <div class="setting-control">
-                <div class="form-check form-switch">
-                    <InputCheckbox id="cfg-RemoteControlDirectConnection" class="form-check-input" role="switch" @bind-Value="Input.RemoteControlDirectConnection" />
-                </div>
-            </div>
-        </div>
-        @if (Input.RemoteControlDirectConnection)
-        {
-            <details class="mt-2">
-            <summary class="setting-label" style="cursor:pointer">Avançado: STUN e TURN (opcional)</summary>
-            <p class="setting-desc mt-2">Não precisa mexer. Na mesma rede ou VPN a conexão direta funciona sem nada aqui. O TURN só serve para técnico fora da rede e sem VPN quando o caminho direto não abre; sem ele, a imagem segue pelo servidor como sempre.</p>
-            <div class="setting-row">
-                <div>
-                    <label class="setting-label" for="cfg-RtcStunUrls">Servidores STUN</label>
-                    <p class="setting-desc">Descobrem o endereço público de cada lado. Na mesma rede ou VPN pode ficar vazio. Separe por vírgula.</p>
-                </div>
-                <div class="setting-control flex-column align-items-stretch">
-                    <InputText id="cfg-RtcStunUrls" class="form-control" @bind-Value="Input.RtcStunUrls" placeholder="stun:turn.empresa.com.br:3478" autocomplete="off" />
-                </div>
-            </div>
-            <div class="setting-row">
-                <div>
-                    <label class="setting-label" for="cfg-RtcTurnUrls">Servidores TURN</label>
-                    <p class="setting-desc">Repassam a imagem quando não há caminho direto (firewall, 4G). O projeto traz o coturn no docker-compose (perfil "turn"). Separe por vírgula.</p>
-                </div>
-                <div class="setting-control flex-column align-items-stretch">
-                    <InputText id="cfg-RtcTurnUrls" class="form-control" @bind-Value="Input.RtcTurnUrls" placeholder="turn:turn.empresa.com.br:3478?transport=udp, turn:turn.empresa.com.br:3478?transport=tcp" autocomplete="off" />
-                </div>
-            </div>
-            <div class="setting-row">
-                <div>
-                    <label class="setting-label" for="cfg-RtcTurnSecret">Segredo do TURN</label>
-                    <p class="setting-desc">O mesmo do "static-auth-secret" do coturn (TURN_SECRET no .env). Fica só no servidor: cada sessão recebe uma senha que vale 12 horas.</p>
-                </div>
-                <div class="setting-control flex-column align-items-stretch gap-2">
-                    <InputText id="cfg-RtcTurnSecret" class="form-control" @bind-Value="Input.RtcTurnSecret" type="password" autocomplete="new-password" />
-                    <button type="button" class="btn btn-sm btn-outline-secondary align-self-start" @onclick="GenerateTurnSecret">
-                        <i class="fa-solid fa-dice"></i> Gerar segredo
-                    </button>
-                </div>
-            </div>
-            </details>
-        }
     </section>
 
     <section id="glpi" class="panel settings-section @(IsVisible("glpi") ? "" : "d-none")">

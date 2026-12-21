@@ -413,18 +413,6 @@ public class DesktopHub : Hub<IDesktopHubClient>
     }
 
 
-    /// <summary>Conexão direta (beta): resposta e candidatos do computador para um visualizador desta sessão.</summary>
-    public Task SendRtcSignalToViewer(string viewerId, string kind, string payload)
-    {
-        if (!IsMyViewer(viewerId) || kind is not ("answer" or "candidate") || payload is null || payload.Length > 64_000)
-        {
-            return Task.CompletedTask;
-        }
-        return _viewerHub.Clients.Client(viewerId).ReceiveRtcSignal(kind, payload);
-    }
-
-
-
     public Task SendMessageToViewer(string viewerId, string message)
     {
         if (!IsMyViewer(viewerId))

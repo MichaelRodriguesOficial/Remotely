@@ -9,7 +9,6 @@ import { StreamingState } from "./Models/StreamingState.js";
 import { RequestAutoPrivacy } from "./DtoMessageHandler.js";
 import { QueueWelcome, SetRemoteUser } from "./ChatPanel.js";
 import { PrivacyScreenModes, UnattendedViewerQuery } from "./Contracts.js";
-import * as DirectConnection from "./DirectConnection.js";
 const MsgPack = window["MessagePack"];
 var signalR = window["signalR"];
 export class ViewerHubConnection {
@@ -33,7 +32,6 @@ export class ViewerHubConnection {
         if (this.Connection) {
             this.Connection.stop();
         }
-        DirectConnection.Stop();
         this.Connection = new signalR.HubConnectionBuilder()
             .withUrl("/hubs/viewer")
             .withHubProtocol(new signalR.protocols.msgpack.MessagePackHubProtocol())
@@ -356,7 +354,6 @@ export class ViewerHubConnection {
                 if (generation != this._streamGeneration) {
                     return;
                 }
-                DirectConnection.Stop();
                 ViewerApp.SessionRecorder.Stop();
                 if (ViewerApp.IsWaitingForRestart) {
                     return;
@@ -372,7 +369,6 @@ export class ViewerHubConnection {
                 if (generation != this._streamGeneration) {
                     return;
                 }
-                DirectConnection.Stop();
                 ViewerApp.SessionRecorder.Stop();
                 if (ViewerApp.IsWaitingForRestart) {
                     return;
@@ -383,17 +379,8 @@ export class ViewerHubConnection {
                 UI.ToggleConnectUI(true);
             },
         });
-        // Conexão direta (beta): tenta abrir depois que a imagem começou a chegar pelo servidor.
-        setTimeout(() => {
-            if (!streamingState.StreamEnded) {
-                DirectConnection.Start();
-            }
-        }, 1500);
     }
     ApplyMessageHandlers(hubConnection) {
-        hubConnection.on("ReceiveRtcSignal", (kind, payload) => {
-            DirectConnection.HandleSignal(kind, payload);
-        });
         hubConnection.on("SendDtoToViewer", async (dto) => {
             await ViewerApp.DtoMessageHandler.ParseBinaryMessage(dto);
         });

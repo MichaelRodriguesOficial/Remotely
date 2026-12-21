@@ -27,25 +27,6 @@ public class SettingsModel
     /// <summary>Tentativas de envio antes de marcar o e-mail como falho.</summary>
     public int EmailMaxAttempts { get; set; } = 5;
 
-    /// <summary>
-    /// Conexão direta (beta): a imagem e o som vão do computador direto para o navegador do técnico (WebRTC),
-    /// sem passar pelo servidor. Teclado, mouse e permissões continuam passando pelo servidor.
-    /// Se a conexão direta não abrir, tudo segue pelo servidor como antes.
-    /// </summary>
-    public bool RemoteControlDirectConnection { get; set; } = true;
-
-    /// <summary>
-    /// Servidores STUN: ajudam a achar caminho direto quando o técnico está fora da rede (ex.: 4G).
-    /// Vazio: só a rede local/VPN.
-    /// </summary>
-    public string RtcStunUrls { get; set; } = "stun:stun.l.google.com:19302";
-
-    /// <summary>Servidores TURN (ex.: turn:turn.empresa.com.br:3478?transport=udp), para quando não há caminho direto.</summary>
-    public string RtcTurnUrls { get; set; } = string.Empty;
-
-    /// <summary>Segredo do TURN (o mesmo do <c>static-auth-secret</c> do coturn). Fica só no servidor.</summary>
-    public string RtcTurnSecret { get; set; } = string.Empty;
-
     /// <summary>Textos editados em Servidor › Modelos de e-mail, por tipo. Tipo ausente = texto padrão.</summary>
     public Dictionary<string, Remotely.Server.Services.Email.EmailTemplateOverride> EmailTemplates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 

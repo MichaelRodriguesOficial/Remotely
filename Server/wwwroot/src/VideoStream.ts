@@ -106,8 +106,7 @@ function EnsureDecoder() {
 }
 
 /**
- * O caminho da imagem mudou (conexão direta abriu ou caiu) ou um quadro chegou fora de ordem e foi
- * descartado: os quadros seguintes dependem dele. Espera o próximo quadro-chave e pede um, senão a
+ * Um quadro chegou fora de ordem e foi descartado: os quadros seguintes dependem dele. Espera o próximo quadro-chave e pede um, senão a
  * imagem fica borrada ou com blocos cinza até o próximo quadro-chave.
  */
 export function WaitForKeyFrame() {
