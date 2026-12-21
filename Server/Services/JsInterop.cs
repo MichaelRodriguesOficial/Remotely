@@ -27,8 +27,6 @@ public interface IJsInterop
     void PreventTabOut(ElementReference terminalInput);
 
     ValueTask<string> Prompt(string message);
-    void ScrollToElement(ElementReference element);
-
     void ScrollToEnd(ElementReference element);
 
     ValueTask<bool> SetClipboardText(string text);
@@ -100,11 +98,6 @@ public class JsInterop : IJsInterop
         }
 
         return await _jsRuntime.InvokeAsync<string>("invokePrompt", message);
-    }
-
-    public void ScrollToElement(ElementReference element)
-    {
-        _jsRuntime.InvokeVoidAsync("scrollToElement", element);
     }
 
     public void ScrollToEnd(ElementReference element)

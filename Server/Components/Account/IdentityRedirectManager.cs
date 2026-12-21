@@ -59,9 +59,6 @@ internal sealed class IdentityRedirectManager(NavigationManager navigationManage
     private string CurrentPath => navigationManager.ToAbsoluteUri(navigationManager.Uri).GetLeftPart(UriPartial.Path);
 
     [DoesNotReturn]
-    public void RedirectToCurrentPage() => RedirectTo(CurrentPath);
-
-    [DoesNotReturn]
     public void RedirectToCurrentPageWithStatus(string message, HttpContext context)
         => RedirectToWithStatus(CurrentPath, message, context);
 }

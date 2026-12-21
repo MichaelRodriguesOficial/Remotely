@@ -317,19 +317,6 @@ public class Win32Interop
         return Kernel32.WTSGetActiveConsoleSessionId();
     }
 
-    public static void SetMonitorState(MonitorState state)
-    {
-        SendMessage(0xFFFF, 0x112, 0xF170, (int)state);
-    }
-
-    public static MessageBoxResult ShowMessageBox(nint owner,
-        string message,
-        string caption,
-        MessageBoxType messageBoxType)
-    {
-        return (MessageBoxResult)MessageBox(owner, message, caption, (long)messageBoxType);
-    }
-
     public static bool SwitchToInputDesktop()
     {
         try
@@ -354,22 +341,6 @@ public class Win32Interop
         {
             return false;
         }
-    }
-
-    public static void SetConsoleWindowVisibility(bool isVisible)
-    {
-        var handle = Kernel32.GetConsoleWindow();
-
-        if (isVisible)
-        {
-            ShowWindow(handle, (int)SW.SW_SHOW);
-        }
-        else
-        {
-            ShowWindow(handle, (int)SW.SW_HIDE);
-        }
-
-        Kernel32.CloseHandle(handle);
     }
 
     public static bool TryGetDesktopName(nint desktopHandle, [NotNullWhen(true)] out string? desktopName)

@@ -26,8 +26,6 @@ public static class LocationManager
 
     private sealed record SavedNotice(string? Caption, string? Text);
 
-    /// <summary>Modo perdido ligado: o aviso da tela de entrada é dele até sair.</summary>
-    public static bool IsLostModeActive => File.Exists(StateFile);
 
     /// <summary>
     /// Com o modo perdido ligado, troca o aviso guardado (o que volta ao sair do modo perdido).
@@ -55,8 +53,19 @@ public static class LocationManager
             EnableWindowsLocation();
         }
 
-        var result = await ProcessRunner.RunScript(ScriptingShell.WinPS, LocationRules.WatcherScript,
-            Path.GetTempPath(), TimeSpan.FromSeconds(60), cancellationToken);
+        // O script vai para uma pasta nova e aleatória (não para a temporária comum), para nenhum
+        // usuário trocar o arquivo antes de ele rodar como SYSTEM.
+        var workDir = Directory.CreateTempSubdirectory("remotely-location-").FullName;
+        ProcessRunner.Result result;
+        try
+        {
+            result = await ProcessRunner.RunScript(ScriptingShell.WinPS, LocationRules.WatcherScript,
+                workDir, TimeSpan.FromSeconds(60), cancellationToken);
+        }
+        finally
+        {
+            try { Directory.Delete(workDir, recursive: true); } catch { }
+        }
         if (result.StartError is not null)
         {
             return new DeviceLocationReading { Error = result.StartError };

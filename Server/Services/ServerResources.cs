@@ -40,8 +40,6 @@ public interface IServerResources
     /// <summary>Leituras dos últimos 30 minutos (uma a cada 10 s), da mais antiga para a mais nova.</summary>
     IReadOnlyList<ServerResourceSample> History { get; }
 
-    ServerResourceSample? Latest { get; }
-
     Task<ServerInfo> GetInfo();
 }
 
@@ -78,17 +76,6 @@ public sealed class ServerResources : BackgroundService, IServerResources
             lock (_lock)
             {
                 return _samples.ToList();
-            }
-        }
-    }
-
-    public ServerResourceSample? Latest
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _samples.Last?.Value;
             }
         }
     }

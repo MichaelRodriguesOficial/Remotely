@@ -44,8 +44,13 @@ public class Updater : IUpdater
         {
             var connection = _configService.GetConnectionInfo();
             var plan = PlanFor(connection);
-            var installerPath = Path.Combine(Path.GetTempPath(), plan.InstallerFileName);
-            var packagePath = Path.Combine(Path.GetTempPath(), "RemotelyUpdate.zip");
+
+            // Pasta nova, com nome aleatório, criada pelo próprio agente: no Linux ela nasce só para o
+            // root (0700) e no Windows fica na pasta temporária do SYSTEM. Assim nenhum usuário da
+            // máquina consegue criar ou trocar o instalador antes de ele rodar como administrador.
+            var workDir = Directory.CreateTempSubdirectory("remotely-update-").FullName;
+            var installerPath = Path.Combine(workDir, plan.InstallerFileName);
+            var packagePath = Path.Combine(workDir, "RemotelyUpdate.zip");
 
             _logger.LogInformation("Baixando o instalador e o pacote {package}.", plan.PackageId);
             await Download($"{connection.Host}{plan.InstallerPath}", installerPath);
@@ -69,7 +74,7 @@ public class Updater : IUpdater
         using var client = _httpClientFactory.CreateClient();
         client.Timeout = DownloadTimeout;
         using var source = await client.GetStreamAsync(url);
-        using var target = new FileStream(filePath, FileMode.Create);
+        using var target = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await source.CopyToAsync(target);
     }
 
@@ -116,7 +121,14 @@ public class Updater : IUpdater
 
     private static void RunShellInstaller(string installer, string package, ConnectionInfo _)
     {
-        Process.Start("sudo", $"chmod +x {installer}").WaitForExit();
-        Process.Start("sudo", $"{installer} --path {package}");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(installer, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        var start = new ProcessStartInfo("sudo") { UseShellExecute = false };
+        start.ArgumentList.Add(installer);
+        start.ArgumentList.Add("--path");
+        start.ArgumentList.Add(package);
+        Process.Start(start);
     }
 }

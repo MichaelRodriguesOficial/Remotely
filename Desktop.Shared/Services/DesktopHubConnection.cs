@@ -17,7 +17,6 @@ namespace Remotely.Desktop.Shared.Services;
 public interface IDesktopHubConnection
 {
     HubConnection? Connection { get; }
-    HubConnectionState ConnectionState { get; }
     bool IsConnected { get; }
 
     Task<Result<TimeSpan>> CheckRoundtripLatency(string viewerConnectionId);
@@ -68,7 +67,6 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
     }
 
     public HubConnection? Connection { get; private set; }
-    public HubConnectionState ConnectionState => Connection?.State ?? HubConnectionState.Disconnected;
     public bool IsConnected => Connection?.State == HubConnectionState.Connected;
 
     public async Task<Result<TimeSpan>> CheckRoundtripLatency(string viewerConnectionId)

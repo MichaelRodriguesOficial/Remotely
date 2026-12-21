@@ -43,7 +43,7 @@ RUN dotnet publish Server/Server.csproj \
 RUN ls -la /app/publish/wwwroot/_framework || echo "AVISO: _framework/blazor.web.js não foi gerado"
 
 # ---------- Instaladores dos agents ----------
-FROM alpine:3.20 AS content
+FROM alpine:3.23 AS content
 ARG AGENTS_URL=https://github.com/MichaelRodriguesOficial/Remotely/releases/latest/download/Remotely_Agents.zip
 COPY Server/wwwroot/Content/ /content/
 COPY docker/agents/ /tmp/agents/

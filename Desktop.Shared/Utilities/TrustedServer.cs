@@ -30,7 +30,6 @@ public sealed record TrustedServerInfo(string Host, string OrganizationId, Trust
 /// </summary>
 public static class TrustedServer
 {
-    public const string WindowsServiceName = "Remotely_Service";
 
     /// <summary>Pasta do agente instalado neste computador.</summary>
     public static string AgentDirectory

@@ -23,11 +23,6 @@ public class FakeBrandedViewModelBase : IBrandedViewModelBase
     public string ProductName { get; set; } = "Test Product";
     public WindowIcon? WindowIcon { get; set; }
 
-    public Task ApplyBranding()
-    {
-        return Task.CompletedTask;
-    }
-
     private Bitmap? GetBitmapImageIcon(BrandingInfo bi)
     {
         try

@@ -379,7 +379,6 @@ services.AddScoped<IPanelBrandingNotifier, PanelBrandingNotifier>();
 services.AddSingleton<IAgentBrandingNotifier, AgentBrandingNotifier>();
 services.AddScoped<Remotely.Server.Services.Audit.IAuditLog, Remotely.Server.Services.Audit.AuditLog>();
 services.AddScoped<ICircuitConnection, CircuitConnection>();
-services.AddScoped<ILoaderService, LoaderService>();
 services.AddScoped(x => (CircuitHandler)x.GetRequiredService<ICircuitConnection>());
 services.AddSingleton<ICircuitManager, CircuitManager>();
 services.AddScoped<IAuthService, AuthService>();
@@ -485,18 +484,21 @@ app.Use(async (context, next) =>
     headers["X-Content-Type-Options"] = "nosniff";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     headers["X-Permitted-Cross-Domain-Policies"] = "none";
+    // O painel não usa câmera, microfone, localização do navegador, pagamentos nem USB.
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
 
     // Clickjacking protection.  Remotely can only be framed by itself unless
     // additional origins are explicitly allowed in ApplicationOptions.
-    var frameAncestors = appOptions?.AllowedFrameAncestors?.Trim();
+    // Só a lista de origens: um ";" na configuração não pode acrescentar outras regras ao cabeçalho.
+    var frameAncestors = appOptions?.AllowedFrameAncestors?.Replace(";", " ").Replace(",", " ").Trim();
     if (string.IsNullOrWhiteSpace(frameAncestors))
     {
         headers["X-Frame-Options"] = "SAMEORIGIN";
-        headers["Content-Security-Policy"] = "frame-ancestors 'self'";
+        headers["Content-Security-Policy"] = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
     }
     else
     {
-        headers["Content-Security-Policy"] = $"frame-ancestors 'self' {frameAncestors}";
+        headers["Content-Security-Policy"] = $"frame-ancestors 'self' {frameAncestors}; object-src 'none'; base-uri 'self'";
     }
 
     await next();

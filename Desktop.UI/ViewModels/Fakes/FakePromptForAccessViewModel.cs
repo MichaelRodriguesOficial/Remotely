@@ -13,7 +13,6 @@ public class FakePromptForAccessViewModel : FakeBrandedViewModelBase, IPromptFor
 
     public ICommand CloseCommand => new RelayCommand(() => { });
 
-    public ICommand MinimizeCommand => new RelayCommand(() => { });
 
     public string RequestMessage => "Test request message";
 

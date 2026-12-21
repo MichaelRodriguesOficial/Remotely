@@ -28,12 +28,6 @@ window.scrollToEnd = (element) => {
 
     element.scrollTop = element.scrollHeight;
 }
-window.scrollToElement = (element) => {
-    window.setTimeout(() => {
-        window.scrollTo({ top: element.offsetTop, behavior: "smooth"});
-    }, 200);
-
-}
 
 /**
  * @param {string} text

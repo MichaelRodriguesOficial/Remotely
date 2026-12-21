@@ -166,11 +166,6 @@ public interface IDataService
 
     Task<Result> DeleteDeviceGroup(string orgId, string deviceGroupId);
 
-    /// <summary>Aceite do usuário (null = padrão do servidor) e aviso de sessões do grupo.</summary>
-    Task<Result> UpdateDeviceGroupRemoteSettings(string orgId, string deviceGroupId, string? consent, bool notifyRemoteSessions, int? autoAcceptSeconds = null);
-
-    Task<Result> UpdateDeviceGroupSessionSettings(string orgId, string deviceGroupId, string? privacyScreen, bool recordSessions);
-
     Task<Result> DeleteInvite(string orgId, string inviteId);
 
     Task DeleteSavedScript(Guid scriptId);
@@ -271,8 +266,6 @@ public interface IDataService
     Task<Result<ScriptResult>> GetScriptResult(string resultId);
 
     Task<Result<ScriptResult>> GetScriptResult(string resultId, string orgId);
-
-    Task<List<ScriptSchedule>> GetScriptSchedules(string organizationId);
 
     Task<List<ScriptSchedule>> GetScriptSchedulesDue();
 
@@ -1552,44 +1545,6 @@ public class DataService : IDataService
         return Result.Ok();
     }
 
-    public async Task<Result> UpdateDeviceGroupRemoteSettings(string orgId, string deviceGroupId, string? consent, bool notifyRemoteSessions, int? autoAcceptSeconds = null)
-    {
-        using var dbContext = _appDbFactory.GetContext();
-        var group = await dbContext.DeviceGroups.FirstOrDefaultAsync(x =>
-            x.ID == deviceGroupId &&
-            x.OrganizationID == orgId);
-
-        if (group is null)
-        {
-            return Result.Fail("Grupo não encontrado.");
-        }
-
-        group.RemoteControlConsent = string.IsNullOrWhiteSpace(consent) ? null : RemoteControlPolicy.Normalize(consent);
-        group.NotifyRemoteSessions = notifyRemoteSessions;
-        group.RemoteControlConsentSeconds = Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(autoAcceptSeconds);
-        await dbContext.SaveChangesAsync();
-        return Result.Ok();
-    }
-
-    public async Task<Result> UpdateDeviceGroupSessionSettings(string orgId, string deviceGroupId, string? privacyScreen, bool recordSessions)
-    {
-        using var dbContext = _appDbFactory.GetContext();
-        var group = await dbContext.DeviceGroups.FirstOrDefaultAsync(x =>
-            x.ID == deviceGroupId &&
-            x.OrganizationID == orgId);
-
-        if (group is null)
-        {
-            return Result.Fail("Grupo não encontrado.");
-        }
-
-        var privacy = RemoteControlPolicy.NormalizePrivacy(privacyScreen);
-        group.PrivacyScreen = privacy == PrivacyScreenModes.Allow ? null : privacy;
-        group.RecordSessions = recordSessions;
-        await dbContext.SaveChangesAsync();
-        return Result.Ok();
-    }
-
     public async Task<Result> DeleteDeviceGroup(string orgId, string deviceGroupID)
     {
         using var dbContext = _appDbFactory.GetContext();
@@ -2531,18 +2486,6 @@ public class DataService : IDataService
             return Result.Fail<ScriptResult>("Script result not found.");
         }
         return Result.Ok(result);
-    }
-
-    public async Task<List<ScriptSchedule>> GetScriptSchedules(string organizationId)
-    {
-        using var dbContext = _appDbFactory.GetContext();
-        return await dbContext.ScriptSchedules
-            .AsNoTracking()
-            .Include(x => x.Creator)
-            .Include(x => x.Devices)
-            .Include(x => x.DeviceGroups)
-            .Where(x => x.OrganizationID == organizationId)
-            .ToListAsync();
     }
 
     public async Task<List<ScriptSchedule>> GetScriptSchedulesDue()

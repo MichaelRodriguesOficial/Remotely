@@ -6,23 +6,6 @@ namespace Remotely.Desktop.Native.Windows;
 public static class ADVAPI32
 {
     #region Structs
-    public struct TOKEN_PRIVILEGES
-    {
-        public struct LUID
-        {
-            public uint LowPart;
-            public int HighPart;
-        }
-        [StructLayout(LayoutKind.Sequential, Pack = 4)]
-        public struct LUID_AND_ATTRIBUTES
-        {
-            public LUID Luid;
-            public uint Attributes;
-        }
-        public int PrivilegeCount;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = ANYSIZE_ARRAY)]
-        public LUID_AND_ATTRIBUTES[] Privileges;
-    }
     [StructLayout(LayoutKind.Sequential)]
     public struct SECURITY_ATTRIBUTES
     {
@@ -63,153 +46,6 @@ public static class ADVAPI32
     #endregion
 
     #region Enums
-    public enum TOKEN_INFORMATION_CLASS
-    {
-        /// <summary>
-            /// The buffer receives a TOKEN_USER structure that contains the user account of the token.
-            /// </summary>
-        TokenUser = 1,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_GROUPS structure that contains the group accounts associated with the token.
-            /// </summary>
-        TokenGroups,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_PRIVILEGES structure that contains the privileges of the token.
-            /// </summary>
-        TokenPrivileges,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_OWNER structure that contains the default owner security identifier (SID) for newly created objects.
-            /// </summary>
-        TokenOwner,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_PRIMARY_GROUP structure that contains the default primary group SID for newly created objects.
-            /// </summary>
-        TokenPrimaryGroup,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_DEFAULT_DACL structure that contains the default DACL for newly created objects.
-            /// </summary>
-        TokenDefaultDacl,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_SOURCE structure that contains the source of the token. TOKEN_QUERY_SOURCE access is needed to retrieve this information.
-            /// </summary>
-        TokenSource,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_TYPE value that indicates whether the token is a primary or impersonation token.
-            /// </summary>
-        TokenType,
-
-        /// <summary>
-            /// The buffer receives a SECURITY_IMPERSONATION_LEVEL value that indicates the impersonation level of the token. If the access token is not an impersonation token, the function fails.
-            /// </summary>
-        TokenImpersonationLevel,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_STATISTICS structure that contains various token statistics.
-            /// </summary>
-        TokenStatistics,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_GROUPS structure that contains the list of restricting SIDs in a restricted token.
-            /// </summary>
-        TokenRestrictedSids,
-
-        /// <summary>
-            /// The buffer receives a DWORD value that indicates the Terminal Services session identifier that is associated with the token. 
-            /// </summary>
-        TokenSessionId,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_GROUPS_AND_PRIVILEGES structure that contains the user SID, the group accounts, the restricted SIDs, and the authentication ID associated with the token.
-            /// </summary>
-        TokenGroupsAndPrivileges,
-
-        /// <summary>
-            /// Reserved.
-            /// </summary>
-        TokenSessionReference,
-
-        /// <summary>
-            /// The buffer receives a DWORD value that is nonzero if the token includes the SANDBOX_INERT flag.
-            /// </summary>
-        TokenSandBoxInert,
-
-        /// <summary>
-            /// Reserved.
-            /// </summary>
-        TokenAuditPolicy,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_ORIGIN value. 
-            /// </summary>
-        TokenOrigin,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_ELEVATION_TYPE value that specifies the elevation level of the token.
-            /// </summary>
-        TokenElevationType,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_LINKED_TOKEN structure that contains a handle to another token that is linked to this token.
-            /// </summary>
-        TokenLinkedToken,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_ELEVATION structure that specifies whether the token is elevated.
-            /// </summary>
-        TokenElevation,
-
-        /// <summary>
-            /// The buffer receives a DWORD value that is nonzero if the token has ever been filtered.
-            /// </summary>
-        TokenHasRestrictions,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_ACCESS_INFORMATION structure that specifies security information contained in the token.
-            /// </summary>
-        TokenAccessInformation,
-
-        /// <summary>
-            /// The buffer receives a DWORD value that is nonzero if virtualization is allowed for the token.
-            /// </summary>
-        TokenVirtualizationAllowed,
-
-        /// <summary>
-            /// The buffer receives a DWORD value that is nonzero if virtualization is enabled for the token.
-            /// </summary>
-        TokenVirtualizationEnabled,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_MANDATORY_LABEL structure that specifies the token's integrity level. 
-            /// </summary>
-        TokenIntegrityLevel,
-
-        /// <summary>
-            /// The buffer receives a DWORD value that is nonzero if the token has the UIAccess flag set.
-            /// </summary>
-        TokenUIAccess,
-
-        /// <summary>
-            /// The buffer receives a TOKEN_MANDATORY_POLICY structure that specifies the token's mandatory integrity policy.
-            /// </summary>
-        TokenMandatoryPolicy,
-
-        /// <summary>
-            /// The buffer receives the token's logon security identifier (SID).
-            /// </summary>
-        TokenLogonSid,
-
-        /// <summary>
-            /// The maximum value for this enumeration
-            /// </summary>
-        MaxTokenInfoClass
-    }
     public enum TOKEN_TYPE : int
     {
         TokenPrimary = 1,
@@ -233,39 +69,15 @@ public static class ADVAPI32
     public const int CREATE_NO_WINDOW = 0x08000000;
     public const int CREATE_UNICODE_ENVIRONMENT = 0x00000400;
     public const int STARTF_USESHOWWINDOW = 0x00000001;
-    public const int DETACHED_PROCESS = 0x00000008;
-    public const int TOKEN_ALL_ACCESS = 0x000f01ff;
-    public const int PROCESS_ALL_ACCESS = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xFFF;
     public const int STANDARD_RIGHTS_REQUIRED = 0x000F0000;
     public const int SYNCHRONIZE = 0x00100000;
 
-    public const int IDLE_PRIORITY_CLASS = 0x40;
     public const int NORMAL_PRIORITY_CLASS = 0x20;
-    public const int HIGH_PRIORITY_CLASS = 0x80;
-    public const int REALTIME_PRIORITY_CLASS = 0x100;
-    public const uint SE_PRIVILEGE_ENABLED_BY_DEFAULT = 0x00000001;
-    public const uint SE_PRIVILEGE_ENABLED = 0x00000002;
-    public const uint SE_PRIVILEGE_REMOVED = 0x00000004;
-    public const uint SE_PRIVILEGE_USED_FOR_ACCESS = 0x80000000;
-    public const int ANYSIZE_ARRAY = 1;
 
-    public const int UOI_FLAGS = 1;
     public const int UOI_NAME = 2;
-    public const int UOI_TYPE = 3;
-    public const int UOI_USER_SID = 4;
-    public const int UOI_HEAPSIZE = 5;
-    public const int UOI_IO = 6;
     #endregion
 
     #region DLL Imports
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool AdjustTokenPrivileges(nint tokenHandle,
-       [MarshalAs(UnmanagedType.Bool)] bool disableAllPrivileges,
-       ref TOKEN_PRIVILEGES newState,
-       uint bufferLengthInBytes,
-       ref TOKEN_PRIVILEGES previousState,
-       out uint returnLengthInBytes);
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     public static extern bool CreateProcessAsUser(
         nint hToken,
@@ -280,30 +92,6 @@ public static class ADVAPI32
         ref STARTUPINFO lpStartupInfo,
         out PROCESS_INFORMATION lpProcessInformation);
 
-    [DllImport("advapi32.dll", SetLastError = true)]
-    public static extern bool AllocateLocallyUniqueId(out nint pLuid);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Auto, SetLastError = false)]
-    public static extern SECUR32.WinErrors LsaNtStatusToWinError(SECUR32.WinStatusCodes status);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    public static extern bool GetTokenInformation(
-        nint TokenHandle,
-        SECUR32.TOKEN_INFORMATION_CLASS TokenInformationClass,
-        nint TokenInformation,
-        uint TokenInformationLength,
-        out uint ReturnLength);
-
-    [DllImport("advapi32.dll", SetLastError = true, BestFitMapping = false, ThrowOnUnmappableChar = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool LogonUser(
-        [MarshalAs(UnmanagedType.LPStr)] string pszUserName,
-        [MarshalAs(UnmanagedType.LPStr)] string pszDomain,
-        [MarshalAs(UnmanagedType.LPStr)] string pszPassword,
-        int dwLogonType,
-        int dwLogonProvider,
-        out nint phToken);
-
     [DllImport("advapi32", SetLastError = true), SuppressUnmanagedCodeSecurity]
     public static extern bool OpenProcessToken(nint ProcessHandle, int DesiredAccess, ref nint TokenHandle);
     [DllImport("advapi32.dll", CharSet = CharSet.Auto, SetLastError = true)]
@@ -314,8 +102,5 @@ public static class ADVAPI32
         SECURITY_IMPERSONATION_LEVEL ImpersonationLevel,
         TOKEN_TYPE TokenType,
         out nint phNewToken);
-
-    [DllImport("advapi32.dll", SetLastError = false)]
-    public static extern uint LsaNtStatusToWinError(uint status);
     #endregion
 }

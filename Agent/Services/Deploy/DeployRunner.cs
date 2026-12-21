@@ -306,10 +306,12 @@ public class DeployRunner : IDeployRunner
                 var file = files[i];
                 await Progress(DeployTargetStatuses.Downloading, $"Baixando {file.Name} ({i + 1}/{files.Count})");
                 var cached = await Download(file, instruction.DownloadToken, log, cancellationToken);
-                File.Copy(cached, Path.Combine(workDir, file.Name), overwrite: true);
+                // Só o nome do arquivo: um nome com pastas ("..\\") não escreve fora da pasta de trabalho.
+                var target = Path.Combine(workDir, Path.GetFileName(file.Name));
+                File.Copy(cached, target, overwrite: true);
                 if (!OperatingSystem.IsWindows())
                 {
-                    TryMakeExecutable(Path.Combine(workDir, file.Name));
+                    TryMakeExecutable(target);
                 }
             }
 

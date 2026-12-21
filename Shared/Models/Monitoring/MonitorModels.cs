@@ -59,9 +59,6 @@ public static class MonitorKinds
     /// <summary>A regra usa a lista de programas em <c>Target</c>.</summary>
     public static bool UsesSoftware(string? kind) => kind is SoftwareForbidden or SoftwareRequired;
 
-    /// <summary>Avaliada com dados guardados (inventário, diagnóstico, localização): vale também offline.</summary>
-    public static bool UsesStoredData(string? kind) => kind is Battery or SoftwareForbidden or SoftwareRequired or Geofence;
-
     /// <summary>Valores sugeridos ao criar uma regra.</summary>
     public static (double Threshold, int Minutes) Defaults(string? kind) => kind switch
     {

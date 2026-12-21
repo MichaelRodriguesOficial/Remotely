@@ -1,5 +1,22 @@
 ﻿# Changelog
 
+## v1.71.0 — Revisão de segurança e limpeza
+
+**Segurança**
+- Atualização do agente: o instalador e o pacote agora são baixados numa pasta nova, com nome aleatório, que só o administrador do sistema acessa (no Linux, permissão 0700). Antes iam para um nome fixo na pasta temporária, e no Linux um usuário comum da máquina podia trocar o instalador antes de ele rodar como root.
+- No Linux, o instalador da atualização é chamado com os argumentos separados (sem montar uma linha de comando com os caminhos).
+- Localização do computador (Windows): o script que lê a posição roda numa pasta aleatória própria, que é apagada no fim.
+- Deploy: o nome de cada arquivo do pacote é usado sem pastas, para não escrever fora da pasta de trabalho do agente.
+- Servidor: novos cabeçalhos `Permissions-Policy` (sem câmera, microfone, localização do navegador, pagamentos e USB) e `Content-Security-Policy` com `object-src 'none'` e `base-uri 'self'`. A opção de origens que podem embutir o painel (`AllowedFrameAncestors`) não aceita mais `;` para acrescentar regras ao cabeçalho.
+- Imagem Docker: estágio que prepara os instaladores passou do Alpine 3.20 (sem suporte) para o 3.23.
+- CI: ações do GitHub atualizadas para as versões que rodam no Node 24 (checkout, setup-dotnet, cache, artefatos e Docker).
+
+**Limpeza (nada muda no uso)**
+- Removidas cerca de 60 declarações de funções do Windows e do Linux que não eram usadas (GDI32 e SECUR32 inteiros, boa parte do User32, ADVAPI32 e X11), com as estruturas e constantes delas.
+- Removidos do servidor: o serviço de "carregando" que nada chamava (LoaderService e o componente dele), os componentes TabControl, DropdownButton e FileInputButton, métodos sem uso do serviço de dados (configurações antigas de grupo e lista de agendamentos), a função de rolar até um elemento e a opção antiga `RemoteControlRequiresAuthentication` (o controle remoto sempre exige login).
+- Removidas imagens que nenhuma página usava (banners e ícones antigos) e pacotes NuGet sem uso no servidor (CommunityToolkit, cliente SignalR, RecyclableMemoryStream, ferramentas de contêiner do Visual Studio e restauração do LibMan no build, já que as bibliotecas estão no repositório). No projeto compartilhado saíram `System.Text.Json` e `System.ComponentModel.Annotations`, que já vêm no .NET 10.
+- Outros métodos e propriedades sem uso no agente e no app (botão direito antigo do Linux, partes do relógio de testes, etc.).
+
 ## v1.70.0 — Sai a conexão direta
 
 - A conexão direta (WebRTC, desde a v1.66.0) foi retirada, junto com a biblioteca SIPSorcery. Tudo volta a passar pelo servidor, como antes da v1.66.0. Continuam o vídeo H.265/H.264 por hardware, o som em Opus, os 60 quadros por segundo e as demais melhorias.

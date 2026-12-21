@@ -133,35 +133,6 @@ public class KeyboardMouseInputLinux : IKeyboardMouseInput
         }
     }
 
-    public void SendRightMouseDown(double percentX, double percentY, IViewer viewer)
-    {
-        try
-        {
-            InitDisplay();
-            SendMouseMove(percentX, percentY, viewer);
-            LibXtst.XTestFakeButtonEvent(Display, 3, true, 0);
-            LibX11.XSync(Display, false);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while sending mouse right down.");
-        }
-    }
-
-    public void SendRightMouseUp(double percentX, double percentY, IViewer viewer)
-    {
-        try
-        {
-            InitDisplay();
-            SendMouseMove(percentX, percentY, viewer);
-            LibXtst.XTestFakeButtonEvent(Display, 3, false, 0);
-            LibX11.XSync(Display, false);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while sending mouse right up.");
-        }
-    }
     public void SendText(string transferText)
     {
         foreach (var key in transferText)
