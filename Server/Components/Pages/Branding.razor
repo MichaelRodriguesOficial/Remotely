@@ -498,7 +498,7 @@ else
         _saving = true;
         try
         {
-            var oldOrgName = (await DataService.GetOrganizationByUserName(User.UserName)).Value?.OrganizationName;
+            var oldOrgName = (await DataService.GetOrganizationById(User.OrganizationID)).Value?.OrganizationName;
             if (oldOrgName != orgName)
             {
                 await DataService.UpdateOrganizationName(User.OrganizationID, orgName);

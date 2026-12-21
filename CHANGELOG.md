@@ -11,6 +11,9 @@
 - Imagem Docker: estágio que prepara os instaladores passou do Alpine 3.20 (sem suporte) para o 3.23.
 - CI: ações do GitHub atualizadas para as versões que rodam no Node 24 (checkout, setup-dotnet, cache, artefatos e Docker).
 
+**Correções**
+- Deploy: os painéis Atividade e Implantação não desfaziam as inscrições de mensagens ao fechar (ficavam recebendo avisos depois de sair da página). Agora desfazem.
+
 **Limpeza (nada muda no uso)**
 - Removidas cerca de 60 declarações de funções do Windows e do Linux que não eram usadas (GDI32 e SECUR32 inteiros, boa parte do User32, ADVAPI32 e X11), com as estruturas e constantes delas.
 - Removidos do servidor: o serviço de "carregando" que nada chamava (LoaderService e o componente dele), os componentes TabControl, DropdownButton e FileInputButton, métodos sem uso do serviço de dados (configurações antigas de grupo e lista de agendamentos), a função de rolar até um elemento e a opção antiga `RemoteControlRequiresAuthentication` (o controle remoto sempre exige login).

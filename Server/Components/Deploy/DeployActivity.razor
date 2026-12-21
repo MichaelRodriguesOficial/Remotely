@@ -245,10 +245,12 @@ else
         }
     }
 
-    public void Dispose()
+    public new void Dispose()
     {
         _timerCts?.Cancel();
         _timer?.Dispose();
+        // Também desfaz as inscrições de mensagens da base (sem isso ficavam ativas depois de fechar).
+        base.Dispose();
     }
 
     public async Task Reload()

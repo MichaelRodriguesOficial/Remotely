@@ -38,7 +38,7 @@ else
 
     @if (CurrentTab == "library")
     {
-        <DeployLibrary @key="_libraryKey" StartNew="@StartNew" OnSend="args => OpenWizard(args.Kind, args.Id, args.Operation)" />
+        <DeployLibrary StartNew="@StartNew" OnSend="args => OpenWizard(args.Kind, args.Id, args.Operation)" />
     }
     else
     {
@@ -58,7 +58,6 @@ else
     private string? _wizardId;
     private string? _wizardOperation;
     private List<string>? _wizardDevices;
-    private int _libraryKey;
 
     [Parameter]
     public string? ActiveTab { get; set; }
