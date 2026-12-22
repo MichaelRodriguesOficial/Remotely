@@ -33,7 +33,7 @@
             @foreach (var item in Visible)
             {
                 <li>
-                    <button type="button" disabled="@(item.Location is null)" @onclick="() => Focus(item)">
+                    <button type="button" class="dm-mapitem" disabled="@(item.Location is null)" @onclick="() => Focus(item)">
                         <span class="ch-dot @Css(item)"></span>
                         <span class="dm-mapname">
                             <strong>@item.Device.DeviceName</strong>

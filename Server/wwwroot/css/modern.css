@@ -3650,9 +3650,10 @@ i.fm-icon-folder { color: #e8a317 !important; }
 .dm-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.78rem; color: var(--rm-text-muted); }
     .dm-legend > span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .dm-maplist { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 24rem); overflow-y: auto; }
-    .dm-maplist button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0.4rem; border-radius: var(--rm-radius-xs); font-size: 0.82rem; }
-        .dm-maplist button:hover, .dm-maplist button:focus-visible { background: var(--rm-surface-2); }
-.dm-mapname { display: flex; flex-direction: column; min-width: 0; }
+    .dm-maplist .dm-mapitem { all: unset; box-sizing: border-box; cursor: pointer; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0.4rem; border-radius: var(--rm-radius-xs); font-size: 0.82rem; }
+        .dm-maplist .dm-mapitem:hover, .dm-maplist .dm-mapitem:focus-visible { background: var(--rm-surface-2); }
+        .dm-maplist .dm-mapitem:disabled { cursor: default; background: none; }
+.dm-mapname { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
     .dm-mapname small { color: var(--rm-text-muted); }
 .dm-mapnote { font-size: 0.76rem; white-space: normal; margin: 0; }
 @media (max-width: 1100px) { .dm-maplayout { grid-template-columns: minmax(0, 1fr); } }
@@ -4336,7 +4337,7 @@ button.tag-chip { cursor: pointer; }
 /* Mapa: filtro + botão de localizar todos; botão de localizar em cada computador da lista. */
 .dm-maptools { display: flex; gap: 0.4rem; align-items: center; }
 .dm-maplist li { display: flex; align-items: center; gap: 0.25rem; }
-    .dm-maplist li > button:first-child { flex: 1; min-width: 0; }
-    .dm-maplist li > button:first-child:disabled { cursor: default; background: none; }
-.dm-mapaction { all: unset; box-sizing: border-box; flex: none; width: 1.8rem; height: 1.8rem; display: inline-grid; place-items: center; border-radius: var(--rm-radius-xs); color: var(--rm-text-muted); cursor: pointer; font-size: 0.8rem; }
-    button.dm-mapaction:hover, button.dm-mapaction:focus-visible { background: var(--rm-surface-2); color: var(--rm-primary, #6366f1); }
+.dm-maplist .dm-mapaction { all: unset; box-sizing: border-box; flex: 0 0 auto; width: 1.9rem; height: 1.9rem; display: inline-grid; place-items: center; border-radius: var(--rm-radius-xs); color: var(--rm-text-muted); cursor: pointer; font-size: 0.85rem; }
+    .dm-maplist button.dm-mapaction:hover, .dm-maplist button.dm-mapaction:focus-visible { background: var(--rm-surface-2); color: var(--rm-primary, #6366f1); }
+.dm-maptools .form-control { flex: 1 1 auto; min-width: 0; }
+.dm-maptools .btn { flex: 0 0 auto; }

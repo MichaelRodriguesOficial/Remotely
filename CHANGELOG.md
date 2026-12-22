@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.72.3 — Botão de localizar no Mapa
+
+- Mapa: o botão de localizar de cada computador ficava em cima do nome e escondia a data e o endereço. Agora fica à direita da linha, e o nome e a posição aparecem inteiros.
+
 ## v1.72.2 — Correções dos testes no DESKTOP-AS5GNJ3
 
 - Controle remoto: Ctrl+V às vezes digitava só um "v" lá. Acontecia quando o Ctrl era solto antes de o texto copiado terminar de chegar ao computador remoto (conexão mais lenta). Agora, se o Ctrl já foi solto, o Ctrl+V é mandado completo.
