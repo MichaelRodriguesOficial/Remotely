@@ -20,6 +20,23 @@ namespace Remotely.Agent.Services.Diagnostics;
 internal static partial class RepairRunner
 {
     [SupportedOSPlatform("windows")]
+    /// <summary>"##DL 3" -> item do 4º driver da lista.</summary>
+    private static bool TryDriverStep(string line, string prefix, List<DiagnosticItem> live, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out DiagnosticItem? item)
+    {
+        item = null;
+        if (!line.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+        var index = line[prefix.Length..].Split(' ')[0];
+        if (int.TryParse(index, out var n) && n >= 0 && n < live.Count)
+        {
+            item = live[n];
+            return true;
+        }
+        return false;
+    }
+
     private static async Task RunMaintenance(DiagnosticTestResult test, DiagnosticRepairs.RepairInfo repair, string target, Func<Task> progress, CancellationToken ct)
     {
         switch (repair.Id)
@@ -82,10 +99,48 @@ internal static partial class RepairRunner
 
             case DiagnosticRepairs.DriversInstall:
             {
-                Step(test, "Drivers do Windows Update", "Baixando e instalando...", DiagnosticStatus.Running);
+                // Passo a passo no painel: procurando -> um item por driver (na fila, baixando,
+                // instalando, resultado). Antes era um passo só por até 40 minutos, sem sinal de vida.
+                var firstLive = test.Items.Count;
+                var searching = Step(test, "Windows Update", "Procurando drivers novos (pode levar alguns minutos)...", DiagnosticStatus.Running);
                 await progress();
-                var (exit, output) = await WindowsMaintenance.RunPowerShell(WindowsMaintenance.DriverInstallScript, 40 * 60, ct);
-                test.Items.RemoveAt(test.Items.Count - 1);
+                var live = new List<DiagnosticItem>();
+                async Task OnLine(string line)
+                {
+                    if (line.StartsWith("##FOUND ", StringComparison.Ordinal))
+                    {
+                        var titles = JsonSerializer.Deserialize<string[]>(line[8..]) ?? [];
+                        searching.Status = DiagnosticStatus.Ok;
+                        searching.Value = titles.Length == 0 ? "Nenhum driver novo" : $"{titles.Length} driver(s) encontrado(s)";
+                        foreach (var title in titles)
+                        {
+                            live.Add(Step(test, title, "Na fila", DiagnosticStatus.Pending));
+                        }
+                    }
+                    else if (TryDriverStep(line, "##DL ", live, out var item))
+                    {
+                        item.Status = DiagnosticStatus.Running;
+                        item.Value = "Baixando...";
+                    }
+                    else if (TryDriverStep(line, "##IN ", live, out item))
+                    {
+                        item.Status = DiagnosticStatus.Running;
+                        item.Value = "Instalando...";
+                    }
+                    else if (TryDriverStep(line, "##DONE ", live, out item))
+                    {
+                        item.Status = DiagnosticStatus.Info;
+                        item.Value = "Terminado";
+                    }
+                    else
+                    {
+                        return;
+                    }
+                    await progress();
+                }
+                var (exit, output) = await WindowsMaintenance.RunPowerShellWithProgress(WindowsMaintenance.DriverInstallScript, 60 * 60, OnLine, ct);
+                // O resultado final (abaixo) refaz a lista com o que cada driver deu.
+                test.Items.RemoveRange(firstLive, test.Items.Count - firstLive);
                 var json = WindowsMaintenance.JsonAfterMarker(output);
                 if (json is null)
                 {

@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.72.4 — Reparo de drivers mostra o andamento
+
+- Diagnóstico › Reparos › "Instalar drivers do Windows Update": agora mostra o passo a passo. Primeiro "Procurando drivers novos", depois um item por driver encontrado ("Na fila", "Baixando...", "Instalando...") e, no fim, o resultado de cada um. Antes era um passo só ("Baixando e instalando...") por até 40 minutos, sem sinal de vida.
+- Os drivers são baixados e instalados um de cada vez: um driver que trava ou falha não impede os outros. O limite total passou para 60 minutos.
+- Agente: se a conexão com o servidor cair bem na hora em que um diagnóstico ou reparo termina, o resultado é guardado e enviado quando a conexão voltar. Antes ele se perdia e o painel ficava em "executando" até dar "Sem resposta".
+
 ## v1.72.3 — Botão de localizar no Mapa
 
 - Mapa: o botão de localizar de cada computador ficava em cima do nome e escondia a data e o endereço. Agora fica à direita da linha, e o nome e a posição aparecem inteiros.

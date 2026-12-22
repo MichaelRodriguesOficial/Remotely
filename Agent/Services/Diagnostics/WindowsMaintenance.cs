@@ -638,17 +638,38 @@ internal static class WindowsMaintenance
         '###' + (ConvertTo-Json -InputObject $list -Compress)
         """;
 
+    /// <summary>
+    /// Um driver de cada vez (baixa e instala), avisando o andamento em linhas "##..." para o painel
+    /// mostrar em que pé está. No fim, o mesmo JSON de sempre depois de "###".
+    /// </summary>
     public const string DriverInstallScript = """
         $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
         $s = New-Object -ComObject Microsoft.Update.Session
         $r = $s.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
-        if ($r.Updates.Count -eq 0) { '###' + (ConvertTo-Json -InputObject @{ Count = 0 } -Compress); return }
-        $todo = New-Object -ComObject Microsoft.Update.UpdateColl
-        foreach ($u in $r.Updates) { if (-not $u.EulaAccepted) { $u.AcceptEula() }; [void]$todo.Add($u) }
-        $d = $s.CreateUpdateDownloader(); $d.Updates = $todo; [void]$d.Download()
-        $i = $s.CreateUpdateInstaller(); $i.Updates = $todo; $res = $i.Install()
-        $items = @(for ($n = 0; $n -lt $todo.Count; $n++) { [pscustomobject]@{ Title = $todo.Item($n).Title; Result = $res.GetUpdateResult($n).ResultCode } })
-        '###' + (ConvertTo-Json -InputObject @{ Count = $todo.Count; Reboot = $res.RebootRequired; Items = $items } -Compress -Depth 4)
+        $n = $r.Updates.Count
+        '##FOUND ' + (ConvertTo-Json -InputObject @(foreach ($u in $r.Updates) { [string]$u.Title }) -Compress)
+        if ($n -eq 0) { '###' + (ConvertTo-Json -InputObject @{ Count = 0 } -Compress); return }
+        $items = @(); $reboot = $false
+        for ($k = 0; $k -lt $n; $k++) {
+            $u = $r.Updates.Item($k)
+            $code = 4
+            try {
+                if (-not $u.EulaAccepted) { $u.AcceptEula() }
+                $one = New-Object -ComObject Microsoft.Update.UpdateColl; [void]$one.Add($u)
+                '##DL ' + $k
+                $d = $s.CreateUpdateDownloader(); $d.Updates = $one; $dr = $d.Download()
+                $code = $dr.ResultCode
+                if ($code -eq 2 -or $code -eq 3) {
+                    '##IN ' + $k
+                    $i = $s.CreateUpdateInstaller(); $i.Updates = $one; $ir = $i.Install()
+                    if ($ir.RebootRequired) { $reboot = $true }
+                    $code = $ir.GetUpdateResult(0).ResultCode
+                }
+            } catch { $code = 4 }
+            '##DONE ' + $k + ' ' + $code
+            $items += [pscustomobject]@{ Title = [string]$u.Title; Result = $code }
+        }
+        '###' + (ConvertTo-Json -InputObject @{ Count = $n; Reboot = $reboot; Items = $items } -Compress -Depth 4)
         """;
 
     public static async Task<(List<DriverUpdate>? Drivers, string? Error)> ListDriverUpdates(CancellationToken ct)
@@ -731,6 +752,80 @@ internal static class WindowsMaintenance
         }
         json = json.Replace("\r", string.Empty).Replace("\n", string.Empty).Trim();
         return json.Length == 0 ? null : json;
+    }
+
+    /// <summary>
+    /// Como <see cref="RunPowerShell"/>, mas entrega cada linha da saída assim que ela sai (para
+    /// mostrar o andamento de tarefas demoradas). A saída completa volta no fim, como sempre.
+    /// </summary>
+    public static async Task<(int ExitCode, string Output)> RunPowerShellWithProgress(
+        string script, int timeoutSeconds, Func<string, Task> onLine, CancellationToken ct)
+    {
+        var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes("[Console]::OutputEncoding=[Text.Encoding]::UTF8\n" + script));
+        var powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        try
+        {
+            var psi = new ProcessStartInfo(powershell)
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded })
+            {
+                psi.ArgumentList.Add(argument);
+            }
+            using var process = Process.Start(psi);
+            if (process is null)
+            {
+                return (-1, string.Empty);
+            }
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+            var error = process.StandardError.ReadToEndAsync(timeout.Token);
+            var output = new StringBuilder();
+            try
+            {
+                while (await process.StandardOutput.ReadLineAsync(timeout.Token) is { } line)
+                {
+                    output.AppendLine(line);
+                    try
+                    {
+                        await onLine(line);
+                    }
+                    catch (Exception) when (!ct.IsCancellationRequested)
+                    {
+                        // O andamento é só informativo: falhar ao avisar não para a tarefa.
+                    }
+                }
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch
+                {
+                    // Já terminou.
+                }
+                ct.ThrowIfCancellationRequested();
+                return (-1, output + "Tempo limite esgotado.");
+            }
+            return (process.ExitCode, output + await error);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return (-1, ex.Message);
+        }
     }
 
     public static Task<(int ExitCode, string Output)> RunPowerShell(string script, int timeoutSeconds, CancellationToken ct)

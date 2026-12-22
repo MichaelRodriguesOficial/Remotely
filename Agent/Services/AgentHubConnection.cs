@@ -213,6 +213,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
                 // Resultados de pacotes que terminaram sem conexão.
                 _ = _deployRunner.ResendPendingReports(SendDeployReport);
+                _ = ResendPendingDiagnosticReport();
 
                 // TODO: Move to background service.
                 _heartbeatTimer?.Dispose();
@@ -293,9 +294,45 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             await Task.Delay(2_000, cancellationToken);
         }
 
-        if (_hubConnection?.State == HubConnectionState.Connected)
+        var payload = DiagnosticSerializer.Compress(report);
+        try
         {
-            await _hubConnection.SendAsync("ReportDiagnostics", DiagnosticSerializer.Compress(report), cancellationToken);
+            if (_hubConnection?.State == HubConnectionState.Connected)
+            {
+                await _hubConnection.SendAsync("ReportDiagnostics", payload, cancellationToken);
+                return;
+            }
+        }
+        catch (Exception ex) when (report.Completed && ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Could not send the diagnostic result {runId}. It will be sent on reconnect.", report.RunId);
+        }
+
+        // O resultado final não pode se perder numa queda de conexão (senão o painel fica
+        // "executando" para sempre): guarda e manda assim que reconectar.
+        if (report.Completed)
+        {
+            _pendingDiagnosticReport = payload;
+        }
+    }
+
+    private byte[]? _pendingDiagnosticReport;
+
+    private async Task ResendPendingDiagnosticReport()
+    {
+        if (Interlocked.Exchange(ref _pendingDiagnosticReport, null) is not { } payload || _hubConnection is null)
+        {
+            return;
+        }
+        try
+        {
+            await _hubConnection.SendAsync("ReportDiagnostics", payload);
+            _logger.LogInformation("Pending diagnostic result sent after reconnecting.");
+        }
+        catch (Exception ex)
+        {
+            Interlocked.CompareExchange(ref _pendingDiagnosticReport, payload, null);
+            _logger.LogWarning(ex, "Could not resend the pending diagnostic result.");
         }
     }
 
@@ -1411,6 +1448,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
 
         _ = _deployRunner.ResendPendingReports(SendDeployReport);
+        _ = ResendPendingDiagnosticReport();
     }
 
     private void RegisterMessageHandlers()
