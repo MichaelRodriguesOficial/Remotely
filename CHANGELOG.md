@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.72.2 — Correções dos testes no DESKTOP-AS5GNJ3
+
+- Controle remoto: Ctrl+V às vezes digitava só um "v" lá. Acontecia quando o Ctrl era solto antes de o texto copiado terminar de chegar ao computador remoto (conexão mais lenta). Agora, se o Ctrl já foi solto, o Ctrl+V é mandado completo.
+- Controle remoto: depois de recarregar a página do acesso (F5), a tela "Sessão encerrada" volta a mostrar o botão "Reconectar", que abre uma sessão nova no mesmo computador. O endereço do acesso agora leva o ID do computador; o servidor continua conferindo login e permissão ao reconectar.
+- Terminal (PowerShell 7): acentos na saída de comandos do Windows (netsh, ipconfig, etc.) saíam trocados ("critÃ©rios"). Agora saem certos.
+
 ## v1.72.1 — Atualização não apaga mais o agente com pacote ruim
 
 - Instalador do Windows: antes de parar e apagar o agente atual, confere se o pacote baixado abre e tem o `Remotely_Agent.exe`. Se não tiver, baixa de novo direto do servidor; se continuar ruim, para sem mexer em nada e o agente atual continua funcionando. O tamanho do arquivo e o erro vão para o log `Remotely_Install.txt`.

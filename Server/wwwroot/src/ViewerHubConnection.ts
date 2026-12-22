@@ -128,7 +128,7 @@ export class ViewerHubConnection {
         const noSystem = options.AllowSystemActions === false || noInput;
 
         ViewerApp.Options = options;
-        ViewerApp.DeviceId = options.DeviceId || "";
+        ViewerApp.DeviceId = options.DeviceId || ViewerApp.DeviceId;
         this.ShowRemoteUser(options);
         if (UI.PanelButton) {
             UI.PanelButton.classList.toggle("d-none", !ViewerApp.DeviceId);
@@ -475,7 +475,7 @@ export class ViewerHubConnection {
         });
         hubConnection.on("RelaunchedScreenCasterReady", (newSessionId: string, newAccessKey: string) => {
             const newUrl = `${location.origin}${location.pathname}` +
-                UnattendedViewerQuery(newSessionId, newAccessKey, ViewerApp.ViewOnlyMode);
+                UnattendedViewerQuery(newSessionId, newAccessKey, ViewerApp.ViewOnlyMode, ViewerApp.DeviceId);
             window.history.replaceState(null, "", newUrl);
             if (ViewerApp.IsWaitingForRestart) {
                 UI.ShowWaitOverlay("Computador de volta", "Reconectando a imagem...");

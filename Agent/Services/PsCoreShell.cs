@@ -42,6 +42,7 @@ public class PsCoreShell : IPsCoreShell
                             $DebugPreference = ""Continue"";
                             $InformationPreference = ""Continue"";
                             $WarningPreference = ""Continue"";
+                            try {{ [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 }} catch {{ }};
                             $env:DeviceId = ""{_connectionInfo.DeviceID}"";
                             $env:ServerUrl = ""{_connectionInfo.Host}""");
 

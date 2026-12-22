@@ -27,7 +27,8 @@ export const ViewerApp = {
         false,
     Mode: RemoteControlMode.Unknown,
     /** Computador desta sessão (para o painel lateral). Vem das opções do servidor. */
-    DeviceId: "",
+    // Do endereço aberto pelo painel: permite "Reconectar" mesmo depois de recarregar a página.
+    DeviceId: queryString[ViewerQuery.DeviceId] ? decodeURIComponent(queryString[ViewerQuery.DeviceId]) : "",
     /** Reiniciado pelo técnico: a página espera o computador voltar. */
     IsWaitingForRestart: false,
     IsWaitingForElevation: false,

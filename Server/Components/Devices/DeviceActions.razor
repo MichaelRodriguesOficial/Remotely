@@ -287,7 +287,7 @@
                 return;
             }
 
-            JsInterop.OpenWindow(ViewerUrl.Unattended(session.UnattendedSessionId, session.AccessKey, viewOnly), "_blank");
+            JsInterop.OpenWindow(ViewerUrl.Unattended(session.UnattendedSessionId, session.AccessKey, viewOnly, session.DeviceId), "_blank");
         }
         finally
         {

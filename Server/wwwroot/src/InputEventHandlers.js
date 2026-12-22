@@ -51,6 +51,19 @@ function SyncModifiers(e) {
         }
     }
 }
+// Ctrl+V no computador remoto. Se o técnico já soltou o Ctrl enquanto o texto copiado ia para lá
+// (conexão lenta), manda o Ctrl junto; senão lá chegaria só um "v" digitado em vez de colar.
+function QueuePasteKeys() {
+    if (realModifiers.has("Control") || syncedModifiers.has("Control")) {
+        QueueKey(() => ViewerApp.MessageSender.SendKeyPress("v"));
+        return;
+    }
+    QueueKey(async () => {
+        await ViewerApp.MessageSender.SendKeyDown("Control");
+        await ViewerApp.MessageSender.SendKeyPress("v");
+        await ViewerApp.MessageSender.SendKeyUp("Control");
+    });
+}
 function ReleaseSyncedModifiers() {
     for (const name of Array.from(syncedModifiers)) {
         syncedModifiers.delete(name);
@@ -303,7 +316,7 @@ export function ApplyInputHandlers() {
             ViewerApp.ClipboardWatcher.LastClipboardText = text;
             await ViewerApp.MessageSender.SendTextTransfer(text, false);
         }
-        QueueKey(() => ViewerApp.MessageSender.SendKeyPress("v"));
+        QueuePasteKeys();
     });
     FileTransferInput.addEventListener("change", (ev) => {
         const destination = ViewerApp.PendingUploadDestination;
@@ -828,7 +841,7 @@ export function ApplyInputHandlers() {
                 pendingPasteTimer = window.setTimeout(async () => {
                     if (pendingPaste) {
                         pendingPaste = false;
-                        QueueKey(() => ViewerApp.MessageSender.SendKeyPress("v"));
+                        QueuePasteKeys();
                     }
                 }, 400);
             }

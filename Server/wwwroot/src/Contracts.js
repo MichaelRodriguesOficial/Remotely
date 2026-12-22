@@ -25,13 +25,15 @@ export const ViewerQuery = {
     SessionId: "sessionId",
     AccessKey: "accessKey",
     ViewOnly: "viewonly",
-    RequesterName: "requesterName"
+    RequesterName: "requesterName",
+    DeviceId: "deviceId"
 };
 /** Endereço de acesso sem código (ViewerUrl.Unattended), relativo à página atual. */
-export function UnattendedViewerQuery(sessionId, accessKey, viewOnly) {
+export function UnattendedViewerQuery(sessionId, accessKey, viewOnly, deviceId) {
     return `?${ViewerQuery.Mode}=Unattended` +
         `&${ViewerQuery.SessionId}=${encodeURIComponent(sessionId)}` +
         `&${ViewerQuery.AccessKey}=${encodeURIComponent(accessKey)}` +
-        `&${ViewerQuery.ViewOnly}=${viewOnly ? "true" : "false"}`;
+        `&${ViewerQuery.ViewOnly}=${viewOnly ? "true" : "false"}` +
+        (deviceId ? `&${ViewerQuery.DeviceId}=${encodeURIComponent(deviceId)}` : "");
 }
 //# sourceMappingURL=Contracts.js.map
