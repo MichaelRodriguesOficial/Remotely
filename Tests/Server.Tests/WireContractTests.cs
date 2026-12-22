@@ -51,7 +51,7 @@ public class WireContractTests
             new[] { PrivacyScreenModes.Allow, PrivacyScreenModes.Auto, PrivacyScreenModes.Deny },
             Values(ts, "PrivacyScreenModes"));
         CollectionAssert.AreEqual(
-            new[] { ViewerUrl.Keys.Mode, ViewerUrl.Keys.SessionId, ViewerUrl.Keys.AccessKey, ViewerUrl.Keys.ViewOnly, ViewerUrl.Keys.RequesterName },
+            new[] { ViewerUrl.Keys.Mode, ViewerUrl.Keys.SessionId, ViewerUrl.Keys.AccessKey, ViewerUrl.Keys.ViewOnly, ViewerUrl.Keys.RequesterName, ViewerUrl.Keys.DeviceId },
             Values(ts, "ViewerQuery"));
     }
 
