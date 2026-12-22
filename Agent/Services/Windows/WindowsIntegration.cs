@@ -67,9 +67,10 @@ public class WindowsIntegration(
             var iconFile = branding is null ? CurrentIconFile() : WriteIcon(branding.Icon);
             var icon = iconFile ?? $"{DesktopExe},0";
             var version = FileVersionInfo.GetVersionInfo(AgentExe).FileVersion ?? AppVersionHelper.GetAppVersion();
-            var orgArg = string.IsNullOrWhiteSpace(info.OrganizationID) ? string.Empty : $" --org-id {info.OrganizationID}";
-            var attendedArgs = $"--mode Attended --host \"{host}\"{orgArg}";
-            var trayArgs = $"--mode Tray --host \"{host}\"{orgArg}";
+            // Só o modo: o app ignora --host e --org-id e sempre usa o servidor do agente instalado
+            // (ConnectionInfo.json, que só administrador altera). Assim o atalho não mostra o endereço.
+            const string attendedArgs = "--mode Attended";
+            const string trayArgs = "--mode Tray";
 
             using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
 
@@ -98,7 +99,8 @@ public class WindowsIntegration(
             }
 
             // Carimbo do nome e do ícone: mudou na Personalização, refaz atalhos e reabre o ícone da bandeja.
-            var brandingStamp = $"{product}|{Path.GetFileName(iconFile ?? string.Empty)}";
+            // "|2": atalhos sem --host/--org-id (refaz os atalhos antigos uma vez).
+            var brandingStamp = $"{product}|{Path.GetFileName(iconFile ?? string.Empty)}|2";
             string? oldShortcut;
             bool brandingChanged;
             using (var key = hklm.CreateSubKey(AppKeyPath, true))

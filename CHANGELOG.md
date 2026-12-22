@@ -4,6 +4,7 @@
 
 - Controle remoto: Ctrl+V às vezes digitava só um "v" lá. Acontecia quando o Ctrl era solto antes de o texto copiado terminar de chegar ao computador remoto (conexão mais lenta). Agora, se o Ctrl já foi solto, o Ctrl+V é mandado completo.
 - Controle remoto: depois de recarregar a página do acesso (F5), a tela "Sessão encerrada" volta a mostrar o botão "Reconectar", que abre uma sessão nova no mesmo computador. O endereço do acesso agora leva o ID do computador; o servidor continua conferindo login e permissão ao reconectar.
+- Atalho da área de trabalho, menu Iniciar e ícone da bandeja: o comando agora é só `--mode Attended` / `--mode Tray`, sem `--host` e `--org-id`. Eles já eram ignorados (o app sempre usa o servidor do agente instalado, numa pasta que só administrador altera), mas mostravam o endereço do servidor e o ID da organização para quem abrisse as propriedades do atalho. O agente refaz os atalhos antigos sozinho uma vez.
 - Terminal (PowerShell 7): acentos na saída de comandos do Windows (netsh, ipconfig, etc.) saíam trocados ("critÃ©rios"). Agora saem certos.
 
 ## v1.72.1 — Atualização não apaga mais o agente com pacote ruim
