@@ -145,6 +145,26 @@ function Stop-Remotely {
 	Start-Sleep -Seconds 1
 }
 
+# Confere o pacote ANTES de mexer na instalacao atual: um download cortado ou trocado por uma pagina de
+# bloqueio (proxy, antivirus, filtro de rede) nao pode apagar o agente que esta funcionando.
+function Test-Package($File) {
+	try {
+		Add-Type -AssemblyName System.IO.Compression.FileSystem
+		$Zip = [System.IO.Compression.ZipFile]::OpenRead($File)
+		try {
+			return [bool]($Zip.Entries | Where-Object { $_.FullName -eq "Remotely_Agent.exe" })
+		}
+		finally {
+			$Zip.Dispose()
+		}
+	}
+	catch {
+		$Size = (Get-Item -Path $File -ErrorAction SilentlyContinue).Length
+		Write-Log "Pacote invalido ($Size bytes): $($_.Exception.Message)"
+		return $false
+	}
+}
+
 function Uninstall-Remotely {
 	Stop-Remotely
 	# Atalhos, Programas e Recursos, chave do registro e ícone da bandeja (criados pelo agente).
@@ -220,6 +240,24 @@ function Install-Remotely {
 	if (!(Test-Path -Path $PackagePath)) {
 		Write-Log "Client files failed to download."
 		Do-Exit
+	}
+
+	if (!(Test-Package $PackagePath)) {
+		Write-Log "Baixando o pacote de novo direto do servidor..."
+		Remove-Item -Path $PackagePath -Force -ErrorAction SilentlyContinue
+		$ProgressPreference = 'SilentlyContinue'
+		try {
+			Invoke-WebRequest -Uri "$HostName/Content/Remotely-Win-$Platform.zip" -OutFile $PackagePath -UseBasicParsing
+		}
+		catch {
+			Write-Log "Download falhou: $($_.Exception.Message)"
+		}
+		$ProgressPreference = 'Continue'
+		if (!(Test-Path -Path $PackagePath) -or !(Test-Package $PackagePath)) {
+			Write-Log "Pacote continua invalido. Nada foi alterado: o agente atual continua instalado."
+			Remove-Item -Path $DownloadDir -Recurse -Force -ErrorAction SilentlyContinue
+			Do-Exit
+		}
 	}
 
 	Stop-Remotely

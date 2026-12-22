@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.72.1 — Atualização não apaga mais o agente com pacote ruim
+
+- Instalador do Windows: antes de parar e apagar o agente atual, confere se o pacote baixado abre e tem o `Remotely_Agent.exe`. Se não tiver, baixa de novo direto do servidor; se continuar ruim, para sem mexer em nada e o agente atual continua funcionando. O tamanho do arquivo e o erro vão para o log `Remotely_Install.txt`.
+- Agente (Windows e Linux): faz a mesma conferência do pacote antes de rodar o instalador da atualização.
+- Causa: no DESKTOP-AS5GNJ3 o pacote da atualização chegou inválido (o log mostrou erro ao abrir o zip). O instalador antigo só descobria isso depois de já ter apagado o serviço e os arquivos, e o computador ficava sem agente.
+
 ## v1.72.0 — Mapa com todos os computadores e reparo do agente
 
 **Mapa (Dispositivos › Mapa)**

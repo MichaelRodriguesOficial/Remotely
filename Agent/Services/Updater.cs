@@ -5,6 +5,7 @@ using Remotely.Shared.Protocol;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -56,6 +57,16 @@ public class Updater : IUpdater
             await Download($"{connection.Host}{plan.InstallerPath}", installerPath);
             await Download($"{connection.Host}/api/AgentUpdate/DownloadPackage/{plan.PackageId}", packagePath);
 
+            // Pacote cortado ou trocado no caminho (proxy, filtro de rede): não roda o instalador, que
+            // apagaria a versão atual antes de descobrir que o pacote não abre.
+            if (!IsValidPackage(packagePath))
+            {
+                _logger.LogWarning("O pacote baixado está inválido ({size} bytes). A atualização foi cancelada; a versão atual continua.",
+                    new FileInfo(packagePath).Length);
+                try { Directory.Delete(workDir, recursive: true); } catch { }
+                return;
+            }
+
             _logger.LogInformation("Rodando o instalador para atualizar.");
             plan.Launch(installerPath, packagePath, connection);
         }
@@ -83,6 +94,20 @@ public class Updater : IUpdater
         string InstallerPath,
         string InstallerFileName,
         Action<string, string, ConnectionInfo> Launch);
+
+    private static bool IsValidPackage(string packagePath)
+    {
+        try
+        {
+            using var zip = System.IO.Compression.ZipFile.OpenRead(packagePath);
+            var agent = OperatingSystem.IsWindows() ? "Remotely_Agent.exe" : "Remotely_Agent";
+            return zip.Entries.Any(x => x.FullName == agent);
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     private static Plan PlanFor(ConnectionInfo connection)
     {
