@@ -682,6 +682,7 @@ public class DataService : IDataService
         var requested = run.Tests.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         report.Tests = report.Tests.Where(x => requested.Contains(x.Id)).ToList();
         report.StartedAt = run.StartedAt;
+        report.UpdatedAt = DateTimeOffset.Now;
 
         if (report.Completed)
         {

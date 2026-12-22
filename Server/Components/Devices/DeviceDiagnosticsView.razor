@@ -1,6 +1,7 @@
 @using Remotely.Shared.Models.Diagnostics
 @using Remotely.Server.Models.Messages
 @inherits AuthComponentBase
+@implements IDisposable
 
 <section class="panel diag-launcher">
     <div class="diag-launcher-head">
@@ -162,7 +163,23 @@
                         {
                             <span> · durou @FormatDuration(finished - _selectedRun.StartedAt)</span>
                         }
+                        else if (runStatus == DiagnosticStatus.Running)
+                        {
+                            <span> · rodando há @FormatDuration(DateTimeOffset.Now - _selectedRun.StartedAt)</span>
+                            @if (_selectedReport.UpdatedAt is { } updated)
+                            {
+                                <span> · última notícia do agente às @updated.ToLocalTime().ToString("HH:mm:ss")</span>
+                            }
+                        }
                     </div>
+                    @if (runStatus == DiagnosticStatus.Running && SilentFor(_selectedRun, _selectedReport) is { } silent && silent >= SilentWarning)
+                    {
+                        <div class="small text-warning mt-1">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            O agente não manda notícia há @FormatDuration(silent). Ele pode ter perdido a conexão ou o computador pode estar ocupado;
+                            o resultado chega quando ele voltar. Se preferir, cancele e tente de novo.
+                        </div>
+                    }
                     @if (runStatus == DiagnosticStatus.Skipped && _selectedRun.Data is null)
                     {
                         <div class="small text-warning mt-1">
@@ -358,6 +375,29 @@
     [Parameter, EditorRequired]
     public Device Device { get; set; } = null!;
 
+    /// <summary>Sem notícia do agente por esse tempo numa execução em andamento: o painel avisa.</summary>
+    private static readonly TimeSpan SilentWarning = TimeSpan.FromMinutes(3);
+
+    /// <summary>Atualiza "rodando há" e o aviso de silêncio enquanto algo está em andamento.</summary>
+    private System.Threading.Timer? _ticker;
+
+    private static TimeSpan? SilentFor(DeviceDiagnosticRun run, DiagnosticReport report)
+    {
+        // O teste de memória reinicia o computador: o silêncio é esperado.
+        if (run.Tests.Contains(DiagnosticTests.MemoryTest))
+        {
+            return null;
+        }
+        var last = report.UpdatedAt ?? (run.Data is null ? run.StartedAt : (DateTimeOffset?)null);
+        return last is { } value ? DateTimeOffset.Now - value : null;
+    }
+
+    public new void Dispose()
+    {
+        _ticker?.Dispose();
+        base.Dispose();
+    }
+
     [Inject]
     private IDataService DataService { get; init; } = null!;
 
@@ -450,6 +490,14 @@
         await Register<DiagnosticsUpdatedMessage, string>(
             CircuitConnection.ConnectionId,
             HandleDiagnosticsUpdated);
+
+        _ticker = new System.Threading.Timer(_ =>
+        {
+            if (_selectedRun is { FinishedAt: null })
+            {
+                _ = InvokeAsync(StateHasChanged);
+            }
+        }, null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
     }
 
     private async Task HandleDiagnosticsUpdated(object subscriber, DiagnosticsUpdatedMessage message)

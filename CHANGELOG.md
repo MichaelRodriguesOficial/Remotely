@@ -1,5 +1,22 @@
 ﻿# Changelog
 
+## v1.73.0 — Acompanhar diagnósticos e reparos de verdade
+
+**Reparo "Instalar drivers do Windows Update"**
+- Monitor ao vivo, atualizado a cada 20 segundos, independente do script:
+  - **Andamento:** "Rodando há X min · conferido às HH:mm:ss".
+  - **Baixado até agora:** quanto o Windows Update já baixou desde o início.
+  - **Último aviso do Windows Update:** o evento mais recente do próprio Windows (download começou, instalação começou, instalado, falhou), com a hora. Falhas aparecem em amarelo.
+  - **Instalador do Windows:** se está trabalhando (TiWorker, TrustedInstaller, DrvInst...) ou parado.
+- Se ficar 10 minutos sem download, sem aviso e sem instalador trabalhando, o andamento fica amarelo e avisa que o Windows Update pode estar preso.
+- Cada driver mostra desde que horas está baixando ou instalando.
+- No resultado final fica o tempo total e o último aviso do Windows Update.
+
+**Todos os diagnósticos e reparos**
+- O agente manda sinal de vida a cada minuto, mesmo quando um passo demora.
+- O painel mostra "rodando há X min" e a hora da última notícia do agente, atualizando sozinho.
+- Se o agente ficar 3 minutos sem dar notícia, aparece um aviso explicando que ele pode ter perdido a conexão e que dá para cancelar. O teste de memória (que reinicia o computador) não mostra esse aviso.
+
 ## v1.72.4 — Reparo de drivers mostra o andamento
 
 - Diagnóstico › Reparos › "Instalar drivers do Windows Update": agora mostra o passo a passo. Primeiro "Procurando drivers novos", depois um item por driver encontrado ("Na fila", "Baixando...", "Instalando...") e, no fim, o resultado de cada um. Antes era um passo só ("Baixando e instalando...") por até 40 minutos, sem sinal de vida.

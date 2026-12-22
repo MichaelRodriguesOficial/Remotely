@@ -69,6 +69,10 @@ public class DiagnosticReport
     public string RunId { get; set; } = string.Empty;
     public DateTimeOffset StartedAt { get; set; } = DateTimeOffset.Now;
     public DateTimeOffset? FinishedAt { get; set; }
+
+    /// <summary>Quando o servidor recebeu a última notícia do agente (o painel avisa se demora).</summary>
+    public DateTimeOffset? UpdatedAt { get; set; }
+
     public bool Completed { get; set; }
     public List<DiagnosticTestResult> Tests { get; set; } = [];
 

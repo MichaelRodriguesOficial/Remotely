@@ -82,48 +82,105 @@ internal static partial class RepairRunner
 
             case DiagnosticRepairs.DriversInstall:
             {
-                // Passo a passo no painel: procurando -> um item por driver (na fila, baixando,
-                // instalando, resultado). Antes era um passo só por até 40 minutos, sem sinal de vida.
+                // Passo a passo no painel: o monitor (tempo, download, avisos do Windows Update e
+                // instalador) atualiza a cada 20 s, e cada driver aparece com o que está acontecendo.
                 var firstLive = test.Items.Count;
-                var searching = Step(test, "Windows Update", "Procurando drivers novos (pode levar alguns minutos)...", DiagnosticStatus.Running);
-                await progress();
+                var monitor = new WindowsUpdateMonitor();
+                var searching = Step(test, "Drivers", "Procurando drivers novos no Windows Update (pode levar alguns minutos)...", DiagnosticStatus.Running);
+                foreach (var monitorItem in monitor.Items)
+                {
+                    test.Items.Add(monitorItem);
+                }
                 var live = new List<DiagnosticItem>();
-                async Task OnLine(string line)
+                // Uma mudança e um envio de cada vez (o script e o monitor rodam em paralelo).
+                using var gate = new SemaphoreSlim(1, 1);
+                async Task Update(Action change)
+                {
+                    await gate.WaitAsync(ct);
+                    try
+                    {
+                        change();
+                        await progress();
+                    }
+                    finally
+                    {
+                        gate.Release();
+                    }
+                }
+                await Update(monitor.Refresh);
+
+                Task OnLine(string line)
                 {
                     if (line.StartsWith("##FOUND ", StringComparison.Ordinal))
                     {
                         var titles = JsonSerializer.Deserialize<string[]>(line[8..]) ?? [];
-                        searching.Status = DiagnosticStatus.Ok;
-                        searching.Value = titles.Length == 0 ? "Nenhum driver novo" : $"{titles.Length} driver(s) encontrado(s)";
-                        foreach (var title in titles)
+                        return Update(() =>
                         {
-                            live.Add(Step(test, title, "Na fila", DiagnosticStatus.Pending));
+                            searching.Status = titles.Length == 0 ? DiagnosticStatus.Ok : DiagnosticStatus.Info;
+                            searching.Value = titles.Length == 0 ? "Nenhum driver novo" : $"{titles.Length} driver(s) encontrado(s)";
+                            foreach (var title in titles)
+                            {
+                                var queued = Item(title, "Na fila", DiagnosticStatus.Pending);
+                                live.Add(queued);
+                                test.Items.Add(queued);
+                            }
+                        });
+                    }
+                    foreach (var (prefix, text) in new[] { ("##DL ", "Baixando..."), ("##IN ", "Instalando..."), ("##DONE ", "Terminado") })
+                    {
+                        if (TryDriverStep(line, prefix, live, out var item))
+                        {
+                            return Update(() =>
+                            {
+                                item.Status = prefix == "##DONE " ? DiagnosticStatus.Info : DiagnosticStatus.Running;
+                                item.Value = prefix == "##DONE " ? text : $"{text} (desde {DateTime.Now:HH:mm})";
+                            });
                         }
                     }
-                    else if (TryDriverStep(line, "##DL ", live, out var item))
-                    {
-                        item.Status = DiagnosticStatus.Running;
-                        item.Value = "Baixando...";
-                    }
-                    else if (TryDriverStep(line, "##IN ", live, out item))
-                    {
-                        item.Status = DiagnosticStatus.Running;
-                        item.Value = "Instalando...";
-                    }
-                    else if (TryDriverStep(line, "##DONE ", live, out item))
-                    {
-                        item.Status = DiagnosticStatus.Info;
-                        item.Value = "Terminado";
-                    }
-                    else
-                    {
-                        return;
-                    }
-                    await progress();
+                    return Task.CompletedTask;
                 }
-                var (exit, output) = await WindowsMaintenance.RunPowerShellWithProgress(WindowsMaintenance.DriverInstallScript, 60 * 60, OnLine, ct);
-                // O resultado final (abaixo) refaz a lista com o que cada driver deu.
+
+                using var monitorCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var monitorLoop = Task.Run(async () =>
+                {
+                    try
+                    {
+                        while (true)
+                        {
+                            await Task.Delay(TimeSpan.FromSeconds(20), monitorCts.Token);
+                            await Update(monitor.Refresh);
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // Terminou.
+                    }
+                    catch (Exception)
+                    {
+                        // O monitor é só informativo.
+                    }
+                }, CancellationToken.None);
+
+                (int exit, string output) runResult;
+                try
+                {
+                    runResult = await WindowsMaintenance.RunPowerShellWithProgress(WindowsMaintenance.DriverInstallScript, 60 * 60, OnLine, ct);
+                }
+                finally
+                {
+                    monitorCts.Cancel();
+                    await monitorLoop;
+                }
+                var (exit, output) = runResult;
+                monitor.Refresh();
+                monitor.Finish();
+                // O resultado final (abaixo) refaz a lista com o que cada driver deu; fica só o resumo do andamento.
                 test.Items.RemoveRange(firstLive, test.Items.Count - firstLive);
+                test.Items.Add(monitor.Progress);
+                if (monitor.LastEvent.Value != "Nenhum ainda")
+                {
+                    test.Items.Add(monitor.LastEvent);
+                }
                 var json = WindowsMaintenance.JsonAfterMarker(output);
                 if (json is null)
                 {

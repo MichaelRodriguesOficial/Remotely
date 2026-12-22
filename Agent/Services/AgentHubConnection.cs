@@ -318,6 +318,21 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
     private byte[]? _pendingDiagnosticReport;
 
+    private async Task SendDiagnosticHeartbeat(DiagnosticReport report, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (_hubConnection?.State == HubConnectionState.Connected)
+            {
+                await _hubConnection.SendAsync("ReportDiagnostics", DiagnosticSerializer.Compress(report), cancellationToken);
+            }
+        }
+        catch
+        {
+            // Só sinal de vida: o próximo andamento de verdade vai de qualquer jeito.
+        }
+    }
+
     private async Task ResendPendingDiagnosticReport()
     {
         if (Interlocked.Exchange(ref _pendingDiagnosticReport, null) is not { } payload || _hubConnection is null)
@@ -406,7 +421,22 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
                 cts.CancelAfter(timeout);
                 _currentDiagnosticsCts = cts;
 
-                await job(report => SendDiagnosticReport(report, cts.Token), cts.Token);
+                // Sinal de vida: reenvia o último andamento a cada minuto, mesmo quando um passo demora
+                // (o painel avisa quando o agente fica muito tempo sem dar notícia).
+                DiagnosticReport? last = null;
+                using var heartbeat = new System.Threading.Timer(_ =>
+                {
+                    if (last is { Completed: false } current)
+                    {
+                        _ = SendDiagnosticHeartbeat(current, cts.Token);
+                    }
+                }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+
+                await job(report =>
+                {
+                    last = report;
+                    return SendDiagnosticReport(report, cts.Token);
+                }, cts.Token);
             }
             catch (Exception ex)
             {
