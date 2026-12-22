@@ -132,9 +132,17 @@ function Run-StartupChecks {
 }
 
 function Stop-Remotely {
+	Stop-Service -Name Remotely_Service -Force -ErrorAction SilentlyContinue
 	Start-Process -FilePath "cmd.exe" -ArgumentList "/c sc delete Remotely_Service" -Wait -WindowStyle Hidden
 	Stop-Process -Name Remotely_Agent -Force -ErrorAction SilentlyContinue
 	Stop-Process -Name Remotely_Desktop -Force -ErrorAction SilentlyContinue
+	# Qualquer outro programa aberto de dentro da pasta (versoes antigas tinham outros nomes) travaria os arquivos.
+	Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$InstallPath\", [System.StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
+	# O servico so some de verdade quando para; ate la o New-Service falharia ("marcado para exclusao").
+	for ($i = 0; $i -lt 30 -and (Get-Service -Name Remotely_Service -ErrorAction SilentlyContinue); $i++) {
+		Start-Sleep -Seconds 1
+	}
+	Start-Sleep -Seconds 1
 }
 
 function Uninstall-Remotely {
@@ -215,9 +223,21 @@ function Install-Remotely {
 	}
 
 	Stop-Remotely
-	Get-ChildItem -Path $InstallPath | Where-Object { $_.Name -notlike "ConnectionInfo.json" } | Remove-Item -Recurse -Force
+	Get-ChildItem -Path $InstallPath | Where-Object { $_.Name -notlike "ConnectionInfo.json" } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
-	Expand-Archive -Path $PackagePath -DestinationPath "$InstallPath" -Force
+	# Um arquivo ainda preso (antivirus, programa fechando) nao pode deixar o computador sem agente: tenta de novo.
+	for ($i = 1; $i -le 5; $i++) {
+		try {
+			Expand-Archive -Path $PackagePath -DestinationPath "$InstallPath" -Force -ErrorAction Stop
+			break
+		}
+		catch {
+			Write-Log "Extracao falhou (tentativa $i): $($_.Exception.Message)"
+			if ($i -eq 5) { throw }
+			Stop-Remotely
+			Start-Sleep -Seconds 5
+		}
+	}
 	Remove-Item -Path $DownloadDir -Recurse -Force -ErrorAction SilentlyContinue
 
 	New-Item -ItemType File -Path "$InstallPath\ConnectionInfo.json" -Value (ConvertTo-Json -InputObject $ConnectionInfo) -Force
@@ -234,6 +254,12 @@ function Install-Remotely {
 		Invoke-RestMethod -Method Post -ContentType "application/json" -Uri "$HostName/api/devices" -Body $Body
 	}
 
+	if (Get-Service -Name Remotely_Service -ErrorAction SilentlyContinue) {
+		Write-Log "Servico ainda existe; aguardando a exclusao terminar."
+		for ($i = 0; $i -lt 30 -and (Get-Service -Name Remotely_Service -ErrorAction SilentlyContinue); $i++) {
+			Start-Sleep -Seconds 1
+		}
+	}
 	New-Service -Name "Remotely_Service" -BinaryPathName "`"$InstallPath\Remotely_Agent.exe`"" -DisplayName "Remotely Service" -StartupType Automatic -Description "Background service that maintains a connection to the Remotely server.  The service is used for remote support and maintenance by this computer's administrators."
 	Start-Process -FilePath "cmd.exe" -ArgumentList "/c sc.exe failure `"Remotely_Service`" reset=5 actions=restart/5000" -Wait -WindowStyle Hidden
 	Start-Service -Name Remotely_Service

@@ -4332,3 +4332,11 @@ button.tag-chip { cursor: pointer; }
 .diag-score-good { color: #16a34a; background: rgba(22, 163, 74, 0.08); }
 .diag-score-mid { color: #d97706; background: rgba(217, 119, 6, 0.08); }
 .diag-score-bad { color: #dc2626; background: rgba(220, 38, 38, 0.08); }
+
+/* Mapa: filtro + botão de localizar todos; botão de localizar em cada computador da lista. */
+.dm-maptools { display: flex; gap: 0.4rem; align-items: center; }
+.dm-maplist li { display: flex; align-items: center; gap: 0.25rem; }
+    .dm-maplist li > button:first-child { flex: 1; min-width: 0; }
+    .dm-maplist li > button:first-child:disabled { cursor: default; background: none; }
+.dm-mapaction { all: unset; box-sizing: border-box; flex: none; width: 1.8rem; height: 1.8rem; display: inline-grid; place-items: center; border-radius: var(--rm-radius-xs); color: var(--rm-text-muted); cursor: pointer; font-size: 0.8rem; }
+    button.dm-mapaction:hover, button.dm-mapaction:focus-visible { background: var(--rm-surface-2); color: var(--rm-primary, #6366f1); }

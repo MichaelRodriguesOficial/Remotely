@@ -1,5 +1,17 @@
 ﻿# Changelog
 
+## v1.72.0 — Mapa com todos os computadores e reparo do agente
+
+**Mapa (Dispositivos › Mapa)**
+- A lista ao lado do mapa agora mostra todos os computadores, não só os que já tinham posição. Os sem posição aparecem como "Sem posição ainda" (online) ou "Offline, sem posição".
+- Ao abrir o mapa, os computadores online sem posição (ou com posição de mais de 6 horas) são localizados sozinhos, até 3 ao mesmo tempo, e entram no mapa assim que a posição chega. Se não der, a lista mostra o motivo.
+- Cada computador online tem um botão para localizar agora, e há um botão para localizar todos os online de uma vez (precisa da permissão "gerenciar dispositivos").
+
+**Agente**
+- App de suporte: quando o agente está instalado mas parado (por exemplo, uma atualização que não terminou), o app volta a oferecer "Instalar", que repara a instalação. Antes ele dizia que o suporte já estava instalado e não deixava instalar de novo.
+- Depois de instalar pelo app, ele espera o agente realmente rodar (até 1 minuto), e não só o arquivo de configuração aparecer.
+- Instalador do Windows (também usado na atualização): para o serviço antes de excluí-lo, fecha qualquer programa aberto de dentro da pasta do agente, espera o serviço antigo sumir antes de criar o novo e tenta extrair os arquivos até 5 vezes. Assim um arquivo preso não deixa mais o computador sem agente.
+
 ## v1.71.0 — Revisão de segurança e limpeza
 
 **Segurança**

@@ -3,9 +3,12 @@
 @using Remotely.Server.Services.Location
 @inject IDataService DataService
 @inject ILocationService Locations
+@inject ICircuitConnection CircuitConnection
+@inject IAccessProfileService AccessProfiles
 @inject IJSRuntime JsRuntime
 
-@* Modo Mapa da tela Dispositivos: última posição de cada computador. *@
+@* Modo Mapa da tela Dispositivos: todos os computadores, com a última posição de cada um. Ao abrir,
+   busca sozinho a posição dos computadores online que ainda não têm uma (ou que está velha). *@
 <div class="dm-maplayout">
     <div class="lo-map-wrap">
         <div id="@_mapId" class="lo-map dm-bigmap" role="region" aria-label="Mapa dos computadores"></div>
@@ -16,36 +19,70 @@
             <span><span class="ch-dot c0"></span> Offline</span>
             <span><span class="ch-dot fail"></span> Modo perdido</span>
         </div>
-        <input class="form-control form-control-sm" placeholder="Filtrar computador" aria-label="Filtrar computador" @bind="_filter" @bind:event="oninput" @bind:after="Redraw" />
+        <div class="dm-maptools">
+            <input class="form-control form-control-sm" placeholder="Filtrar computador" aria-label="Filtrar computador" @bind="_filter" @bind:event="oninput" @bind:after="Redraw" />
+            @if (CanLocate)
+            {
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Buscar de novo a posição de todos os computadores online"
+                        disabled="@(_pending > 0 || !_items.Any(x => x.Device.IsOnline))" @onclick="LocateAllOnline">
+                    <i class="fa-solid @(_pending > 0 ? "fa-circle-notch fa-spin" : "fa-location-crosshairs")"></i>
+                </button>
+            }
+        </div>
         <ul class="dm-maplist">
             @foreach (var item in Visible)
             {
                 <li>
-                    <button type="button" @onclick="() => Focus(item.Location)">
+                    <button type="button" disabled="@(item.Location is null)" @onclick="() => Focus(item)">
                         <span class="ch-dot @Css(item)"></span>
                         <span class="dm-mapname">
                             <strong>@item.Device.DeviceName</strong>
-                            <small class="truncate" title="@item.Location.Address">@item.Location.CapturedAt.ToLocalTime().ToString("dd/MM HH:mm") · @(item.Location.Address ?? LocationSources.Label(item.Location.Source))</small>
+                            <small class="truncate" title="@Detail(item)">@Detail(item)</small>
                         </span>
                     </button>
+                    @if (item.Locating)
+                    {
+                        <span class="dm-mapaction" title="Buscando a posição"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+                    }
+                    else if (CanLocate && item.Device.IsOnline)
+                    {
+                        <button type="button" class="dm-mapaction" title="Localizar agora" aria-label="Localizar @item.Device.DeviceName agora" @onclick="() => LocateOne(item)">
+                            <i class="fa-solid fa-location-crosshairs"></i>
+                        </button>
+                    }
                 </li>
             }
         </ul>
-        @if (_withoutLocation > 0)
+        @if (_items.Any(x => x.Location is null && !x.Device.IsOnline))
         {
-            <p class="st-muted dm-mapnote">@_withoutLocation computador(es) ainda sem posição. Abra o computador → Localização → "Localizar agora".</p>
+            <p class="st-muted dm-mapnote">Computadores offline sem posição aparecem no mapa quando voltarem a ficar online.</p>
         }
     </aside>
 </div>
 
 @code {
-    private sealed record Item(Device Device, DeviceLocation Location, bool Lost);
+    private sealed class Item(Device device, DeviceLocation? location, bool lost)
+    {
+        public Device Device { get; } = device;
+        public DeviceLocation? Location { get; set; } = location;
+        public bool Lost { get; } = lost;
+        public bool Locating { get; set; }
+        public string? Problem { get; set; }
+    }
+
+    /// <summary>Posição mais velha que isso é buscada de novo ao abrir o mapa (computador online).</summary>
+    private static readonly TimeSpan RefreshAfter = TimeSpan.FromHours(6);
 
     private readonly string _mapId = "dm-map-" + Guid.NewGuid().ToString("N")[..8];
+    private readonly CancellationTokenSource _cts = new();
+    private readonly SemaphoreSlim _locateLimit = new(3, 3);
     private List<Item> _items = [];
-    private int _withoutLocation;
     private string? _filter;
     private bool _dirty;
+    private bool _autoLocated;
+    private int _pending;
+
+    private bool CanLocate => User is not null && AccessProfiles.GetPermissions(User).ManageDevices;
 
     private IEnumerable<Item> Visible => string.IsNullOrWhiteSpace(_filter)
         ? _items
@@ -62,13 +99,14 @@
         var devices = DataService.GetDevicesForUser(User.UserName!).ToList();
         var latest = await Locations.GetLatest(User.OrganizationID);
         var lost = await Locations.GetLostModes(User.OrganizationID);
+        // Todos os computadores: com posição primeiro (modo perdido no topo), depois os online sem posição.
         _items = devices
-            .Where(x => latest.ContainsKey(x.ID))
-            .Select(x => new Item(x, latest[x.ID], lost.ContainsKey(x.ID)))
+            .Select(x => new Item(x, latest.GetValueOrDefault(x.ID), lost.ContainsKey(x.ID)))
             .OrderByDescending(x => x.Lost)
+            .ThenByDescending(x => x.Location is not null)
+            .ThenByDescending(x => x.Device.IsOnline)
             .ThenBy(x => x.Device.DeviceName)
             .ToList();
-        _withoutLocation = devices.Count - _items.Count;
         _dirty = true;
     }
 
@@ -78,6 +116,17 @@
         {
             _dirty = false;
             await Draw();
+        }
+        if (!_autoLocated && _items.Count > 0)
+        {
+            _autoLocated = true;
+            // Online sem posição, ou com posição velha: busca sozinho, sem travar a tela.
+            var stale = _items.Where(x => x.Device.IsOnline &&
+                (x.Location is null || DateTimeOffset.Now - x.Location.CapturedAt > RefreshAfter)).ToList();
+            if (CanLocate && stale.Count > 0)
+            {
+                _ = LocateMany(stale);
+            }
         }
     }
 
@@ -89,11 +138,96 @@
 
     private static string Css(Item item) => item.Lost ? "fail" : item.Device.IsOnline ? "ok" : "c0";
 
+    private static string Detail(Item item)
+    {
+        if (item.Locating)
+        {
+            return "Buscando a posição...";
+        }
+        if (item.Location is { } location)
+        {
+            return $"{location.CapturedAt.ToLocalTime():dd/MM HH:mm} · {location.Address ?? LocationSources.Label(location.Source)}";
+        }
+        if (item.Problem is not null)
+        {
+            return "Sem posição: " + item.Problem;
+        }
+        return item.Device.IsOnline ? "Sem posição ainda" : "Offline, sem posição";
+    }
+
+    private Task LocateAllOnline() => LocateMany(_items.Where(x => x.Device.IsOnline).ToList());
+
+    private Task LocateOne(Item item) => LocateMany([item]);
+
+    private async Task LocateMany(List<Item> items)
+    {
+        var work = items.Where(x => !x.Locating).ToList();
+        foreach (var item in work)
+        {
+            item.Locating = true;
+            item.Problem = null;
+        }
+        Interlocked.Add(ref _pending, work.Count);
+        await InvokeAsync(StateHasChanged);
+        await Task.WhenAll(work.Select(Locate));
+    }
+
+    private async Task Locate(Item item)
+    {
+        try
+        {
+            await _locateLimit.WaitAsync(_cts.Token);
+            try
+            {
+                var enableService = await Locations.GetEnableWindowsLocation(item.Device.ID);
+                var result = await CircuitConnection.LocateDevice(item.Device.ID, enableService);
+                if (result.IsSuccess)
+                {
+                    item.Location = result.Value.Location;
+                }
+                else
+                {
+                    item.Problem = result.Reason;
+                }
+            }
+            finally
+            {
+                _locateLimit.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            item.Problem = "não foi possível buscar agora.";
+        }
+        finally
+        {
+            item.Locating = false;
+            Interlocked.Decrement(ref _pending);
+        }
+
+        if (_cts.IsCancellationRequested)
+        {
+            return;
+        }
+        _dirty = true;
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
     private async Task Draw()
     {
-        var points = Visible.Select(x => new
+        var points = Visible.Where(x => x.Location is not null).Select(x => new
         {
-            lat = x.Location.Latitude,
+            lat = x.Location!.Latitude,
             lng = x.Location.Longitude,
             accuracy = (double?)null,
             title = x.Device.DeviceName,
@@ -111,8 +245,12 @@
         }
     }
 
-    private async Task Focus(DeviceLocation location)
+    private async Task Focus(Item item)
     {
+        if (item.Location is not { } location)
+        {
+            return;
+        }
         try
         {
             await JsRuntime.InvokeVoidAsync("rmMap.focus", _mapId, location.Latitude, location.Longitude, 15);
@@ -124,6 +262,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _cts.Cancel();
         Dispose();
         try
         {

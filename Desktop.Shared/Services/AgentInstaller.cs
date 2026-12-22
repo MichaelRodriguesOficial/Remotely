@@ -170,12 +170,12 @@ public class AgentInstaller : IAgentInstaller
         return await WaitForAgent(cancellationToken);
     }
 
-    /// <summary>O instalador termina antes do serviço subir: espera a configuração do agente aparecer.</summary>
+    /// <summary>O instalador termina antes do serviço subir: espera o agente estar rodando (até 1 minuto).</summary>
     private static async Task<AgentInstallResult> WaitForAgent(CancellationToken cancellationToken)
     {
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < 120; i++)
         {
-            if (TrustedServer.IsAgentInstalled())
+            if (TrustedServer.IsAgentRunning())
             {
                 return new(AgentInstallOutcome.Installed,
                     "Pronto! Este computador agora aparece no painel do suporte, e o técnico pode ajudar mesmo sem você abrir o app.");

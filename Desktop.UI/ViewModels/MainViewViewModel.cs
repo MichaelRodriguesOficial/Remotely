@@ -233,7 +233,7 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
         }
     }
 
-    public bool IsAgentInstalled => TrustedServer.IsAgentInstalled();
+    public bool IsAgentInstalled => TrustedServer.IsAgentRunning();
 
     public bool IsChoiceVisible => State == MainViewState.Choice;
 
@@ -322,9 +322,10 @@ public class MainViewViewModel : BrandedViewModelBase, IMainViewViewModel
         }
 
 
-        // App baixado do painel num computador sem o agente: o usuário escolhe, como no TeamViewer.
+        // App baixado do painel num computador sem o agente (ou com o agente parado, por exemplo depois de
+        // uma atualização que não terminou): o usuário escolhe, como no TeamViewer. Instalar repara.
         if (_appState.ServerSource == TrustedServerSource.Embedded &&
-            !TrustedServer.IsAgentInstalled() &&
+            !TrustedServer.IsAgentRunning() &&
             _agentInstaller.CanInstall)
         {
             State = MainViewState.Choice;

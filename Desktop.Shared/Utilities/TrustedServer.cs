@@ -60,6 +60,38 @@ public static class TrustedServer
     /// <summary>O agente está instalado (existe a configuração dele).</summary>
     public static bool IsAgentInstalled() => File.Exists(Path.Combine(AgentDirectory, "ConnectionInfo.json"));
 
+    /// <summary>
+    /// O agente está instalado e funcionando: tem a configuração, o executável e o processo do serviço rodando.
+    /// Uma atualização que parou no meio deixa só a configuração; aí o app oferece instalar de novo.
+    /// </summary>
+    public static bool IsAgentRunning()
+    {
+        if (!IsAgentInstalled())
+        {
+            return false;
+        }
+        try
+        {
+            var exe = OperatingSystem.IsWindows() ? "Remotely_Agent.exe" : "Remotely_Agent";
+            if (!File.Exists(Path.Combine(AgentDirectory, exe)))
+            {
+                return false;
+            }
+            var processes = System.Diagnostics.Process.GetProcessesByName("Remotely_Agent");
+            var running = processes.Length > 0;
+            foreach (var process in processes)
+            {
+                process.Dispose();
+            }
+            return running;
+        }
+        catch
+        {
+            // Sem como conferir: considera funcionando (comportamento de antes).
+            return true;
+        }
+    }
+
     /// <summary>Este executável é a cópia que o agente instalou (dentro da pasta do agente).</summary>
     public static bool IsRunningFromAgent(string processPath)
     {
