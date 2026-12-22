@@ -20,23 +20,6 @@ namespace Remotely.Agent.Services.Diagnostics;
 internal static partial class RepairRunner
 {
     [SupportedOSPlatform("windows")]
-    /// <summary>"##DL 3" -> item do 4º driver da lista.</summary>
-    private static bool TryDriverStep(string line, string prefix, List<DiagnosticItem> live, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out DiagnosticItem? item)
-    {
-        item = null;
-        if (!line.StartsWith(prefix, StringComparison.Ordinal))
-        {
-            return false;
-        }
-        var index = line[prefix.Length..].Split(' ')[0];
-        if (int.TryParse(index, out var n) && n >= 0 && n < live.Count)
-        {
-            item = live[n];
-            return true;
-        }
-        return false;
-    }
-
     private static async Task RunMaintenance(DiagnosticTestResult test, DiagnosticRepairs.RepairInfo repair, string target, Func<Task> progress, CancellationToken ct)
     {
         switch (repair.Id)
@@ -268,5 +251,22 @@ internal static partial class RepairRunner
         {
             return [];
         }
+    }
+
+    /// <summary>"##DL 3" -> item do 4º driver da lista.</summary>
+    private static bool TryDriverStep(string line, string prefix, List<DiagnosticItem> live, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out DiagnosticItem? item)
+    {
+        item = null;
+        if (!line.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+        var index = line[prefix.Length..].Split(' ')[0];
+        if (int.TryParse(index, out var n) && n >= 0 && n < live.Count)
+        {
+            item = live[n];
+            return true;
+        }
+        return false;
     }
 }
