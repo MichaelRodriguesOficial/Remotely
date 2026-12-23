@@ -70,7 +70,7 @@ check_error() {
             log_info "A instalação atual não foi alterada. Religando o serviço..."
             systemctl start remotely 2>/dev/null || true
         else
-            log_warning "Execute o rollback: sudo ./update-remotely.sh --rollback $BACKUP_NAME"
+            log_warning "Execute o rollback: sudo ./remotely_upgrade.sh --rollback $BACKUP_NAME"
         fi
         exit 1
     fi
@@ -84,10 +84,10 @@ show_usage() {
     echo "╚═══════════════════════════════════════════════════════════════╝"
     echo ""
     echo "Uso:"
-    echo "  sudo ./update-remotely.sh                    # Atualização normal"
-    echo "  sudo ./update-remotely.sh --rollback NOME    # Restaurar backup"
-    echo "  sudo ./update-remotely.sh --list-backups     # Listar backups"
-    echo "  sudo ./update-remotely.sh --version v1.0.0   # Instalar uma versão específica"
+    echo "  sudo ./remotely_upgrade.sh                    # Atualização normal"
+    echo "  sudo ./remotely_upgrade.sh --rollback NOME    # Restaurar backup"
+    echo "  sudo ./remotely_upgrade.sh --list-backups     # Listar backups"
+    echo "  sudo ./remotely_upgrade.sh --version v1.0.0   # Instalar uma versão específica"
     echo ""
     exit 0
 }
@@ -122,7 +122,7 @@ list_backups() {
     echo "═══════════════════════════════════════════════════════════════"
     echo ""
     echo "Para restaurar um backup:"
-    echo "  sudo ./update-remotely.sh --rollback NOME_DO_BACKUP"
+    echo "  sudo ./remotely_upgrade.sh --rollback NOME_DO_BACKUP"
     echo ""
     exit 0
 }
@@ -133,7 +133,7 @@ rollback() {
     
     if [ -z "$BACKUP_TO_RESTORE" ]; then
         log_error "Especifique o nome do backup para restaurar"
-        echo "Use: sudo ./update-remotely.sh --list-backups"
+        echo "Use: sudo ./remotely_upgrade.sh --list-backups"
         exit 1
     fi
     
@@ -230,7 +230,7 @@ echo ""
 # Verificar se está rodando como root
 if [ "$EUID" -ne 0 ]; then 
     log_error "Este script precisa ser executado com sudo"
-    echo "Use: sudo ./update-remotely.sh"
+    echo "Use: sudo ./remotely_upgrade.sh"
     exit 1
 fi
 
@@ -356,7 +356,7 @@ Backup criado em: $(date)
 Versão: $CURRENT_VERSION
 Status do serviço: $SERVICE_STATUS
 Tamanho do banco: ${DB_SIZE:-N/A}
-Comando para restaurar: sudo ./update-remotely.sh --rollback $BACKUP_NAME
+Comando para restaurar: sudo ./remotely_upgrade.sh --rollback $BACKUP_NAME
 EOF
 
 BACKUP_SIZE=$(du -sh "$BACKUP_DIR/$BACKUP_NAME" | cut -f1)
@@ -638,8 +638,8 @@ echo "│ 📋 COMANDOS ÚTEIS                                           │"
 echo "├─────────────────────────────────────────────────────────────┤"
 echo "│ Ver status:       sudo systemctl status remotely            │"
 echo "│ Ver logs:         sudo journalctl -u remotely -f            │"
-echo "│ Listar backups:   sudo ./update-remotely.sh --list-backups  │"
-echo "│ Fazer rollback:   sudo ./update-remotely.sh --rollback ...  │"
+echo "│ Listar backups:   sudo ./remotely_upgrade.sh --list-backups │"
+echo "│ Fazer rollback:   sudo ./remotely_upgrade.sh --rollback ... │"
 echo "└─────────────────────────────────────────────────────────────┘"
 echo ""
 
@@ -648,7 +648,7 @@ echo "│ 🔄 ROLLBACK (SE NECESSÁRIO)                                 │"
 echo "├─────────────────────────────────────────────────────────────┤"
 echo "│ Se houver problemas, restaure o backup anterior:            │"
 echo "│                                                              │"
-echo "│ sudo ./update-remotely.sh --rollback $BACKUP_NAME"
+echo "│ sudo ./remotely_upgrade.sh --rollback $BACKUP_NAME"
 echo "└─────────────────────────────────────────────────────────────┘"
 echo ""
 

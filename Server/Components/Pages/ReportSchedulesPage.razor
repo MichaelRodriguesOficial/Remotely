@@ -8,7 +8,7 @@
 @inject IToastService ToastService
 
 <PageHeader Title="Relatórios agendados"
-            Subtitle="Inventário, conformidade, acessos remotos, incidentes e aceites do termo, enviados sozinhos por e-mail (com CSV) ou por webhook."
+            Subtitle="Inventário, conformidade, acessos remotos e incidentes, enviados sozinhos por e-mail (com CSV) ou por webhook."
             Icon="fa-solid fa-calendar-check">
     <Actions>
         @if (CanEdit && _editing is null)
@@ -170,7 +170,7 @@ else if (_schedules.Count == 0)
     <div class="po-empty mt-3">
         <div class="empty-icon"><i class="fa-solid fa-calendar-check"></i></div>
         <h3>Nenhum relatório agendado</h3>
-        <p>Exemplos: inventário toda segunda às 8h para o financeiro; acessos remotos do mês para a auditoria; aceites do termo para o RH.</p>
+        <p>Exemplos: inventário toda segunda às 8h para o financeiro; acessos remotos do mês para a auditoria.</p>
         <button type="button" class="btn btn-primary" @onclick="() => Open(null)"><i class="fa-solid fa-plus"></i> Novo relatório</button>
     </div>
 }

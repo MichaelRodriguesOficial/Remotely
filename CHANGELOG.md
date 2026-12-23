@@ -1,5 +1,14 @@
 ﻿# Changelog
 
+## v1.73.1 — Textos antigos corrigidos
+
+- **Relatórios:** a página não cita mais "aceites do termo", recurso que já tinha saído.
+- **Configuração do servidor › Acesso remoto** e **Políticas:** o caminho indicado agora é o do menu atual, **Administração › Grupos de dispositivos**.
+- **remotely_upgrade.sh:** a ajuda e as mensagens de backup mostram o nome certo do script.
+- **Docker:** o `docker-compose.yml` e o `.env.example` instalavam a versão 1.2.1 por padrão; agora instalam a mais recente.
+- **README** refeito para a versão atual, com imagens novas.
+- **GitHub:** o modelo de pull request não pede mais para ceder os direitos à Immense Networks, e o de relato de erro aponta para o README deste projeto.
+
 ## v1.73.0 — Acompanhar diagnósticos e reparos de verdade
 
 **Reparo "Instalar drivers do Windows Update"**

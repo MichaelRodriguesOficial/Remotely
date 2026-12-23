@@ -301,7 +301,7 @@ organização, e o cadastro público é desativado em seguida.
 |---|---|
 | **Dados** | Volume `remotely-data`, montado em `/app/AppData`: banco SQLite, logs, gravações e chaves de criptografia. **Faça backup dele.** |
 | **Pasta do host** | Monte `/sua/pasta:/app/AppData` e rode `sudo chown -R 1654:1654 /sua/pasta` (o container roda como `app`). |
-| **Versão** | `REMOTELY_TAG` no `.env`: `latest` ou uma versão fixa, como `1.73.0`. |
+| **Versão** | `REMOTELY_TAG` no `.env`: `latest` ou uma versão fixa, como `1.73.1`. |
 | **Atualizar** | `docker compose pull && docker compose up -d` |
 
 A imagem também está em `ghcr.io/michaelrodriguesoficial/remotely`.
@@ -314,7 +314,7 @@ Encrypt), baixa o servidor do último release e cria o serviço `remotely`.
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/MichaelRodriguesOficial/Remotely/master/remotely_install.sh
 chmod +x remotely_install.sh
-sudo ./remotely_install.sh                              # ou: sudo REMOTELY_VERSION=v1.73.0 ./remotely_install.sh
+sudo ./remotely_install.sh                              # ou: sudo REMOTELY_VERSION=v1.73.1 ./remotely_install.sh
 ```
 
 | Script | Para que serve |
