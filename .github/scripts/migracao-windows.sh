@@ -15,7 +15,7 @@ dump() {
   tail -n 40 /c/ProgramData/*/Logs/*Agent*/*.log 2>/dev/null; tail -n 60 "$SRV/server.log"
 }
 [ -f old.zip ] || curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.73.1/Remotely_Agents.zip" -o old.zip
-unzip -oq old.zip Remotely-Win-x64.zip Install-Remotely.ps1
+"$PY" -c "import zipfile;z=zipfile.ZipFile('old.zip');[z.extract(n) for n in ('Remotely-Win-x64.zip','Install-Remotely.ps1')]"
 
 (cd "$SRV" && ASPNETCORE_URLS=$BASE ASPNETCORE_ENVIRONMENT=Production ./Monitaris_Server.exe > server.log 2>&1 &)
 wait_server || { cat "$SRV/server.log"; fail "Servidor não respondeu no Windows"; }
