@@ -10,7 +10,7 @@ svc() { ps -Command "(Get-Service -Name $1 -ErrorAction SilentlyContinue).Status
 PF="/c/Program Files"; LOG="$TEMP/Monitaris_Install.txt"
 dump() {
   echo "Remotely_Service=$(svc Remotely_Service) Monitaris_Service=$(svc Monitaris_Service)"
-  ls -la "$PF/Monitaris" "$PF/Remotely" 2>&1 | head -30
+  ls "$PF/Monitaris" 2>&1 | wc -l; echo "Pasta antiga:"; ls -laR "$PF/Remotely" /c/ProgramData/Remotely 2>&1 | head -30
   for l in "$LOG" /c/Windows/Temp/Monitaris_Install.txt /c/Windows/SystemTemp/Monitaris_Install.txt; do [ -f "$l" ] && { echo "== $l"; iconv -f UTF-16LE -t UTF-8 "$l" 2>/dev/null || cat "$l"; }; done
   tail -n 40 /c/ProgramData/*/Logs/*Agent*/*.log 2>/dev/null; tail -n 60 "$SRV/server.log"
 }

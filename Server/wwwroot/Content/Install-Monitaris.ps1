@@ -202,8 +202,17 @@ function Remove-OldRegistration {
 function Remove-OldAgent {
 	Suspend-OldAgent
 	Start-Process -FilePath "cmd.exe" -ArgumentList "/c sc.exe delete $OldServiceName" -Wait -WindowStyle Hidden
-	Remove-Item -Path $OldInstallPath -Recurse -Force -ErrorAction SilentlyContinue
-	Remove-Item -Path $OldDataPath -Recurse -Force -ErrorAction SilentlyContinue
+	# Um programa que ainda esta fechando pode segurar a pasta por alguns segundos.
+	for ($i = 0; $i -lt 15 -and ((Test-Path -Path $OldInstallPath) -or (Test-Path -Path $OldDataPath)); $i++) {
+		Remove-Item -Path $OldInstallPath, $OldDataPath -Recurse -Force -ErrorAction SilentlyContinue
+		Start-Sleep -Seconds 1
+	}
+	foreach ($Folder in $OldInstallPath, $OldDataPath) {
+		if (Test-Path -Path $Folder) {
+			$Left = @(Get-ChildItem -Path $Folder -Recurse -Force -ErrorAction SilentlyContinue)
+			Write-Log "A pasta $Folder ficou para tras com $($Left.Count) itens. $(($Left | Select-Object -First 5 -ExpandProperty FullName) -join '; ')"
+		}
+	}
 }
 
 # Copias do registro, modo perdido e logs. O robocopy leva junto as permissoes de cada arquivo.
