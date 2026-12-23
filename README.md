@@ -5,8 +5,8 @@
 <h1 align="center">Remotely</h1>
 
 <p align="center">
-  <b>Acesso remoto, inventário e diagnóstico dos computadores da empresa, num painel em português.</b><br>
-  Controle a tela, rode scripts, descubra o que está errado e registre o atendimento no GLPI, tudo no seu próprio servidor.
+  <b>Acesso remoto e gestão dos computadores da empresa, em português e no seu próprio servidor.</b><br>
+  Controle a tela, veja o inventário, conserte problemas, instale programas e receba avisos, tudo num painel só.
 </p>
 
 <p align="center">
@@ -20,6 +20,7 @@
 </p>
 
 <p align="center">
+  <a href="#recursos">Recursos</a> ·
   <a href="#como-usar">Como usar</a> ·
   <a href="#instalacao">Instalação</a> ·
   <a href="#configuracao">Configuração</a> ·
@@ -30,66 +31,83 @@
 </p>
 
 <p align="center">
-  <img src=".github/media/visao-geral.gif" width="880" alt="Visão geral: dispositivos, inventário, diagnóstico, sessões remotas e controle remoto">
-  <br><sub>Dispositivos, inventário, diagnóstico e histórico de sessões, e o controle remoto com atalhos, tela preta e painel do computador.</sub>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/media/painel-escuro.png">
+    <img src=".github/media/painel-claro.png" width="900" alt="Painel do Remotely: computadores online, conformidade, sistemas, acessos remotos e implantações por dia">
+  </picture>
+  <br><sub>O Painel, primeira tela depois do login. Tem tema claro e escuro.</sub>
 </p>
 
 ---
 
 Fork mantido do [immense/Remotely](https://github.com/immense/Remotely), cujo desenvolvimento foi encerrado em dezembro de 2024.
-Aqui o projeto continua com correções de segurança, interface nova em português, inventário, diagnóstico, integração com o GLPI e
-tudo em **.NET 10** (servidor, agentes e app do usuário).
+Aqui o projeto continua em **.NET 10**, com interface nova em português, correções de segurança e muito mais do que o acesso remoto.
 
-## ✨ Destaques
+<a id="recursos"></a>
+
+## ✨ Recursos
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🖥️ Controle remoto de verdade
-**Chat** com emojis, imagens e documentos durante o acesso, copiar e colar texto e arquivos entre os dois computadores, menu de **atalhos** (Win+R, Ctrl+Alt+Del, Alt+Tab…),
-enviar e baixar arquivos escolhendo a pasta, **tela preta** para o usuário, **reiniciar e voltar** (também em modo de
-segurança) e painel lateral com os dados e o terminal do computador.
+### 🖥️ Controle remoto
+Vídeo H.265 ou H.264 em até 60 quadros por segundo, som do computador, chat, copiar e colar texto e arquivos, atalhos do Windows,
+**tela preta**, troca de usuário e **reiniciar e voltar**, também em modo de segurança.
 
 </td>
 <td width="50%" valign="top">
 
-### 📦 Inventário no estilo do GLPI
-Fabricante, modelo, séries, BIOS, placa-mãe, processadores, memórias, discos, rede, monitores, softwares, antivírus e
-BitLocker, com **busca em tudo** (`fabricante:dell software:zoom -status:offline`), colunas que você escolhe e ações
-em lote.
+### 🩺 Diagnóstico e reparo
+**Nota de saúde de 0 a 100**, discos, bateria, telas azuis com a causa provável, rede, programas e drivers desatualizados.
+O botão **Corrigir** conserta e testa de novo, com o andamento ao vivo.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 
-### 🩺 Diagnóstico e reparo
-Saúde dos discos (SMART), bateria, dispositivos com erro, telas azuis, rede, atualizações e antivírus. Cada problema tem
-um botão **Corrigir** (chkdsk, limpeza, sfc/DISM, rede, Windows Update…) que testa de novo no fim. Também agenda.
+### 📦 Inventário
+Hardware, softwares, monitores, antivírus e patrimônio, com **busca em tudo**
+(`fabricante:dell software:zoom -status:offline`), colunas à sua escolha e exportação.
+
+</td>
+<td width="50%" valign="top">
+
+### 🚀 Deploy e políticas
+Instale programas (MSI, EXE, winget, Linux), atualizações do Windows, chaves de registro e scripts em vários computadores, agora,
+agendado ou como rotina. **Políticas** mantêm cada grupo no padrão.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🔔 Monitoramento
+Avisa quando um computador cai, o disco enche, um serviço para, a bateria está gasta, aparece um software proibido ou o
+notebook sai da área. No painel, por **e-mail** ou **webhook** (n8n).
+
+</td>
+<td width="50%" valign="top">
+
+### 🛡️ Conformidade
+Confere BitLocker, antivírus, firewall, Windows Update, Secure Boot, TPM e UAC. Guarda as **chaves do BitLocker**
+criptografadas e registra quem consultou.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 📍 Computador perdido
+**Mapa** com a última posição conhecida, bloqueio, **modo perdido** com mensagem na tela e **apagar dados** à distância, com confirmação dupla.
 
 </td>
 <td width="50%" valign="top">
 
 ### 🧾 Tudo registrado
-**Histórico de sessões**: quem acessou, quando, por quanto tempo e como terminou. Ao encerrar, o técnico **anota o que
-fez** e pode mandar como acompanhamento ou chamado novo no **GLPI**. Gravação das sessões por grupo.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### ⚡ Scripts e terminal
-Biblioteca de scripts em pastas, execução em vários computadores ao mesmo tempo, agendamentos, **scripts rápidos** com
-um clique e terminal direto na tela de dispositivos. O histórico guarda a saída de cada execução.
-
-</td>
-<td width="50%" valign="top">
-
-### 🔐 Seguro por padrão
-**Chave por computador** (um computador não se passa por outro), aceite do usuário, perfis de acesso, 2FA, bloqueio
-após tentativas, permissões conferidas no servidor e dezenas de correções em relação ao projeto original.
+Quem acessou, quando, por quanto tempo e o que fez, com gravação por grupo, anotação enviada ao **GLPI** e **relatórios
+agendados** por e-mail.
 
 </td>
 </tr>
@@ -97,15 +115,14 @@ após tentativas, permissões conferidas no servidor e dezenas de correções em
 <td width="50%" valign="top">
 
 ### 👥 Perfis e grupos
-Cada perfil define o que o técnico pode fazer (controlar ou só ver, arquivos, scripts, reparos) e quais grupos ele
-enxerga. Por grupo: **aceite do usuário**, tela preta, gravação e aviso por e-mail ou webhook (n8n).
+Perfis prontos (SuperAdmin, Administrador, Suporte N1, N2 e N3, Somente leitura) ou os seus, com os grupos que cada
+técnico enxerga.
 
 </td>
 <td width="50%" valign="top">
 
-### 🇧🇷 Em português e atualizado
-Interface toda em português, temas claro e escuro, .NET 10, imagem Docker sem root e scripts de instalação e atualização
-que preservam o banco e as chaves.
+### 🎨 Com a sua cara
+Nome, ícone, cores e textos do painel, do pedido de acesso, do app de suporte, do modo perdido e dos e-mails, com prévia.
 
 </td>
 </tr>
@@ -117,106 +134,150 @@ que preservam o banco e as chaves.
 |---|:---:|:---:|
 | Mantido e em .NET atual | ❌ arquivado, .NET 8 | ✅ .NET 10 |
 | Interface em português | — | ✅ |
+| Vídeo H.265/H.264 e som em Opus | — | ✅ |
 | Copiar e colar arquivos, atalhos do Windows, tela preta | — | ✅ |
+| Chat com emojis, imagens e documentos, também durante o acesso | só texto, fora do acesso | ✅ |
+| Aceite do usuário | só "pedir permissão" | ✅ por grupo: aceita sozinho, sempre exige ou não pergunta |
 | Inventário de hardware e software com busca | — | ✅ |
 | Diagnóstico com reparo em um clique | — | ✅ |
+| Processos, serviços, arquivos, registro, eventos e contas à distância | — | ✅ |
+| Pacotes, winget, Windows Update e políticas por grupo | só scripts | ✅ |
+| Monitoramento, conformidade, mapa e relatórios agendados | — | ✅ |
 | Histórico de sessões, anotação e chamado no GLPI | — | ✅ |
-| Chat com emojis, imagens e documentos, também durante o acesso | só texto, fora do acesso | ✅ |
-| Aceite do usuário e regras por grupo | só "pedir permissão" | ✅ aceita sozinho em X s, exige ou não pergunta |
 | Perfis de acesso por técnico | — | ✅ |
 | Um computador não consegue se passar por outro | — | ✅ chave por computador |
-| Scripts em pastas, agendamentos e scripts rápidos | básico | ✅ |
+
+### O que funciona em cada sistema
+
+| | Windows | Linux (Ubuntu e Debian) | macOS |
+|---|:---:|:---:|:---:|
+| Agente: inventário, scripts e terminal | ✅ | ✅ | ✅ |
+| Controle remoto e app de suporte | ✅ | ✅ com Xorg | — |
+| Tela preta, contas, registro, winget, Windows Update e a maior parte dos reparos | ✅ | — | — |
 
 <a id="como-usar"></a>
 
 ## 🎬 Como usar, área por área
 
-Gravado num servidor de demonstração com dados fictícios.
+As imagens são de um servidor de demonstração, com computadores e pessoas fictícios.
+
+### 📊 Painel
+
+Quantos computadores estão online, conformidade, discos cheios, implantações com erro, acessos por dia e a lista do que **precisa
+de atenção**. Filtre por grupo e clique num número para abrir a lista. Atualiza sozinho a cada minuto.
 
 ### 🏠 Dispositivos
 
-Todos os computadores em cards, com CPU, memória e disco ao vivo. Busque por nome, usuário, série ou patrimônio, filtre
-por grupo e abra o card para ver os detalhes. O menu **Mais** tem terminal, scripts rápidos, ligar (Wake-on-LAN),
-reiniciar, desligar e enviar arquivo. Marque vários e use o **Terminal** de baixo para rodar um comando em todos.
+Todos os computadores em cartões, com CPU, memória e disco ao vivo. Busque por nome, usuário, série, patrimônio ou tag e clique
+para abrir. Tudo do computador fica em abas: Resumo, Inventário, Diagnóstico, Eventos, Processos, Serviços, Arquivos,
+Registro, Contas, Localização e Conformidade. Marque vários para usar o terminal, scripts rápidos, ações e reparos em todos.
+A visão **Mapa** mostra a última posição conhecida de cada um.
 
-<p align="center"><img src=".github/media/dispositivos.gif" width="880" alt="Dispositivos: busca, card aberto, menu Mais e terminal"></p>
+<p align="center"><img src=".github/media/dispositivos.gif" width="900" alt="Dispositivos: busca, computador aberto e aba Conformidade com a nota"></p>
 
 ### 📦 Inventário
 
 A lista de todos os computadores, como a do GLPI. A busca procura em tudo, inclusive softwares e IPs:
 
-- texto livre: `chrome`, `"Windows 11"`, `PAT-001237`, `10.10.20.57`;
-- por campo: `tipo:notebook`, `fabricante:dell`, `software:zoom`, `local:matriz`, `status:offline`, `usuario:`, `patrimonio:`,
-  `serie:`, `modelo:`, `so:`, `cpu:`, `grupo:`, `ip:`, `mac:`, `antivirus:`;
-- excluir com `-` e combinar: `fabricante:dell software:chrome -status:offline`.
+- **texto livre:** `chrome`, `"Windows 11"`, `PAT-001237`, `10.10.20.57`;
+- **por campo:** `nome:`, `usuario:`, `local:`, `status:`, `serie:`, `tipo:`, `fabricante:`, `modelo:`, `so:`, `cpu:`,
+  `patrimonio:`, `grupo:`, `tag:`, `software:`, `ip:`, `mac:`, `antivirus:`, `agente:`;
+- **excluir e combinar:** `fabricante:dell software:chrome -status:offline`.
 
-Escolha e reordene as colunas, selecione computadores para **Ações** em lote, e exporte em PDF, Excel, HTML ou JSON (ou
-envie por e-mail). Dentro do computador: o inventário completo por seção e os **Eventos do Windows** com filtros.
+Escolha e reordene as colunas, faça ações em lote e exporte ou envie por e-mail.
 
-<p align="center"><img src=".github/media/inventario.gif" width="880" alt="Inventário: busca, filtros, colunas, ações em lote, inventário do computador e eventos"></p>
+<p align="center"><img src=".github/media/inventario.gif" width="900" alt="Inventário: busca por campo, colunas, exportação e softwares de um computador"></p>
 
 ### 🩺 Diagnóstico
 
-Cards de saúde e uma linha por computador com o resultado de cada teste. **Executar** roda testes rápidos, o completo
-(com estresse de CPU e teste de memória) ou os que você escolher, em um ou vários computadores. No computador, cada item
-com problema tem o botão **Corrigir**, com confirmação e novo teste no fim.
+Uma linha por computador, com a nota e o resultado de cada teste. Escolha os testes, clique em **Executar** e acompanhe um a um.
+Cada item com problema tem o botão **Corrigir** (limpeza, chkdsk, SFC e DISM, rede, impressão, Windows Update, drivers,
+programas…), com confirmação e novo teste no fim. Também roda sozinho, em **Configuração do servidor › Diagnóstico agendado**.
 
-<p align="center"><img src=".github/media/diagnostico.gif" width="880" alt="Diagnóstico: executar testes rápidos, ver o resultado e corrigir"></p>
+<p align="center"><img src=".github/media/diagnostico.gif" width="900" alt="Diagnóstico: lista com notas, testes, nota de saúde por etapa e botão Corrigir"></p>
 
 ### 🖥️ Controle remoto
 
-**Conectar** no card abre a tela do computador. Conforme a regra do grupo, o usuário vê um pedido de permissão que aceita
+**Conectar** abre a tela do computador. Conforme a regra do grupo, o usuário vê um pedido de permissão, que por padrão aceita
 sozinho em 30 segundos.
 
-- **Atalhos:** Menu Iniciar, Executar (Win+R), Explorador, Gerenciador de Tarefas, Alt+Tab, Ctrl+Alt+Del, Bloquear…
-  (fora da tela cheia o seu Windows pegaria esses atalhos antes).
-- **Copiar e colar** automático, de texto e de arquivos, nos dois sentidos.
-- **Arquivos:** enviar escolhendo a pasta do computador (ou arrastando para a tela) e baixar navegando pelo disco. O usuário
-  vê o progresso e pode cancelar.
-- **Tela preta** (Windows): o usuário vê "Manutenção em andamento" e fica com teclado e mouse bloqueados; você continua
-  vendo a tela normalmente.
-- **Chat** sem sair da sessão: emojis, imagens e documentos nos dois sentidos, "digitando..." e confirmação de leitura.
-- **Painel** lateral com os dados do computador, terminal, scripts e envio de arquivos.
-- **Reiniciar e voltar**, inclusive em **modo de segurança com rede**: a página espera o computador ligar e reconecta.
-- **Encerrar** pede a anotação do que foi feito e, com o GLPI configurado, registra como acompanhamento ou chamado novo.
+<p align="center"><img src=".github/media/controle-remoto.gif" width="900" alt="Controle remoto: pedido de permissão, atalhos, chat, arquivos, painel do computador e encerrar com anotação"></p>
 
-<p align="center"><img src=".github/media/controle-remoto.gif" width="880" alt="Controle remoto: atalhos, enviar arquivo, tela preta, painel e encerrar com anotação no GLPI"></p>
+- **Atalhos:** Menu Iniciar, Executar, Gerenciador de Tarefas, Alt+Tab, Ctrl+Alt+Del, Bloquear…
+- **Copiar e colar** texto e arquivos, nos dois sentidos.
+- **Arquivos:** enviar (ou arrastar para a tela) e baixar navegando pelo disco.
+- **Tela preta** (Windows): o usuário vê um aviso de manutenção e fica sem teclado e mouse; você continua vendo tudo.
+- **Som** do computador, ligado ao conectar.
+- **Windows:** trocar de usuário e reiniciar. A página espera o computador e reconecta.
+- **Painel** lateral com os dados do computador, terminal e envio de arquivos.
+- **Encerrar** pede a anotação do que foi feito e, com o GLPI configurado, registra num chamado.
 
-### ⚡ Scripts
+**O que o usuário vê**
 
-Biblioteca em pastas (PowerShell, Windows PowerShell, CMD e Bash), públicos ou pessoais. **Executar** em grupos inteiros
-ou computadores avulsos, inclusive nos offline quando conectarem. **Agendamentos** para rotinas. Marque um script como
-**rápido** para ele aparecer no terminal da tela de dispositivos. A saída fica no **Histórico de scripts** de cada computador.
+<table>
+<tr>
+<td width="50%"><img src=".github/media/pedido-de-acesso.png" alt="Pedido de acesso remoto na tela do usuário, com Recusar e Permitir acesso"></td>
+<td width="50%"><img src=".github/media/chat-do-usuario.png" alt="Durante o acesso: chat com o técnico e botão Encerrar acesso"></td>
+</tr>
+<tr>
+<td align="center"><sub>O pedido de acesso, com texto e cores que você personaliza.</sub></td>
+<td align="center"><sub>Durante o acesso: quem está conectado, o chat e o botão Encerrar acesso.</sub></td>
+</tr>
+</table>
 
-<p align="center"><img src=".github/media/scripts.gif" width="880" alt="Scripts: biblioteca, executar num computador e ver o resultado no histórico"></p>
+### 🆘 App de suporte
 
-### 🧾 Sessões remotas, grupos e configuração
+Para atender um computador que ainda não está no painel. O usuário baixa **um arquivo só** em **Downloads** e escolhe:
 
-**Sessões remotas** mostra quem acessou cada computador, quando, por quanto tempo, como terminou, a anotação, o link do
-chamado e a gravação. Em **Organização**, cada grupo tem as próprias regras: aceite do usuário, tela preta, gravação e
-aviso de sessões. Em **Configuração** ficam o acesso remoto, o GLPI, a segurança, o e-mail e o diagnóstico agendado.
+- **Instalar:** o computador entra no painel;
+- **Apenas executar:** compartilha a tela só agora, com um código, sem instalar nada e sem senha de administrador.
 
-<p align="center"><img src=".github/media/sessoes-e-configuracao.gif" width="880" alt="Sessões remotas, regras por grupo e configuração do servidor"></p>
+O técnico abre **Controle remoto** e digita o código. O app se atualiza sozinho e só fala com o seu servidor.
+
+<p align="center"><img src=".github/media/app-de-suporte.png" width="430" alt="App de suporte com o código para passar ao técnico"></p>
+
+### 🚀 Deploy
+
+**Atividade** mostra o que está em andamento, com o resultado em cada computador. A **Biblioteca** guarda os scripts (PowerShell, CMD e
+Bash) e os pacotes. **Nova implantação** guia em quatro passos: o quê, onde, quando e revisar.
+
+- **Pacotes** com condições e várias etapas: instalador MSI, EXE ou Linux (até 4 GB), winget, Windows Update, registro e scripts.
+- **Quando:** agora, com data marcada ou de hora em hora, por dia, semana ou mês, só no horário permitido.
+- **Offline?** Recebem quando voltarem. Se falhar, tenta de novo.
+
+<p align="center"><img src=".github/media/deploy.gif" width="900" alt="Deploy: atividade, resultado por computador, biblioteca e nova implantação"></p>
+
+### 🔔 Monitoramento, políticas e relatórios
+
+**Monitoramento** abre um incidente quando a regra dispara e avisa também quando resolve. **Modo manutenção** silencia os avisos.
+**Políticas** dizem o que cada grupo precisa ter: quem entra no grupo recebe, e tudo é conferido de novo sozinho. **Relatórios** manda
+inventário, conformidade, acessos e incidentes por e-mail, com CSV, ou por webhook.
+
+<p align="center"><img src=".github/media/monitoramento.gif" width="900" alt="Monitoramento: incidentes abertos, regras e políticas por grupo"></p>
+
+### 🧾 Sessões, perfis e personalização
+
+**Sessões remotas** guarda cada acesso, com a anotação, o chamado e a gravação. Em **Administração** ficam usuários, grupos, perfis
+de acesso, tags e o registro de quem mudou o quê. Em **Personalização**, a cara do painel, do app e dos e-mails.
+
+<p align="center"><img src=".github/media/administracao.gif" width="900" alt="Sessões remotas, perfis de acesso, personalização com prévia e configuração do servidor"></p>
 
 ## 🧭 Como funciona
 
 ```mermaid
 flowchart LR
-    T["Técnico<br>(navegador)"] -- painel e visualizador --> S["Servidor Remotely<br>Docker ou Ubuntu"]
-    S -- comandos, scripts,<br>inventário, diagnóstico --> A["Agente<br>(serviço no computador)"]
-    A -- abre quando há acesso --> D["App do usuário<br>(captura a tela)"]
-    D -- imagem e arquivos --> S
-    S -- tela ao vivo --> T
-    S -. anotação .-> G["GLPI"]
-    S -. avisos .-> N["E-mail / webhook (n8n)"]
+    T["Técnico<br>(navegador)"] <-- "painel e controle" --> S["Servidor Remotely<br>Docker ou Ubuntu"]
+    A["Agente<br>(serviço no computador)"] <-- "conexão de saída" --> S
+    A -- "abre quando há acesso" --> D["App do usuário<br>(captura a tela)"]
+    D <-- "tela, som e arquivos" --> S
+    S -. "anotação" .-> G["GLPI"]
+    S -. "avisos e relatórios" .-> N["E-mail / webhook (n8n)"]
 ```
 
-1. O **agente** roda como serviço em cada computador e mantém uma conexão de saída com o servidor (nenhuma porta é aberta
-   no computador). Ele se identifica com a **chave** que só ele tem.
-2. No painel, o técnico vê os dispositivos, o inventário e o diagnóstico, e manda scripts e reparos.
-3. No acesso remoto, o agente abre o **app do usuário** na sessão de quem está logado, que pede o aceite (conforme o grupo)
-   e transmite a tela pelo servidor até o navegador do técnico.
-4. Tudo passa pelo servidor, que confere as permissões do técnico em cada ação e registra a sessão no histórico.
+1. O **agente** roda como serviço e mantém uma conexão de saída com o servidor. Nenhuma porta é aberta no computador, e ele se
+   identifica com uma **chave** que só ele tem.
+2. No acesso remoto, o agente abre o **app do usuário**, que pede o aceite (conforme o grupo) e transmite a tela.
+3. **Tudo passa pelo seu servidor**, que confere as permissões do técnico em cada ação e registra a sessão.
 
 <a id="instalacao"></a>
 
@@ -238,22 +299,22 @@ organização, e o cadastro público é desativado em seguida.
 
 | | |
 |---|---|
-| **Dados** | Volume `remotely-data`, montado em `/app/AppData`: banco SQLite, logs, gravações e chaves de criptografia. |
+| **Dados** | Volume `remotely-data`, montado em `/app/AppData`: banco SQLite, logs, gravações e chaves de criptografia. **Faça backup dele.** |
 | **Pasta do host** | Monte `/sua/pasta:/app/AppData` e rode `sudo chown -R 1654:1654 /sua/pasta` (o container roda como `app`). |
-| **Versão** | `REMOTELY_TAG` no `.env` (ex.: `1.17.0` ou `latest`). |
+| **Versão** | `REMOTELY_TAG` no `.env`: `latest` ou uma versão fixa, como `1.73.0`. |
 | **Atualizar** | `docker compose pull && docker compose up -d` |
 
 A imagem também está em `ghcr.io/michaelrodriguesoficial/remotely`.
 
 ### Ubuntu (sem Docker)
 
-Testado no Ubuntu 22.04 e 24.04. O script instala o ASP.NET Core Runtime 10 e o Nginx (com HTTPS opcional pelo Let's
+Para Ubuntu 22.04 e 24.04. O script instala o ASP.NET Core Runtime 10 e o Nginx (com HTTPS opcional pelo Let's
 Encrypt), baixa o servidor do último release e cria o serviço `remotely`.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/MichaelRodriguesOficial/Remotely/master/remotely_install.sh
 chmod +x remotely_install.sh
-sudo ./remotely_install.sh                              # ou: sudo REMOTELY_VERSION=v1.17.0 ./remotely_install.sh
+sudo ./remotely_install.sh                              # ou: sudo REMOTELY_VERSION=v1.73.0 ./remotely_install.sh
 ```
 
 | Script | Para que serve |
@@ -263,14 +324,17 @@ sudo ./remotely_install.sh                              # ou: sudo REMOTELY_VERS
 | `remotely_remove.sh` | Remove a instalação, com um backup final do banco. |
 
 Os arquivos ficam em `/var/www/remotely` (dados em `AppData`). O servidor escuta só em `127.0.0.1:5000`; o acesso externo
-passa pelo Nginx. Cada release traz o servidor (`Remotely_Server_Linux-x64.zip`) e os agentes (`Remotely_Agents.zip`),
-que o script só baixa de novo quando mudam.
+passa pelo Nginx.
 
 ### Agentes nos computadores
 
-Os instaladores (Windows, Linux e macOS) e o cliente de suporte instantâneo estão em **Downloads**. A página **Implantar**
-traz o comando pronto para copiar e colar. Os agentes se atualizam sozinhos
-quando o servidor passa a distribuir uma versão nova.
+| Quero… | Use |
+|---|---|
+| Que o próprio usuário instale | O **app de suporte**, em **Downloads**, opção **Instalar**. |
+| Instalar por comando, GPO ou script | O comando pronto em **Downloads** (Windows, Ubuntu e Debian). |
+| Já colocar num grupo e com tags, ou instalar no macOS | **Instalar agente**, que monta o comando com o que você escolher. |
+
+Os agentes se atualizam sozinhos quando o servidor é atualizado.
 
 <details>
 <summary><b>HTTPS e proxy reverso (Nginx, aaPanel, Caddy, Cloudflare)</b></summary>
@@ -281,7 +345,7 @@ Use um proxy reverso com HTTPS na frente do Remotely. Ele precisa repassar o `Ho
 alguém troque o endereço dos links de e-mail).
 
 O servidor só aceita esses cabeçalhos de proxies conhecidos: loopback e o gateway da rede Docker (`172.28.0.1`) são
-liberados sozinhos; outros, cadastre em **Configuração → Rede e registros → Proxies conhecidos**.
+liberados sozinhos; outros, cadastre em **Configuração do servidor › Rede e registros**.
 
 ```nginx
 location / {
@@ -302,7 +366,7 @@ location / {
 Config**, no campo "Catálogo Proxy", coloque `proxy_set_header X-Forwarded-Proto $scheme;`. Não use as "Configurações
 personalizadas" do bloco `server`: o Nginx não repassa `proxy_set_header` para uma `location` que já define os seus.
 
-Se o proxy não puder ser configurado direito, ligue **Forçar HTTPS nos agentes**.
+Se o proxy não puder ser configurado direito, ligue **Forçar HTTPS nos agentes** em **Configuração do servidor › Segurança**.
 
 </details>
 
@@ -310,35 +374,39 @@ Se o proxy não puder ser configurado direito, ligue **Forçar HTTPS nos agentes
 
 ## ⚙️ Configuração
 
-Quase tudo é configurado no painel, em **Configuração** (administrador do servidor) e **Organização** (administrador da
-organização).
+Quase tudo é feito no painel, sem editar arquivos.
 
 | Onde | O que configurar |
 |---|---|
-| **Configuração → Acesso remoto** | Aceite do usuário (aceita sozinho em X s, sempre exige ou não pergunta), encerrar sessão parada, aviso ao usuário, aviso por e-mail ou webhook quando alguém acessa grupos sensíveis. |
-| **Configuração → GLPI** | Endereço, App-Token e token do usuário da API REST do GLPI, para a anotação virar acompanhamento ou chamado. |
-| **Configuração → Segurança** | 2FA obrigatório, login exigido no controle remoto, HTTPS, HSTS e **Exigir chave nos agentes**. |
-| **Configuração → Diagnóstico agendado** | Testes que rodam sozinhos nos computadores, e quando. |
-| **Configuração → E-mail (SMTP)** | Servidor de e-mail para avisos, relatórios e redefinição de senha. |
-| **Organização → Grupos** | Por grupo: aceite do usuário, tela preta, gravação das sessões e aviso de sessões. |
-| **Organização → Perfis de acesso** | O que cada técnico pode fazer e quais grupos ele enxerga. |
+| **Configuração do servidor › Acesso remoto** | Aceite do usuário, encerrar sessão parada, gravação e aviso por e-mail ou webhook quando alguém acessa. |
+| **Configuração do servidor › Segurança** | 2FA obrigatório, regras de senha, bloqueio após tentativas, HTTPS, HSTS e **Exigir chave nos agentes**. |
+| **Configuração do servidor › GLPI** | Endereço, App-Token e token do usuário da API REST, para a anotação virar acompanhamento ou chamado. |
+| **Configuração do servidor › E-mail (SMTP)** | Servidor de e-mail para avisos, relatórios e redefinição de senha. |
+| **Configuração do servidor › Recursos** | Conformidade, localização e diagnóstico agendado. |
+| **Administração › Grupos de dispositivos** | Por grupo: aceite do usuário, tela preta, gravação e aviso de sessões. |
+| **Administração › Perfis de acesso** | O que cada técnico pode fazer e quais grupos enxerga. |
+| **Personalização** | Nome, ícone, cores e textos do painel e do app, e os modelos de e-mail. |
 
 <details>
-<summary><b>Variáveis de ambiente (banco, Swagger, iframe, proxies)</b></summary>
+<summary><b>Variáveis de ambiente</b></summary>
 <br>
 
-O banco e as strings de conexão ficam no `.env` / `docker-compose.yml` ou no `appsettings.json`. `DbProvider` aceita
-`SQLite` (padrão), `SQLServer` ou `PostgreSQL`, com `ConnectionStrings__SQLite`, `ConnectionStrings__SQLServer` e
-`ConnectionStrings__PostgreSQL`.
+No Docker, ajuste o `.env`:
 
-Opções deste fork (`Remotely_ApplicationOptions__*`):
-
-| Opção | Padrão | Descrição |
+| Variável | Padrão | Descrição |
 |---|---|---|
-| `EnableSwagger` | `true` | Documentação da API em `/swagger`, só para quem está logado. |
-| `AllowedFrameAncestors` | vazio | Origens que podem exibir o Remotely em `<iframe>` (ex.: `https://glpi.suaempresa.com.br`). |
-| `TrustPrivateNetworkProxies` | automático | De quem aceitar `X-Forwarded-*`. Automático: no Docker, só da rede do contêiner. `true`: de qualquer rede privada. `false`: só loopback e proxies conhecidos. |
-| `AuthRateLimitPerMinute` | `20` | Tentativas de login, cadastro e redefinição por IP por minuto. |
+| `REMOTELY_TAG` | `latest` | Versão da imagem. |
+| `REMOTELY_BIND` / `REMOTELY_PORT` | `0.0.0.0` / `5000` | Endereço e porta no host. Com proxy reverso na mesma máquina, use `127.0.0.1`. |
+| `TZ` | `America/Sao_Paulo` | Fuso horário do servidor. |
+| `REMOTELY_DB_PROVIDER` | `SQLite` | `SQLite`, `SQLServer` ou `PostgreSQL`. |
+| `REMOTELY_SQLSERVER_CONNECTION` / `REMOTELY_POSTGRES_CONNECTION` | vazio | String de conexão, se não usar SQLite. |
+| `REMOTELY_ENABLE_SWAGGER` | `true` | Documentação da API em `/swagger`, só para administradores. |
+| `REMOTELY_ALLOWED_FRAME_ANCESTORS` | vazio | Origens que podem exibir o Remotely em `<iframe>` (ex.: `https://glpi.suaempresa.com.br`). |
+| `REMOTELY_AUTH_RATE_LIMIT` | `20` | Tentativas de login, cadastro e redefinição por IP por minuto. |
+
+Sem Docker, as mesmas opções ficam no `appsettings.json` (`ApplicationOptions` e `ConnectionStrings`). Há também
+`TrustPrivateNetworkProxies`, que define de quem aceitar `X-Forwarded-*`: sem valor, só da rede do contêiner no Docker; `true`, de
+qualquer rede privada; `false`, só do loopback e dos proxies conhecidos.
 
 </details>
 
@@ -346,19 +414,27 @@ Opções deste fork (`Remotely_ApplicationOptions__*`):
 <summary><b>API</b></summary>
 <br>
 
-Crie uma chave em **Chaves de API** e envie no cabeçalho `X-Api-Key: {id}:{segredo}`.
+Crie uma chave em **Integrações › Chaves de API** e envie no cabeçalho `X-Api-Key: {id}:{segredo}`.
 
 ```http
 POST https://remotely.suaempresa.com.br/api/Scripting/ExecuteCommand/PSCore/{deviceId}
-X-Api-Key: 31fb288d-af97-4ce1-ae7b-ceebb98281ac:HLkrKaZGExYvozSPvcACZw9awKkhHnNK
+X-Api-Key: 00000000-0000-0000-0000-000000000000:SEU_SEGREDO
 Content-Type: text/plain
 
 Get-Location
 ```
 
-- `GET /api/Devices/{id}/inventory`: o inventário completo de um computador (JSON), para integrar com o GLPI ou planilhas.
-- `POST /api/Alerts/Create`: cria alertas no painel, envia e-mails e chama webhooks (n8n, Chatwoot…).
-- Documentação interativa em `/swagger` (menu **API (Swagger)**), para quem está logado.
+| Endereço | Para que serve |
+|---|---|
+| `GET /api/Devices` e `/api/Devices/{id}/inventory` | Computadores e o inventário completo de um deles. |
+| `GET /api/inventory/software` | Softwares instalados. |
+| `GET /api/compliance` | Conformidade dos computadores. |
+| `GET /api/monitoring/incidents` | Incidentes do monitoramento. |
+| `GET` e `POST /api/deploy/jobs` | Acompanhar e criar implantações. |
+| `GET /api/reports/{tipo}` | Os mesmos relatórios do painel. |
+| `POST /api/Alerts/Create` | Criar alertas no painel, com e-mail e webhook. |
+
+A lista completa está em **Integrações › Documentação da API** (`/swagger`), só para administradores.
 
 </details>
 
@@ -368,14 +444,16 @@ Get-Location
 
 | Preocupação | Como é tratada |
 |---|---|
-| **Um computador infectado se passar por outro** | Cada agente gera uma **chave secreta própria**; o servidor guarda só o hash. Com a chave registrada, só aquele computador conecta com aquele ID. Tentativas erradas são recusadas e geram alerta no painel. |
-| **Agentes e o servidor** | O agente só abre conexões de saída e só executa o que vem do servidor. Ele não acessa o servidor de outra forma. Use HTTPS e, se possível, deixe o servidor numa rede separada. |
-| **Quem pode fazer o quê** | Perfis de acesso por técnico (controlar ou só ver, arquivos, área de transferência, Ctrl+Alt+Del, scripts, reparos), conferidos no servidor em cada mensagem, não só escondendo botões. |
-| **Usuário do computador** | Aceite configurável por grupo, aviso de sessão na tela, botão "Encerrar acesso" e janela de progresso ao enviar ou baixar arquivos. |
-| **Login** | 2FA (opcional ou obrigatório), bloqueio após 5 tentativas, limite por IP, sessão com RNG criptográfico. |
-| **Registro** | Histórico de sessões com IP do técnico, anotação e gravação (assistir ou baixar só para administradores). |
-| **Painel** | Páginas administrativas protegidas também na navegação interativa, cabeçalhos de segurança, XSS corrigido nos dados vindos dos computadores, Swagger só para quem está logado. |
-| **Instaladores** | ID da organização validado (sem injeção de comandos), chave do agente mantida nas atualizações. |
+| **Um computador infectado se passar por outro** | Cada agente gera uma **chave secreta própria**, e o servidor guarda só o hash. Tentativas erradas são recusadas e geram alerta. |
+| **Quem pode fazer o quê** | As permissões do perfil são conferidas no servidor em cada ação, não só escondendo botões. |
+| **Usuário do computador** | Aceite por grupo, aviso de sessão na tela e botão **Encerrar acesso**. |
+| **Comandos e imagem da sessão** | Só passam depois do aceite e só para quem está na sessão. |
+| **Login** | 2FA (opcional ou obrigatório), regras de senha, bloqueio após tentativas erradas e limite por IP. |
+| **App de suporte** | O endereço do servidor é fixo no app: não dá para apontá-lo para outro. |
+| **Ações graves** | Apagar dados e ver a chave do BitLocker são só para administradores, com confirmação e registro. |
+| **Registro** | Sessões, com IP do técnico e gravação, e mudanças de usuários, grupos e perfis em **Atividade**. |
+
+Use sempre HTTPS, ligue o 2FA e, depois que todos os agentes tiverem chave, ligue **Exigir chave nos agentes**.
 
 <a id="problemas"></a>
 
@@ -385,16 +463,24 @@ Get-Location
 <summary><b>O painel abre, mas os botões não respondem</b></summary>
 <br>
 
-O painel usa uma conexão em tempo real (WebSocket em `/_blazor`). Se ela não sobe, as páginas abrem mas nada funciona, e
-aparece um aviso vermelho no rodapé. Confira os cabeçalhos `Upgrade`/`Connection` no proxy, o cache do proxy desligado para
-o site e, no Cloudflare, WebSockets ligado e Rocket Loader desligado.
+O painel usa uma conexão em tempo real (WebSocket em `/_blazor`). Confira os cabeçalhos `Upgrade` e `Connection` no proxy, o cache do
+proxy desligado para o site e, no Cloudflare, WebSockets ligado e Rocket Loader desligado.
+</details>
+
+<details>
+<summary><b>O agente não aparece como online</b></summary>
+<br>
+
+Confira se o computador alcança o endereço do servidor. Se o agente parou, abra o **app de suporte** nesse computador: ele percebe e
+conserta a instalação. Se ele já conectou alguma vez, veja também **Logs do agente** na janela do computador. Com **Exigir chave nos
+agentes** ligado, agentes antigos são recusados até atualizarem.
 </details>
 
 <details>
 <summary><b>Um computador parou de conectar depois de formatado, restaurado ou clonado</b></summary>
 <br>
 
-A chave do agente mudou e o servidor ainda espera a antiga. O painel mostra o alerta "Conexão recusada". Nos detalhes do
+A chave do agente mudou e o servidor ainda espera a antiga. O painel mostra o alerta "Conexão recusada". Na janela do
 computador, use **Redefinir chave do agente**: o próximo agente que conectar com aquele ID registra a chave nova.
 </details>
 
@@ -407,19 +493,26 @@ ou entre em tela cheia, que manda Win, Alt+Tab e afins ao computador remoto.
 </details>
 
 <details>
+<summary><b>A imagem não usa H.265, ou não sai som em Opus</b></summary>
+<br>
+
+O H.265 precisa de um codificador na placa de vídeo do computador (Intel, NVIDIA ou AMD) e de Chrome ou Edge atual. Sem isso, o vídeo
+usa H.264 ou JPEG sozinho. O som em Opus também depende do Chrome ou Edge atual; nos outros navegadores ele toca num formato mais pesado.
+</details>
+
+<details>
 <summary><b>A tela preta não liga</b></summary>
 <br>
 
-Ela precisa do Windows 10 versão 2004 ou mais novo (é o que permite esconder a cobertura da captura). Em versões antigas,
-Linux e macOS, o visualizador avisa e esconde o botão. O grupo do computador também pode ter a tela preta desativada.
+Ela precisa do Windows 10 versão 2004 ou mais novo. O grupo do computador também pode estar com a tela preta desativada.
 </details>
 
 <details>
 <summary><b>A anotação não chegou ao GLPI</b></summary>
 <br>
 
-A anotação fica salva no histórico mesmo assim, e o visualizador mostra o motivo. Confira em **Configuração → GLPI** o
-endereço, o App-Token e o token do usuário, e se a API REST está ligada no GLPI (**Configurar → Geral → API**). Para
+A anotação fica salva no histórico mesmo assim, e o visualizador mostra o motivo. Confira em **Configuração do servidor › GLPI** o
+endereço, o App-Token e o token do usuário, e se a API REST está ligada no GLPI (**Configurar › Geral › API**). Para
 acompanhamento, o chamado precisa existir e o usuário da API precisa poder vê-lo.
 </details>
 
@@ -427,17 +520,9 @@ acompanhamento, o chamado precisa existir e o usuário da API precisa poder vê-
 <summary><b>A gravação da sessão não aparece</b></summary>
 <br>
 
-A gravação é feita pelo navegador do técnico e enviada ao servidor durante a sessão. Ligue **Gravar sessões** no grupo do
-computador (ou **Gravar todas as sessões** em **Configuração → Acesso remoto**). As gravações ficam em `AppData/recordings` e só
-administradores da organização veem o link.
-</details>
-
-<details>
-<summary><b>O agente não aparece como online</b></summary>
-<br>
-
-Veja os logs do agente em **Detalhes → Logs do agente** (quando ele já conectou alguma vez). Confira se o computador alcança o endereço do servidor e se o ID da organização
-está certo. Com **Exigir chave nos agentes** ligado, agentes antigos são recusados até atualizarem.
+A gravação é feita pelo navegador do técnico e enviada ao servidor durante a sessão. Ligue a gravação no grupo do
+computador (ou **Gravar todas as sessões** em **Configuração do servidor › Acesso remoto**). As gravações ficam em
+`AppData/recordings` e só administradores da organização veem o link.
 </details>
 
 ## 🧪 Desenvolvimento
