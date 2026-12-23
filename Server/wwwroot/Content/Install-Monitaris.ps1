@@ -163,7 +163,8 @@ function Suspend-OldAgent {
 	Stop-Service -Name $OldServiceName -Force -ErrorAction SilentlyContinue
 	Stop-Process -Name Remotely_Agent -Force -ErrorAction SilentlyContinue
 	Stop-Process -Name Remotely_Desktop -Force -ErrorAction SilentlyContinue
-	# Aberto pelo agente antigo, este script comeca com a pasta dele em uso, e ela nao poderia ser apagada.
+	# Aberto pelo agente antigo, este script comeca dentro da pasta dele, e o PowerShell nao apaga a pasta em que esta.
+	Set-Location -Path $env:SystemRoot
 	[System.Environment]::CurrentDirectory = $env:SystemRoot
 	Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$OldInstallPath\", [System.StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
 	Start-Sleep -Seconds 1
