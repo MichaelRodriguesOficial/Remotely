@@ -1,0 +1,22 @@
+name: diag
+on: { push: { branches: [ monitaris-diag ] } }
+permissions: { contents: read, actions: read }
+jobs:
+  w:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - shell: bash
+        run: dotnet publish Server/Server.csproj -c Release -o srv -r win-x64 --self-contained false -p:DebugType=None -p:TypeScriptCompileBlocked=true | tail -2
+      - uses: actions/download-artifact@v7
+        with: { name: agents-content, path: srv/wwwroot/Content, run-id: 51428262218, github-token: "${{ github.token }}" }
+      - shell: bash
+        run: |
+          cp Server/wwwroot/Content/Install-* srv/wwwroot/Content/
+          bash .github/scripts/migracao-windows.sh || RC=1
+          curl -fsSL https://live.sysinternals.com/handle64.exe -o handle64.exe && ./handle64.exe -accepteula -nobanner "Files\\Remotely" || true
+          powershell -Command "Get-CimInstance Win32_Process | Where-Object { \$_.Name -match 'emotely|onitaris|powershell|cmd|conhost' } | Select-Object ProcessId,ParentProcessId,Name,CommandLine | Format-List"
+          exit ${RC:-0}
