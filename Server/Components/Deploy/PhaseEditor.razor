@@ -1,4 +1,4 @@
-﻿@using Remotely.Shared.Models.Deploy
+﻿@using Monitaris.Shared.Models.Deploy
 @inject IDataService DataService
 @inject IToastService ToastService
 
@@ -354,9 +354,9 @@
 
     private static string ScriptPlaceholder(ScriptingShell shell) => shell switch
     {
-        ScriptingShell.Bash => "# A pasta do pacote está em $REMOTELY_PACKAGE_DIR\nexit 0",
-        ScriptingShell.CMD => "REM A pasta do pacote está em %REMOTELY_PACKAGE_DIR%\nexit /b 0",
-        _ => "# A pasta do pacote está em $env:REMOTELY_PACKAGE_DIR\nexit 0"
+        ScriptingShell.Bash => "# A pasta do pacote está em $MONITARIS_PACKAGE_DIR\nexit 0",
+        ScriptingShell.CMD => "REM A pasta do pacote está em %MONITARIS_PACKAGE_DIR%\nexit /b 0",
+        _ => "# A pasta do pacote está em $env:MONITARIS_PACKAGE_DIR\nexit 0"
     };
 
     private RenderFragment Tools<T>(List<T> list, int index) => __builder =>

@@ -1,7 +1,7 @@
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>
 /// Cadastro editável de um usuário (aba Usuários e Minha conta). Usado nos formulários
@@ -62,7 +62,7 @@ public class UserProfileModel
     [StringLength(1000, ErrorMessage = "Use no máximo {1} caracteres nas observações.")]
     public string? Notes { get; set; }
 
-    public static UserProfileModel From(RemotelyUser user) => new()
+    public static UserProfileModel From(MonitarisUser user) => new()
     {
         FirstName = user.FirstName,
         LastName = user.LastName,
@@ -83,7 +83,7 @@ public class UserProfileModel
     /// observações ficam como estão (só o administrador da organização muda).
     /// </summary>
     /// <returns>Os nomes dos campos que mudaram (para o registro de atividade).</returns>
-    public List<string> ApplyTo(RemotelyUser user, bool includeAdminFields)
+    public List<string> ApplyTo(MonitarisUser user, bool includeAdminFields)
     {
         var changed = new List<string>();
         void Set(string label, string? current, string? value, Action<string?> setter)

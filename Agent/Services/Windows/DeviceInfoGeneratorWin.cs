@@ -1,16 +1,16 @@
 ﻿using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared.Dtos;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared.Dtos;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Remotely.Desktop.Native.Windows;
+using Monitaris.Desktop.Native.Windows;
 using Microsoft.Win32;
 using System.Runtime.Versioning;
 using System.Collections.Concurrent;
 using System.DirectoryServices.AccountManagement;
 
-namespace Remotely.Agent.Services.Windows;
+namespace Monitaris.Agent.Services.Windows;
 
 public class DeviceInfoGeneratorWin : DeviceInfoGeneratorBase, IDeviceInformationService
 {

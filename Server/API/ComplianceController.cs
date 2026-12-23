@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Auth;
-using Remotely.Server.Data;
-using Remotely.Server.Services.Compliance;
-using Remotely.Shared.Models;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Data;
+using Monitaris.Server.Services.Compliance;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Conformidade de segurança: nota, situação e itens fora do padrão de cada computador.</summary>
 [ApiController]

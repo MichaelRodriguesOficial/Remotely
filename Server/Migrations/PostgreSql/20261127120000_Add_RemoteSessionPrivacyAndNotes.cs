@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Tela preta e gravação por grupo; anotação, gravação e chamado no histórico de sessões.</summary>
 public partial class Add_RemoteSessionPrivacyAndNotes : Migration

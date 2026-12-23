@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text;
 
-namespace Remotely.Agent.Services;
+namespace Monitaris.Agent.Services;
 
 /// <summary>
 /// Página de código das ferramentas de console do Windows (cmd.exe, powershell.exe, netsh...).

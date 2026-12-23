@@ -1,6 +1,6 @@
 ﻿@attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
 @inherits AuthComponentBase
-@using Remotely.Shared.Protocol
+@using Monitaris.Shared.Protocol
 
 @* Administração: Usuários (com os convites), Perfis de acesso, Grupos de dispositivos e Atividade.
    Cada uma tem a sua página (UsersPage, AccessProfilesPage...), que passa a seção em Section: páginas diferentes fazem o
@@ -35,7 +35,7 @@ else if (User is not null)
                                 <strong>@ungrouped computador(es) sem grupo.</strong>
                                 Aparecem para os técnicos cujo perfil deixa ver computadores sem grupo; selecione-os em Dispositivos e use <em>Ações › Mover para grupo</em>.
                             </span>
-                            <a class="btn btn-sm btn-secondary ms-auto" href="/devices?grupo=@Remotely.Server.Services.Stores.IDeviceListState.NoGroup">Ver computadores</a>
+                            <a class="btn btn-sm btn-secondary ms-auto" href="/devices?grupo=@Monitaris.Server.Services.Stores.IDeviceListState.NoGroup">Ver computadores</a>
                         </div>
                     }
 
@@ -247,7 +247,7 @@ else if (User is not null)
                         <tbody>
                             @foreach (var invite in _invites)
                             {
-                                var expires = invite.DateSent + Remotely.Server.Services.DataService.InviteLifetime;
+                                var expires = invite.DateSent + Monitaris.Server.Services.DataService.InviteLifetime;
                                 var expired = expires < DateTimeOffset.Now;
                                 <tr @key="invite.ID">
                                     <td>@invite.InvitedUser</td>
@@ -929,7 +929,7 @@ else if (User is not null)
                             <label class="form-label" for="gr-seconds">Aceita sozinho em</label>
                             <div class="input-group">
                                 <input id="gr-seconds" type="number" class="form-control" placeholder="@_serverAutoAcceptSeconds"
-                                       min="@Remotely.Shared.Models.BrandingTexts.MinAutoAcceptSeconds" max="@Remotely.Shared.Models.BrandingTexts.MaxAutoAcceptSeconds" step="5"
+                                       min="@Monitaris.Shared.Models.BrandingTexts.MinAutoAcceptSeconds" max="@Monitaris.Shared.Models.BrandingTexts.MaxAutoAcceptSeconds" step="5"
                                        @bind="ge.Seconds" />
                                 <span class="input-group-text">s</span>
                             </div>

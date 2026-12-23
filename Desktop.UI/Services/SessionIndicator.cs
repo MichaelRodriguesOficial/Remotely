@@ -1,8 +1,8 @@
-﻿using Remotely.Desktop.Shared;
-using Remotely.Desktop.Shared.Abstractions;
+﻿using Monitaris.Desktop.Shared;
+using Monitaris.Desktop.Shared.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 public class SessionIndicator : ISessionIndicator
 {

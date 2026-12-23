@@ -121,7 +121,7 @@ else
             {
                 continue;
             }
-            await EmailSender.SendTemplateAsync(user.Email, Remotely.Server.Services.Email.EmailTemplateCatalog.SupportRequest, values, orgId);
+            await EmailSender.SendTemplateAsync(user.Email, Monitaris.Server.Services.Email.EmailTemplateCatalog.SupportRequest, values, orgId);
         }
 
         _alertClass = "alert-success";

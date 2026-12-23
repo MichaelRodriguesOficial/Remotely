@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Desktop.Win.Services.Video;
-using Remotely.Shared.Utilities;
+using Monitaris.Desktop.Win.Services.Video;
+using Monitaris.Shared.Utilities;
 using SkiaSharp;
 using System.Runtime.InteropServices;
 
-namespace Remotely.Windows.Tests;
+namespace Monitaris.Windows.Tests;
 
 /// <summary>
 /// Codifica quadros sintéticos com o Media Foundation de verdade. Nas máquinas do GitHub não há placa de vídeo,

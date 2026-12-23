@@ -1,4 +1,4 @@
-@using Remotely.Shared.Utilities
+@using Monitaris.Shared.Utilities
 @inject ITagCatalog Catalog
 @* Escolha de tags do cadastro (Administração › Tags): chips com X para tirar e um campo que só
    procura entre as tags cadastradas. Não cria tag nova. Enter escolhe a primeira da lista,
@@ -121,12 +121,12 @@
     {
         get
         {
-            var folded = Remotely.Server.Services.DeviceSearch.Fold(DeviceTags.Normalize(_text));
+            var folded = Monitaris.Server.Services.DeviceSearch.Fold(DeviceTags.Normalize(_text));
             return Known
                 .Where(x => !_tags.Contains(x.Tag, StringComparer.OrdinalIgnoreCase))
-                .Where(x => folded.Length == 0 || Remotely.Server.Services.DeviceSearch.Fold(x.Tag).Contains(folded))
+                .Where(x => folded.Length == 0 || Monitaris.Server.Services.DeviceSearch.Fold(x.Tag).Contains(folded))
                 // Quem começa com o que foi digitado vem antes.
-                .OrderByDescending(x => folded.Length > 0 && Remotely.Server.Services.DeviceSearch.Fold(x.Tag).StartsWith(folded))
+                .OrderByDescending(x => folded.Length > 0 && Monitaris.Server.Services.DeviceSearch.Fold(x.Tag).StartsWith(folded))
                 .Take(30)
                 .ToList();
         }

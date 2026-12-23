@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Utilities;
+﻿namespace Monitaris.Shared.Utilities;
 
 // TODO: Replace with ISystemTime.
 public static class Time

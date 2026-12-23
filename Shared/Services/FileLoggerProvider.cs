@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 
-namespace Remotely.Shared.Services;
+namespace Monitaris.Shared.Services;
 
 public class FileLoggerProvider : ILoggerProvider
 {

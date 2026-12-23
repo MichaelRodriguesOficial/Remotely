@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
 using System.Text.Json;
 
-namespace Remotely.Server.Services.Compliance;
+namespace Monitaris.Server.Services.Compliance;
 
 public interface IComplianceService
 {

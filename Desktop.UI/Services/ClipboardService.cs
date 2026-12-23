@@ -1,9 +1,9 @@
-using Remotely.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Abstractions;
 using Microsoft.Extensions.Logging;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 public class ClipboardService : IClipboardService
 {

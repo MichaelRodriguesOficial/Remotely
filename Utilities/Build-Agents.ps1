@@ -1,18 +1,18 @@
 <#
 .SYNOPSIS
-    Compila os agents e os clientes de desktop do Remotely (.NET 10) e monta a pasta Content.
+    Compila os agents e os clientes de desktop do Monitaris (.NET 10) e monta a pasta Content.
 
 .DESCRIPTION
     Gera os mesmos arquivos que o servidor distribui em wwwroot/Content:
 
-      Remotely-Win-x64.zip, Remotely-Win-x86.zip   agent + desktop (Windows)
-      Remotely-Linux.zip                           agent + desktop (Linux x64)
-      Remotely-MacOS-x64.zip, Remotely-MacOS-arm64.zip  agent (macOS)
-      Win-x64/Remotely_Desktop.exe, Win-x86/Remotely_Desktop.exe  suporte instantâneo
-      Linux-x64/Remotely_Desktop                   suporte instantâneo (Linux)
+      Monitaris-Win-x64.zip, Monitaris-Win-x86.zip   agent + desktop (Windows)
+      Monitaris-Linux.zip                           agent + desktop (Linux x64)
+      Monitaris-MacOS-x64.zip, Monitaris-MacOS-arm64.zip  agent (macOS)
+      Win-x64/Monitaris_Desktop.exe, Win-x86/Monitaris_Desktop.exe  suporte instantâneo
+      Linux-x64/Monitaris_Desktop                   suporte instantâneo (Linux)
       AgentVersion.txt                             versão dos agents acima
 
-    Os scripts de instalação (Install-*.sh / Install-Remotely.ps1) já estão no repositório
+    Os scripts de instalação (Install-*.sh / Install-Monitaris.ps1) já estão no repositório
     e são copiados junto. Precisa do SDK do .NET 10 e roda no Windows (por causa do
     Desktop.Win, que usa WinForms/DirectX).
 
@@ -111,13 +111,22 @@ Invoke-Dotnet (@("publish", (Join-Path $Root "Desktop.Linux/Desktop.Linux.csproj
 # e não servem para o cliente; ficam fora dos pacotes.
 Get-ChildItem -Path $PublishRoot -Recurse -File -Filter "*.pdb" | Remove-Item -Force
 
+# ---------- Compatibilidade com o nome antigo ----------
+# Agentes até a v1.73.1 (Remotely) só aceitam um pacote de atualização que tenha o Remotely_Agent dentro.
+# Vai uma cópia do executável com esse nome; o instalador novo a apaga. O executável é só o iniciador
+# (procura o Monitaris_Agent.dll ao lado), então a cópia funciona mesmo com um instalador antigo guardado.
+foreach ($rid in $agentRids) {
+    $ext = if ($rid -like "win-*") { ".exe" } else { "" }
+    Copy-Item -Path (Join-Path $PublishRoot "$rid/Monitaris_Agent$ext") -Destination (Join-Path $PublishRoot "$rid/Remotely_Agent$ext")
+}
+
 # ---------- Compactação ----------
 $zips = [ordered]@{
-    "win-x64"   = "Remotely-Win-x64.zip"
-    "win-x86"   = "Remotely-Win-x86.zip"
-    "linux-x64" = "Remotely-Linux.zip"
-    "osx-x64"   = "Remotely-MacOS-x64.zip"
-    "osx-arm64" = "Remotely-MacOS-arm64.zip"
+    "win-x64"   = "Monitaris-Win-x64.zip"
+    "win-x86"   = "Monitaris-Win-x86.zip"
+    "linux-x64" = "Monitaris-Linux.zip"
+    "osx-x64"   = "Monitaris-MacOS-x64.zip"
+    "osx-arm64" = "Monitaris-MacOS-arm64.zip"
 }
 foreach ($entry in $zips.GetEnumerator()) {
     $source = Join-Path $PublishRoot $entry.Key
@@ -132,7 +141,7 @@ foreach ($entry in $zips.GetEnumerator()) {
 # Os clientes de arquivo único não precisam de nada além do executável.
 foreach ($dir in @("Win-x64", "Win-x86", "Linux-x64")) {
     Get-ChildItem -Path (Join-Path $OutDir $dir) -File |
-        Where-Object { $_.Name -notin @("Remotely_Desktop.exe", "Remotely_Desktop") } |
+        Where-Object { $_.Name -notin @("Monitaris_Desktop.exe", "Monitaris_Desktop") } |
         Remove-Item -Force
 }
 

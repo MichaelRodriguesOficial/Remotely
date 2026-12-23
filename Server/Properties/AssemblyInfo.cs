@@ -1,3 +1,3 @@
 ﻿using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("Remotely.Server.Tests")]
+[assembly: InternalsVisibleTo("Monitaris.Server.Tests")]

@@ -1,11 +1,11 @@
 ﻿using Avalonia.Controls;
-using Remotely.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Reactive;
 using Microsoft.Extensions.Logging;
 using System.Windows.Input;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Services;
 
 
-namespace Remotely.Desktop.UI.ViewModels;
+namespace Monitaris.Desktop.UI.ViewModels;
 
 public interface IPromptForAccessWindowViewModel : IBrandedViewModelBase
 {
@@ -100,26 +100,26 @@ public class PromptForAccessWindowViewModel : BrandedViewModelBase, IPromptForAc
     }
 
     public string RequestMessage =>
-        Remotely.Shared.Models.BrandingTexts.PromptMessage(CurrentBranding, RequesterName, OrganizationName, Environment.MachineName);
+        Monitaris.Shared.Models.BrandingTexts.PromptMessage(CurrentBranding, RequesterName, OrganizationName, Environment.MachineName);
 
-    public string PromptTitle => Remotely.Shared.Models.BrandingTexts.PromptTitle(CurrentBranding);
+    public string PromptTitle => Monitaris.Shared.Models.BrandingTexts.PromptTitle(CurrentBranding);
 
-    public string AllowText => Remotely.Shared.Models.BrandingTexts.AllowText(CurrentBranding);
+    public string AllowText => Monitaris.Shared.Models.BrandingTexts.AllowText(CurrentBranding);
 
-    public string DenyText => Remotely.Shared.Models.BrandingTexts.DenyText(CurrentBranding);
+    public string DenyText => Monitaris.Shared.Models.BrandingTexts.DenyText(CurrentBranding);
 
     public string SupportContact => CurrentBranding?.SupportContact?.Trim() ?? string.Empty;
 
     public bool HasSupportContact => !string.IsNullOrWhiteSpace(SupportContact);
 
     public Avalonia.Media.IBrush AccentBrush =>
-        new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(Remotely.Shared.Models.BrandingTexts.AccentColor(CurrentBranding)));
+        new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(Monitaris.Shared.Models.BrandingTexts.AccentColor(CurrentBranding)));
 
     public Avalonia.Media.IBrush AccentSoftBrush
     {
         get
         {
-            var color = Avalonia.Media.Color.Parse(Remotely.Shared.Models.BrandingTexts.AccentColor(CurrentBranding));
+            var color = Avalonia.Media.Color.Parse(Monitaris.Shared.Models.BrandingTexts.AccentColor(CurrentBranding));
             return new Avalonia.Media.SolidColorBrush(new Avalonia.Media.Color(0x26, color.R, color.G, color.B));
         }
     }

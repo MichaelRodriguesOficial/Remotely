@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Data;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
 using System.Collections.Concurrent;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Filtro da tela de histórico de sessões.</summary>
 public sealed record RemoteSessionQuery(

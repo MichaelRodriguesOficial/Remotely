@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Interfaces;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Interfaces;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Encerra sessões de controle remoto sem mouse ou teclado do técnico pelo tempo configurado

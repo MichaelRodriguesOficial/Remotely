@@ -1,4 +1,4 @@
-﻿namespace Remotely.Desktop.UI.ViewModels.Fakes;
+﻿namespace Monitaris.Desktop.UI.ViewModels.Fakes;
 internal class FakeSessionIndicatorWindowViewModel : FakeBrandedViewModelBase, ISessionIndicatorWindowViewModel
 {
     public string TechnicianName => "Michael Rodrigues";
@@ -11,13 +11,13 @@ internal class FakeSessionIndicatorWindowViewModel : FakeBrandedViewModelBase, I
     public bool IsCollapsed => false;
     public bool IsConfirming => false;
     public bool IsEnding => false;
-    public System.Windows.Input.ICommand EndSessionCommand { get; } = new Remotely.Desktop.Shared.Reactive.RelayCommand(() => { });
-    public System.Windows.Input.ICommand ConfirmEndCommand { get; } = new Remotely.Desktop.Shared.Reactive.RelayCommand(() => { });
-    public System.Windows.Input.ICommand CancelEndCommand { get; } = new Remotely.Desktop.Shared.Reactive.RelayCommand(() => { });
-    public System.Windows.Input.ICommand HideCommand { get; } = new Remotely.Desktop.Shared.Reactive.RelayCommand(() => { });
-    public System.Windows.Input.ICommand ShowCommand { get; } = new Remotely.Desktop.Shared.Reactive.RelayCommand(() => { });
-    public System.Windows.Input.ICommand OpenChatCommand { get; } = new Remotely.Desktop.Shared.Reactive.RelayCommand(() => { });
-    public System.Windows.Input.ICommand ToggleChatCommand { get; } = new Remotely.Desktop.Shared.Reactive.RelayCommand(() => { });
+    public System.Windows.Input.ICommand EndSessionCommand { get; } = new Monitaris.Desktop.Shared.Reactive.RelayCommand(() => { });
+    public System.Windows.Input.ICommand ConfirmEndCommand { get; } = new Monitaris.Desktop.Shared.Reactive.RelayCommand(() => { });
+    public System.Windows.Input.ICommand CancelEndCommand { get; } = new Monitaris.Desktop.Shared.Reactive.RelayCommand(() => { });
+    public System.Windows.Input.ICommand HideCommand { get; } = new Monitaris.Desktop.Shared.Reactive.RelayCommand(() => { });
+    public System.Windows.Input.ICommand ShowCommand { get; } = new Monitaris.Desktop.Shared.Reactive.RelayCommand(() => { });
+    public System.Windows.Input.ICommand OpenChatCommand { get; } = new Monitaris.Desktop.Shared.Reactive.RelayCommand(() => { });
+    public System.Windows.Input.ICommand ToggleChatCommand { get; } = new Monitaris.Desktop.Shared.Reactive.RelayCommand(() => { });
     public bool IsChatOpen => false;
     public string? ChatPreview => "Michael Rodrigues: Pode me mandar um print do erro?";
     public bool HasChatPreview => true;

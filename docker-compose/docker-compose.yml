@@ -1,4 +1,4 @@
-# Remotely Server (fork MichaelRodriguesOficial) - Docker Compose
+# Monitaris Server (fork MichaelRodriguesOficial) - Docker Compose
 #
 # Uso:
 #   cp .env.example .env      # ajuste os valores
@@ -6,10 +6,15 @@
 #
 # Acesse http://SEU_IP:5000 (ou o domínio configurado no proxy reverso).
 # A primeira conta registrada vira administrador do servidor.
+#
+# Já usava o Remotely (nome antigo, até a v1.73.1)? Mantenha o SEU docker-compose e troque só a imagem,
+# de michechel10/remotely para michechel10/monitaris: as variáveis Remotely_* e o banco Remotely.db
+# continuam valendo. Se preferir passar para este arquivo, ponha MONITARIS_VOLUME=remotely-data no .env,
+# senão o servidor abre com um banco vazio.
 
 networks:
-  remotely:
-    name: remotely-network
+  monitaris:
+    name: monitaris-network
     driver: bridge
     ipam:
       config:
@@ -17,24 +22,24 @@ networks:
           gateway: 172.28.0.1
 
 volumes:
-  remotely-data:
-    name: remotely-data
+  monitaris-data:
+    name: ${MONITARIS_VOLUME:-monitaris-data}
 
 services:
-  remotely:
-    image: ${REMOTELY_IMAGE:-michechel10/remotely}:${REMOTELY_TAG:-latest}
-    container_name: remotely
+  monitaris:
+    image: ${MONITARIS_IMAGE:-michechel10/monitaris}:${MONITARIS_TAG:-latest}
+    container_name: monitaris
     restart: unless-stopped
     ports:
       # Em produção, prefira "127.0.0.1:5000:5000" e publique via proxy reverso com HTTPS.
-      - "${REMOTELY_BIND:-0.0.0.0}:${REMOTELY_PORT:-5000}:5000"
+      - "${MONITARIS_BIND:-0.0.0.0}:${MONITARIS_PORT:-5000}:5000"
     networks:
-      - remotely
+      - monitaris
     volumes:
       # Banco SQLite, logs, gravações e chaves de criptografia.
       # Para usar uma pasta do host em vez do volume nomeado, troque por
-      # "/var/www/remotely:/app/AppData" e rode: sudo chown -R 1654:1654 /var/www/remotely
-      - remotely-data:/app/AppData
+      # "/var/www/monitaris:/app/AppData" e rode: sudo chown -R 1654:1654 /var/www/monitaris
+      - monitaris-data:/app/AppData
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_HTTP_PORTS=5000
@@ -44,16 +49,17 @@ services:
       - Serilog__MinimumLevel__Override__System=Warning
 
       # Banco de dados: SQLite (padrão), SQLServer ou PostgreSQL.
-      - Remotely_ApplicationOptions__DbProvider=${REMOTELY_DB_PROVIDER:-SQLite}
-      - Remotely_ConnectionStrings__SQLite=Data Source=/app/AppData/Remotely.db
-      - Remotely_ConnectionStrings__SQLServer=${REMOTELY_SQLSERVER_CONNECTION:-}
-      - Remotely_ConnectionStrings__PostgreSQL=${REMOTELY_POSTGRES_CONNECTION:-}
+      - Monitaris_ApplicationOptions__DbProvider=${MONITARIS_DB_PROVIDER:-SQLite}
+      # (se só existir o Remotely.db de antes da troca de nome, o servidor usa ele)
+      - Monitaris_ConnectionStrings__SQLite=Data Source=/app/AppData/Monitaris.db
+      - Monitaris_ConnectionStrings__SQLServer=${MONITARIS_SQLSERVER_CONNECTION:-}
+      - Monitaris_ConnectionStrings__PostgreSQL=${MONITARIS_POSTGRES_CONNECTION:-}
 
       # Gateway desta rede Docker: liberado para enviar cabeçalhos X-Forwarded-*.
-      - Remotely_ApplicationOptions__DockerGatewayIp=172.28.0.1
+      - Monitaris_ApplicationOptions__DockerGatewayIp=172.28.0.1
 
       # Opções de segurança deste fork.
-      - Remotely_ApplicationOptions__EnableSwagger=${REMOTELY_ENABLE_SWAGGER:-true}
-      - Remotely_ApplicationOptions__AllowedFrameAncestors=${REMOTELY_ALLOWED_FRAME_ANCESTORS:-}
-      - Remotely_ApplicationOptions__AuthRateLimitPerMinute=${REMOTELY_AUTH_RATE_LIMIT:-20}
+      - Monitaris_ApplicationOptions__EnableSwagger=${MONITARIS_ENABLE_SWAGGER:-true}
+      - Monitaris_ApplicationOptions__AllowedFrameAncestors=${MONITARIS_ALLOWED_FRAME_ANCESTORS:-}
+      - Monitaris_ApplicationOptions__AuthRateLimitPerMinute=${MONITARIS_AUTH_RATE_LIMIT:-20}
 

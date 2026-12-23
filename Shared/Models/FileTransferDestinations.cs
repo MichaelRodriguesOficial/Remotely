@@ -1,4 +1,4 @@
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>
 /// Destinos aceitos ao enviar arquivos do painel para um computador.
@@ -16,7 +16,7 @@ public static class FileTransferDestinations
     /// <summary>Área de Trabalho pública (C:\Users\Public\Desktop): aparece para todos os usuários. Só Windows.</summary>
     public const string PublicDesktop = "public-desktop";
 
-    /// <summary>Pasta temporária do agente (comportamento antigo do Remotely).</summary>
+    /// <summary>Pasta temporária do agente (comportamento antigo do Monitaris).</summary>
     public const string Temp = "temp";
 
     /// <summary>Prefixo de uma pasta escolhida pelo técnico.</summary>

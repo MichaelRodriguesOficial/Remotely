@@ -1,8 +1,8 @@
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Inventory;
 using System.IO.Compression;
 using System.Text;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class InventorySerializerTests

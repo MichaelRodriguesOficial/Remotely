@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Pedidos de apagar dados à distância.</summary>
 public partial class Add_RemoteWipe : Migration

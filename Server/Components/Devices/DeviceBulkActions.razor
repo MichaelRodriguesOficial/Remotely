@@ -1,13 +1,13 @@
 ﻿@inherits AuthComponentBase
-@using Remotely.Shared.Models.Diagnostics
-@using Remotely.Server.Services.Stores
+@using Monitaris.Shared.Models.Diagnostics
+@using Monitaris.Server.Services.Stores
 @inject ICircuitConnection CircuitConnection
 @inject IDataService DataService
 @inject IJsInterop JsInterop
 @inject IToastService ToastService
 @inject ISelectedCardsStore SelectionStore
 @inject IDeviceListState ListState
-@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
+@inject Monitaris.Server.Services.Audit.IAuditLog AuditLog
 @inject ITagCatalog TagCatalog
 
 @* Ações nos computadores selecionados, as mesmas nos modos Cartões, Inventário e Diagnóstico. *@
@@ -504,7 +504,7 @@
                 {
                     started++;
                 }
-                else if (result.Reason?.Contains(Remotely.Server.Hubs.CircuitConnection.ActiveRunText) == true)
+                else if (result.Reason?.Contains(Monitaris.Server.Hubs.CircuitConnection.ActiveRunText) == true)
                 {
                     busy++;
                 }
@@ -733,7 +733,7 @@
         _knownTags = await DataService.GetDeviceTagUsage(User);
         await TagCatalog.EnsureLoaded();
         _tagsInSelection = Devices
-            .SelectMany(x => Remotely.Shared.Utilities.DeviceTags.Parse(x.Tags))
+            .SelectMany(x => Monitaris.Shared.Utilities.DeviceTags.Parse(x.Tags))
             .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
             .Select(g => (g.First(), g.Count()))
             .OrderByDescending(x => x.Item2)
@@ -744,8 +744,8 @@
     private async Task ConfirmTags()
     {
         EnsureUserSet();
-        var add = Remotely.Shared.Utilities.DeviceTags.Parse(_tagsToAdd);
-        var remove = Remotely.Shared.Utilities.DeviceTags.Parse(_tagsToRemove);
+        var add = Monitaris.Shared.Utilities.DeviceTags.Parse(_tagsToAdd);
+        var remove = Monitaris.Shared.Utilities.DeviceTags.Parse(_tagsToRemove);
         if (add.Count == 0 && remove.Count == 0)
         {
             return;
@@ -767,7 +767,7 @@
                     add.Count > 0 ? "pôs " + string.Join(", ", add) : null,
                     remove.Count > 0 ? "tirou " + string.Join(", ", remove) : null
                 }.Where(x => x is not null));
-                await AuditLog.Record(User.OrganizationID, User.UserName, Remotely.Shared.Models.AuditAreas.Devices,
+                await AuditLog.Record(User.OrganizationID, User.UserName, Monitaris.Shared.Models.AuditAreas.Devices,
                     "Mudou tags de computadores", what,
                     string.Join(", ", Devices.Select(x => string.IsNullOrWhiteSpace(x.Alias) ? x.DeviceName : x.Alias).Take(20)), true);
             }
@@ -821,7 +821,7 @@
             var groupName = groupId is null ? "sem grupo" : _moveGroups.FirstOrDefault(x => x.ID == groupId)?.Name ?? "grupo";
             if (result.Value > 0)
             {
-                await AuditLog.Record(User.OrganizationID, User.UserName, Remotely.Shared.Models.AuditAreas.Groups,
+                await AuditLog.Record(User.OrganizationID, User.UserName, Monitaris.Shared.Models.AuditAreas.Groups,
                     groupId is null ? "Tirou computadores do grupo" : "Moveu computadores para o grupo", groupName,
                     string.Join(", ", Devices.Select(x => string.IsNullOrWhiteSpace(x.Alias) ? x.DeviceName : x.Alias).Take(20)), true);
             }

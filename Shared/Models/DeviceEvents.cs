@@ -1,4 +1,4 @@
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>Pedido de eventos do Windows (ou do journal no Linux) para a aba Eventos do dispositivo.</summary>
 public class DeviceEventQuery

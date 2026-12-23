@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Extensions;
-using Remotely.Server.Services;
-using Remotely.Shared;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Extensions;
+using Monitaris.Server.Services;
+using Monitaris.Shared;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 // Uso interno (agente, cliente de suporte): fora da documentação da API.
 [ApiExplorerSettings(IgnoreApi = true)]

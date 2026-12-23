@@ -2,7 +2,7 @@ using SkiaSharp;
 using System.Drawing;
 using System.Drawing.Imaging;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// Converte <see cref="Bitmap"/> em <see cref="SKBitmap"/>. O SkiaSharp 3 deixou de trazer

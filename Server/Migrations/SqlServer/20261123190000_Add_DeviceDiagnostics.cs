@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Histórico da aba Diagnóstico (testes de componentes).</summary>
 public partial class Add_DeviceDiagnostics : Migration

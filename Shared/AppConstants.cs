@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared;
+﻿namespace Monitaris.Shared;
 
 public class AppConstants
 {

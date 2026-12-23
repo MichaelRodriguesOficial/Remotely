@@ -1,8 +1,8 @@
-﻿using Remotely.Shared.Entities;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Utilities;
+﻿using Monitaris.Shared.Entities;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IScriptScheduleDispatcher
 {
@@ -16,7 +16,7 @@ public class ScriptScheduleDispatcher(
     ILogger<ScriptScheduleDispatcher> _logger) : IScriptScheduleDispatcher
 {
     /// <summary>Nome mostrado no agente como autor das execuções agendadas.</summary>
-    public const string Initiator = "Remotely Server";
+    public const string Initiator = "Monitaris Server";
 
     public async Task DispatchPendingScriptRuns()
     {

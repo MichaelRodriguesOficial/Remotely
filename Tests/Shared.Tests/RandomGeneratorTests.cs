@@ -1,6 +1,6 @@
-using Remotely.Shared.Helpers;
+using Monitaris.Shared.Helpers;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class RandomGeneratorTests

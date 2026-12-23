@@ -1,4 +1,4 @@
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 /// <summary>Onde o <see cref="DeviceActions"/> aparece: muda o tamanho dos botões, não as ações.</summary>
 public enum DeviceActionsVariant

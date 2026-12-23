@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.FileProviders;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Os scripts do visualizador (/src) são módulos ES: o App.js importa os outros por caminho relativo.

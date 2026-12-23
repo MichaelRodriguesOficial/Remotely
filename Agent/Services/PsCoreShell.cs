@@ -1,14 +1,14 @@
 ﻿using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared.Dtos;
-using Remotely.Shared.Models;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Models;
 using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Management.Automation;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services;
+namespace Monitaris.Agent.Services;
 
 public interface IPsCoreShell : IDisposable, IScriptingShell
 {

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Políticas por grupo e ligação das implantações com a política.</summary>
 public partial class Add_GroupPolicies : Migration

@@ -1,15 +1,15 @@
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Services.Compliance;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Monitoring;
+using Monitaris.Server.Data;
+using Monitaris.Server.Services.Compliance;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Monitoring;
 using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace Remotely.Server.Services.Reports;
+namespace Monitaris.Server.Services.Reports;
 
 /// <summary>Conteúdo de um relatório: título, colunas e linhas.</summary>
 public sealed record ReportTable(string Title, string Subtitle, string[] Columns, List<string?[]> Rows);
@@ -232,7 +232,7 @@ public class ReportScheduleService : IReportScheduleService
             var sender = scope.ServiceProvider.GetRequiredService<IEmailSenderEx>();
             foreach (var email in emails)
             {
-                if (await sender.SendTemplateAsync(email, Remotely.Server.Services.Email.EmailTemplateCatalog.Report,
+                if (await sender.SendTemplateAsync(email, Monitaris.Server.Services.Email.EmailTemplateCatalog.Report,
                         new Dictionary<string, string?> { ["relatorio"] = schedule.Name, ["tabela"] = html },
                         schedule.OrganizationID,
                         [new EmailAttachment(file, "text/csv", csv)]))
@@ -277,9 +277,11 @@ public class ReportScheduleService : IReportScheduleService
             using var request = new HttpRequestMessage(HttpMethod.Post, schedule.WebhookUrl!.Trim());
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request.Headers.TryAddWithoutValidation(MonitorLogic.EventHeader, "report");
+            request.Headers.TryAddWithoutValidation(MonitorLogic.LegacyEventHeader, "report");
             if (!string.IsNullOrWhiteSpace(schedule.WebhookSecret))
             {
                 request.Headers.TryAddWithoutValidation(MonitorLogic.SignatureHeader, MonitorLogic.Sign(schedule.WebhookSecret, body));
+                request.Headers.TryAddWithoutValidation(MonitorLogic.LegacySignatureHeader, MonitorLogic.Sign(schedule.WebhookSecret, body));
             }
             using var response = await client.SendAsync(request);
             return response.IsSuccessStatusCode

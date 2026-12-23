@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Remotely.Server.Models;
+using Monitaris.Server.Models;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IModalService
 {

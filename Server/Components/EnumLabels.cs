@@ -1,6 +1,6 @@
-using Remotely.Shared.Enums;
+using Monitaris.Shared.Enums;
 
-namespace Remotely.Server.Components;
+namespace Monitaris.Server.Components;
 
 /// <summary>
 /// Rótulos em português para enums exibidos na interface.

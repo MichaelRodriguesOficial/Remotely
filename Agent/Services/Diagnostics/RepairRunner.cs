@@ -1,4 +1,4 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,9 +9,9 @@ using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using static Remotely.Agent.Services.Diagnostics.DiagnosticHelpers;
+using static Monitaris.Agent.Services.Diagnostics.DiagnosticHelpers;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>
 /// Executa os reparos da lista fechada <see cref="DiagnosticRepairs"/>. Cada passo vira um item

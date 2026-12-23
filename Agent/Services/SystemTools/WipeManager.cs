@@ -1,4 +1,4 @@
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -7,7 +7,7 @@ using System.Linq;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>Apagar dados à distância: pastas (arquivos dos usuários, navegadores, pastas escolhidas) ou restaurar de fábrica.</summary>
 public static class WipeManager

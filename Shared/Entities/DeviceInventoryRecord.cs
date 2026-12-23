@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>
 /// Inventário completo do dispositivo (JSON), separado da tabela Devices para
@@ -13,6 +13,6 @@ public class DeviceInventoryRecord
 
     public DateTimeOffset CollectedAt { get; set; }
 
-    /// <summary>JSON de <see cref="Remotely.Shared.Models.Inventory.DeviceInventory"/>.</summary>
+    /// <summary>JSON de <see cref="Monitaris.Shared.Models.Inventory.DeviceInventory"/>.</summary>
     public string Data { get; set; } = string.Empty;
 }

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
+using Monitaris.Server.Auth;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Quem está chamando a API, para registros e para o autor do que for criado.</summary>
 internal static class ApiCallerInfo

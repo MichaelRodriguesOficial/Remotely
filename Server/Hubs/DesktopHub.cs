@@ -1,13 +1,13 @@
-using Remotely.Server.Enums;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Interfaces;
+using Monitaris.Server.Enums;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Interfaces;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Remotely.Server.Hubs;
+namespace Monitaris.Server.Hubs;
 
 public class DesktopHub : Hub<IDesktopHubClient>
 {

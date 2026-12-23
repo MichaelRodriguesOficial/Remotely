@@ -1,8 +1,8 @@
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Collections.Generic;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class ComplianceRulesTests

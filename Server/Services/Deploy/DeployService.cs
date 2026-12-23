@@ -1,12 +1,12 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Deploy;
-using Remotely.Shared.Enums;
+using Monitaris.Server.Data;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Deploy;
+using Monitaris.Shared.Enums;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Remotely.Server.Services.Deploy;
+namespace Monitaris.Server.Services.Deploy;
 
 /// <summary>Pedido de nova implantação (assistente).</summary>
 public class DeployJobRequest
@@ -62,7 +62,7 @@ public interface IDeployService
     Task<Result<DeployJob>> CreateJob(
         string organizationId,
         DeployJobRequest request,
-        RemotelyUser? user,
+        MonitarisUser? user,
         IReadOnlyCollection<string>? allowedDeviceIds = null,
         IReadOnlyCollection<string>? allowedGroupIds = null);
 
@@ -406,7 +406,7 @@ public class DeployService : IDeployService
     public async Task<Result<DeployJob>> CreateJob(
         string organizationId,
         DeployJobRequest request,
-        RemotelyUser? user,
+        MonitarisUser? user,
         IReadOnlyCollection<string>? allowedDeviceIds = null,
         IReadOnlyCollection<string>? allowedGroupIds = null)
     {
@@ -607,7 +607,7 @@ public class DeployService : IDeployService
                     Repeat = repeat,
                     MaxAttempts = 1,
                     CreatedByOverride = schedule.Creator?.UserName ?? "Agendamento migrado"
-                }, new RemotelyUser { Id = script.CreatorId, UserName = schedule.Creator?.UserName });
+                }, new MonitarisUser { Id = script.CreatorId, UserName = schedule.Creator?.UserName });
 
                 if (!result.IsSuccess)
                 {

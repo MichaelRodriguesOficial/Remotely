@@ -1,4 +1,4 @@
-namespace Remotely.Server.Utilities;
+namespace Monitaris.Server.Utilities;
 
 /// <summary>
 /// Lê um arquivo seguido de alguns bytes extras, sem copiar o arquivo para a memória.

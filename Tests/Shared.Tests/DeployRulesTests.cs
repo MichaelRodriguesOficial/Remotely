@@ -1,10 +1,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models.Deploy;
 using System;
 using System.Linq;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class DeployRulesTests
@@ -143,7 +143,7 @@ public class DeployRulesTests
             },
             Uninstall = new DeployPhase
             {
-                Actions = [new() { Type = DeployActionTypes.Command, Script = @"& ""$env:REMOTELY_PACKAGE_DIR\remover.ps1""" }]
+                Actions = [new() { Type = DeployActionTypes.Command, Script = @"& ""$env:MONITARIS_PACKAGE_DIR\remover.ps1""" }]
             }
         };
 
@@ -229,7 +229,7 @@ public class DeployRulesTests
                 [
                     new() { Type = DeployActionTypes.Winget, PackageId = "Google.Chrome" },
                     new() { Type = DeployActionTypes.WindowsUpdate, UpdateCategories = WindowsUpdateCategories.All },
-                    new() { Type = DeployActionTypes.Registry, Path = @"HKLM\SOFTWARE\Empresa", ValueName = "X", ValueKind = Remotely.Shared.Models.RegistryValueKinds.DWord, ValueData = "1" },
+                    new() { Type = DeployActionTypes.Registry, Path = @"HKLM\SOFTWARE\Empresa", ValueName = "X", ValueKind = Monitaris.Shared.Models.RegistryValueKinds.DWord, ValueData = "1" },
                 ]
             }
         };

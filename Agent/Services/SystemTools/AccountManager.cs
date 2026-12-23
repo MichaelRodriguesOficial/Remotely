@@ -1,12 +1,12 @@
-using Remotely.Shared.Models;
-using Remotely.Shared.Utilities;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>Aba Contas: Windows (contas locais) e Linux (usuários do sistema).</summary>
 public static class AccountManager

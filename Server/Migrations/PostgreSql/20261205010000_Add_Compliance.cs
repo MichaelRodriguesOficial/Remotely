@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Conformidade dos computadores e chaves do BitLocker.</summary>
 public partial class Add_Compliance : Migration

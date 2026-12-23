@@ -83,7 +83,7 @@ jobs:
       continue-on-error: true
       shell: pwsh
       run: |
-        dotnet list Remotely.sln package --vulnerable --include-transitive 2>&1 | Tee-Object -FilePath vulnerable.log
+        dotnet list Monitaris.sln package --vulnerable --include-transitive 2>&1 | Tee-Object -FilePath vulnerable.log
         $vulnerable = Select-String -Path vulnerable.log -Pattern "has the following vulnerable packages" -Quiet
         if ($vulnerable) {
           $project = ""

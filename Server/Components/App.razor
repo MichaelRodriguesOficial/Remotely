@@ -7,15 +7,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="@(_theme switch { Theme.Dark => "dark", Theme.Light => "light", _ => "light dark" })" />
     <meta name="theme-color" content="#0b1020" />
-    <link rel="icon" href="/favicon.ico" />
-    <title>Remotely</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Monitaris</title>
     <base href="/" />
     <link href="@Assets["css/site.css"]" rel="stylesheet" />
-    <link href="@Assets["Remotely_Server.styles.css"]" rel="stylesheet" />
+    <link href="@Assets["Monitaris_Server.styles.css"]" rel="stylesheet" />
     <script src="@Assets["interop.js"]"></script>
 
     @* Os dois temas ficam na página; o "media" escolhe qual vale. Assim dá para trocar sem recarregar
-       e seguir o sistema operacional (prefers-color-scheme). Ver remotelyTheme em interop.js. *@
+       e seguir o sistema operacional (prefers-color-scheme). Ver monitarisTheme em interop.js. *@
     <link id="rm-theme-dark" rel="stylesheet" href="/css/Themes/darkly.min.css" media="@DarkMedia" />
     <link id="rm-theme-dark-custom" rel="stylesheet" href="@Assets["css/Themes/darkly.custom.css"]" media="@DarkMedia" />
     <link id="rm-theme-light" rel="stylesheet" href="/css/Themes/yeti.min.css" media="@LightMedia" />
@@ -28,7 +29,7 @@
     <HeadOutlet @rendermode="RenderModeForPage" />
 </head>
 <body class="@BodyThemeClass" data-theme="@_theme.ToString().ToLowerInvariant()" data-interactive="@(RenderModeForPage is null ? "false" : "true")">
-    <script>window.remotelyTheme && window.remotelyTheme.init(document.body.dataset.theme);</script>
+    <script>window.monitarisTheme && window.monitarisTheme.init(document.body.dataset.theme);</script>
     <Routes @rendermode="RenderModeForPage" />
 
     @* Aviso exibido quando a conexão em tempo real (SignalR/WebSocket em /_blazor) não sobe.
@@ -37,7 +38,7 @@
         <i class="fa-solid fa-plug-circle-exclamation"></i>
         <div>
             <strong>Sem conexão em tempo real com o servidor.</strong>
-            <span>Os botões não respondem enquanto ela não for estabelecida. Se o Remotely estiver atrás de um proxy
+            <span>Os botões não respondem enquanto ela não for estabelecida. Se o Monitaris estiver atrás de um proxy
                 (Nginx, aaPanel, Cloudflare), libere WebSocket para <code>/_blazor</code>.</span>
         </div>
         <button type="button" class="btn btn-sm btn-light" onclick="location.reload()">Recarregar</button>
@@ -68,14 +69,14 @@
             if (!link || location.protocol !== "https:" || link.href.indexOf("scheme=") >= 0) { return; }
             link.href = link.href + (link.href.indexOf("?") >= 0 ? "&" : "?") + "scheme=https";
         }, true);
-        window.remotelyCircuitReady = function () {
-            window.__remotelyCircuit = true;
+        window.monitarisCircuitReady = function () {
+            window.__monitarisCircuit = true;
             var banner = document.getElementById("rm-offline-banner");
             if (banner) { banner.hidden = true; }
         };
         if (document.body.dataset.interactive === "true") {
             setTimeout(function () {
-                if (!window.__remotelyCircuit) {
+                if (!window.__monitarisCircuit) {
                     var banner = document.getElementById("rm-offline-banner");
                     if (banner) { banner.hidden = false; }
                 }
@@ -84,7 +85,7 @@
     </script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     @* A navegação "aprimorada" das telas de conta troca o HTML do body; repinta o tema depois dela. *@
-    <script>window.Blazor && Blazor.addEventListener && Blazor.addEventListener("enhancedload", () => window.remotelyTheme.init(document.body.dataset.theme));</script>
+    <script>window.Blazor && Blazor.addEventListener && Blazor.addEventListener("enhancedload", () => window.monitarisTheme.init(document.body.dataset.theme));</script>
     <script src="/lib/bootstrap/bootstrap.bundle.min.js"></script>
     <script src="/lib/leaflet/leaflet.js"></script>
     <script src="@Assets["lib/leaflet/rm-map.js"]"></script>

@@ -1,11 +1,11 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
+﻿using Monitaris.Desktop.Shared.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
-using Remotely.Desktop.Shared.Startup;
-using Remotely.Desktop.UI.Startup;
+using Monitaris.Desktop.Shared.Startup;
+using Monitaris.Desktop.UI.Startup;
 using System.Runtime.Versioning;
-using Remotely.Desktop.Win.Services;
+using Monitaris.Desktop.Win.Services;
 
-namespace Remotely.Desktop.Win.Startup;
+namespace Monitaris.Desktop.Win.Startup;
 
 public static class IServiceCollectionExtensions
 {
@@ -27,7 +27,7 @@ public static class IServiceCollectionExtensions
         // Substitui a área de transferência do Avalonia (nula no acesso pelo painel, que roda sem janela).
         services.AddSingleton<IClipboardService, ClipboardServiceWin>();
         services.AddSingleton<IPrivacyScreen, PrivacyScreenWin>();
-        services.AddSingleton<IVideoEncoderFactory, Remotely.Desktop.Win.Services.Video.VideoEncoderFactoryWin>();
+        services.AddSingleton<IVideoEncoderFactory, Monitaris.Desktop.Win.Services.Video.VideoEncoderFactoryWin>();
         services.AddSingleton<IUserFiles, UserFilesWin>();
         services.AddSingleton<ISessionPresence, SessionPresenceWin>();
         services.AddSingleton<IAudioCapturer, AudioCapturerWin>();

@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>
 /// O que cada chave de API pode fazer. Chave sem permissões gravadas (as criadas antes da v1.43) pode tudo,

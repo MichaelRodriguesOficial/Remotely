@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Models.Deploy;
-using Remotely.Shared.Protocol;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models.Deploy;
+using Monitaris.Shared.Protocol;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -21,7 +21,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.Deploy;
+namespace Monitaris.Agent.Services.Deploy;
 
 public interface IDeployRunner
 {
@@ -768,7 +768,7 @@ public class DeployRunner : IDeployRunner
                 }
 
                 File.Move(partial, cached, overwrite: true);
-                log.Info($"{file.Name}: baixado ({Remotely.Agent.Services.SystemTools.FileManager.FormatSize(new FileInfo(cached).Length)}, SHA-256 {hash[..12]}…).");
+                log.Info($"{file.Name}: baixado ({Monitaris.Agent.Services.SystemTools.FileManager.FormatSize(new FileInfo(cached).Length)}, SHA-256 {hash[..12]}…).");
                 return cached;
             }
             catch (InvalidDataException)

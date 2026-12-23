@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Audit;
-using Remotely.Server.Services.Reports;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Audit;
+using Monitaris.Server.Services.Reports;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Relatórios (os mesmos dos Relatórios agendados) e a Atividade da organização.</summary>
 [ApiController]

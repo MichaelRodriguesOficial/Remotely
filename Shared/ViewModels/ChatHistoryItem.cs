@@ -1,7 +1,7 @@
-﻿using Remotely.Shared.Enums;
-using Remotely.Shared.Models.Dtos;
+﻿using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Shared.ViewModels;
+namespace Monitaris.Shared.ViewModels;
 
 public class ChatHistoryItem
 {

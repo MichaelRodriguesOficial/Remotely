@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Chave do agente: o servidor guarda só o hash da chave de cada computador.</summary>
 public partial class Add_DeviceAgentKey : Migration

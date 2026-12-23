@@ -1,7 +1,7 @@
 using Microsoft.Win32;
-using Remotely.Agent.Services.Deploy;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Models;
+using Monitaris.Agent.Services.Deploy;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -12,7 +12,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>Localização, bloqueio e modo perdido (estilo MDM).</summary>
 public static class LocationManager
@@ -22,7 +22,7 @@ public static class LocationManager
     private const string NoticeKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
 
     private static string StateFile => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Remotely", "lostmode.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Monitaris", "lostmode.json");
 
     private sealed record SavedNotice(string? Caption, string? Text);
 
@@ -55,7 +55,7 @@ public static class LocationManager
 
         // O script vai para uma pasta nova e aleatória (não para a temporária comum), para nenhum
         // usuário trocar o arquivo antes de ele rodar como SYSTEM.
-        var workDir = Directory.CreateTempSubdirectory("remotely-location-").FullName;
+        var workDir = Directory.CreateTempSubdirectory("monitaris-location-").FullName;
         ProcessRunner.Result result;
         try
         {

@@ -1,28 +1,28 @@
-﻿using Remotely.Server.Services;
-using Remotely.Shared.Helpers;
+﻿using Monitaris.Server.Services;
+using Monitaris.Shared.Helpers;
 using Bitbound.SimpleMessenger;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Models;
-using Remotely.Server.Enums;
-using Remotely.Server.Models.Messages;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Utilities;
+using Monitaris.Server.Models;
+using Monitaris.Server.Enums;
+using Monitaris.Server.Models.Messages;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Utilities;
 using System.Collections.Concurrent;
 
-namespace Remotely.Server.Hubs;
+namespace Monitaris.Server.Hubs;
 
 public interface ICircuitConnection
 {
     string ConnectionId { get; }
 
-    RemotelyUser User { get; }
+    MonitarisUser User { get; }
 
     Task DeleteRemoteLogs(string deviceId);
 
@@ -79,7 +79,7 @@ public interface ICircuitConnection
     Task<Result<DeviceCommandResult>> SetServiceStartup(string deviceId, string serviceName, string startupType);
 
     /// <summary>Aba Arquivos: conteúdo de uma pasta (vazio = só os locais).</summary>
-    Task<Result<Remotely.Server.Services.Location.LocationOutcome>> LocateDevice(string deviceId, bool enableService);
+    Task<Result<Monitaris.Server.Services.Location.LocationOutcome>> LocateDevice(string deviceId, bool enableService);
     Task<Result<DeviceCommandResult>> LockDevice(string deviceId);
     Task<Result<DeviceCommandResult>> SetLostMode(string deviceId, LostModeRequest request);
     Task<Result<DeviceAccountsInfo>> GetAccounts(string deviceId);
@@ -130,10 +130,10 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     private readonly IRemoteControlLauncher _launcher;
     private readonly IAgentUpdater _agentUpdater;
     private readonly IAgentScriptRunner _scriptRunner;
-    private RemotelyUser? _user;
+    private MonitarisUser? _user;
 
-    private readonly Remotely.Server.Services.Location.ILocationService? _locationService;
-    private readonly Remotely.Server.Services.Audit.IAuditLog? _auditLog;
+    private readonly Monitaris.Server.Services.Location.ILocationService? _locationService;
+    private readonly Monitaris.Server.Services.Audit.IAuditLog? _auditLog;
 
     private readonly IUninstallQueue? _uninstallQueue;
 
@@ -152,8 +152,8 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         IAgentUpdater agentUpdater,
         IAgentScriptRunner scriptRunner,
         ILogger<CircuitConnection> logger,
-        Remotely.Server.Services.Location.ILocationService? locationService = null,
-        Remotely.Server.Services.Audit.IAuditLog? auditLog = null,
+        Monitaris.Server.Services.Location.ILocationService? locationService = null,
+        Monitaris.Server.Services.Audit.IAuditLog? auditLog = null,
         IUninstallQueue? uninstallQueue = null)
     {
         _uninstallQueue = uninstallQueue;
@@ -177,7 +177,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
     public string ConnectionId { get; } = Guid.NewGuid().ToString();
 
-    public RemotelyUser User
+    public MonitarisUser User
     {
         get => _user ?? throw new InvalidOperationException("User is not set.");
         internal set => _user = value;
@@ -578,7 +578,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         }
 
         var validTests = tests
-            .Where(x => Remotely.Shared.Models.Diagnostics.DiagnosticTests.Get(x) is not null)
+            .Where(x => Monitaris.Shared.Models.Diagnostics.DiagnosticTests.Get(x) is not null)
             .Distinct()
             .ToArray();
         if (validTests.Length == 0)
@@ -616,13 +616,13 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return Result.Fail<string>("Seu perfil não permite executar reparos.");
         }
 
-        var repair = Remotely.Shared.Models.Diagnostics.DiagnosticRepairs.Get(repairId);
+        var repair = Monitaris.Shared.Models.Diagnostics.DiagnosticRepairs.Get(repairId);
         if (repair is null)
         {
             return Result.Fail<string>("Reparo desconhecido.");
         }
 
-        var normalizedTarget = Remotely.Shared.Models.Diagnostics.DiagnosticRepairs.NormalizeTarget(repair, target);
+        var normalizedTarget = Monitaris.Shared.Models.Diagnostics.DiagnosticRepairs.NormalizeTarget(repair, target);
         if (normalizedTarget is null)
         {
             return Result.Fail<string>("Alvo do reparo inválido.");
@@ -634,7 +634,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
             return Result.Fail<string>("Dispositivo offline ou sem acesso.");
         }
 
-        if (!Remotely.Shared.Models.Diagnostics.DiagnosticRepairs.IsAvailable(repair, device.Platform))
+        if (!Monitaris.Shared.Models.Diagnostics.DiagnosticRepairs.IsAvailable(repair, device.Platform))
         {
             return Result.Fail<string>("Este reparo não está disponível para o sistema do dispositivo.");
         }
@@ -647,7 +647,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
         var run = await _dataService.CreateDiagnosticRun(
             deviceId,
             User?.UserName,
-            [Remotely.Shared.Models.Diagnostics.DiagnosticRepairs.ToTestId(repair.Id)]);
+            [Monitaris.Shared.Models.Diagnostics.DiagnosticRepairs.ToTestId(repair.Id)]);
 
         _logger.LogInformation(
             "Repair requested. Device: {deviceId} ({deviceName}). Repair: {repair}. Target: {target}. User: {username}",
@@ -852,16 +852,16 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     /// Aba Arquivos: mesma permissão do "Enviar arquivo" (gerenciar dispositivos), acesso ao computador
     /// e agente com a capacidade <see cref="AgentCapabilities.Files"/>.
     /// </summary>
-    public async Task<Result<Remotely.Server.Services.Location.LocationOutcome>> LocateDevice(string deviceId, bool enableService)
+    public async Task<Result<Monitaris.Server.Services.Location.LocationOutcome>> LocateDevice(string deviceId, bool enableService)
     {
         if (!HasPermission(AccessPermission.ManageDevices))
         {
-            return Result.Fail<Remotely.Server.Services.Location.LocationOutcome>("Seu perfil não permite localizar computadores (precisa de \"gerenciar dispositivos\").");
+            return Result.Fail<Monitaris.Server.Services.Location.LocationOutcome>("Seu perfil não permite localizar computadores (precisa de \"gerenciar dispositivos\").");
         }
         var (canAccess, _) = CanAccessDevice(deviceId);
         if (!canAccess || !_agentSessionCache.TryGetByDeviceId(deviceId, out var device))
         {
-            return Result.Fail<Remotely.Server.Services.Location.LocationOutcome>("O computador está offline. A última posição conhecida continua no mapa.");
+            return Result.Fail<Monitaris.Server.Services.Location.LocationOutcome>("O computador está offline. A última posição conhecida continua no mapa.");
         }
 
         DeviceLocationReading? reading = null;
@@ -873,7 +873,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
 
         if (_locationService is null)
         {
-            return Result.Fail<Remotely.Server.Services.Location.LocationOutcome>("Localização indisponível neste servidor.");
+            return Result.Fail<Monitaris.Server.Services.Location.LocationOutcome>("Localização indisponível neste servidor.");
         }
         var outcome = await _locationService.Record(device, reading, User.UserName);
         _logger.LogInformation("User {userName} located device {deviceName} ({deviceId}). Success: {success}. {message}",
@@ -1137,7 +1137,7 @@ public class CircuitConnection : CircuitHandler, ICircuitConnection
     public const string ActiveRunText = " em andamento neste computador";
 
     private static string ActiveRunMessage(DeviceDiagnosticRun active) =>
-        (Remotely.Shared.Models.Diagnostics.DiagnosticRepairs.IsRepairRun(active.Tests) ? "Já há um reparo" : "Já há um diagnóstico") +
+        (Monitaris.Shared.Models.Diagnostics.DiagnosticRepairs.IsRepairRun(active.Tests) ? "Já há um reparo" : "Já há um diagnóstico") +
         $"{ActiveRunText} (desde {active.StartedAt.ToLocalTime():HH:mm}). Aguarde terminar ou cancele.";
 
     public async Task<Result> CancelDiagnostics(string deviceId)

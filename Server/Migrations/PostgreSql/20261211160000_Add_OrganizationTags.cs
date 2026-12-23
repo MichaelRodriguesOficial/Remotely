@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Cadastro de tags da organização (Administração › Tags).</summary>
 public partial class Add_OrganizationTags : Migration

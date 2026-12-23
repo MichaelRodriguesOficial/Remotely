@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Remotely.Server.Services;
+using Monitaris.Server.Services;
 
-namespace Remotely.Server.Filters;
+namespace Monitaris.Server.Filters;
 
 /// <summary>
 /// A página /Viewer sempre exige um usuário autenticado ou um convite OTP válido.

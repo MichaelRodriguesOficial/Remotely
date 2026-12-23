@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
 using System.Security.Principal;
 
-namespace Remotely.Server.Auth;
+namespace Monitaris.Server.Auth;
 
 public class TwoFactorRequiredHandler(
     IHttpContextAccessor _contextAccessor,
@@ -28,7 +28,7 @@ public class TwoFactorRequiredHandler(
         context.Succeed(requirement);
     }
 
-    public static bool IsSatisfiedBy(SettingsModel settings, RemotelyUser user)
+    public static bool IsSatisfiedBy(SettingsModel settings, MonitarisUser user)
     {
         return !settings.Require2FA || user.TwoFactorEnabled;
     }

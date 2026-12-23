@@ -1,15 +1,15 @@
 ﻿using System.Collections.Concurrent;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Shared.Models;
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Helpers;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Desktop.Shared.ViewModels;
+using Monitaris.Shared.Helpers;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Desktop.Shared.ViewModels;
 using Microsoft.AspNetCore.SignalR.Client;
-using Remotely.Shared.Services;
-using Remotely.Desktop.Native.Windows;
+using Monitaris.Shared.Services;
+using Monitaris.Desktop.Native.Windows;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 public interface IViewer : IDisposable
 {

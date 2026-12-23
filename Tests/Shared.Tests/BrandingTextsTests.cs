@@ -1,7 +1,7 @@
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class BrandingTextsTests
@@ -47,7 +47,7 @@ public class BrandingTextsTests
         Assert.AreEqual("Devolver à TI", BrandingTexts.LostModeMessage(new BrandingInfo { LostModeMessage = "Devolver à TI" }));
 
         Assert.AreEqual("CAV SUL", BrandingTexts.PanelName(new BrandingInfo(), "CAV SUL"));
-        Assert.AreEqual("Remotely", BrandingTexts.PanelName(null, " "));
+        Assert.AreEqual("Monitaris", BrandingTexts.PanelName(null, " "));
         Assert.AreEqual("Suporte TI", BrandingTexts.PanelName(new BrandingInfo { PanelName = "Suporte TI" }, "CAV SUL"));
         Assert.AreEqual(BrandingTexts.DefaultPanelTagline, BrandingTexts.PanelTagline(null));
     }

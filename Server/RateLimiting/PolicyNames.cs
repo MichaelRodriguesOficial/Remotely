@@ -1,4 +1,4 @@
-﻿namespace Remotely.Server.RateLimiting;
+﻿namespace Monitaris.Server.RateLimiting;
 
 public static class PolicyNames
 {

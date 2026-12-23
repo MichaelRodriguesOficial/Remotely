@@ -3,11 +3,11 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <AssemblyName>Remotely_Desktop</AssemblyName>
+    <AssemblyName>Monitaris_Desktop</AssemblyName>
     <ApplicationIcon>Assets\favicon.ico</ApplicationIcon>
     <Description>Desktop client for allowing your IT admin to provide remote support.</Description>
-    <PackageId>Remotely Desktop</PackageId>
-    <Product>Remotely Desktop</Product>
+    <PackageId>Monitaris Desktop</PackageId>
+    <Product>Monitaris Desktop</Product>
     <Platforms>AnyCPU;x86;x64</Platforms>
     <StartupObject></StartupObject>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
@@ -15,7 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Remotely.Windows.Tests" />
+    <InternalsVisibleTo Include="Monitaris.Windows.Tests" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(Configuration)'=='Release'">
@@ -36,7 +36,7 @@
 
   <ItemGroup>
     <None Remove="Assets\favicon.ico" />
-    <None Remove="Assets\Remotely_Icon.png" />
+    <None Remove="Assets\Monitaris_Icon.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -57,7 +57,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\favicon.ico" />
-    <EmbeddedResource Include="Assets\Remotely_Icon.png" />
+    <EmbeddedResource Include="Assets\Monitaris_Icon.png" />
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">

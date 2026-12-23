@@ -1,7 +1,7 @@
-﻿using Remotely.Shared.Enums;
-using Remotely.Shared.Models;
+﻿using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Shared.Interfaces;
+namespace Monitaris.Shared.Interfaces;
 public interface IAgentHubClient
 {
     Task ChangeWindowsSession(
@@ -99,7 +99,7 @@ public interface IAgentHubClient
 
     /// <summary>
     /// Baixa os arquivos enviados pelo painel e salva no destino escolhido
-    /// (ver <see cref="Remotely.Shared.Models.FileTransferDestinations"/>). Responde com FileTransferResult.
+    /// (ver <see cref="Monitaris.Shared.Models.FileTransferDestinations"/>). Responde com FileTransferResult.
     /// </summary>
     Task ReceiveFiles(
         string transferId,
@@ -126,13 +126,13 @@ public interface IAgentHubClient
     Task CancelDiagnostics();
 
     /// <summary>
-    /// Reinicia, desliga ou reinicia em modo de segurança com rede (<see cref="Remotely.Shared.Protocol.PowerActionNames"/>)
+    /// Reinicia, desliga ou reinicia em modo de segurança com rede (<see cref="Monitaris.Shared.Protocol.PowerActionNames"/>)
     /// o computador com aviso ao usuário.
     /// </summary>
     Task PowerAction(string action, int delaySeconds);
 
     /// <summary>Eventos do Windows (ou do journal no Linux) para a aba Eventos. Resultado direto do agente.</summary>
-    Task<Remotely.Shared.Models.DeviceEventResult> GetEventLog(Remotely.Shared.Models.DeviceEventQuery query, CancellationToken cancellationToken);
+    Task<Monitaris.Shared.Models.DeviceEventResult> GetEventLog(Monitaris.Shared.Models.DeviceEventQuery query, CancellationToken cancellationToken);
 
     Task WakeDevice(string macAddress);
 
@@ -146,10 +146,10 @@ public interface IAgentHubClient
 
     Task<DeviceServiceList> GetServices(CancellationToken cancellationToken);
 
-    /// <summary>Inicia, para ou reinicia (<see cref="Remotely.Shared.Protocol.ServiceActions"/>) um serviço.</summary>
+    /// <summary>Inicia, para ou reinicia (<see cref="Monitaris.Shared.Protocol.ServiceActions"/>) um serviço.</summary>
     Task<DeviceCommandResult> ControlService(string serviceName, string action, CancellationToken cancellationToken);
 
-    /// <summary>Muda como o serviço inicia (<see cref="Remotely.Shared.Protocol.ServiceStartupTypes"/>).</summary>
+    /// <summary>Muda como o serviço inicia (<see cref="Monitaris.Shared.Protocol.ServiceStartupTypes"/>).</summary>
     Task<DeviceCommandResult> SetServiceStartup(string serviceName, string startupType, CancellationToken cancellationToken);
 
     /// <summary>Conteúdo de uma pasta (vazio = só os locais: unidades e pastas de usuário).</summary>
@@ -170,7 +170,7 @@ public interface IAgentHubClient
     /// <summary>
     /// Executa um pacote em segundo plano. O agente responde depois com DeployProgress e DeployReport.
     /// </summary>
-    Task RunDeployment(Remotely.Shared.Models.Deploy.DeployInstruction instruction);
+    Task RunDeployment(Monitaris.Shared.Models.Deploy.DeployInstruction instruction);
 
     /// <summary>Interrompe a execução do pacote, se estiver rodando.</summary>
     Task CancelDeployment(string targetId);

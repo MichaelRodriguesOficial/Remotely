@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Aceite do usuário e aviso de sessão por grupo de dispositivos.</summary>
 public partial class Add_DeviceGroupRemoteSettings : Migration

@@ -1,6 +1,6 @@
 ﻿using System.IO.Pipes;
 
-namespace Remotely.Agent.Models;
+namespace Monitaris.Agent.Models;
 
 public class ChatSession
 {

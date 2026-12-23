@@ -1,17 +1,17 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Services;
-using Remotely.Shared.Dtos;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Extensions;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Models;
-using Remotely.Shared.Utilities;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Extensions;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Utilities;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class DataServiceTests
@@ -354,7 +354,7 @@ public class DataServiceTests
     public async Task TagCatalog_OnlyCatalogTagsReachDevices()
     {
         // Cadastro vazio e computador com tag antiga: a tag entra sozinha no cadastro.
-        using (var db = IoCActivator.ServiceProvider.GetRequiredService<Remotely.Server.Data.IAppDbFactory>().GetContext())
+        using (var db = IoCActivator.ServiceProvider.GetRequiredService<Monitaris.Server.Data.IAppDbFactory>().GetContext())
         {
             var stored = await db.Devices.FindAsync(_testData.Org1Device1.ID);
             stored!.Tags = "Antiga";

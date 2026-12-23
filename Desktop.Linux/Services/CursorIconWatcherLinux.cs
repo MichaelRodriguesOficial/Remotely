@@ -1,8 +1,8 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Shared.Models;
 using System.Drawing;
 
-namespace Remotely.Desktop.Linux.Services;
+namespace Monitaris.Desktop.Linux.Services;
 
 public class CursorIconWatcherLinux : ICursorIconWatcher
 {

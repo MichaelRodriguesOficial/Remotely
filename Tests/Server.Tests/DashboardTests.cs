@@ -1,14 +1,14 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Services.Dashboard;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Server.Services.Dashboard;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Deploy;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class DashboardTests

@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Remotely.Server.Converters;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
+using Monitaris.Server.Converters;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
 using System.Text.Json;
 
-namespace Remotely.Server.Data;
+namespace Monitaris.Server.Data;
 
 public class AppDb : IdentityDbContext
 {
@@ -62,7 +62,7 @@ public class AppDb : IdentityDbContext
     public DbSet<OrganizationTag> OrganizationTags { get; set; }
 
     public DbSet<EmailQueueItem> EmailQueue { get; set; }
-    public new DbSet<RemotelyUser> Users { get; set; }
+    public new DbSet<MonitarisUser> Users { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
@@ -88,19 +88,24 @@ public class AppDb : IdentityDbContext
         base.OnModelCreating(builder);
 
         // ASP.NET Core Identity 10 adds passkey entities (UserPasskeys DbSet).
-        // Remotely doesn't use passkeys and its migrations don't include them,
+        // Monitaris doesn't use passkeys and its migrations don't include them,
         // so they're excluded from the model (otherwise model validation fails
         // with "IdentityPasskeyData requires a primary key").
         builder.Ignore<IdentityUserPasskey<string>>();
         builder.Ignore<IdentityPasskeyData>();
 
-        builder.Entity<IdentityUser>().ToTable("RemotelyUsers");
+        // O projeto se chamava Remotely: a tabela, o valor da coluna Discriminator e a tabela de ligação
+        // com os grupos guardam o nome antigo nos bancos em uso. Mudar aqui esconderia os usuários.
+        builder.Entity<IdentityUser>().ToTable("RemotelyUsers")
+            .HasDiscriminator<string>("Discriminator")
+            .HasValue<IdentityUser>(nameof(IdentityUser))
+            .HasValue<MonitarisUser>("RemotelyUser");
 
         builder.Entity<Organization>()
             .HasMany(x => x.Devices)
             .WithOne(x => x.Organization);
         builder.Entity<Organization>()
-            .HasMany(x => x.RemotelyUsers)
+            .HasMany(x => x.MonitarisUsers)
             .WithOne(x => x.Organization);
         builder.Entity<Organization>()
             .HasMany(x => x.DeviceGroups)
@@ -142,34 +147,35 @@ public class AppDb : IdentityDbContext
             .OnDelete(DeleteBehavior.ClientSetNull);
 
 
-        builder.Entity<RemotelyUser>()
+        builder.Entity<MonitarisUser>()
             .HasMany(x => x.DeviceGroups)
-            .WithMany(x => x.Users);
+            .WithMany(x => x.Users)
+            .UsingEntity("DeviceGroupRemotelyUser");
 
-        builder.Entity<RemotelyUser>()
+        builder.Entity<MonitarisUser>()
             .HasMany(x => x.Alerts)
             .WithOne(x => x.User)
             .OnDelete(DeleteBehavior.ClientCascade);
 
-        builder.Entity<RemotelyUser>()
+        builder.Entity<MonitarisUser>()
             .Property(x => x.UserOptions)
             .HasConversion(
                 x => JsonSerializer.Serialize(x, jsonOptions),
-                x => JsonSerializer.Deserialize<RemotelyUserOptions>(x, jsonOptions));
+                x => JsonSerializer.Deserialize<MonitarisUserOptions>(x, jsonOptions));
 
-        builder.Entity<RemotelyUser>()
+        builder.Entity<MonitarisUser>()
             .HasMany(x => x.SavedScripts)
             .WithOne(x => x.Creator)
             .HasForeignKey(x => x.CreatorId)
             .OnDelete(DeleteBehavior.ClientCascade);
 
-        builder.Entity<RemotelyUser>()
+        builder.Entity<MonitarisUser>()
             .HasMany(x => x.ScriptSchedules)
             .WithOne(x => x.Creator)
             .HasForeignKey(x => x.CreatorId)
             .OnDelete(DeleteBehavior.ClientCascade);
 
-        builder.Entity<RemotelyUser>()
+        builder.Entity<MonitarisUser>()
             .HasIndex(x => x.UserName);
 
         builder.Entity<Device>()

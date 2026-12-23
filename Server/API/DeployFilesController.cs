@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Services.Deploy;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Services.Deploy;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Instaladores dos pacotes, baixados pelos agentes (com retomada).</summary>
 // Uso interno (agente, cliente de suporte): fora da documentação da API.
@@ -10,7 +10,7 @@ namespace Remotely.Server.API;
 [Route("api/deploy/files")]
 [ApiController]
 [ServiceFilter(typeof(ExpiringTokenFilter))]
-public class DeployFilesController(IDeployService _deployService, Remotely.Server.Services.IDataService _dataService) : ControllerBase
+public class DeployFilesController(IDeployService _deployService, Monitaris.Server.Services.IDataService _dataService) : ControllerBase
 {
     [HttpGet("{id}")]
     public async Task<IActionResult> Get(string id)

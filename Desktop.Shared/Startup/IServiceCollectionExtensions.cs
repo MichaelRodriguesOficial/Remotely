@@ -1,12 +1,12 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Shared.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Shared.Services;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Bitbound.SimpleMessenger;
 
-namespace Remotely.Desktop.Shared.Startup;
+namespace Monitaris.Desktop.Shared.Startup;
 
 public static class IServiceCollectionExtensions
 {

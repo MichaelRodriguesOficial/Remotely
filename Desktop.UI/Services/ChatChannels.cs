@@ -3,14 +3,14 @@ using System.Threading;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.UI.ViewModels;
-using Remotely.Shared;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Shared.Protocol;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.UI.ViewModels;
+using Monitaris.Shared;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Shared.Protocol;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 /// <summary>Chat da sessão: pelo canal da tela, anexos com os bytes junto.</summary>
 public class SessionChatChannel : IChatChannel

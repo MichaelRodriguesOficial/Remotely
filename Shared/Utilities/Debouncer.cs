@@ -1,7 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Timer = System.Timers.Timer;
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Roda a ação só depois de <c>wait</c> sem novas chamadas com a mesma chave.

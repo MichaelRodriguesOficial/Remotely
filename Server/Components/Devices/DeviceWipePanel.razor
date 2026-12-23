@@ -1,5 +1,5 @@
 @inherits AuthComponentBase
-@using Remotely.Server.Services.Wipe
+@using Monitaris.Server.Services.Wipe
 @inject IRemoteWipeService Wipes
 @inject IConfirmService ConfirmDialog
 @inject IToastService ToastService
@@ -223,7 +223,7 @@
         }
         if (!string.Equals(typed.Text?.Trim(), Device.DeviceName, StringComparison.OrdinalIgnoreCase))
         {
-            ToastService.ShowToast2("O nome digitado não confere. Nada foi apagado.", Remotely.Server.Enums.ToastType.Warning);
+            ToastService.ShowToast2("O nome digitado não confere. Nada foi apagado.", Monitaris.Server.Enums.ToastType.Warning);
             return;
         }
 
@@ -233,14 +233,14 @@
             var result = await Wipes.Request(User, Device, request);
             if (!result.IsSuccess)
             {
-                ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Warning);
+                ToastService.ShowToast2(result.Reason, Monitaris.Server.Enums.ToastType.Warning);
                 return;
             }
             _open = false;
             ToastService.ShowToast2(Device.IsOnline
                     ? "Pedido enviado ao computador."
                     : "Pedido registrado: será cumprido quando o computador conectar.",
-                Remotely.Server.Enums.ToastType.Success);
+                Monitaris.Server.Enums.ToastType.Success);
             await Task.Delay(1500);
             await Load();
         }
@@ -259,7 +259,7 @@
         var result = await Wipes.Cancel(User, job.ID);
         if (!result.IsSuccess)
         {
-            ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Warning);
+            ToastService.ShowToast2(result.Reason, Monitaris.Server.Enums.ToastType.Warning);
         }
         await Load();
     }

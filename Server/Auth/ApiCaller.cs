@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
-using Remotely.Server.Services;
-using Remotely.Shared;
+using Monitaris.Server.Services;
+using Monitaris.Shared;
 
-namespace Remotely.Server.Auth;
+namespace Monitaris.Server.Auth;
 
 /// <summary>
 /// The organization an API request acts for, as established by
@@ -17,9 +17,9 @@ public static class ApiCaller
     /// <summary>A chave de API usada nesta requisição (vazio quando é a sessão do painel).</summary>
     public static bool TryGetApiToken(
         this HttpContext context,
-        [NotNullWhen(true)] out Remotely.Shared.Entities.ApiToken? token)
+        [NotNullWhen(true)] out Monitaris.Shared.Entities.ApiToken? token)
     {
-        token = context.Items[_tokenKey] as Remotely.Shared.Entities.ApiToken;
+        token = context.Items[_tokenKey] as Monitaris.Shared.Entities.ApiToken;
         return token is not null;
     }
 

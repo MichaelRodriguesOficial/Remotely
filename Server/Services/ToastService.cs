@@ -1,7 +1,7 @@
-﻿using Remotely.Server.Enums;
-using Remotely.Server.Models;
+﻿using Monitaris.Server.Enums;
+using Monitaris.Server.Models;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IToastService
 {

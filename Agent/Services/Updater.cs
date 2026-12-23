@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared.Models;
-using Remotely.Shared.Protocol;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Protocol;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services;
+namespace Monitaris.Agent.Services;
 
 /// <summary>
 /// Reinstala o agente com o pacote atual do servidor: baixa o instalador e o pacote e roda o instalador.
@@ -49,9 +49,9 @@ public class Updater : IUpdater
             // Pasta nova, com nome aleatório, criada pelo próprio agente: no Linux ela nasce só para o
             // root (0700) e no Windows fica na pasta temporária do SYSTEM. Assim nenhum usuário da
             // máquina consegue criar ou trocar o instalador antes de ele rodar como administrador.
-            var workDir = Directory.CreateTempSubdirectory("remotely-update-").FullName;
+            var workDir = Directory.CreateTempSubdirectory("monitaris-update-").FullName;
             var installerPath = Path.Combine(workDir, plan.InstallerFileName);
-            var packagePath = Path.Combine(workDir, "RemotelyUpdate.zip");
+            var packagePath = Path.Combine(workDir, "MonitarisUpdate.zip");
 
             _logger.LogInformation("Baixando o instalador e o pacote {package}.", plan.PackageId);
             await Download($"{connection.Host}{plan.InstallerPath}", installerPath);
@@ -100,7 +100,7 @@ public class Updater : IUpdater
         try
         {
             using var zip = System.IO.Compression.ZipFile.OpenRead(packagePath);
-            var agent = OperatingSystem.IsWindows() ? "Remotely_Agent.exe" : "Remotely_Agent";
+            var agent = OperatingSystem.IsWindows() ? "Monitaris_Agent.exe" : "Monitaris_Agent";
             return zip.Entries.Any(x => x.FullName == agent);
         }
         catch
@@ -115,8 +115,8 @@ public class Updater : IUpdater
         {
             return new Plan(
                 Environment.Is64BitOperatingSystem ? AgentPackages.WindowsX64 : AgentPackages.WindowsX86,
-                "/Content/Install-Remotely.ps1",
-                "Install-Remotely.ps1",
+                "/Content/Install-Monitaris.ps1",
+                "Install-Monitaris.ps1",
                 (installer, package, info) => Process.Start(
                     "powershell.exe",
                     $"-ExecutionPolicy Bypass -File \"{installer}\" -Path \"{package}\" " +
@@ -128,7 +128,7 @@ public class Updater : IUpdater
             var distro = RuntimeInformation.OSDescription.Contains("Manjaro", StringComparison.OrdinalIgnoreCase)
                 ? "ManjaroInstaller-x64"
                 : "UbuntuInstaller-x64";
-            return new Plan(AgentPackages.Linux, $"/API/ClientDownloads/{distro}/{connection.OrganizationID}", "RemotelyUpdate.sh", RunShellInstaller);
+            return new Plan(AgentPackages.Linux, $"/API/ClientDownloads/{distro}/{connection.OrganizationID}", "MonitarisUpdate.sh", RunShellInstaller);
         }
 
         if (OperatingSystem.IsMacOS())
@@ -137,7 +137,7 @@ public class Updater : IUpdater
             return new Plan(
                 arm ? AgentPackages.MacOsArm64 : AgentPackages.MacOsX64,
                 $"/API/ClientDownloads/MacOSInstaller-{(arm ? "arm64" : "x64")}/{connection.OrganizationID}",
-                "RemotelyUpdate.sh",
+                "MonitarisUpdate.sh",
                 RunShellInstaller);
         }
 

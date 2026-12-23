@@ -1,7 +1,7 @@
-﻿using Remotely.Shared.Helpers;
+﻿using Monitaris.Shared.Helpers;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IOtpProvider
 {

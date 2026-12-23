@@ -1,5 +1,5 @@
-﻿@using Remotely.Server.Components 
-@using Remotely.Server.Auth 
+﻿@using Monitaris.Server.Components 
+@using Monitaris.Server.Auth 
 @inherits LayoutComponentBase
 @inject NavigationManager NavMan
 @inject IDataService DataService
@@ -12,7 +12,7 @@
         <div class="public-shell">
             <header class="public-topbar">
                 <a class="public-brand" href="Account/Login">
-                    <span class="brand-mark"><i class="fa-solid fa-display"></i></span>
+                    <span class="brand-mark"><BrandGlyph /></span>
                     <span>@_brandName</span>
                 </a>
                 <nav class="public-links">
@@ -75,7 +75,7 @@
 <ConfirmHost />
 
 @code {
-    private string _brandName = "Remotely";
+    private string _brandName = "Monitaris";
 
     protected override async Task OnInitializedAsync()
     {

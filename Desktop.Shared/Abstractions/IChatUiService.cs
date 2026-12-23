@@ -1,7 +1,7 @@
-﻿using Remotely.Shared.Models;
-using Remotely.Shared.Models.Dtos;
+﻿using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 public interface IChatUiService
 {

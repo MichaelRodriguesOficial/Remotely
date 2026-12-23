@@ -100,8 +100,8 @@ else
         $"irm '{ServerUrl}/api/ClientDownloads/WindowsInstaller/{_organizationId}'|iex";
 
     private string LinuxCommand =>
-        $"curl -fsSL '{ServerUrl}/api/ClientDownloads/UbuntuInstaller-x64/{_organizationId}' -o /tmp/Install-Remotely.sh && " +
-        "sudo bash /tmp/Install-Remotely.sh";
+        $"curl -fsSL '{ServerUrl}/api/ClientDownloads/UbuntuInstaller-x64/{_organizationId}' -o /tmp/Install-Monitaris.sh && " +
+        "sudo bash /tmp/Install-Monitaris.sh";
 
     protected override async Task OnInitializedAsync()
     {

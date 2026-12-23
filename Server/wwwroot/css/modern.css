@@ -1,5 +1,5 @@
 ﻿/*
- * Remotely — design system
+ * Monitaris — design system
  * Carregado depois do tema Bootswatch (darkly/yeti). O <body> recebe
  * "theme-dark" ou "theme-light"; os componentes usam só os tokens abaixo.
  */
@@ -1214,6 +1214,9 @@ label, .form-label {
 /* Logotipo enviado na Personalização: fundo claro para PNG transparente de qualquer cor. */
 .brand-mark-logo { background: #fff; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18); overflow: hidden; padding: 3px; }
 .brand-mark-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* Símbolo do Monitaris dentro da marca (acompanha o tamanho dela). */
+.brand-glyph { width: 64%; height: auto; display: block; }
 
 .auth-mobile-brand { display: none; margin-bottom: 2rem; }
 .auth-mobile-brand .auth-brand { color: var(--rm-text-strong); }

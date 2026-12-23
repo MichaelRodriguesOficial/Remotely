@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>Uma execução da aba Diagnóstico (vários testes) num dispositivo.</summary>
 public class DeviceDiagnosticRun
@@ -26,6 +26,6 @@ public class DeviceDiagnosticRun
     [StringLength(20)]
     public string Status { get; set; } = "Running";
 
-    /// <summary>JSON de <see cref="Remotely.Shared.Models.Diagnostics.DiagnosticReport"/>.</summary>
+    /// <summary>JSON de <see cref="Monitaris.Shared.Models.Diagnostics.DiagnosticReport"/>.</summary>
     public string? Data { get; set; }
 }

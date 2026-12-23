@@ -1,22 +1,22 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
-using Remotely.Shared.Protocol;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Protocol;
 using System.Text.Json;
 
-namespace Remotely.Server.Services.Wipe;
+namespace Monitaris.Server.Services.Wipe;
 
 public interface IRemoteWipeService
 {
     /// <summary>Registra o pedido. Vai na hora se o computador estiver online; senão, quando conectar.</summary>
-    Task<Result<RemoteWipeJob>> Request(RemotelyUser user, Device device, RemoteWipeRequest request);
+    Task<Result<RemoteWipeJob>> Request(MonitarisUser user, Device device, RemoteWipeRequest request);
 
     /// <summary>Cancela um pedido que ainda não foi enviado.</summary>
-    Task<Result> Cancel(RemotelyUser user, string jobId);
+    Task<Result> Cancel(MonitarisUser user, string jobId);
 
     Task<List<RemoteWipeJob>> GetJobs(string organizationId, string deviceId);
 
@@ -47,7 +47,7 @@ public class RemoteWipeService : IRemoteWipeService
         _logger = logger;
     }
 
-    public async Task<Result<RemoteWipeJob>> Request(RemotelyUser user, Device device, RemoteWipeRequest request)
+    public async Task<Result<RemoteWipeJob>> Request(MonitarisUser user, Device device, RemoteWipeRequest request)
     {
         if (!user.IsAdministrator)
         {
@@ -96,7 +96,7 @@ public class RemoteWipeService : IRemoteWipeService
         return Result.Ok(job);
     }
 
-    public async Task<Result> Cancel(RemotelyUser user, string jobId)
+    public async Task<Result> Cancel(MonitarisUser user, string jobId)
     {
         if (!user.IsAdministrator)
         {

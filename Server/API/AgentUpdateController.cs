@@ -1,13 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Server.RateLimiting;
-using Remotely.Server.Services;
-using Remotely.Shared.Interfaces;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.RateLimiting;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Interfaces;
 using System.Net;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 // Uso interno (agente, cliente de suporte): fora da documentação da API.
 [ApiExplorerSettings(IgnoreApi = true)]
@@ -57,7 +57,7 @@ public class AgentUpdateController : ControllerBase
             var filePath = Path.Combine(_hostEnv.WebRootPath, "Content", fileName);
             var fileStream = System.IO.File.OpenRead(filePath);
 
-            return File(fileStream, "application/octet-stream", "RemotelyUpdate.zip");
+            return File(fileStream, "application/octet-stream", "MonitarisUpdate.zip");
         }
         catch (Exception ex)
         {

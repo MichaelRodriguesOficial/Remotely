@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Chaves de API: permissões, validade, desativar, quem criou e uso.</summary>
 public partial class ApiToken_Scopes : Migration

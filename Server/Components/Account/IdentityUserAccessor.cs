@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Identity;
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Components.Account;
+namespace Monitaris.Server.Components.Account;
 
-internal sealed class IdentityUserAccessor(UserManager<RemotelyUser> userManager, IdentityRedirectManager redirectManager)
+internal sealed class IdentityUserAccessor(UserManager<MonitarisUser> userManager, IdentityRedirectManager redirectManager)
 {
-    public async Task<RemotelyUser> GetRequiredUserAsync(HttpContext context)
+    public async Task<MonitarisUser> GetRequiredUserAsync(HttpContext context)
     {
         var user = await userManager.GetUserAsync(context.User);
 

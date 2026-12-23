@@ -4,14 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using static Remotely.Agent.Services.Diagnostics.DiagnosticHelpers;
+using static Monitaris.Agent.Services.Diagnostics.DiagnosticHelpers;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>
 /// Reparos de programas (winget), drivers, inicialização, impressão e DNS. A leitura do CBS.log

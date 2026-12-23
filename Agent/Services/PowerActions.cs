@@ -4,9 +4,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
-using Remotely.Shared.Protocol;
+using Monitaris.Shared.Protocol;
 
-namespace Remotely.Agent.Services;
+namespace Monitaris.Agent.Services;
 
 /// <summary>Reiniciar ou desligar o computador com aviso ao usuário (pedido pelo painel).</summary>
 internal static class PowerActions
@@ -84,7 +84,7 @@ internal static class PowerActions
         }
     }
 
-    private const string ServiceName = "Remotely_Service";
+    private const string ServiceName = "Monitaris_Service";
     private static string SafeBootMarker => Path.Combine(AppContext.BaseDirectory, "safeboot.pending");
 
     private static string SystemTool(string exe) => Path.Combine(

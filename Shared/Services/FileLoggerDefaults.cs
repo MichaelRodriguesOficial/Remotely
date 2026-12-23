@@ -1,7 +1,7 @@
-﻿using Remotely.Shared.Primitives;
-using Remotely.Shared.Utilities;
+﻿using Monitaris.Shared.Primitives;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Shared.Services;
+namespace Monitaris.Shared.Services;
 public static class FileLoggerDefaults
 {
     private static readonly SemaphoreSlim _logLock = new(1, 1);
@@ -25,18 +25,18 @@ public static class FileLoggerDefaults
         string userBase;
         if (OperatingSystem.IsWindows())
         {
-            userBase = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Remotely");
+            userBase = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Monitaris");
         }
         else
         {
             var state = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
             userBase = string.IsNullOrWhiteSpace(state)
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "state", "remotely")
-                : Path.Combine(state, "remotely");
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "state", "monitaris")
+                : Path.Combine(state, "monitaris");
         }
 
         var userPath = Path.Combine(userBase, EnvironmentHelper.IsDebug ? "Logs_Debug" : "Logs");
-        return CanWrite(userPath) ? userPath : Path.Combine(Path.GetTempPath(), "remotely-logs-" + Environment.UserName);
+        return CanWrite(userPath) ? userPath : Path.Combine(Path.GetTempPath(), "monitaris-logs-" + Environment.UserName);
     }
 
     private static bool CanWrite(string folder)
@@ -63,7 +63,7 @@ public static class FileLoggerDefaults
             {
                 var logsPath = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                    "Remotely",
+                    "Monitaris",
                     "Logs");
 
                 if (EnvironmentHelper.IsDebug)
@@ -77,9 +77,9 @@ public static class FileLoggerDefaults
             {
                 if (EnvironmentHelper.IsDebug)
                 {
-                    return "/var/log/remotely_debug";
+                    return "/var/log/monitaris_debug";
                 }
-                return "/var/log/remotely";
+                return "/var/log/monitaris";
             }
 
             throw new PlatformNotSupportedException();

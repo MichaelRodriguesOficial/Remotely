@@ -1,8 +1,8 @@
-using Remotely.Server.Hubs;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 /// <summary>Confirma e envia "Reiniciar" ou "Desligar" para um ou mais computadores.</summary>
 public static class PowerActionPrompt

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace Remotely.Agent.Services.Inventory;
+namespace Monitaris.Agent.Services.Inventory;
 
 /// <summary>
 /// Leitor da tabela SMBIOS (a mesma fonte do dmidecode, que o GLPI Agent usa).

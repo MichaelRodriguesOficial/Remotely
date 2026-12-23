@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.Models;
+﻿using Monitaris.Shared.Models;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 public interface ICursorIconWatcher
 {

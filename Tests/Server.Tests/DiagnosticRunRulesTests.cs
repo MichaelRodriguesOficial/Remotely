@@ -1,8 +1,8 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Services;
+using Monitaris.Server.Services;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class DiagnosticRunRulesTests

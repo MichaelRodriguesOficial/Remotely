@@ -1,6 +1,6 @@
 using Avalonia.Media;
 
-namespace Remotely.Desktop.UI.Views;
+namespace Monitaris.Desktop.UI.Views;
 
 /// <summary>
 /// Ícones do chat, os mesmos do visualizador do técnico (Font Awesome Free 6.5.2, CC BY 4.0,

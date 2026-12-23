@@ -1,6 +1,6 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 
-namespace Remotely.Server.Models;
+namespace Monitaris.Server.Models;
 
 /// <summary>Resultado mais recente de um teste num dispositivo.</summary>
 public sealed record DiagnosticTestState(string Id, string Name, DiagnosticStatus Status, DateTimeOffset At, string? Summary, int? Score = null);

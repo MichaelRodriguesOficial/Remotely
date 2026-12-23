@@ -1,12 +1,12 @@
 ﻿#nullable enable
 
 using MessagePack;
-using Remotely.Shared.Models;
-using Remotely.Shared.Primitives;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Primitives;
 using System.Buffers.Binary;
 using System.Text;
 
-namespace Remotely.Shared.Services;
+namespace Monitaris.Shared.Services;
 
 public interface IEmbeddedServerDataProvider
 {
@@ -14,7 +14,7 @@ public interface IEmbeddedServerDataProvider
 
     /// <summary>
     /// Bloco com o endereço do servidor e a organização, anexado ao final do executável
-    /// do cliente. Assim o arquivo pode ter um nome simples ("Remotely_Desktop_x64.exe").
+    /// do cliente. Assim o arquivo pode ter um nome simples ("Monitaris_Desktop_x64.exe").
     /// </summary>
     byte[] CreateTrailer(EmbeddedServerData serverData);
 

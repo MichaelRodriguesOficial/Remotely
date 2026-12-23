@@ -1,9 +1,9 @@
-﻿using Remotely.Shared.Dtos;
-using Remotely.Shared.Entities;
+﻿using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Entities;
 using System.Runtime.Serialization;
 using System.Text.Json;
 
-namespace Remotely.Shared.Extensions;
+namespace Monitaris.Shared.Extensions;
 
 public static class DeviceExtensions
 {

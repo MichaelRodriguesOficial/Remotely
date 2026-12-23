@@ -1,7 +1,7 @@
-using Remotely.Shared.Models;
-using Remotely.Shared.Services;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Services;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class EmbeddedServerDataProviderTests
@@ -13,11 +13,11 @@ public class EmbeddedServerDataProviderTests
     [DataRow("http://10.0.0.5:5000", "0ca90fd7-1943-4970-a3d1-04f33d56de5f")]
     public void Trailer_AppendedToExecutable_RoundTrips(string serverUrl, string orgId)
     {
-        var dir = Directory.CreateTempSubdirectory("remotely-trailer");
+        var dir = Directory.CreateTempSubdirectory("monitaris-trailer");
         try
         {
             // Nome simples, sem nenhum dado do servidor.
-            var filePath = Path.Combine(dir.FullName, "Remotely_Desktop_x64.exe");
+            var filePath = Path.Combine(dir.FullName, "Monitaris_Desktop_x64.exe");
             var fakeExe = new byte[4096];
             Random.Shared.NextBytes(fakeExe);
 
@@ -38,16 +38,16 @@ public class EmbeddedServerDataProviderTests
     [TestMethod]
     public void Trailer_Missing_FileNameIsIgnored()
     {
-        var dir = Directory.CreateTempSubdirectory("remotely-trailer");
+        var dir = Directory.CreateTempSubdirectory("monitaris-trailer");
         try
         {
-            var filePath = Path.Combine(dir.FullName, "Remotely_Desktop_x64 (suporte.empresa.com.br).exe");
+            var filePath = Path.Combine(dir.FullName, "Monitaris_Desktop_x64 (suporte.empresa.com.br).exe");
             File.WriteAllBytes(filePath, new byte[2048]);
 
             // Renomear o arquivo não pode escolher o servidor.
             Assert.IsFalse(_provider.TryGetEmbeddedData(filePath).IsSuccess);
 
-            var plain = Path.Combine(dir.FullName, "Remotely_Desktop_x64.exe");
+            var plain = Path.Combine(dir.FullName, "Monitaris_Desktop_x64.exe");
             File.WriteAllBytes(plain, new byte[2048]);
             Assert.IsFalse(_provider.TryGetEmbeddedData(plain).IsSuccess);
         }

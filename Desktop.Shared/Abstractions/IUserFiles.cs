@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 /// <summary>
 /// Arquivos do usuário logado para o chat. No acesso pelo painel o app roda como SYSTEM: escolher

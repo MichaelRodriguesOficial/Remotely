@@ -2,11 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using System.ComponentModel;
 
-namespace Remotely.Desktop.UI.Views;
+namespace Monitaris.Desktop.UI.Views;
 
 public partial class SessionIndicatorWindow : Window
 {
-    private readonly Remotely.Desktop.UI.Services.WindowPlacement.Anchor _anchor;
+    private readonly Monitaris.Desktop.UI.Services.WindowPlacement.Anchor _anchor;
     private ISessionIndicatorWindowViewModel? _viewModel;
 
     public SessionIndicatorWindow()
@@ -16,7 +16,7 @@ public partial class SessionIndicatorWindow : Window
         Closing += SessionIndicatorWindow_Closing;
         PointerPressed += SessionIndicatorWindow_PointerPressed;
         DataContextChanged += SessionIndicatorWindow_DataContextChanged;
-        _anchor = Remotely.Desktop.UI.Services.WindowPlacement.KeepBottomRight(this);
+        _anchor = Monitaris.Desktop.UI.Services.WindowPlacement.KeepBottomRight(this);
     }
 
     private void SessionIndicatorWindow_DataContextChanged(object? sender, EventArgs e)

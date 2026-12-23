@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Desktop.Win.Services;
+using Monitaris.Desktop.Win.Services;
 
-namespace Remotely.Windows.Tests;
+namespace Monitaris.Windows.Tests;
 
 /// <summary>As máquinas do GitHub podem não ter placa de som: aqui o que importa é ligar e desligar sem travar.</summary>
 [TestClass]

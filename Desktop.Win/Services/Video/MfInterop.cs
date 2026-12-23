@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Remotely.Desktop.Win.Services.Video;
+namespace Monitaris.Desktop.Win.Services.Video;
 
 /// <summary>
 /// Chamadas COM do Media Foundation feitas direto pela tabela de métodos (vtable), sem os

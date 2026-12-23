@@ -1,11 +1,11 @@
 ﻿using Avalonia.Controls;
 using System.Windows.Input;
-using Remotely.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Reactive;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.UI.Controls.Dialogs;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.UI.Controls.Dialogs;
+using Monitaris.Desktop.Shared.Services;
 
-namespace Remotely.Desktop.UI.ViewModels;
+namespace Monitaris.Desktop.UI.ViewModels;
 
 public interface IMessageBoxViewModel : IBrandedViewModelBase
 {

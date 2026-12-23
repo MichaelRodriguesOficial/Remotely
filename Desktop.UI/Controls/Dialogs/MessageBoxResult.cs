@@ -1,4 +1,4 @@
-﻿namespace Remotely.Desktop.UI.Controls.Dialogs;
+﻿namespace Monitaris.Desktop.UI.Controls.Dialogs;
 
 public enum MessageBoxResult
 {

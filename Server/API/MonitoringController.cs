@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Services.Monitoring;
-using Remotely.Shared.Models;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Services.Monitoring;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Incidentes do Monitoramento (disco cheio, offline, serviço parado, programa proibido...).</summary>
 [ApiController]

@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Shared.Utilities;
+using Monitaris.Server.Data;
+using Monitaris.Shared.Utilities;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Uma leitura dos recursos do servidor.</summary>
 public sealed record ServerResourceSample(

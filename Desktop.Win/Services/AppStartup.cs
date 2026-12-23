@@ -1,11 +1,11 @@
-using Remotely.Desktop.Native.Windows;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Enums;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.UI.Services;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Native.Windows;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Enums;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.UI.Services;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 internal class AppStartup : IAppStartup
 {

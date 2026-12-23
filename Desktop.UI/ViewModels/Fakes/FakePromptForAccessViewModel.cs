@@ -1,7 +1,7 @@
-﻿using Remotely.Desktop.Shared.Reactive;
+﻿using Monitaris.Desktop.Shared.Reactive;
 using System.Windows.Input;
 
-namespace Remotely.Desktop.UI.ViewModels.Fakes;
+namespace Monitaris.Desktop.UI.ViewModels.Fakes;
 
 public class FakePromptForAccessViewModel : FakeBrandedViewModelBase, IPromptForAccessWindowViewModel
 {
@@ -16,11 +16,11 @@ public class FakePromptForAccessViewModel : FakeBrandedViewModelBase, IPromptFor
 
     public string RequestMessage => "Test request message";
 
-    public string PromptTitle => Remotely.Shared.Models.BrandingTexts.DefaultPromptTitle;
+    public string PromptTitle => Monitaris.Shared.Models.BrandingTexts.DefaultPromptTitle;
 
-    public string AllowText => Remotely.Shared.Models.BrandingTexts.DefaultAllowText;
+    public string AllowText => Monitaris.Shared.Models.BrandingTexts.DefaultAllowText;
 
-    public string DenyText => Remotely.Shared.Models.BrandingTexts.DefaultDenyText;
+    public string DenyText => Monitaris.Shared.Models.BrandingTexts.DefaultDenyText;
 
     public string SupportContact => "Dúvidas: ramal 2020";
 

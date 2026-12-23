@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>Posição de um computador num momento (histórico da aba Localização).</summary>
 public class DeviceLocation

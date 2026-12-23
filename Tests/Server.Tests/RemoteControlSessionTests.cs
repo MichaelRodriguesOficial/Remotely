@@ -1,8 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Models;
+using Monitaris.Server.Models;
 using System;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class RemoteControlSessionTests

@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 /// <summary>Codificador H.264 da tela (experimental). Um por visualizador.</summary>
 public interface IVideoEncoder : IDisposable
@@ -11,8 +11,8 @@ public interface IVideoEncoder : IDisposable
     /// <summary>Nome para mostrar ao técnico (ex.: "H.264 por hardware (Intel)").</summary>
     string Name { get; }
 
-    /// <summary><see cref="Remotely.Shared.Models.Dtos.VideoCodecs.H264"/> ou <see cref="Remotely.Shared.Models.Dtos.VideoCodecs.Hevc"/>.</summary>
-    string Codec => Remotely.Shared.Models.Dtos.VideoCodecs.H264;
+    /// <summary><see cref="Monitaris.Shared.Models.Dtos.VideoCodecs.H264"/> ou <see cref="Monitaris.Shared.Models.Dtos.VideoCodecs.Hevc"/>.</summary>
+    string Codec => Monitaris.Shared.Models.Dtos.VideoCodecs.H264;
 
     /// <summary>
     /// Codifica a tela inteira. Devolve o trecho H.264 (Annex B) ou vazio quando o codificador ainda

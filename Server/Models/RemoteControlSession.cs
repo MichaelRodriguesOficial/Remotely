@@ -1,8 +1,8 @@
-using Remotely.Server.Enums;
-using Remotely.Server.Services;
-using Remotely.Shared.Helpers;
+using Monitaris.Server.Enums;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Helpers;
 
-namespace Remotely.Server.Models;
+namespace Monitaris.Server.Models;
 
 /// <summary>
 /// Contains data related to a remote control session.  Consuming projects

@@ -3,17 +3,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Server.Data;
-using Remotely.Server.Services.Deploy;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Server.Data;
+using Monitaris.Server.Services.Deploy;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Deploy;
 using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class PolicyTests
@@ -42,7 +42,7 @@ public class PolicyTests
         }
 
         var environment = new Mock<IWebHostEnvironment>();
-        environment.Setup(x => x.ContentRootPath).Returns(Path.Combine(Path.GetTempPath(), "remotely-policy-tests"));
+        environment.Setup(x => x.ContentRootPath).Returns(Path.Combine(Path.GetTempPath(), "monitaris-policy-tests"));
         _deploy = new DeployService(_dbFactory, environment.Object, Mock.Of<ILogger<DeployService>>());
         _dispatcher = new Mock<IDeployDispatcher>();
         _policies = new PolicyService(_dbFactory, _deploy, _dispatcher.Object, Mock.Of<ILogger<PolicyService>>());

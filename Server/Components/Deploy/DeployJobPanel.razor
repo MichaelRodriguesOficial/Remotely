@@ -1,7 +1,7 @@
 ﻿@inherits AuthComponentBase
 @implements IDisposable
-@using Remotely.Server.Services.Deploy
-@using Remotely.Shared.Models.Deploy
+@using Monitaris.Server.Services.Deploy
+@using Monitaris.Shared.Models.Deploy
 @inject IDeployService DeployService
 @inject IDeployDispatcher Dispatcher
 @inject IJsInterop JsInterop
@@ -181,7 +181,7 @@ else
         summary.Job.Kind == DeployJobKinds.Package &&
         summary.Job.Operation == DeployOperations.Install &&
         summary.Ok > 0 &&
-        Remotely.Server.Services.Deploy.DeployService.ReadDefinition(summary.Job.Definition).Uninstall.Actions.Count > 0;
+        Monitaris.Server.Services.Deploy.DeployService.ReadDefinition(summary.Job.Definition).Uninstall.Actions.Count > 0;
 
     private Task Undo() => _summary is null
         ? Task.CompletedTask
@@ -192,7 +192,7 @@ else
     {
         get
         {
-            var targets = Remotely.Server.Services.Deploy.DeployService.ReadTargets(_summary?.Job.Targets);
+            var targets = Monitaris.Server.Services.Deploy.DeployService.ReadTargets(_summary?.Job.Targets);
             var parts = new List<string> { $"{_summary?.Total ?? 0} computador(es)" };
             if (targets.GroupIds.Count > 0)
             {

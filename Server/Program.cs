@@ -1,6 +1,6 @@
 ﻿using Microsoft.OpenApi;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Server.Extensions;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Server.Extensions;
 using Bitbound.SimpleMessenger;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -14,30 +14,34 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
-using Remotely.Server.Auth;
-using Remotely.Server.Components.Account;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models;
-using Remotely.Server.Options;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Services;
-using Remotely.Shared.Utilities;
-using Remotely.Server.Utilities;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Components.Account;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models;
+using Monitaris.Server.Options;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Services;
+using Monitaris.Shared.Utilities;
+using Monitaris.Server.Utilities;
 using Serilog;
 using System.Net;
 using System.Threading.RateLimiting;
-using RatePolicyNames = Remotely.Server.RateLimiting.PolicyNames;
-using Remotely.Server.Filters;
+using RatePolicyNames = Monitaris.Server.RateLimiting.PolicyNames;
+using Monitaris.Server.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuration = builder.Configuration;
 var services = builder.Services;
 
-configuration.AddEnvironmentVariables("Remotely_");
+// "Remotely_" é o prefixo de antes da troca de nome: quem já usa continua funcionando sem mexer
+// no docker-compose. Se os dois existirem, vale o novo.
+configuration.AddEnvironmentVariables(LegacyNames.EnvironmentPrefix);
+configuration.AddEnvironmentVariables("Monitaris_");
+LegacyNames.UseExistingSqliteDatabase(configuration);
 
 services.Configure<ApplicationOptions>(
     configuration.GetSection(ApplicationOptions.SectionKey));
@@ -127,7 +131,7 @@ services.ConfigureApplicationCookie(options =>
     };
 });
 
-services.AddIdentityCore<RemotelyUser>(options =>
+services.AddIdentityCore<MonitarisUser>(options =>
 {
     options.Stores.MaxLengthForKeys = 128;
 
@@ -151,12 +155,12 @@ services.AddIdentityCore<RemotelyUser>(options =>
     .AddDefaultTokenProviders();
 
 // Anota quando a senha mudou, para a validade configurável.
-services.AddScoped<IPasswordHasher<RemotelyUser>, TrackingPasswordHasher>();
+services.AddScoped<IPasswordHasher<MonitarisUser>, TrackingPasswordHasher>();
 
 services.AddScoped<IAuthorizationHandler, TwoFactorRequiredHandler>();
 services.AddScoped<IAuthorizationHandler, OrganizationAdminRequirementHandler>();
 services.AddScoped<IAuthorizationHandler, ServerAdminRequirementHandler>();
-services.AddSingleton<IEmailSender<RemotelyUser>, IdentityNoOpEmailSender>();
+services.AddSingleton<IEmailSender<MonitarisUser>, IdentityNoOpEmailSender>();
 
 services.AddAuthorization(options =>
 {
@@ -327,11 +331,11 @@ if (builder.Environment.IsDevelopment())
 }
 else
 {
-    services.AddScoped<IEmailSender<RemotelyUser>, EmailSenderEx>();
+    services.AddScoped<IEmailSender<MonitarisUser>, EmailSenderEx>();
     services.AddScoped<IEmailSenderEx, EmailSenderEx>();
 }
 services.AddSingleton<IAppDbFactory, AppDbFactory>();
-services.AddSingleton<Remotely.Server.Services.Email.IEmailRenderer, Remotely.Server.Services.Email.EmailRenderer>();
+services.AddSingleton<Monitaris.Server.Services.Email.IEmailRenderer, Monitaris.Server.Services.Email.EmailRenderer>();
 services.AddSingleton<IEmailQueue, EmailQueueService>();
 services.AddSingleton<IAccessProfileService, AccessProfileService>();
 services.AddSingleton<IUninstallQueue, UninstallQueue>();
@@ -351,22 +355,22 @@ services.AddSingleton<IServerResources>(x => x.GetRequiredService<ServerResource
 services.AddHostedService(x => x.GetRequiredService<ServerResources>());
 services.AddHostedService<ScriptScheduler>();
 services.AddHostedService<ScheduledDiagnosticsService>();
-services.AddSingleton<Remotely.Server.Services.Deploy.IDeployService, Remotely.Server.Services.Deploy.DeployService>();
-services.AddSingleton<Remotely.Server.Services.Deploy.IPolicyService, Remotely.Server.Services.Deploy.PolicyService>();
-services.AddScoped<Remotely.Server.Services.Dashboard.IDashboardService, Remotely.Server.Services.Dashboard.DashboardService>();
-services.AddSingleton<Remotely.Server.Services.Monitoring.IMonitoringService, Remotely.Server.Services.Monitoring.MonitoringService>();
-services.AddHostedService<Remotely.Server.Services.Monitoring.MonitorWorker>();
-services.AddSingleton<Remotely.Server.Services.Location.ILocationService, Remotely.Server.Services.Location.LocationService>();
-services.AddHostedService<Remotely.Server.Services.Location.LostModeWorker>();
-services.AddSingleton<Remotely.Server.Services.Compliance.IComplianceService, Remotely.Server.Services.Compliance.ComplianceService>();
-services.AddHostedService<Remotely.Server.Services.Compliance.ComplianceWorker>();
-services.AddSingleton<Remotely.Server.Services.Wipe.IRemoteWipeService, Remotely.Server.Services.Wipe.RemoteWipeService>();
-services.AddHostedService<Remotely.Server.Services.Wipe.RemoteWipeWorker>();
-services.AddSingleton<Remotely.Server.Services.Reports.IReportScheduleService, Remotely.Server.Services.Reports.ReportScheduleService>();
-services.AddHostedService<Remotely.Server.Services.Reports.ReportScheduleWorker>();
-services.AddSingleton<Remotely.Server.Services.Deploy.DeployDispatcher>();
-services.AddSingleton<Remotely.Server.Services.Deploy.IDeployDispatcher>(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());
-services.AddHostedService(x => x.GetRequiredService<Remotely.Server.Services.Deploy.DeployDispatcher>());
+services.AddSingleton<Monitaris.Server.Services.Deploy.IDeployService, Monitaris.Server.Services.Deploy.DeployService>();
+services.AddSingleton<Monitaris.Server.Services.Deploy.IPolicyService, Monitaris.Server.Services.Deploy.PolicyService>();
+services.AddScoped<Monitaris.Server.Services.Dashboard.IDashboardService, Monitaris.Server.Services.Dashboard.DashboardService>();
+services.AddSingleton<Monitaris.Server.Services.Monitoring.IMonitoringService, Monitaris.Server.Services.Monitoring.MonitoringService>();
+services.AddHostedService<Monitaris.Server.Services.Monitoring.MonitorWorker>();
+services.AddSingleton<Monitaris.Server.Services.Location.ILocationService, Monitaris.Server.Services.Location.LocationService>();
+services.AddHostedService<Monitaris.Server.Services.Location.LostModeWorker>();
+services.AddSingleton<Monitaris.Server.Services.Compliance.IComplianceService, Monitaris.Server.Services.Compliance.ComplianceService>();
+services.AddHostedService<Monitaris.Server.Services.Compliance.ComplianceWorker>();
+services.AddSingleton<Monitaris.Server.Services.Wipe.IRemoteWipeService, Monitaris.Server.Services.Wipe.RemoteWipeService>();
+services.AddHostedService<Monitaris.Server.Services.Wipe.RemoteWipeWorker>();
+services.AddSingleton<Monitaris.Server.Services.Reports.IReportScheduleService, Monitaris.Server.Services.Reports.ReportScheduleService>();
+services.AddHostedService<Monitaris.Server.Services.Reports.ReportScheduleWorker>();
+services.AddSingleton<Monitaris.Server.Services.Deploy.DeployDispatcher>();
+services.AddSingleton<Monitaris.Server.Services.Deploy.IDeployDispatcher>(x => x.GetRequiredService<Monitaris.Server.Services.Deploy.DeployDispatcher>());
+services.AddHostedService(x => x.GetRequiredService<Monitaris.Server.Services.Deploy.DeployDispatcher>());
 services.AddSingleton<IUpgradeService, UpgradeService>();
 services.AddSingleton<AgentUpdater>();
 services.AddSingleton<IAgentUpdater>(x => x.GetRequiredService<AgentUpdater>());
@@ -377,7 +381,7 @@ services.AddScoped<IConfirmService, ConfirmService>();
 services.AddScoped<IJsInterop, JsInterop>();
 services.AddScoped<IPanelBrandingNotifier, PanelBrandingNotifier>();
 services.AddSingleton<IAgentBrandingNotifier, AgentBrandingNotifier>();
-services.AddScoped<Remotely.Server.Services.Audit.IAuditLog, Remotely.Server.Services.Audit.AuditLog>();
+services.AddScoped<Monitaris.Server.Services.Audit.IAuditLog, Monitaris.Server.Services.Audit.AuditLog>();
 services.AddScoped<ICircuitConnection, CircuitConnection>();
 services.AddScoped(x => (CircuitHandler)x.GetRequiredService<ICircuitConnection>());
 services.AddSingleton<ICircuitManager, CircuitManager>();
@@ -415,10 +419,10 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "Remotely API",
+        Title = "Monitaris API",
         Version = AppVersionHelper.GetAppVersion(),
         Description =
-            "API do Remotely para integrar com GLPI, n8n, scripts e outras ferramentas.\n\n" +
+            "API do Monitaris para integrar com GLPI, n8n, scripts e outras ferramentas.\n\n" +
             "**Autenticação:** crie uma chave em **Administração → Chaves de API** e envie o cabeçalho " +
             "`X-Api-Key: {id-da-chave}:{segredo}`. Nesta página, as chamadas também funcionam com a sua sessão do painel.\n\n" +
             "**Permissões:** cada chave só chama o que foi liberado para ela (ex.: `devices.read` para ler computadores, " +
@@ -428,12 +432,12 @@ builder.Services.AddSwaggerGen(options =>
         Contact = new OpenApiContact
         {
             Name = "Michael Rodrigues",
-            Url = new Uri("https://github.com/MichaelRodriguesOficial/Remotely")
+            Url = new Uri("https://github.com/MichaelRodriguesOficial/Monitaris")
         },
         License = new OpenApiLicense
         {
             Name = "GPL-3.0",
-            Url = new Uri("https://github.com/MichaelRodriguesOficial/Remotely/blob/master/LICENSE")
+            Url = new Uri("https://github.com/MichaelRodriguesOficial/Monitaris/blob/master/LICENSE")
         }
     });
 
@@ -452,15 +456,15 @@ builder.Services.AddSwaggerGen(options =>
     });
 
     // Comentários dos controllers (resumos e parâmetros) na documentação.
-    var xmlDocs = Path.Combine(AppContext.BaseDirectory, "Remotely_Server.xml");
+    var xmlDocs = Path.Combine(AppContext.BaseDirectory, "Monitaris_Server.xml");
     if (File.Exists(xmlDocs))
     {
         options.IncludeXmlComments(xmlDocs, includeControllerXmlComments: true);
     }
 
     // Seções em português, na ordem do menu.
-    options.TagActionsBy(api => [Remotely.Server.API.ApiDocTags.For(api.ActionDescriptor.RouteValues["controller"])]);
-    options.OrderActionsBy(api => $"{Remotely.Server.API.ApiDocTags.Order(api.ActionDescriptor.RouteValues["controller"]):D2}_{api.RelativePath}");
+    options.TagActionsBy(api => [Monitaris.Server.API.ApiDocTags.For(api.ActionDescriptor.RouteValues["controller"])]);
+    options.OrderActionsBy(api => $"{Monitaris.Server.API.ApiDocTags.Order(api.ActionDescriptor.RouteValues["controller"]):D2}_{api.RelativePath}");
 
     // Tipos com o mesmo nome em namespaces diferentes não podem colidir no documento.
     options.CustomSchemaIds(type => type.FullName?.Replace("+", "."));
@@ -478,6 +482,9 @@ PasswordPolicy.ApplyLockout(app.Services.GetRequiredService<Microsoft.Extensions
 
 app.UseForwardedHeaders();
 
+// Agentes instalados antes da troca de nome pedem o instalador e os pacotes pelo nome antigo.
+app.UseLegacyContentNames();
+
 app.Use(async (context, next) =>
 {
     var headers = context.Response.Headers;
@@ -487,7 +494,7 @@ app.Use(async (context, next) =>
     // O painel não usa câmera, microfone, localização do navegador, pagamentos nem USB.
     headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
 
-    // Clickjacking protection.  Remotely can only be framed by itself unless
+    // Clickjacking protection.  Monitaris can only be framed by itself unless
     // additional origins are explicitly allowed in ApplicationOptions.
     // Só a lista de origens: um ";" na configuração não pode acrescentar outras regras ao cabeçalho.
     var frameAncestors = appOptions?.AllowedFrameAncestors?.Replace(";", " ").Replace(",", " ").Trim();
@@ -626,8 +633,8 @@ if (app.Environment.IsDevelopment() || appOptions?.EnableSwagger != false)
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.DocumentTitle = "Remotely API";
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Remotely API v1");
+        options.DocumentTitle = "Monitaris API";
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Monitaris API v1");
         options.DisplayRequestDuration();
         options.EnableTryItOutByDefault();
     });
@@ -846,7 +853,7 @@ void ConfigureSerilog(WebApplicationBuilder webAppBuilder, SettingsModel setting
                 .Enrich.FromLogContext()
                 .Enrich.WithThreadId()
                 .WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {Properties}{NewLine}{Exception}")
-                .WriteTo.File($"{logPath}/Remotely_Server.log",
+                .WriteTo.File($"{logPath}/Monitaris_Server.log",
                     rollingInterval: RollingInterval.Day,
                     retainedFileTimeLimit: TimeSpan.FromDays(dataRetentionDays),
                     outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj} {Properties}{NewLine}{Exception}",

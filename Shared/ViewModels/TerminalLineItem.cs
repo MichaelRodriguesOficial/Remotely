@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.ViewModels;
+﻿namespace Monitaris.Shared.ViewModels;
 
 public class TerminalLineItem
 {

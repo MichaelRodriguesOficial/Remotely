@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.Enums;
+﻿using Monitaris.Shared.Enums;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IThemeProvider
 {

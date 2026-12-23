@@ -1,13 +1,13 @@
 ﻿using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared.Dtos;
-using Remotely.Shared.Services;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Services;
 using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.Linux;
+namespace Monitaris.Agent.Services.Linux;
 
 public class DeviceInfoGeneratorLinux : DeviceInfoGeneratorBase, IDeviceInformationService
 {

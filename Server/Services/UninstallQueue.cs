@@ -1,8 +1,8 @@
-using Remotely.Server.Data;
-using Remotely.Server.Extensions;
+using Monitaris.Server.Data;
+using Monitaris.Server.Extensions;
 using System.Text.Json;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Computadores e organizações cujo agente deve se desinstalar. Quem está online recebe a ordem na hora;

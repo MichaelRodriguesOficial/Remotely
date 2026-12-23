@@ -1,6 +1,6 @@
 ﻿@page "/api-keys"
-@using Remotely.Shared.Helpers;
-@using Remotely.Shared.Entities;
+@using Monitaris.Shared.Helpers;
+@using Monitaris.Shared.Entities;
 @attribute [Authorize(Policy = PolicyNames.OrganizationAdminRequired)]
 @inherits AuthComponentBase
 
@@ -8,10 +8,10 @@
 @inject IJsInterop JsInterop
 @inject IToastService ToastService
 @inject NavigationManager NavManager
-@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
+@inject Monitaris.Server.Services.Audit.IAuditLog AuditLog
 
 <PageHeader Title="Chaves de API"
-            Subtitle="Integre o Remotely com GLPI, n8n, scripts e outras ferramentas. Cada chave só faz o que você liberar."
+            Subtitle="Integre o Monitaris com GLPI, n8n, scripts e outras ferramentas. Cada chave só faz o que você liberar."
             Icon="fa-solid fa-key">
     <Actions>
         <a class="btn btn-secondary" href="/swagger" target="_blank" rel="noopener">
@@ -101,7 +101,7 @@ else if (User is not null)
         <div class="empty-state">
             <div class="empty-icon"><i class="fa-solid fa-key"></i></div>
             <h3>Nenhuma chave criada</h3>
-            <p>Crie uma chave para o GLPI, o n8n ou um script chamar a API do Remotely.</p>
+            <p>Crie uma chave para o GLPI, o n8n ou um script chamar a API do Monitaris.</p>
             <button class="btn btn-primary" type="button" @onclick="StartNew"><i class="fa-solid fa-plus"></i> Nova chave</button>
         </div>
     }

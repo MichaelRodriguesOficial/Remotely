@@ -2,16 +2,16 @@
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Interfaces;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Interfaces;
 using System.Net;
 using Microsoft.JSInterop;
 
-namespace Remotely.Server.Components.Pages;
+namespace Monitaris.Server.Components.Pages;
 
 public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
 {
@@ -30,7 +30,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
     [Inject]
     public required Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions> IdentityOptions { get; init; }
 
-    private readonly List<RemotelyUser> _userList = new();
+    private readonly List<MonitarisUser> _userList = new();
     private string? _alertMessage;
     private string? _bannedDeviceSelected;
     private string? _bannedDeviceToAdd;
@@ -68,7 +68,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
     public required ILogger<ServerConfig> Logger { get; init; }
 
     [Inject]
-    public required Remotely.Server.Services.Audit.IAuditLog AuditLog { get; init; }
+    public required Monitaris.Server.Services.Audit.IAuditLog AuditLog { get; init; }
 
     private sealed record SettingsSection(string Id, string Title, string Icon, string Group, string Keywords, bool IsForm = true);
 
@@ -159,7 +159,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
     private IReadOnlyList<string> OutdatedDevices => AgentUpdater.GetOutdatedOnlineDeviceIds();
     private int TotalDevices => DataService.GetTotalDevices();
 
-    private IEnumerable<RemotelyUser> UserList
+    private IEnumerable<MonitarisUser> UserList
     {
         get
         {
@@ -263,7 +263,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             if (mine)
             {
                 // A conta de quem excluiu foi junto: sai do painel.
-                await JsRuntime.InvokeVoidAsync("remotelySubmitForm", "org-deleted-logout");
+                await JsRuntime.InvokeVoidAsync("monitarisSubmitForm", "org-deleted-logout");
                 return;
             }
 
@@ -291,7 +291,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             return;
         }
         await DataService.SetIsDefaultOrganization(org.Id, true);
-        await AuditLog.Record(org.Id, User.UserName, Remotely.Shared.Models.AuditAreas.Organization, "Definiu como organização padrão do servidor", org.Name);
+        await AuditLog.Record(org.Id, User.UserName, Monitaris.Shared.Models.AuditAreas.Organization, "Definiu como organização padrão do servidor", org.Name);
         await LoadOrganizations();
         ToastService.ShowToast2($"\"{org.Name}\" agora é a organização padrão.", Enums.ToastType.Success);
     }
@@ -508,14 +508,14 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             var before = _snapshot;
             var themeBefore = string.IsNullOrEmpty(before) ? Input.Theme : System.Text.Json.JsonSerializer.Deserialize<SettingsModel>(before)?.Theme ?? Input.Theme;
             await DataService.SaveSettings(Input);
-            Remotely.Server.Auth.PasswordPolicy.ApplyLockout(IdentityOptions.Value, Input);
+            Monitaris.Server.Auth.PasswordPolicy.ApplyLockout(IdentityOptions.Value, Input);
             Input = await DataService.GetSettings();
             TakeSnapshot();
             var changed = ChangedSettings(before, _snapshot);
             if (changed.Count > 0)
             {
                 // Só os nomes das opções: valores podem ter senha ou token.
-                await AuditLog.Record(null, User?.UserName, Remotely.Shared.Models.AuditAreas.Server, "Alterou a configuração do servidor",
+                await AuditLog.Record(null, User?.UserName, Monitaris.Shared.Models.AuditAreas.Server, "Alterou a configuração do servidor",
                     null, string.Join(", ", changed));
             }
 
@@ -549,7 +549,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             return;
         }
 
-        var success = await EmailSender.SendTemplateAsync(User.Email, Remotely.Server.Services.Email.EmailTemplateCatalog.Test,
+        var success = await EmailSender.SendTemplateAsync(User.Email, Monitaris.Server.Services.Email.EmailTemplateCatalog.Test,
             new Dictionary<string, string?> { ["nome"] = User.UserOptions?.DisplayName is { Length: > 0 } displayName ? displayName : User.UserName },
             User.OrganizationID);
         if (success)
@@ -567,10 +567,10 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
     // Administradores do servidor: as mudanças ficam pendentes até "Salvar administradores".
     private readonly Dictionary<string, bool> _pendingServerAdmins = new();
 
-    private bool IsServerAdminDraft(RemotelyUser user) =>
+    private bool IsServerAdminDraft(MonitarisUser user) =>
         _pendingServerAdmins.TryGetValue(user.Id, out var value) ? value : user.IsServerAdmin;
 
-    private void ToggleServerAdmin(RemotelyUser user, ChangeEventArgs ev)
+    private void ToggleServerAdmin(MonitarisUser user, ChangeEventArgs ev)
     {
         var value = ev.Value is true;
         if (value == user.IsServerAdmin)
@@ -602,7 +602,7 @@ public partial class ServerConfig : AuthComponentBase, IAsyncDisposable
             }
             await DataService.SetIsServerAdmin(userId, isAdmin, User.Id);
             target.IsServerAdmin = isAdmin;
-            await AuditLog.Record(null, User.UserName, Remotely.Shared.Models.AuditAreas.Server,
+            await AuditLog.Record(null, User.UserName, Monitaris.Shared.Models.AuditAreas.Server,
                 isAdmin ? "Tornou administrador do servidor" : "Tirou de administrador do servidor", target.UserName);
         }
         _pendingServerAdmins.Clear();

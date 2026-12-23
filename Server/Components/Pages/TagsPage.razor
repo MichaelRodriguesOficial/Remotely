@@ -5,7 +5,7 @@
 @inject IToastService ToastService
 @inject IJsInterop JsInterop
 @inject ITagCatalog TagCatalog
-@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
+@inject Monitaris.Server.Services.Audit.IAuditLog AuditLog
 
 @* Cadastro de tags da organização. Só administradores criam, renomeiam e excluem; nos computadores
    e em Instalar agente só dá para escolher entre as tags daqui. *@
@@ -97,7 +97,7 @@ else
                 @foreach (var (tag, count) in _uncataloged)
                 {
                     <div class="tg-row tg-row-compact" role="listitem" @key="tag">
-                        <span><span class="tag-chip tc-@Remotely.Shared.Utilities.DeviceTags.ColorIndex(tag)">@tag</span></span>
+                        <span><span class="tag-chip tc-@Monitaris.Shared.Utilities.DeviceTags.ColorIndex(tag)">@tag</span></span>
                         <span><a href="devices?tag=@Uri.EscapeDataString(tag)">@count computador(es)</a></span>
                         <span class="tg-actions">
                             <button type="button" class="btn btn-sm btn-secondary" @onclick="() => CatalogTag(tag)"><i class="fa-solid fa-plus"></i> Cadastrar</button>
@@ -125,9 +125,9 @@ else
 
         <div class="mb-3">
             <label class="form-label" for="tag-name">Nome</label>
-            <input id="tag-name" class="form-control" maxlength="@Remotely.Shared.Utilities.DeviceTags.MaxTagLength" autocomplete="off"
+            <input id="tag-name" class="form-control" maxlength="@Monitaris.Shared.Utilities.DeviceTags.MaxTagLength" autocomplete="off"
                    placeholder="Ex.: Financeiro" @bind="editing.Name" @bind:event="oninput" @ref="_nameInput" />
-            <div class="form-text">Até @Remotely.Shared.Utilities.DeviceTags.MaxTagLength caracteres: letras, números, espaço e - _ . / + # &amp; ( ).</div>
+            <div class="form-text">Até @Monitaris.Shared.Utilities.DeviceTags.MaxTagLength caracteres: letras, números, espaço e - _ . / + # &amp; ( ).</div>
         </div>
 
         <div class="mb-3">
@@ -145,7 +145,7 @@ else
                         }
                     </button>
                 }
-                <span class="tag-chip tc-@editing.Color tg-preview">@(string.IsNullOrWhiteSpace(editing.Name) ? "Prévia" : Remotely.Shared.Utilities.DeviceTags.Normalize(editing.Name))</span>
+                <span class="tag-chip tc-@editing.Color tg-preview">@(string.IsNullOrWhiteSpace(editing.Name) ? "Prévia" : Monitaris.Shared.Utilities.DeviceTags.Normalize(editing.Name))</span>
             </div>
         </div>
 
@@ -192,7 +192,7 @@ else
     private int Count(string tag) => _counts.GetValueOrDefault(tag);
 
     private int? RenameCount =>
-        _editing is { } e && !Remotely.Shared.Utilities.DeviceTags.Normalize(e.Name).Equals(_originalName, StringComparison.Ordinal)
+        _editing is { } e && !Monitaris.Shared.Utilities.DeviceTags.Normalize(e.Name).Equals(_originalName, StringComparison.Ordinal)
             ? Count(_originalName)
             : null;
 
@@ -343,7 +343,7 @@ else
     {
         NewTag();
         _editing!.Name = tag;
-        _editing.Color = Remotely.Shared.Utilities.DeviceTags.ColorIndex(tag);
+        _editing.Color = Monitaris.Shared.Utilities.DeviceTags.ColorIndex(tag);
     }
 
     private async Task RemoveUncataloged(string tag, int count)

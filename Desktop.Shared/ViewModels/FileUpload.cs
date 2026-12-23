@@ -1,6 +1,6 @@
-﻿using Remotely.Desktop.Shared.Reactive;
+﻿using Monitaris.Desktop.Shared.Reactive;
 
-namespace Remotely.Desktop.Shared.ViewModels;
+namespace Monitaris.Desktop.Shared.ViewModels;
 
 public partial class FileUpload : ObservableObject
 {

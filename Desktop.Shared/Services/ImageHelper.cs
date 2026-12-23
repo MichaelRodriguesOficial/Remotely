@@ -1,10 +1,10 @@
-﻿using Remotely.Desktop.Shared.Extensions;
+﻿using Monitaris.Desktop.Shared.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.IO;
-using Remotely.Shared.Primitives;
+using Monitaris.Shared.Primitives;
 using SkiaSharp;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 public interface IImageHelper
 {

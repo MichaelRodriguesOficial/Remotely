@@ -1,8 +1,8 @@
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 using System;
 using System.Text.RegularExpressions;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>Textos padrão e regras da personalização (pedido de acesso e painel da sessão).</summary>
 public static class BrandingTexts
@@ -39,9 +39,9 @@ public static class BrandingTexts
 
     public static string LostModeMessage(BrandingInfo? branding) => Or(branding?.LostModeMessage, DefaultLostModeMessage);
 
-    /// <summary>Nome do painel: o da personalização, senão o da organização, senão "Remotely".</summary>
+    /// <summary>Nome do painel: o da personalização, senão o da organização, senão "Monitaris".</summary>
     public static string PanelName(BrandingInfo? branding, string? organizationName) =>
-        Or(branding?.PanelName, string.IsNullOrWhiteSpace(organizationName) ? "Remotely" : organizationName.Trim());
+        Or(branding?.PanelName, string.IsNullOrWhiteSpace(organizationName) ? "Monitaris" : organizationName.Trim());
 
     public static string PanelTagline(BrandingInfo? branding) => Or(branding?.PanelTagline, DefaultPanelTagline);
 

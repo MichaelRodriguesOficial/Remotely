@@ -1,5 +1,5 @@
 using Microsoft.Win32;
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
@@ -8,9 +8,9 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
-using static Remotely.Agent.Services.Diagnostics.DiagnosticHelpers;
+using static Monitaris.Agent.Services.Diagnostics.DiagnosticHelpers;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>Testes que dependem do Windows (WMI, registro e log de eventos).</summary>
 [SupportedOSPlatform("windows")]
@@ -203,7 +203,7 @@ internal static class WindowsDiagnostics
 
     private static List<BatteryHealthData> ReadPowercfgBatteryReport()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"remotely-battery-{Guid.NewGuid():N}.xml");
+        var path = Path.Combine(Path.GetTempPath(), $"monitaris-battery-{Guid.NewGuid():N}.xml");
         try
         {
             var powercfg = Path.Combine(Environment.SystemDirectory, "powercfg.exe");

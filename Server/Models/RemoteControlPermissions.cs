@@ -1,4 +1,4 @@
-namespace Remotely.Server.Models;
+namespace Monitaris.Server.Models;
 
 /// <summary>O que o técnico pode fazer numa sessão de controle remoto (vem do perfil de acesso).</summary>
 /// <param name="Input">Controlar mouse e teclado (sem isso, só vê a tela).</param>

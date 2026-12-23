@@ -1,7 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>
 /// Tag cadastrada pelo administrador (Administração › Tags). Os computadores só recebem tags

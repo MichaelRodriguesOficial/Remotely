@@ -2,10 +2,10 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using Remotely.Desktop.Native.Windows;
-using Remotely.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Native.Windows;
+using Monitaris.Desktop.Shared.Abstractions;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// Área de transferência do Windows direto pela API Win32. No acesso pelo painel o app roda sem janela
@@ -82,7 +82,7 @@ public sealed class ClipboardServiceWin : IClipboardService, IDisposable
         try
         {
             Win32Interop.SwitchToInputDesktop();
-            _window = CreateWindowEx(0, "STATIC", "RemotelyClipboard", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, 0, 0);
+            _window = CreateWindowEx(0, "STATIC", "MonitarisClipboard", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, 0, 0);
             _lastSequence = GetClipboardSequenceNumber();
             _lastText = ReadText() ?? string.Empty;
         }

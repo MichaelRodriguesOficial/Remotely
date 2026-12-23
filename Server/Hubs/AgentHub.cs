@@ -1,28 +1,28 @@
-﻿using Remotely.Shared.Models.Inventory;
-using Remotely.Shared.Models.Diagnostics;
-using Remotely.Server.Services;
+﻿using Monitaris.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Diagnostics;
+using Monitaris.Server.Services;
 using Bitbound.SimpleMessenger;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Caching.Memory;
-using Remotely.Server.Models.Messages;
-using Remotely.Shared;
-using Remotely.Shared.Dtos;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Shared.Utilities;
+using Monitaris.Server.Models.Messages;
+using Monitaris.Shared;
+using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Server.Hubs;
+namespace Monitaris.Server.Hubs;
 
 public class AgentHub : Hub<IAgentHubClient>
 {
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> _lastInventoryReport = new();
     private readonly IDataService _dataService;
     private readonly IPciIdsDatabase? _pciIds;
-    private readonly Remotely.Server.Services.Deploy.IDeployService? _deployService;
-    private readonly Remotely.Server.Services.Deploy.IDeployDispatcher? _deployDispatcher;
+    private readonly Monitaris.Server.Services.Deploy.IDeployService? _deployService;
+    private readonly Monitaris.Server.Services.Deploy.IDeployDispatcher? _deployDispatcher;
     private readonly IEmailSenderEx? _emailSender;
     private readonly ICircuitManager _circuitManager;
     private readonly IExpiringTokenService _expiringTokenService;
@@ -46,8 +46,8 @@ public class AgentHub : Hub<IAgentHubClient>
         IAgentUpdater agentUpdater,
         ILogger<AgentHub> logger,
         IPciIdsDatabase? pciIds = null,
-        Remotely.Server.Services.Deploy.IDeployService? deployService = null,
-        Remotely.Server.Services.Deploy.IDeployDispatcher? deployDispatcher = null,
+        Monitaris.Server.Services.Deploy.IDeployService? deployService = null,
+        Monitaris.Server.Services.Deploy.IDeployDispatcher? deployDispatcher = null,
         IEmailSenderEx? emailSender = null,
         IUninstallQueue? uninstallQueue = null)
     {
@@ -239,7 +239,7 @@ public class AgentHub : Hub<IAgentHubClient>
     }
 
     /// <summary>Andamento de um pacote (baixando, verificando, executando).</summary>
-    public async Task DeployProgress(Remotely.Shared.Models.Deploy.DeployProgress progress)
+    public async Task DeployProgress(Monitaris.Shared.Models.Deploy.DeployProgress progress)
     {
         if (Device is null || _deployService is null || progress is null)
         {
@@ -249,7 +249,7 @@ public class AgentHub : Hub<IAgentHubClient>
     }
 
     /// <summary>Resultado final de um pacote. Verdadeiro = o agente pode apagar a cópia local.</summary>
-    public async Task<bool> DeployReport(Remotely.Shared.Models.Deploy.DeployReport report)
+    public async Task<bool> DeployReport(Monitaris.Shared.Models.Deploy.DeployReport report)
     {
         if (Device is null || _deployService is null || report is null)
         {
@@ -258,7 +258,7 @@ public class AgentHub : Hub<IAgentHubClient>
 
         // O alvo precisa ser deste computador (conferido no serviço).
         var saved = await _deployService.ApplyReport(Device.ID, report);
-        if (saved && report.Status == Remotely.Shared.Models.Deploy.DeployTargetStatuses.Failed)
+        if (saved && report.Status == Monitaris.Shared.Models.Deploy.DeployTargetStatuses.Failed)
         {
             // Pode haver nova tentativa já vencida (ex.: tentativas a cada 1 minuto).
             _deployDispatcher?.Kick();
@@ -270,14 +270,14 @@ public class AgentHub : Hub<IAgentHubClient>
     /// <summary>
     /// Script da biblioteca que falhou de vez (sem mais tentativas): alerta e e-mail, se o script pedir.
     /// </summary>
-    private async Task NotifyScriptFailure(Remotely.Shared.Models.Deploy.DeployReport report)
+    private async Task NotifyScriptFailure(Monitaris.Shared.Models.Deploy.DeployReport report)
     {
         try
         {
             if (_deployService is null || Device is null ||
                 await _deployService.GetTargetWithJob(report.TargetId) is not { } item ||
-                item.Target.Status != Remotely.Shared.Models.Deploy.DeployTargetStatuses.Failed ||
-                item.Job.Kind != Remotely.Shared.Models.Deploy.DeployJobKinds.Script ||
+                item.Target.Status != Monitaris.Shared.Models.Deploy.DeployTargetStatuses.Failed ||
+                item.Job.Kind != Monitaris.Shared.Models.Deploy.DeployJobKinds.Script ||
                 !Guid.TryParse(item.Job.SourceId, out var scriptId))
             {
                 return;
@@ -291,7 +291,7 @@ public class AgentHub : Hub<IAgentHubClient>
 
             var script = scriptResult.Value;
             var output = string.Join("\n", report.Log
-                .Where(x => x.Level != Remotely.Shared.Models.Deploy.DeployLogLevels.Info || x.Text.StartsWith("Saída"))
+                .Where(x => x.Level != Monitaris.Shared.Models.Deploy.DeployLogLevels.Info || x.Text.StartsWith("Saída"))
                 .Select(x => x.Text)
                 .TakeLast(20));
 
@@ -304,7 +304,7 @@ public class AgentHub : Hub<IAgentHubClient>
             if (script.SendEmailOnError && !string.IsNullOrWhiteSpace(script.SendErrorEmailTo) && _emailSender is not null)
             {
                 await _emailSender.SendTemplateAsync(script.SendErrorEmailTo,
-                    Remotely.Server.Services.Email.EmailTemplateCatalog.ScriptError,
+                    Monitaris.Server.Services.Email.EmailTemplateCatalog.ScriptError,
                     new Dictionary<string, string?>
                     {
                         ["script"] = script.Name,

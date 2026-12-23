@@ -3,23 +3,23 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Remotely.Server.Enums;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
-using Remotely.Shared.ViewModels;
+using Monitaris.Server.Enums;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.ViewModels;
 using System.Text;
 using System.Text.Encodings.Web;
-using AuditAreas = Remotely.Shared.Models.AuditAreas;
+using AuditAreas = Monitaris.Shared.Models.AuditAreas;
 
-namespace Remotely.Server.Components.Pages;
+namespace Monitaris.Server.Components.Pages;
 
 public partial class ManageOrganization : AuthComponentBase
 {
     private readonly List<DeviceGroup> _deviceGroups = new();
     private readonly List<InviteLink> _invites = new();
-    private readonly List<RemotelyUser> _orgUsers = new();
+    private readonly List<MonitarisUser> _orgUsers = new();
     private bool _isLoading = true;
     private Organization? _organization;
     private string _selectedDeviceGroupId = string.Empty;
@@ -34,7 +34,7 @@ public partial class ManageOrganization : AuthComponentBase
 
     private sealed class UserEditor
     {
-        public RemotelyUser? Target { get; init; }
+        public MonitarisUser? Target { get; init; }
         public bool IsNew => Target is null;
         public string Email { get; set; } = string.Empty;
         public bool IsAdmin { get; set; }
@@ -94,11 +94,11 @@ public partial class ManageOrganization : AuthComponentBase
         }
     }
 
-    private IEnumerable<RemotelyUser> FilteredUsers
+    private IEnumerable<MonitarisUser> FilteredUsers
     {
         get
         {
-            IEnumerable<RemotelyUser> users = _orgUsers;
+            IEnumerable<MonitarisUser> users = _orgUsers;
             users = _userFilter switch
             {
                 "admins" => users.Where(x => x.IsAdministrator),
@@ -136,7 +136,7 @@ public partial class ManageOrganization : AuthComponentBase
         return builder.ToString();
     }
 
-    private static string Initials(RemotelyUser user)
+    private static string Initials(MonitarisUser user)
     {
         var first = user.FirstName?.Trim();
         var last = user.LastName?.Trim();
@@ -148,7 +148,7 @@ public partial class ManageOrganization : AuthComponentBase
         return name[..1].ToUpperInvariant();
     }
 
-    private static bool HasName(RemotelyUser user) =>
+    private static bool HasName(MonitarisUser user) =>
         !string.IsNullOrWhiteSpace(user.FirstName) || !string.IsNullOrWhiteSpace(user.LastName);
 
     private static string When(DateTimeOffset? value)
@@ -165,22 +165,22 @@ public partial class ManageOrganization : AuthComponentBase
         return date.ToLocalTime().ToString("dd/MM/yyyy");
     }
 
-    private IEnumerable<DeviceGroup> GroupsOf(RemotelyUser user) =>
+    private IEnumerable<DeviceGroup> GroupsOf(MonitarisUser user) =>
         _deviceGroups.Where(g => g.Users?.Any(u => u.Id == user.Id) == true);
 
-    private string? ProfileName(RemotelyUser user)
+    private string? ProfileName(MonitarisUser user)
     {
         var id = GetUserProfileId(user);
         return id is null ? null : _profiles.FirstOrDefault(x => x.Id == id)?.Name;
     }
 
     /// <summary>Nome do perfil para a lista: SuperAdmin, Administrador ou o perfil de acesso.</summary>
-    private string RoleName(RemotelyUser user) =>
+    private string RoleName(MonitarisUser user) =>
         user.IsServerAdmin ? "SuperAdmin"
         : user.IsAdministrator ? "Administrador"
         : ProfileName(user) ?? "Suporte N3";
 
-    private static string RoleIcon(RemotelyUser user, AccessProfile? profile) =>
+    private static string RoleIcon(MonitarisUser user, AccessProfile? profile) =>
         user.IsServerAdmin ? "fa-solid fa-shield-halved"
         : user.IsAdministrator ? "fa-solid fa-crown"
         : profile?.BuiltIn == BuiltInProfiles.ReadOnly ? "fa-solid fa-eye"
@@ -194,7 +194,7 @@ public partial class ManageOrganization : AuthComponentBase
         _editor = new UserEditor { ProfileId = BuiltInProfiles.SupportN1Id };
     }
 
-    private void OpenUser(RemotelyUser user)
+    private void OpenUser(MonitarisUser user)
     {
         _editor = new UserEditor
         {
@@ -318,7 +318,7 @@ public partial class ManageOrganization : AuthComponentBase
         var emailSent = false;
         if (editor.SendEmail)
         {
-            emailSent = await EmailSender.SendTemplateAsync(email, Remotely.Server.Services.Email.EmailTemplateCatalog.AccountCreated,
+            emailSent = await EmailSender.SendTemplateAsync(email, Monitaris.Server.Services.Email.EmailTemplateCatalog.AccountCreated,
                 new Dictionary<string, string?>
                 {
                     ["nome"] = string.IsNullOrWhiteSpace(editor.Profile.FirstName) ? email : editor.Profile.FirstName.Trim(),
@@ -391,7 +391,7 @@ public partial class ManageOrganization : AuthComponentBase
     }
 
     /// <summary>Acerta grupos e perfil de acesso conforme o painel. Retorna o que mudou.</summary>
-    private async Task<List<string>> ApplyGroupsAndProfile(RemotelyUser user, UserEditor editor, bool isNew)
+    private async Task<List<string>> ApplyGroupsAndProfile(MonitarisUser user, UserEditor editor, bool isNew)
     {
         var changes = new List<string>();
         var current = isNew ? new HashSet<string>() : GroupsOf(user).Select(x => x.ID).ToHashSet();
@@ -466,7 +466,7 @@ public partial class ManageOrganization : AuthComponentBase
     private IDataService DataService { get; set; } = null!;
 
     [Inject]
-    private Remotely.Server.Services.Audit.IAuditLog AuditLog { get; set; } = null!;
+    private Monitaris.Server.Services.Audit.IAuditLog AuditLog { get; set; } = null!;
 
     [Inject]
     private IEmailSenderEx EmailSender { get; set; } = null!;
@@ -486,7 +486,7 @@ public partial class ManageOrganization : AuthComponentBase
     [Inject]
     private IToastService ToastService { get; set; } = null!;
     [Inject]
-    private UserManager<RemotelyUser> UserManager { get; set; } = null!;
+    private UserManager<MonitarisUser> UserManager { get; set; } = null!;
 
 
     protected override async Task OnInitializedAsync()
@@ -550,7 +550,7 @@ public partial class ManageOrganization : AuthComponentBase
         (string.IsNullOrWhiteSpace(consent) ? _serverConsentMode : consent) == ConsentModes.AutoAccept;
 
     /// <summary>Perfil que define os grupos do usuário (opção "grupos do perfil"), se houver.</summary>
-    private AccessProfile? GroupsManagedBy(RemotelyUser user) =>
+    private AccessProfile? GroupsManagedBy(MonitarisUser user) =>
         user.IsAdministrator ? null : _profiles.FirstOrDefault(x => x.RestrictToGroups && x.UserIds.Contains(user.Id));
 
     private void NewGroup()
@@ -748,7 +748,7 @@ public partial class ManageOrganization : AuthComponentBase
         _selectedDeviceGroupId = string.Empty;
     }
 
-    private async Task DeleteUser(RemotelyUser user)
+    private async Task DeleteUser(MonitarisUser user)
     {
         EnsureUserSet();
 
@@ -825,7 +825,7 @@ public partial class ManageOrganization : AuthComponentBase
         }
     }
 
-    private string? GetUserProfileId(RemotelyUser user)
+    private string? GetUserProfileId(MonitarisUser user)
     {
         return _profiles.FirstOrDefault(x => x.UserIds.Contains(user.Id))?.Id;
     }
@@ -1055,7 +1055,7 @@ public partial class ManageOrganization : AuthComponentBase
         LoadProfiles();
     }
 
-    private async Task ResetPassword(RemotelyUser user)
+    private async Task ResetPassword(MonitarisUser user)
     {
         EnsureUserSet();
 
@@ -1111,7 +1111,7 @@ public partial class ManageOrganization : AuthComponentBase
         _invites.Sort((a, b) => string.Compare(a.InvitedUser, b.InvitedUser, StringComparison.OrdinalIgnoreCase));
 
         var inviteURL = InviteUrl(newInvite.Value);
-        var emailResult = await EmailSender.SendTemplateAsync(invite.InvitedUser, Remotely.Server.Services.Email.EmailTemplateCatalog.Invite,
+        var emailResult = await EmailSender.SendTemplateAsync(invite.InvitedUser, Monitaris.Server.Services.Email.EmailTemplateCatalog.Invite,
                 new Dictionary<string, string?> { ["link"] = inviteURL, ["validade"] = "7 dias" },
                 User.OrganizationID);
         await Audit(AuditAreas.Invites, emailResult ? "Enviou o convite" : "Criou o convite (o e-mail falhou)", invite.InvitedUser,

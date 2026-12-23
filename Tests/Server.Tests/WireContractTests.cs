@@ -1,14 +1,14 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Shared.Helpers;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Shared.Protocol;
+using Monitaris.Shared.Helpers;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Shared.Protocol;
 using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 /// <summary>
 /// O visualizador (TypeScript) tem cópias de valores que o servidor e o app do computador usam (C#).
@@ -96,10 +96,10 @@ public class WireContractTests
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Remotely.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Monitaris.sln")))
         {
             dir = dir.Parent;
         }
-        return dir?.FullName ?? throw new InvalidOperationException("Remotely.sln não encontrado acima da pasta do teste.");
+        return dir?.FullName ?? throw new InvalidOperationException("Monitaris.sln não encontrado acima da pasta do teste.");
     }
 }

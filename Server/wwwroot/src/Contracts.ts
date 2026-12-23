@@ -1,5 +1,5 @@
 // Valores combinados com o servidor e o app do computador remoto (C#).
-// Cada um tem o par em Shared (ChatLimits, Remotely.Shared.Protocol, DtoChunker);
+// Cada um tem o par em Shared (ChatLimits, Monitaris.Shared.Protocol, DtoChunker);
 // o teste WireContractTests confere que continuam iguais.
 
 /** Chat: tamanho máximo de cada anexo (ChatLimits.MaxAttachmentBytes). */

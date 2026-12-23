@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>Relatório enviado sozinho por e-mail e/ou webhook (inventário, conformidade, acessos...).</summary>
 public class ReportSchedule

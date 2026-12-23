@@ -3,9 +3,9 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
-using Remotely.Desktop.Native.Windows;
+using Monitaris.Desktop.Native.Windows;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// Pastas do usuário logado e a pasta "sob o cursor" na tela. O app de controle remoto roda como SYSTEM
@@ -111,12 +111,12 @@ public static class UserShellFolders
     /// </summary>
     private static string? GetExplorerFolder(nint hwnd)
     {
-        var output = Path.Combine(Path.GetTempPath(), $"remotely-folder-{Guid.NewGuid():N}.txt");
+        var output = Path.Combine(Path.GetTempPath(), $"monitaris-folder-{Guid.NewGuid():N}.txt");
         if (GetUserToken() is var probe && probe != 0)
         {
             Kernel32.CloseHandle(probe);
             // Como SYSTEM, grava num lugar que o usuário também pode escrever.
-            output = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"remotely-folder-{Guid.NewGuid():N}.txt");
+            output = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"monitaris-folder-{Guid.NewGuid():N}.txt");
         }
 
         var title = GetTitle(hwnd).Replace("'", "''");
@@ -169,11 +169,11 @@ public static class UserShellFolders
     /// </summary>
     public static IReadOnlyList<string> PickFilesAsUser(string title)
     {
-        var output = Path.Combine(Path.GetTempPath(), $"remotely-pick-{Guid.NewGuid():N}.txt");
+        var output = Path.Combine(Path.GetTempPath(), $"monitaris-pick-{Guid.NewGuid():N}.txt");
         if (GetUserToken() is var probe && probe != 0)
         {
             Kernel32.CloseHandle(probe);
-            output = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"remotely-pick-{Guid.NewGuid():N}.txt");
+            output = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"monitaris-pick-{Guid.NewGuid():N}.txt");
         }
 
         var script =

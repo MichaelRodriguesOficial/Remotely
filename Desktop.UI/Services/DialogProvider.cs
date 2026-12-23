@@ -1,6 +1,6 @@
-﻿using Remotely.Desktop.UI.Controls.Dialogs;
+﻿using Monitaris.Desktop.UI.Controls.Dialogs;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 public interface IDialogProvider
 {

@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
-namespace Remotely.Server.Utilities;
+namespace Monitaris.Server.Utilities;
 
 /// <summary>
 /// Redes das interfaces do próprio servidor (no Docker, as redes de ponte do contêiner).

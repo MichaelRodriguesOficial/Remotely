@@ -2,12 +2,12 @@
 
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
-@using Remotely.Server.Data
+@using Monitaris.Server.Data
 
-@inject UserManager<RemotelyUser> UserManager
-@inject SignInManager<RemotelyUser> SignInManager
+@inject UserManager<MonitarisUser> UserManager
+@inject SignInManager<MonitarisUser> SignInManager
 @inject IdentityUserAccessor UserAccessor
-@inject IUserStore<RemotelyUser> UserStore
+@inject IUserStore<MonitarisUser> UserStore
 @inject IdentityRedirectManager RedirectManager
 
 <PageTitle>Gerenciar logins externos</PageTitle>
@@ -66,7 +66,7 @@
 @code {
     public const string LinkLoginCallbackAction = "LinkLoginCallback";
 
-    private RemotelyUser user = default!;
+    private MonitarisUser user = default!;
     private IList<UserLoginInfo>? currentLogins;
     private IList<AuthenticationScheme>? otherLogins;
     private bool showRemoveButton;
@@ -92,7 +92,7 @@
             .ToList();
 
         string? passwordHash = null;
-        if (UserStore is IUserPasswordStore<RemotelyUser> userPasswordStore)
+        if (UserStore is IUserPasswordStore<MonitarisUser> userPasswordStore)
         {
             passwordHash = await userPasswordStore.GetPasswordHashAsync(user, HttpContext.RequestAborted);
         }

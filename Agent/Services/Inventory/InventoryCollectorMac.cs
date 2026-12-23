@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Inventory;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace Remotely.Agent.Services.Inventory;
+namespace Monitaris.Agent.Services.Inventory;
 
 /// <summary>
 /// Inventário básico do macOS via system_profiler e sw_vers.

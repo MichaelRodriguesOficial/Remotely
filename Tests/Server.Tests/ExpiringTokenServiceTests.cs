@@ -1,8 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Services;
+using Monitaris.Server.Services;
 using System;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class ExpiringTokenServiceTests

@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.Utilities;
+﻿using Monitaris.Shared.Utilities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public class ScriptScheduler : IHostedService, IDisposable
 {

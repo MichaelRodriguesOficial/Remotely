@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Services;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Services;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 [Route("api/[controller]")]
 [ApiController]

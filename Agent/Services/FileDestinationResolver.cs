@@ -1,5 +1,5 @@
-using Remotely.Desktop.Native.Windows;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Native.Windows;
+using Monitaris.Shared.Models;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-namespace Remotely.Agent.Services;
+namespace Monitaris.Agent.Services;
 
 /// <summary>
 /// Descobre a pasta real de cada destino do "Enviar arquivo". O agente roda como SYSTEM/root,
@@ -29,7 +29,7 @@ internal static class FileDestinationResolver
         Resolved result;
         if (kind == FileTransferDestinations.Temp)
         {
-            result = new(Path.Combine(Path.GetTempPath(), "RemotelySharedFiles"), null, null);
+            result = new(Path.Combine(Path.GetTempPath(), "MonitarisSharedFiles"), null, null);
         }
         else if (kind == FileTransferDestinations.PathPrefix)
         {
@@ -108,7 +108,7 @@ internal static class FileDestinationResolver
 
         var session = Win32Interop.GetActiveSessions()
             .Where(x => !string.IsNullOrWhiteSpace(x.Username))
-            .OrderBy(x => x.Type == Remotely.Shared.Models.WindowsSessionType.Console ? 0 : 1)
+            .OrderBy(x => x.Type == Monitaris.Shared.Models.WindowsSessionType.Console ? 0 : 1)
             .FirstOrDefault();
 
         if (session is null)
@@ -177,7 +177,7 @@ internal static class FileDestinationResolver
         var user = GetLoggedUnixUser();
         if (user is null)
         {
-            return new(Path.Combine(Path.GetTempPath(), "RemotelySharedFiles"), null,
+            return new(Path.Combine(Path.GetTempPath(), "MonitarisSharedFiles"), null,
                 "Nenhum usuário logado; o arquivo foi para a pasta temporária do agente.");
         }
 

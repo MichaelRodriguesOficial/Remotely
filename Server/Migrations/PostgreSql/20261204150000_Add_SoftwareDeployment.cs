@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Distribuição de software: pacotes, instaladores, distribuições e situação por computador.</summary>
 public partial class Add_SoftwareDeployment : Migration

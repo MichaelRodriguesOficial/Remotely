@@ -1,6 +1,6 @@
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class ChatLimitsTests

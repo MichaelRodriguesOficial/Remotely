@@ -1,8 +1,8 @@
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Inventory;
 using System.Globalization;
 using System.IO.Compression;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Nomes de fabricantes e dispositivos PCI (base pci.ids, a mesma que o GLPI usa),
@@ -19,7 +19,7 @@ public interface IPciIdsDatabase
 
 public sealed class PciIdsDatabase : IPciIdsDatabase
 {
-    private const string ResourceName = "Remotely.Server.Resources.pci.ids.gz";
+    private const string ResourceName = "Monitaris.Server.Resources.pci.ids.gz";
 
     private readonly Lazy<Dictionary<ushort, (string Name, Dictionary<ushort, string> Devices)>> _data;
     private readonly ILogger<PciIdsDatabase> _logger;

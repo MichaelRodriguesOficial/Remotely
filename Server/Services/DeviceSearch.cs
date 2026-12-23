@@ -1,7 +1,7 @@
 using System.Text;
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Busca de texto livre nos dispositivos, igual em todas as telas: mesmos campos,

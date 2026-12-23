@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Textos e cor do pedido de acesso (Personalização) e retirada do termo de uso.</summary>
 public partial class Personalization_RemoveTerms : Migration

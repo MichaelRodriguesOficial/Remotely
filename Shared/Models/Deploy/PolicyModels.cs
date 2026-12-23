@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Remotely.Shared.Models.Deploy;
+namespace Monitaris.Shared.Models.Deploy;
 
 /// <summary>Um item da política: um pacote (instalar ou desinstalar) ou um script da biblioteca.</summary>
 public class PolicyItem

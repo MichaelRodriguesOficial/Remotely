@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>Registro de uma sessão de controle remoto (quem, onde, quando e como terminou).</summary>
 public class RemoteControlSessionLog

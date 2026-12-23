@@ -1,20 +1,20 @@
-﻿using Remotely.Server.Extensions;
+﻿using Monitaris.Server.Extensions;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Primitives;
+using Monitaris.Server.Data;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Primitives;
 using System.Text.Json;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IAccessProfileService
 {
     Task<Result> AssignUser(string organizationId, string userId, string? profileId);
     Task<Result> DeleteProfile(string organizationId, string profileId);
-    UserPermissions GetPermissions(RemotelyUser? user);
-    RemoteControlPermissions GetRemoteControlPermissions(RemotelyUser? user);
-    AccessProfile? GetProfileForUser(RemotelyUser user);
+    UserPermissions GetPermissions(MonitarisUser? user);
+    RemoteControlPermissions GetRemoteControlPermissions(MonitarisUser? user);
+    AccessProfile? GetProfileForUser(MonitarisUser user);
     IReadOnlyList<AccessProfile> GetProfiles(string organizationId);
     Task<Result<AccessProfile>> SaveProfile(string organizationId, AccessProfile profile);
 }
@@ -55,7 +55,7 @@ public class AccessProfileService : IAccessProfileService
             .ToList();
     }
 
-    public AccessProfile? GetProfileForUser(RemotelyUser user)
+    public AccessProfile? GetProfileForUser(MonitarisUser user)
     {
         var all = Load();
         return ProfilesFor(all, user.OrganizationID).FirstOrDefault(x => x.UserIds.Contains(user.Id))?.Clone();
@@ -89,7 +89,7 @@ public class AccessProfileService : IAccessProfileService
         return profiles;
     }
 
-    public UserPermissions GetPermissions(RemotelyUser? user)
+    public UserPermissions GetPermissions(MonitarisUser? user)
     {
         if (user is null)
         {
@@ -112,7 +112,7 @@ public class AccessProfileService : IAccessProfileService
             profile.Name);
     }
 
-    public RemoteControlPermissions GetRemoteControlPermissions(RemotelyUser? user)
+    public RemoteControlPermissions GetRemoteControlPermissions(MonitarisUser? user)
     {
         if (user is null)
         {

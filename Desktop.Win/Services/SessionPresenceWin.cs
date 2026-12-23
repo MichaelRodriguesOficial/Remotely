@@ -4,10 +4,10 @@ using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// A cópia do acesso pelo painel (roda como SYSTEM) grava em ProgramData quem está conectado.
@@ -31,7 +31,7 @@ public sealed class SessionPresenceWin : ISessionPresence
     }
 
     private static string Folder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Remotely", "Presence");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Monitaris", "Presence");
 
     private sealed record PresenceFile(long Updated, PresenceEntry[] Viewers);
 
@@ -171,7 +171,7 @@ public sealed class SessionPresenceWin : ISessionPresence
             // GetProcessById já falha se o processo terminou. Nome e sessão vêm da lista do sistema.
             using var process = Process.GetProcessById(pid);
             return process.SessionId == sessionId &&
-                process.ProcessName.StartsWith("Remotely", StringComparison.OrdinalIgnoreCase);
+                process.ProcessName.StartsWith("Monitaris", StringComparison.OrdinalIgnoreCase);
         }
         catch
         {

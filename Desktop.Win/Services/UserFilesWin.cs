@@ -1,9 +1,9 @@
 using System.IO;
 using System.Runtime.Versioning;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>Arquivos do chat no Windows: seletor, pasta Downloads e Explorador sempre como o usuário logado.</summary>
 [SupportedOSPlatform("windows")]

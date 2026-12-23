@@ -1,9 +1,9 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Linq;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class RegistryRulesTests

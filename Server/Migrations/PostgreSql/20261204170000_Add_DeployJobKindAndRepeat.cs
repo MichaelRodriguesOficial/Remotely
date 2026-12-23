@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Implantações de script e repetição (todo dia, toda semana...).</summary>
 public partial class Add_DeployJobKindAndRepeat : Migration

@@ -1,9 +1,9 @@
-using Remotely.Server.Filters;
+using Monitaris.Server.Filters;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Remotely.Server.Services;
+using Monitaris.Server.Services;
 
-namespace Remotely.Server.Pages;
+namespace Monitaris.Server.Pages;
 
 [ServiceFilter(typeof(ViewerAuthorizationFilter))]
 public class ViewerModel(IDataService _dataService) : PageModel

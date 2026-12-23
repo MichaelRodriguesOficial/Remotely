@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Diagnostics;
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Inventory;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class ReportBuilderTests

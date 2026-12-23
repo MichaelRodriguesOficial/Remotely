@@ -1,4 +1,4 @@
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 /// <summary>
 /// Tela preta: cobre os monitores do usuário enquanto o técnico trabalha. A cobertura não aparece na

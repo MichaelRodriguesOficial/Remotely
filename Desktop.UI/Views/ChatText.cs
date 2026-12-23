@@ -6,7 +6,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
 
-namespace Remotely.Desktop.UI.Views;
+namespace Monitaris.Desktop.UI.Views;
 
 /// <summary>Texto da mensagem com links clicáveis, como no visualizador. Selecionável para copiar.</summary>
 public partial class ChatText : SelectableTextBlock

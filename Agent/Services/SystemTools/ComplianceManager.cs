@@ -1,5 +1,5 @@
 using Microsoft.Win32;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -9,7 +9,7 @@ using System.Linq;
 using System.Management;
 using System.Runtime.Versioning;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>Relatório de conformidade: criptografia, antivírus, firewall, atualizações e afins.</summary>
 public static class ComplianceManager

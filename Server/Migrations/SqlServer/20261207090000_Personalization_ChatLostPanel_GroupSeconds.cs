@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Personalização: boas-vindas do chat, padrão do modo perdido e tela de entrada do painel; tempo do aceite por grupo.</summary>
 public partial class Personalization_ChatLostPanel_GroupSeconds : Migration

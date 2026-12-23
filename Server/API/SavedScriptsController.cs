@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Extensions;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Extensions;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 // Uso interno (agente, cliente de suporte): fora da documentação da API.
 [ApiExplorerSettings(IgnoreApi = true)]
@@ -38,9 +38,9 @@ public class SavedScriptsController : ControllerBase
         }
 
         // Agente: só scripts da organização dos computadores a que o token foi entregue.
-        if (Remotely.Server.Auth.ExpiringTokenFilter.IsTokenOnly(HttpContext))
+        if (Monitaris.Server.Auth.ExpiringTokenFilter.IsTokenOnly(HttpContext))
         {
-            var devices = Remotely.Server.Auth.ExpiringTokenFilter.GetTokenDevices(HttpContext);
+            var devices = Monitaris.Server.Auth.ExpiringTokenFilter.GetTokenDevices(HttpContext);
             if (devices is null)
             {
                 return NotFound();

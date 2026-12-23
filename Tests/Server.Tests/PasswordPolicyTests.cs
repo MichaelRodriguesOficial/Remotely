@@ -1,16 +1,16 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Auth;
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
 using System;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class PasswordPolicyTests
 {
-    private static RemotelyUser User() => new()
+    private static MonitarisUser User() => new()
     {
         UserName = "joana.silva@empresa.com",
         Email = "joana.silva@empresa.com",

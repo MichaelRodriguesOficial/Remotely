@@ -1,8 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class DeviceSearchTests

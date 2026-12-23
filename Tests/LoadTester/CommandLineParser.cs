@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Collections.Generic;
 
-namespace Remotely.LoadTester;
+namespace Monitaris.LoadTester;
 
 public class CommandLineParser
 {

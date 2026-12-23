@@ -1,7 +1,7 @@
-using Remotely.Shared.Utilities;
+using Monitaris.Shared.Utilities;
 using System;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class VideoFramesTests

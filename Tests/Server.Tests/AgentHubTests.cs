@@ -1,16 +1,16 @@
-﻿using Remotely.Server.Hubs;
-using Remotely.Server.Services;
+﻿using Monitaris.Server.Hubs;
+using Monitaris.Server.Services;
 using Bitbound.SimpleMessenger;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Shared.Extensions;
-using Remotely.Shared.Interfaces;
+using Monitaris.Shared.Extensions;
+using Monitaris.Shared.Interfaces;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class AgentHubTests

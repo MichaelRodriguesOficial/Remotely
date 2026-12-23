@@ -1,20 +1,20 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Enums;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models.Messages;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared.Attributes;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Utilities;
+using Monitaris.Server.Enums;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models.Messages;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared.Attributes;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Utilities;
 using System.Collections;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 /// <summary>Modo Cartões da tela Dispositivos. Busca, grupo, status e seleção vêm do estado comum aos três modos.</summary>
 [Authorize]
@@ -26,7 +26,7 @@ public partial class DevicesFrame : AuthComponentBase
     private readonly List<Device> _filteredDevices = new();
 
     /// <summary>Formato do nome do usuário nos cartões (definido na configuração do servidor).</summary>
-    public Remotely.Server.Models.UserNameDisplayFormat NameFormat { get; private set; }
+    public Monitaris.Server.Models.UserNameDisplayFormat NameFormat { get; private set; }
     private readonly List<Device> _prependedDevices = new();
     private Dictionary<string, string> _groupNames = new();
     private readonly List<PropertyInfo> _sortableProperties = new();
@@ -86,7 +86,7 @@ public partial class DevicesFrame : AuthComponentBase
         {
             return;
         }
-        User.UserOptions ??= new Remotely.Shared.Models.RemotelyUserOptions();
+        User.UserOptions ??= new Monitaris.Shared.Models.MonitarisUserOptions();
         User.UserOptions.DeviceCardLayout = _layout == DeviceCardLayouts.Grid ? null : _layout;
         await DataService.UpdateUserOptions($"{User.UserName}", User.UserOptions);
     }

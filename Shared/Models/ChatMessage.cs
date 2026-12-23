@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.Models.Dtos;
+﻿using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>Chat avulso (pelo card do painel): vai do servidor ao agente e do agente ao app do usuário.</summary>
 public class ChatMessage

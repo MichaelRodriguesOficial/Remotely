@@ -2,7 +2,7 @@
 global using System.Collections.Generic;
 global using System.Linq;
 global using System.Threading.Tasks;
-global using Remotely.Shared.Primitives;
-global using Remotely.Server.Components;
-global using Remotely.Shared.Protocol;
+global using Monitaris.Shared.Primitives;
+global using Monitaris.Server.Components;
+global using Monitaris.Shared.Protocol;
 

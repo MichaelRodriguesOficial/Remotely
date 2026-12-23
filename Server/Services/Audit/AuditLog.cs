@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Data;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Services.Audit;
+namespace Monitaris.Server.Services.Audit;
 
 /// <summary>Registro de quem mudou o quê (aba Atividade da Organização). Falhar ao registrar nunca impede a ação.</summary>
 public interface IAuditLog

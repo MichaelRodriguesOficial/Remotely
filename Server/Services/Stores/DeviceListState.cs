@@ -1,4 +1,4 @@
-namespace Remotely.Server.Services.Stores;
+namespace Monitaris.Server.Services.Stores;
 
 /// <summary>
 /// Filtros comuns da tela Dispositivos, iguais nos modos Cartões, Inventário e Diagnóstico.

@@ -28,8 +28,8 @@ permissions:
   packages: write
 
 env:
-  DOCKERHUB_IMAGE: michechel10/remotely
-  GHCR_IMAGE: ghcr.io/michaelrodriguesoficial/remotely
+  DOCKERHUB_IMAGE: michechel10/monitaris
+  GHCR_IMAGE: ghcr.io/michaelrodriguesoficial/monitaris
 
 jobs:
 
@@ -87,7 +87,7 @@ jobs:
           # Seção desta versão no CHANGELOG.md (até o próximo "## v")
           awk -v v="## $TAG" 'index($0, v)==1 {f=1; next} /^## v/ {f=0} f' CHANGELOG.md >> notes.md
           gh release create "$TAG" --target "${{ github.sha }}" \
-            --title "Remotely $TAG" --notes-file notes.md --latest \
+            --title "Monitaris $TAG" --notes-file notes.md --latest \
             --repo "${{ github.repository }}"
           echo "::notice title=Release::Release $TAG criado"
 
@@ -123,10 +123,10 @@ jobs:
               ForEach-Object { Write-Output "::error title=Agents::$_" }
             exit 1
           }
-          foreach ($f in @("Remotely-Win-x64.zip", "Remotely-Win-x86.zip", "Remotely-Linux.zip",
-                           "Remotely-MacOS-x64.zip", "Remotely-MacOS-arm64.zip",
-                           "Win-x64/Remotely_Desktop.exe", "Win-x86/Remotely_Desktop.exe",
-                           "Linux-x64/Remotely_Desktop", "AgentVersion.txt")) {
+          foreach ($f in @("Monitaris-Win-x64.zip", "Monitaris-Win-x86.zip", "Monitaris-Linux.zip",
+                           "Monitaris-MacOS-x64.zip", "Monitaris-MacOS-arm64.zip",
+                           "Win-x64/Monitaris_Desktop.exe", "Win-x86/Monitaris_Desktop.exe",
+                           "Linux-x64/Monitaris_Desktop", "AgentVersion.txt")) {
             if (-not (Test-Path "agents-content/$f")) {
               Write-Output "::error title=Agents::Arquivo ausente: $f"
               exit 1
@@ -170,7 +170,7 @@ jobs:
           context: .
           file: Server/Dockerfile
           load: true
-          tags: remotely:test
+          tags: monitaris:test
           build-args: |
             VERSION=${{ needs.version.outputs.version }}
           cache-from: type=gha
@@ -179,24 +179,24 @@ jobs:
       - name: Smoke test
         shell: bash
         run: |
-          docker volume create remotely-test
-          docker run -d --name remotely-test -p 5000:5000 -v remotely-test:/app/AppData remotely:test
+          docker volume create monitaris-test
+          docker run -d --name monitaris-test -p 5000:5000 -v monitaris-test:/app/AppData monitaris:test
           for i in $(seq 1 60); do
             code=$(curl -s -o /tmp/index.html -w '%{http_code}' http://localhost:5000/Account/Login || true)
             [ "$code" = "200" ] && break
             sleep 3
           done
-          docker logs remotely-test 2>&1 | tail -n 60
+          docker logs monitaris-test 2>&1 | tail -n 60
           if [ "$code" != "200" ]; then
             echo "::error title=Smoke test::Servidor não respondeu 200 em /Account/Login (último código: $code)"
             # Últimas linhas do container como anotação (visível no PR)
-            LOGS=$(docker logs remotely-test 2>&1 | tail -n 40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            LOGS=$(docker logs monitaris-test 2>&1 | tail -n 40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Container log::$LOGS"
-            docker inspect remotely-test --format '{{.State.Status}} exit={{.State.ExitCode}}' || true
+            docker inspect monitaris-test --format '{{.State.Status}} exit={{.State.ExitCode}}' || true
             exit 1
           fi
-          grep -q "Remotely" /tmp/index.html || { echo "::error title=Smoke test::Página inicial inesperada"; exit 1; }
-          docker exec remotely-test curl -fs http://localhost:5000/api/healthcheck \
+          grep -q "Monitaris" /tmp/index.html || { echo "::error title=Smoke test::Página inicial inesperada"; exit 1; }
+          docker exec monitaris-test curl -fs http://localhost:5000/api/healthcheck \
             || { echo "::error title=Smoke test::/api/healthcheck falhou"; exit 1; }
           for path in /Account/Login /downloads /css/modern.css; do
             c=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:5000$path")
@@ -211,11 +211,11 @@ jobs:
           done
           hdr=$(curl -sI http://localhost:5000/ | tr -d '\r')
           echo "$hdr" | grep -qi '^x-content-type-options: nosniff' || { echo "::error title=Smoke test::Cabeçalhos de segurança ausentes"; exit 1; }
-          for f in Remotely-Win-x64.zip Remotely-Linux.zip Win-x64/Remotely_Desktop.exe AgentVersion.txt; do
-            docker exec remotely-test test -f "/app/wwwroot/Content/$f" \
+          for f in Monitaris-Win-x64.zip Monitaris-Linux.zip Win-x64/Monitaris_Desktop.exe AgentVersion.txt; do
+            docker exec monitaris-test test -f "/app/wwwroot/Content/$f" \
               || { echo "::error title=Smoke test::Arquivo dos agents ausente na imagem: $f"; exit 1; }
           done
-          c=$(curl -s -o /dev/null -w '%{http_code}' -I http://localhost:5000/Content/Remotely-Win-x64.zip)
+          c=$(curl -s -o /dev/null -w '%{http_code}' -I http://localhost:5000/Content/Monitaris-Win-x64.zip)
           [ "$c" = "200" ] || { echo "::error title=Smoke test::Download do agent Windows retornou $c"; exit 1; }
           # Cadastro do primeiro usuário (vira admin do servidor) e login via cookie:
           # exercita Identity + EF Core no .NET 10 de ponta a ponta.
@@ -232,7 +232,7 @@ jobs:
           if [ "$c" != "302" ]; then
             MSG=$(python3 -c "import re,html;t=open('reg_post.html').read();t=re.sub(r'(?s)<(script|style)[^>]*>.*?</\1>','',t);t=html.unescape(re.sub(r'<[^>]+>',' ',t));print(' '.join(t.split())[:1500])")
             echo "::error title=Smoke test::Cadastro retornou $c. Página: $MSG"
-            LOGS=$(docker logs remotely-test 2>&1 | tail -n 30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            LOGS=$(docker logs monitaris-test 2>&1 | tail -n 30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Container log::$LOGS"
             exit 1
           fi
@@ -247,7 +247,7 @@ jobs:
           fi
           c=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5000/_framework/blazor.web.js)
           if [ "$c" != "200" ]; then
-            FILES=$(docker exec remotely-test sh -c 'ls -la /app/wwwroot /app/wwwroot/_framework 2>&1; grep -o "\"Route\": *\"_framework/blazor[^\"]*\"" /app/*.endpoints.json 2>&1 | head -5' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            FILES=$(docker exec monitaris-test sh -c 'ls -la /app/wwwroot /app/wwwroot/_framework 2>&1; grep -o "\"Route\": *\"_framework/blazor[^\"]*\"" /app/*.endpoints.json 2>&1 | head -5' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Smoke test::blazor.web.js retornou $c%0A$FILES"
             exit 1
           fi
@@ -265,6 +265,12 @@ jobs:
           c=$(curl -s -b jar -o /dev/null -w '%{http_code}' http://localhost:5000/swagger/index.html)
           [ "$c" = "200" ] || { echo "::error title=Smoke test::/swagger/index.html retornou $c"; exit 1; }
           echo "::notice title=Smoke test::OK - imagem iniciou, migrou o banco, cadastro/login funcionaram, Swagger e páginas responderam"
+
+      - name: Migração do Remotely v1.73.1 (servidor e agente Linux)
+        if: github.event_name == 'pull_request'
+        run: |
+          docker rm -f monitaris-test > /dev/null
+          bash .github/scripts/migracao-linux.sh
 
       - name: Login no GHCR
         if: needs.version.outputs.publish == 'true'
@@ -312,6 +318,38 @@ jobs:
         if: needs.version.outputs.publish == 'true'
         run: echo "::notice title=Imagem publicada::${{ steps.tags.outputs.tags }}"
 
+  migration-windows:
+    needs: [ version, agents ]
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Servidor para o teste
+        shell: bash
+        run: |
+          dotnet publish Server/Server.csproj -c Release -o srv -r win-x64 --self-contained false \
+            -p:DebugType=None -p:TypeScriptCompileBlocked=true
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: agents-content
+          path: srv/wwwroot/Content
+
+      - name: Migração do agente v1.73.1 para esta versão
+        shell: bash
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash .github/scripts/migracao-windows.sh
+
   preview-package:
     needs: [ version, agents ]
     # PRs do Dependabot não publicam prévia: o token deles é só leitura e a prévia é a do Michael.
@@ -345,9 +383,9 @@ jobs:
 
       - name: Empacotar (servidor + agente Linux)
         run: |
-          cp agents-content/AgentVersion.txt agents-content/Remotely-Linux.zip publish/wwwroot/Content/
-          (cd publish && zip -qr ../Remotely_Server_Preview.zip .)
-          ls -lh Remotely_Server_Preview.zip
+          cp agents-content/AgentVersion.txt agents-content/Monitaris-Linux.zip publish/wwwroot/Content/
+          (cd publish && zip -qr ../Monitaris_Server_Preview.zip .)
+          ls -lh Monitaris_Server_Preview.zip
 
       - name: Enviar ao pré-release "preview"
         env:
@@ -360,7 +398,7 @@ jobs:
           else
             gh release create preview --repo "$repo" --prerelease --title "Prévia de PR (teste)" --notes "$notes" --target "${{ github.event.pull_request.head.sha }}"
           fi
-          gh release upload preview Remotely_Server_Preview.zip --clobber --repo "$repo"
+          gh release upload preview Monitaris_Server_Preview.zip --clobber --repo "$repo"
 
   server-package:
     needs: [ version, create-release, agents ]
@@ -395,18 +433,18 @@ jobs:
 
       - name: Empacotar
         run: |
-          (cd publish && zip -qr ../Remotely_Server_Linux-x64.zip .)
-          (cd agents-content && zip -qr -0 ../Remotely_Agents.zip .)
-          sha256sum Remotely_Server_Linux-x64.zip > Remotely_Server_Linux-x64.zip.sha256
-          sha256sum Remotely_Agents.zip > Remotely_Agents.zip.sha256
+          (cd publish && zip -qr ../Monitaris_Server_Linux-x64.zip .)
+          (cd agents-content && zip -qr -0 ../Monitaris_Agents.zip .)
+          sha256sum Monitaris_Server_Linux-x64.zip > Monitaris_Server_Linux-x64.zip.sha256
+          sha256sum Monitaris_Agents.zip > Monitaris_Agents.zip.sha256
           ls -lh *.zip
-          echo "::notice title=Pacotes::Servidor $(du -h Remotely_Server_Linux-x64.zip | cut -f1), agents $(du -h Remotely_Agents.zip | cut -f1)"
+          echo "::notice title=Pacotes::Servidor $(du -h Monitaris_Server_Linux-x64.zip | cut -f1), agents $(du -h Monitaris_Agents.zip | cut -f1)"
 
       - name: Anexar ao release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload "${{ needs.version.outputs.tag }}" \
-            Remotely_Server_Linux-x64.zip Remotely_Server_Linux-x64.zip.sha256 \
-            Remotely_Agents.zip Remotely_Agents.zip.sha256 \
+            Monitaris_Server_Linux-x64.zip Monitaris_Server_Linux-x64.zip.sha256 \
+            Monitaris_Agents.zip Monitaris_Agents.zip.sha256 \
             --clobber --repo "${{ github.repository }}"

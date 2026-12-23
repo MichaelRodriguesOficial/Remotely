@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Enums;
+﻿namespace Monitaris.Shared.Enums;
 
 public enum ScriptInputType
 {

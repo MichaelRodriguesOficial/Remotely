@@ -1,8 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Services.Stores;
+using Monitaris.Server.Services.Stores;
 using System.Linq;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 /// <summary>Estado comum da tela Dispositivos: filtros dos três modos, janela do computador e seleção.</summary>
 [TestClass]

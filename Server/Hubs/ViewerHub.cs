@@ -1,17 +1,17 @@
-﻿using Remotely.Server.Enums;
-using Remotely.Server.Filters;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Dtos;
+﻿using Monitaris.Server.Enums;
+using Monitaris.Server.Filters;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Dtos;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Caching.Memory;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace Remotely.Server.Hubs;
+namespace Monitaris.Server.Hubs;
 
 [ServiceFilter(typeof(ViewerAuthorizationFilter))]
 public class ViewerHub : Hub<IViewerHubClient>
@@ -200,7 +200,7 @@ public class ViewerHub : Hub<IViewerHubClient>
     /// <summary>
     /// O que falta para a sessão assistida poder ser elevada (null = pode). Usado no botão e no pedido.
     /// </summary>
-    private async Task<(string? Problem, Remotely.Shared.Entities.RemotelyUser? User, Remotely.Shared.Entities.Device? Device)> CheckElevation()
+    private async Task<(string? Problem, Monitaris.Shared.Entities.MonitarisUser? User, Monitaris.Shared.Entities.Device? Device)> CheckElevation()
     {
         var session = SessionInfo;
         if (session.Mode != RemoteControlMode.Attended)
@@ -271,7 +271,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             var attended = SessionInfo;
             var orgName = await _dataService.GetOrganizationNameById(device.OrganizationID);
             var settings = await _dataService.GetSettings();
-            Remotely.Shared.Entities.DeviceGroup? group = null;
+            Monitaris.Shared.Entities.DeviceGroup? group = null;
             if (!string.IsNullOrWhiteSpace(device.DeviceGroupID) &&
                 await _dataService.GetDeviceGroup(device.DeviceGroupID) is { IsSuccess: true } groupResult)
             {
@@ -282,7 +282,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             var elevated = new RemoteControlSession
             {
                 UnattendedSessionId = Guid.NewGuid(),
-                AccessKey = Remotely.Shared.Helpers.RandomGenerator.GenerateAccessKey(),
+                AccessKey = Monitaris.Shared.Helpers.RandomGenerator.GenerateAccessKey(),
                 UserConnectionId = Context.ConnectionId,
                 AgentConnectionId = agentConnectionId,
                 DeviceId = device.ID,
@@ -427,7 +427,7 @@ public class ViewerHub : Hub<IViewerHubClient>
         var session = await _audit.GetSession(logId);
         var machine = session?.DeviceName ?? SessionInfo.MachineName;
         var content =
-            $"Acesso remoto pelo Remotely\n" +
+            $"Acesso remoto pelo Monitaris\n" +
             $"Computador: {machine}\n" +
             $"Técnico: {RequesterDisplayName}\n" +
             $"Início: {session?.StartedAt.ToLocalTime():dd/MM/yyyy HH:mm}\n\n" +
@@ -454,7 +454,7 @@ public class ViewerHub : Hub<IViewerHubClient>
     }
 
     /// <summary>Pelo último inventário: rede só por Wi-Fi, sem cabo ligado.</summary>
-    internal static bool IsOnlyOnWifi(Remotely.Shared.Models.Inventory.DeviceInventory? inventory)
+    internal static bool IsOnlyOnWifi(Monitaris.Shared.Models.Inventory.DeviceInventory? inventory)
     {
         var ports = inventory?.NetworkPorts?
             .Where(x => x.Connected == true && x.Virtual != true)
@@ -479,7 +479,7 @@ public class ViewerHub : Hub<IViewerHubClient>
         {
             return null;
         }
-        return Remotely.Shared.Models.BrandingTexts.ChatWelcome(
+        return Monitaris.Shared.Models.BrandingTexts.ChatWelcome(
             branding.Value,
             string.IsNullOrWhiteSpace(session.RequesterName) ? "Suporte de TI" : session.RequesterName,
             string.IsNullOrWhiteSpace(session.OrganizationName) ? "a empresa" : session.OrganizationName,
@@ -493,7 +493,7 @@ public class ViewerHub : Hub<IViewerHubClient>
         if (!string.IsNullOrWhiteSpace(SessionInfo.DeviceId))
         {
             var record = await _dataService.GetDeviceInventory(SessionInfo.DeviceId);
-            onWifi = IsOnlyOnWifi(Remotely.Shared.Models.Inventory.InventorySerializer.FromJson(record?.Data));
+            onWifi = IsOnlyOnWifi(Monitaris.Shared.Models.Inventory.InventorySerializer.FromJson(record?.Data));
         }
         var permissions = Permissions;
         var canElevate = SessionInfo.Mode == RemoteControlMode.Attended &&
@@ -555,7 +555,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             return (sessionLogin, string.IsNullOrWhiteSpace(sessionName) ? sessionLogin : sessionName);
         }
 
-        Remotely.Shared.Entities.Device? device = null;
+        Monitaris.Shared.Entities.Device? device = null;
         if (_agentCache.TryGetByDeviceId(SessionInfo.DeviceId, out var cached))
         {
             device = cached;
@@ -575,7 +575,7 @@ public class ViewerHub : Hub<IViewerHubClient>
             return string.IsNullOrWhiteSpace(sessionUser) ? (null, null) : (sessionUser, sessionUser);
         }
 
-        var (login, fullName) = Remotely.Server.Components.Devices.DeviceDisplay.GetUser(device, settings.UserNameDisplayFormat);
+        var (login, fullName) = Monitaris.Server.Components.Devices.DeviceDisplay.GetUser(device, settings.UserNameDisplayFormat);
         login = string.IsNullOrWhiteSpace(login) ? null : login;
         if (!string.IsNullOrWhiteSpace(sessionUser) &&
             !string.Equals(Bare(sessionUser), Bare(login), StringComparison.OrdinalIgnoreCase))

@@ -1,8 +1,8 @@
-﻿using Remotely.Shared.Enums;
-using Remotely.Shared.Utilities;
+﻿using Monitaris.Shared.Enums;
+using Monitaris.Shared.Utilities;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.DtoEntityBases;
+namespace Monitaris.Shared.DtoEntityBases;
 
 public abstract class ScriptResultBase
 {

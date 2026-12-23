@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Nome do processador no resumo do inventário (lista de dispositivos).</summary>
 public partial class Add_DeviceProcessorName : Migration

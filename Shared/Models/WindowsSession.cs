@@ -1,6 +1,6 @@
 using System.Runtime.Serialization;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 [DataContract]
 public enum WindowsSessionType

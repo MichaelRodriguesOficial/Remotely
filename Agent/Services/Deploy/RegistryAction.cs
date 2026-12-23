@@ -1,11 +1,11 @@
 using Microsoft.Win32;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Deploy;
 using System;
 using System.Linq;
 using System.Runtime.Versioning;
 
-namespace Remotely.Agent.Services.Deploy;
+namespace Monitaris.Agent.Services.Deploy;
 
 /// <summary>Passo "Registro" dos pacotes: grava ou apaga um valor, ou apaga uma chave (visão de 64 bits).</summary>
 [SupportedOSPlatform("windows")]

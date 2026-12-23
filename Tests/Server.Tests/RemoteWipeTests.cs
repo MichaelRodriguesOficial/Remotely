@@ -2,20 +2,20 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Wipe;
-using Remotely.Server.Tests.Mocks;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
-using Remotely.Shared.Protocol;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Wipe;
+using Monitaris.Server.Tests.Mocks;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Protocol;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class RemoteWipeTests

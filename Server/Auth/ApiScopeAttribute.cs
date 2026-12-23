@@ -1,4 +1,4 @@
-namespace Remotely.Server.Auth;
+namespace Monitaris.Server.Auth;
 
 /// <summary>
 /// Permissão que uma chave de API precisa ter para chamar o endpoint (basta uma das listadas).

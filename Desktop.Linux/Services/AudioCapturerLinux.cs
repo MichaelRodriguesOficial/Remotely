@@ -1,6 +1,6 @@
-using Remotely.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Abstractions;
 
-namespace Remotely.Desktop.Linux.Services;
+namespace Monitaris.Desktop.Linux.Services;
 
 public class AudioCapturerLinux : IAudioCapturer
 {

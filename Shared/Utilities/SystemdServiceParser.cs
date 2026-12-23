@@ -1,7 +1,7 @@
-using Remotely.Shared.Models;
-using Remotely.Shared.Protocol;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Protocol;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Monta a lista da aba Serviços no Linux a partir da saída do systemctl:

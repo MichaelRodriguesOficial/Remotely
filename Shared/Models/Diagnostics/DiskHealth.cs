@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text.Json;
 
-namespace Remotely.Shared.Models.Diagnostics;
+namespace Monitaris.Shared.Models.Diagnostics;
 
 /// <summary>Dados de saúde de um disco juntados de todas as fontes (Windows, SMART ATA, log NVMe, smartctl).</summary>
 public sealed class DiskHealthData

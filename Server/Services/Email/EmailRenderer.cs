@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Remotely.Server.Models;
+using Monitaris.Server.Models;
 
-namespace Remotely.Server.Services.Email;
+namespace Monitaris.Server.Services.Email;
 
 public sealed record RenderedEmail(string Subject, string Html, string Source, IReadOnlyList<string> Secrets);
 
@@ -21,16 +21,16 @@ public interface IEmailRenderer
     /// <summary>E-mail sem modelo (alertas da API, por exemplo): só ganha a moldura.</summary>
     Task<string> ApplyLayout(string subject, string bodyHtml, string? organizationId, EmailLayoutSettings? layoutOverride = null);
 
-    /// <summary>Logo da Personalização para ir junto no e-mail (cid:remotely-logo).</summary>
+    /// <summary>Logo da Personalização para ir junto no e-mail (cid:monitaris-logo).</summary>
     Task<byte[]?> GetLogo(string? organizationId);
 
-    /// <summary>HTML para abrir no navegador: troca cid:remotely-logo pela imagem.</summary>
+    /// <summary>HTML para abrir no navegador: troca cid:monitaris-logo pela imagem.</summary>
     Task<string> ForPreview(string html, string? organizationId);
 }
 
 public partial class EmailRenderer : IEmailRenderer
 {
-    public const string LogoContentId = "remotely-logo";
+    public const string LogoContentId = "monitaris-logo";
     private const string DefaultAccent = "#4f46e5";
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -263,7 +263,7 @@ public partial class EmailRenderer : IEmailRenderer
             organizationId = defaultOrg.IsSuccess ? defaultOrg.Value.ID : null;
         }
 
-        string companyName = "Remotely";
+        string companyName = "Monitaris";
         string? accent = null;
         byte[]? logo = null;
         if (!string.IsNullOrWhiteSpace(organizationId))

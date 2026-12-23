@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Tela preta e gravação por grupo; anotação, gravação e chamado no histórico de sessões.</summary>
 public partial class Add_RemoteSessionPrivacyAndNotes : Migration

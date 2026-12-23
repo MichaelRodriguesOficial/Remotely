@@ -1,9 +1,9 @@
-using Remotely.Server.Models;
-using Remotely.Shared.Services;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Services;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// A cache containing all active remote control sessions.

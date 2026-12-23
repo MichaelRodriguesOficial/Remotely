@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>
 /// Regra de monitoramento: o que vigiar (offline, disco, CPU, memória, serviço), em quais computadores
@@ -52,7 +52,7 @@ public class MonitorRule
     [StringLength(1000)]
     public string? WebhookUrl { get; set; }
 
-    /// <summary>Se preenchido, o POST leva a assinatura HMAC-SHA256 do corpo em X-Remotely-Signature.</summary>
+    /// <summary>Se preenchido, o POST leva a assinatura HMAC-SHA256 do corpo em X-Monitaris-Signature.</summary>
     [StringLength(200)]
     public string? WebhookSecret { get; set; }
 

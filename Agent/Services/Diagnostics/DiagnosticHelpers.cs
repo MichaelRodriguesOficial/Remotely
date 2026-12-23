@@ -1,4 +1,4 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ using System.Management;
 using System.Runtime.Versioning;
 using System.Text;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>Funções comuns dos testes de diagnóstico.</summary>
 internal static class DiagnosticHelpers

@@ -1,18 +1,18 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Server.Services;
-using Remotely.Shared.Utilities;
-using Remotely.Shared.Enums;
-using Remotely.Server.Auth;
-using Remotely.Shared.Helpers;
-using Remotely.Shared;
-using Remotely.Server.Extensions;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Utilities;
+using Monitaris.Shared.Enums;
+using Monitaris.Server.Auth;
+using Monitaris.Shared.Helpers;
+using Monitaris.Shared;
+using Monitaris.Server.Extensions;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 [ApiController]
 [Route("api/[controller]")]
@@ -24,9 +24,9 @@ public class ScriptingController : ControllerBase
     private readonly IAgentHubSessionCache _serviceSessionCache;
     private readonly IExpiringTokenService _expiringTokenService;
 
-    private readonly UserManager<RemotelyUser> _userManager;
+    private readonly UserManager<MonitarisUser> _userManager;
 
-    public ScriptingController(UserManager<RemotelyUser> userManager,
+    public ScriptingController(UserManager<MonitarisUser> userManager,
         IDataService dataService,
         IAgentHubSessionCache serviceSessionCache,
         IExpiringTokenService expiringTokenService,
@@ -40,7 +40,7 @@ public class ScriptingController : ControllerBase
     }
 
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
-    [ApiScope(Remotely.Shared.Models.ApiScopes.ScriptsRun)]
+    [ApiScope(Monitaris.Shared.Models.ApiScopes.ScriptsRun)]
     [HttpPost("[action]/{mode}/{deviceID}")]
     public async Task<ActionResult<ScriptResult>> ExecuteCommand(string mode, string deviceID)
     {

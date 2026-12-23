@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Server.Data;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Deploy;
 using System.Text.Json;
 
-namespace Remotely.Server.Services.Deploy;
+namespace Monitaris.Server.Services.Deploy;
 
 /// <summary>Situação de uma política: soma das implantações que ela mantém.</summary>
 public sealed record PolicyStatus(int Jobs, int Total, int Ok, int Failed, int InProgress, int Waiting);
@@ -12,12 +12,12 @@ public sealed record PolicyStatus(int Jobs, int Total, int Ok, int Failed, int I
 public interface IPolicyService
 {
     Task<List<GroupPolicy>> GetPolicies(string organizationId);
-    Task<Result<GroupPolicy>> Save(string organizationId, GroupPolicy policy, IReadOnlyCollection<string> groupIds, IReadOnlyCollection<PolicyItem> items, RemotelyUser user);
+    Task<Result<GroupPolicy>> Save(string organizationId, GroupPolicy policy, IReadOnlyCollection<string> groupIds, IReadOnlyCollection<PolicyItem> items, MonitarisUser user);
     Task<Result> Delete(string organizationId, string policyId);
-    Task<Result> SetEnabled(string organizationId, string policyId, bool enabled, RemotelyUser user);
+    Task<Result> SetEnabled(string organizationId, string policyId, bool enabled, MonitarisUser user);
 
     /// <summary>Recria as implantações da política (ex.: depois de mudar um pacote da biblioteca).</summary>
-    Task<Result<int>> Reapply(string organizationId, string policyId, RemotelyUser user);
+    Task<Result<int>> Reapply(string organizationId, string policyId, MonitarisUser user);
 
     Task<Dictionary<string, PolicyStatus>> GetStatus(string organizationId);
 }
@@ -78,7 +78,7 @@ public class PolicyService : IPolicyService
         GroupPolicy policy,
         IReadOnlyCollection<string> groupIds,
         IReadOnlyCollection<PolicyItem> items,
-        RemotelyUser user)
+        MonitarisUser user)
     {
         var groups = groupIds.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
         var list = items.ToList();
@@ -214,7 +214,7 @@ public class PolicyService : IPolicyService
         return Result.Ok();
     }
 
-    public async Task<Result> SetEnabled(string organizationId, string policyId, bool enabled, RemotelyUser user)
+    public async Task<Result> SetEnabled(string organizationId, string policyId, bool enabled, MonitarisUser user)
     {
         using var db = _dbFactory.GetContext();
         var policy = await db.GroupPolicies.FirstOrDefaultAsync(x => x.ID == policyId && x.OrganizationID == organizationId);
@@ -234,7 +234,7 @@ public class PolicyService : IPolicyService
         return compiled.IsSuccess ? Result.Ok() : Result.Fail(compiled.Reason);
     }
 
-    public async Task<Result<int>> Reapply(string organizationId, string policyId, RemotelyUser user)
+    public async Task<Result<int>> Reapply(string organizationId, string policyId, MonitarisUser user)
     {
         using var db = _dbFactory.GetContext();
         var policy = await db.GroupPolicies.AsNoTracking().FirstOrDefaultAsync(x => x.ID == policyId && x.OrganizationID == organizationId);
@@ -267,7 +267,7 @@ public class PolicyService : IPolicyService
     }
 
     /// <summary>Para as implantações antigas e, se ligada, cria uma por item. Devolve quantas criou.</summary>
-    private async Task<Result<int>> Compile(GroupPolicy policy, RemotelyUser user)
+    private async Task<Result<int>> Compile(GroupPolicy policy, MonitarisUser user)
     {
         await StopJobs(policy.OrganizationID, policy.ID);
         if (!policy.Enabled)

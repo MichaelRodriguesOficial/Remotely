@@ -3,15 +3,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Deploy;
-using Remotely.Server.Tests.Mocks;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models.Deploy;
-using Remotely.Shared.Protocol;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Deploy;
+using Monitaris.Server.Tests.Mocks;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models.Deploy;
+using Monitaris.Shared.Protocol;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,7 +21,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class DeployTests
@@ -38,7 +38,7 @@ public class DeployTests
         _testData = new TestData();
         await _testData.Init();
 
-        _contentRoot = Path.Combine(Path.GetTempPath(), "remotely-deploy-tests-" + Guid.NewGuid().ToString("N"));
+        _contentRoot = Path.Combine(Path.GetTempPath(), "monitaris-deploy-tests-" + Guid.NewGuid().ToString("N"));
         var environment = new Mock<IWebHostEnvironment>();
         environment.Setup(x => x.ContentRootPath).Returns(_contentRoot);
         _service = new DeployService(
@@ -66,7 +66,7 @@ public class DeployTests
         {
             Install = new DeployPhase
             {
-                Actions = [new() { Type = DeployActionTypes.CreateDirectory, Path = "/tmp/remotely-test" }]
+                Actions = [new() { Type = DeployActionTypes.CreateDirectory, Path = "/tmp/monitaris-test" }]
             }
         };
         if (fileId is not null)
@@ -305,7 +305,7 @@ public class DeployTests
         {
             Kind = DeployJobKinds.Script,
             ScriptName = "Limpar temp",
-            Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
+            Shell = Monitaris.Shared.Enums.ScriptingShell.Bash,
             ScriptContent = "rm -rf /tmp/x",
             Targets = new DeployTargets { DeviceIds = [_testData.Org1Device1.ID] }
         }, _testData.Org1Admin1);
@@ -325,7 +325,7 @@ public class DeployTests
         {
             Name = "Privado do admin 2",
             Content = "echo oi",
-            Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
+            Shell = Monitaris.Shared.Enums.ScriptingShell.Bash,
             IsPublic = false,
             CreatorId = _testData.Org1Admin2.Id,
             OrganizationID = _testData.Org1Id
@@ -377,7 +377,7 @@ public class DeployTests
         {
             Name = "Limpeza",
             Content = "echo limpa",
-            Shell = Remotely.Shared.Enums.ScriptingShell.Bash,
+            Shell = Monitaris.Shared.Enums.ScriptingShell.Bash,
             IsPublic = true,
             CreatorId = _testData.Org1Admin1.Id,
             OrganizationID = _testData.Org1Id
@@ -389,7 +389,7 @@ public class DeployTests
             CreatorId = _testData.Org1Admin1.Id,
             OrganizationID = _testData.Org1Id,
             SavedScriptId = script.Id,
-            Interval = Remotely.Shared.Enums.RepeatInterval.Weekly,
+            Interval = Monitaris.Shared.Enums.RepeatInterval.Weekly,
             StartAt = DateTimeOffset.Now.AddDays(-10),
             NextRun = DateTimeOffset.Now.AddDays(-3),
             Devices = [_testData.Org1Device1]

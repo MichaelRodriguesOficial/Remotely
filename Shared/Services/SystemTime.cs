@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Services;
+﻿namespace Monitaris.Shared.Services;
 
 public interface ISystemTime
 {

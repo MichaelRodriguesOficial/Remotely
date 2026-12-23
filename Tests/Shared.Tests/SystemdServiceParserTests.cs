@@ -1,7 +1,7 @@
-using Remotely.Shared.Protocol;
-using Remotely.Shared.Utilities;
+using Monitaris.Shared.Protocol;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class SystemdServiceParserTests
@@ -10,7 +10,7 @@ public class SystemdServiceParserTests
         cron.service                 loaded    active   running Regular background program processing daemon
         ● nginx.service              loaded    failed   failed  A high performance web server
         ssh.service                  loaded    inactive dead    OpenBSD Secure Shell server
-        remotely-agent.service       loaded    active   running Remotely agent
+        monitaris-agent.service       loaded    active   running Monitaris agent
         missing.service              not-found inactive dead    missing.service
         getty@tty1.service           loaded    active   running Getty on tty1
         """;
@@ -58,7 +58,7 @@ public class SystemdServiceParserTests
         Assert.IsFalse(services.ContainsKey("missing.service"));
         Assert.IsFalse(services.ContainsKey("getty@.service"));
         Assert.IsTrue(services.ContainsKey("getty@tty1.service"));
-        Assert.IsTrue(services["remotely-agent.service"].Protected);
+        Assert.IsTrue(services["monitaris-agent.service"].Protected);
         Assert.IsFalse(services["cron.service"].Protected);
     }
 

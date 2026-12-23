@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.ViewModels;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.ViewModels;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 /// <summary>
 /// Recebimento e envio de arquivos entre o visualizador e este computador (Windows e Linux),

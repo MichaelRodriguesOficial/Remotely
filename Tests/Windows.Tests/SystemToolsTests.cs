@@ -1,10 +1,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Win32;
-using Remotely.Agent.Services.SystemTools;
-using Remotely.Shared.Models;
+using Monitaris.Agent.Services.SystemTools;
+using Monitaris.Shared.Models;
 using System.Security.Principal;
 
-namespace Remotely.Windows.Tests;
+namespace Monitaris.Windows.Tests;
 
 /// <summary>
 /// Ferramentas do agente que mexem no Windows de verdade. Cada teste cria o que precisa com nome aleatório
@@ -21,7 +21,7 @@ public class SystemToolsTests
     public void Registry_CreateEditRenameDelete()
     {
         RequireAdmin();
-        var name = "RemotelyTest-" + Guid.NewGuid().ToString("N")[..8];
+        var name = "MonitarisTest-" + Guid.NewGuid().ToString("N")[..8];
         var renamed = name + "-b";
         const string parent = @"HKLM\SOFTWARE";
         var keyPath = $@"HKEY_LOCAL_MACHINE\SOFTWARE\{name}";
@@ -112,7 +112,7 @@ public class SystemToolsTests
             {
                 Operation = AccountOperations.Create,
                 UserName = user,
-                FullName = "Teste Remotely",
+                FullName = "Teste Monitaris",
                 Password = password,
                 IsAdmin = false
             }));
@@ -216,7 +216,7 @@ public class SystemToolsTests
     public void LegacyTermsCleanup_RemovesStateWithoutTouchingNotice()
     {
         RequireAdmin();
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Remotely");
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Monitaris");
         var state = Path.Combine(folder, "terms.json");
         if (File.Exists(state))
         {

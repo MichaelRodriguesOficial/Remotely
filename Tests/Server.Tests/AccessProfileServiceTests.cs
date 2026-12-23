@@ -1,13 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Data;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
+using Monitaris.Server.Data;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class AccessProfileServiceTests

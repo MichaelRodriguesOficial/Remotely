@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace Remotely.Shared.Services;
+namespace Monitaris.Shared.Services;
 
 public class ElevationDetectorMac : IElevationDetector
 {

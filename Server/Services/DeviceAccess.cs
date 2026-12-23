@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Quem vê cada computador: alguém da mesma organização que é administrador, está no grupo do computador
@@ -10,7 +10,7 @@ namespace Remotely.Server.Services;
 /// </summary>
 public static class DeviceAccess
 {
-    public static Expression<Func<Device, bool>> VisibleTo(RemotelyUser user)
+    public static Expression<Func<Device, bool>> VisibleTo(MonitarisUser user)
     {
         var userId = user.Id;
         var orgId = user.OrganizationID;
@@ -24,7 +24,7 @@ public static class DeviceAccess
     }
 
     /// <summary>Usuários que veem o computador (mesma regra de <see cref="VisibleTo"/>, ao contrário).</summary>
-    public static Expression<Func<RemotelyUser, bool>> CanSee(Device device, IReadOnlyCollection<string> groupMemberIds)
+    public static Expression<Func<MonitarisUser, bool>> CanSee(Device device, IReadOnlyCollection<string> groupMemberIds)
     {
         var orgId = device.OrganizationID;
         var ungrouped = string.IsNullOrWhiteSpace(device.DeviceGroupID);

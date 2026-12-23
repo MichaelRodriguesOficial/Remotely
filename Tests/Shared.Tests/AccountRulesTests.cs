@@ -1,10 +1,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Shared.Models;
-using Remotely.Shared.Utilities;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Utilities;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class AccountRulesTests

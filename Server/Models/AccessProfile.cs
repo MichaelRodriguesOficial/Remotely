@@ -1,4 +1,4 @@
-﻿namespace Remotely.Server.Models;
+﻿namespace Monitaris.Server.Models;
 
 /// <summary>
 /// Perfil de acesso de uma organização. Define o que os usuários do perfil podem fazer

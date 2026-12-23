@@ -1,7 +1,7 @@
-﻿using Remotely.Server.Models;
-using Remotely.Shared.Entities;
+﻿using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Regras de aceite do usuário no controle remoto (servidor e grupos de dispositivos).</summary>
 public static class RemoteControlPolicy
@@ -42,7 +42,7 @@ public static class RemoteControlPolicy
 
     /// <summary>Segundos do aceite automático: o do grupo, se definido, senão o do servidor.</summary>
     public static int AutoAcceptSeconds(SettingsModel settings, DeviceGroup? group) =>
-        Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(group?.RemoteControlConsentSeconds) ?? settings.RemoteControlConsentSeconds;
+        Monitaris.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(group?.RemoteControlConsentSeconds) ?? settings.RemoteControlConsentSeconds;
 
     public static string Describe(string? mode) =>
         ConsentOptions.FirstOrDefault(x => x.Value == mode).Label ?? "Padrão do servidor";

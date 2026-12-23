@@ -1,13 +1,13 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Reactive;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.Shared.ViewModels;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Dtos;
+﻿using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.ViewModels;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Dtos;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
-namespace Remotely.Desktop.UI.ViewModels.Fakes;
+namespace Monitaris.Desktop.UI.ViewModels.Fakes;
 public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewModel
 {
     public Avalonia.Media.IBrush AccentBrush => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#4F46E5"));
@@ -20,7 +20,7 @@ public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewMode
     public string ConnectionStatus { get; set; } = "Pronto. Passe este código ao técnico.";
     public bool HasInstallCommand => false;
     public bool HasViewers => true;
-    public ObservableCollection<Remotely.Desktop.Shared.Abstractions.PresenceEntry> PanelViewers { get; } = new();
+    public ObservableCollection<Monitaris.Desktop.Shared.Abstractions.PresenceEntry> PanelViewers { get; } = new();
     public bool HasPanelViewers => false;
     public string Host => "https://suporte.empresa.com.br";
     public string InstallCommandText { get; set; } = string.Empty;
@@ -61,7 +61,7 @@ public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewMode
 
         public int ImageQuality => 80;
 
-        public string VideoCodec { get; set; } = Remotely.Shared.Models.Dtos.VideoCodecs.Jpeg;
+        public string VideoCodec { get; set; } = Monitaris.Shared.Models.Dtos.VideoCodecs.Jpeg;
 
         public bool KeyFrameRequested { get; set; }
 
@@ -82,7 +82,7 @@ public class FakeMainViewViewModel : FakeBrandedViewModelBase, IMainViewViewMode
             return Task.CompletedTask;
         }
 
-        public Task SendDto<T>(T dto, Remotely.Shared.Models.Dtos.DtoType type)
+        public Task SendDto<T>(T dto, Monitaris.Shared.Models.Dtos.DtoType type)
         {
             return Task.CompletedTask;
         }

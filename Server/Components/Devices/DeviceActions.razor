@@ -1,7 +1,7 @@
 @inherits AuthComponentBase
-@using Remotely.Server.Services.Stores
-@using Remotely.Server.Models.Messages
-@using Remotely.Shared.ViewModels
+@using Monitaris.Server.Services.Stores
+@using Monitaris.Server.Models.Messages
+@using Monitaris.Shared.ViewModels
 @inject ICircuitConnection CircuitConnection
 @inject IJsInterop JsInterop
 @inject IToastService ToastService
@@ -139,7 +139,7 @@
 </div>
 
 @code {
-    private Remotely.Server.Models.UserPermissions _permissions = Remotely.Server.Models.UserPermissions.Full;
+    private Monitaris.Server.Models.UserPermissions _permissions = Monitaris.Server.Models.UserPermissions.Full;
     private bool _menuOpen;
     private string _menuStyle = string.Empty;
     private bool _starting;

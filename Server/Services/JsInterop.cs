@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IJsInterop
 {
@@ -32,7 +32,7 @@ public interface IJsInterop
     ValueTask<bool> SetClipboardText(string text);
 
     /// <summary>Troca o tema na hora, sem recarregar (Claro, Escuro ou o do sistema).</summary>
-    ValueTask ApplyTheme(Remotely.Shared.Enums.Theme theme);
+    ValueTask ApplyTheme(Monitaris.Shared.Enums.Theme theme);
 
 }
 
@@ -71,10 +71,10 @@ public class JsInterop : IJsInterop
     }
 
     public ValueTask DownloadFile(string fileName, string contentType, byte[] content) =>
-        _jsRuntime.InvokeVoidAsync("remotelyDownloadFile", fileName, contentType, Convert.ToBase64String(content));
+        _jsRuntime.InvokeVoidAsync("monitarisDownloadFile", fileName, contentType, Convert.ToBase64String(content));
 
     public ValueTask PrintHtml(string html) =>
-        _jsRuntime.InvokeVoidAsync("remotelyPrintHtml", html);
+        _jsRuntime.InvokeVoidAsync("monitarisPrintHtml", html);
 
     public void OpenWindow(string url, string target)
     {
@@ -105,11 +105,11 @@ public class JsInterop : IJsInterop
         _jsRuntime.InvokeVoidAsync("scrollToEnd", element);
     }
 
-    public async ValueTask ApplyTheme(Remotely.Shared.Enums.Theme theme)
+    public async ValueTask ApplyTheme(Monitaris.Shared.Enums.Theme theme)
     {
         try
         {
-            await _jsRuntime.InvokeVoidAsync("remotelyTheme.apply", theme.ToString().ToLowerInvariant());
+            await _jsRuntime.InvokeVoidAsync("monitarisTheme.apply", theme.ToString().ToLowerInvariant());
         }
         catch (JSException)
         {

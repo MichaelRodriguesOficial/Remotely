@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>
 /// Política: o que os computadores de um ou mais grupos devem ter (pacotes instalados, scripts e

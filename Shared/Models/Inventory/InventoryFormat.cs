@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Remotely.Shared.Models.Inventory;
+namespace Monitaris.Shared.Models.Inventory;
 
 public static class InventoryFormat
 {

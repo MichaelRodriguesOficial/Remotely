@@ -1,11 +1,11 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.UI.Controls.Dialogs;
+﻿using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.UI.Controls.Dialogs;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Reactive;
 using System.Windows.Input;
 
-namespace Remotely.Desktop.UI.ViewModels;
+namespace Monitaris.Desktop.UI.ViewModels;
 
 public interface ISessionIndicatorWindowViewModel : IBrandedViewModelBase
 {
@@ -230,8 +230,8 @@ public class SessionIndicatorWindowViewModel : BrandedViewModelBase, ISessionInd
         StatusText = viewers.Count == 0
             ? "Conectando..."
             : viewers.Any(x => x.HasControl)
-                ? Remotely.Shared.Models.BrandingTexts.ControlStatus(CurrentBranding)
-                : Remotely.Shared.Models.BrandingTexts.ViewStatus(CurrentBranding);
+                ? Monitaris.Shared.Models.BrandingTexts.ControlStatus(CurrentBranding)
+                : Monitaris.Shared.Models.BrandingTexts.ViewStatus(CurrentBranding);
 
         var elapsed = DateTimeOffset.Now - _startedAt;
         ElapsedText = elapsed.TotalHours >= 1

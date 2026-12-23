@@ -1,4 +1,4 @@
-namespace Remotely.Server.Services.Email;
+namespace Monitaris.Server.Services.Email;
 
 /// <summary>Variável que o modelo aceita, escrita como {{nome}}.</summary>
 /// <param name="IsHtml">Já vem em HTML pronto (tabela do relatório). As outras são sempre codificadas.</param>

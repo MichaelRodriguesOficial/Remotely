@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>Quem mudou o quê na organização (grupos, usuários, perfis, convites, personalização, chaves de API, ações nos computadores).</summary>
 public class OrganizationAuditEntry

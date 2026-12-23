@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Opção "ver computadores sem grupo" do usuário (ligada para todos, como o padrão novo).</summary>
 public partial class User_SeeUngroupedDevices : Migration

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="Assets/Remotely_Icon.png" alt="Remotely" width="96">
+  <img src="Assets/Monitaris_Icon.png" alt="Monitaris" width="96">
 </p>
 
-<h1 align="center">Remotely</h1>
+<h1 align="center">Monitaris</h1>
 
 <p align="center">
   <b>Acesso remoto e gestão dos computadores da empresa, em português e no seu próprio servidor.</b><br>
@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MichaelRodriguesOficial/Remotely/releases/latest"><img src="https://img.shields.io/github/v/release/MichaelRodriguesOficial/Remotely?label=release&color=6366f1" alt="Última versão"></a>
-  <a href="https://github.com/MichaelRodriguesOficial/Remotely/actions/workflows/run_tests.yml"><img src="https://github.com/MichaelRodriguesOficial/Remotely/actions/workflows/run_tests.yml/badge.svg?branch=master" alt="Testes"></a>
+  <a href="https://github.com/MichaelRodriguesOficial/Monitaris/releases/latest"><img src="https://img.shields.io/github/v/release/MichaelRodriguesOficial/Monitaris?label=release&color=6366f1" alt="Última versão"></a>
+  <a href="https://github.com/MichaelRodriguesOficial/Monitaris/actions/workflows/run_tests.yml"><img src="https://github.com/MichaelRodriguesOficial/Monitaris/actions/workflows/run_tests.yml/badge.svg?branch=master" alt="Testes"></a>
   <img src="https://img.shields.io/badge/.NET-10-512bd4" alt=".NET 10">
-  <a href="https://hub.docker.com/r/michechel10/remotely"><img src="https://img.shields.io/badge/docker-michechel10%2Fremotely-2496ED?logo=docker&logoColor=white" alt="Imagem Docker"></a>
+  <a href="https://hub.docker.com/r/michechel10/monitaris"><img src="https://img.shields.io/badge/docker-michechel10%2Fmonitaris-2496ED?logo=docker&logoColor=white" alt="Imagem Docker"></a>
   <img src="https://img.shields.io/badge/interface-pt__BR-informational" alt="Interface em português">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licença-GPL--3.0-blue" alt="Licença GPL-3.0"></a>
   <a href="https://github.com/sponsors/MichaelRodriguesOficial"><img src="https://img.shields.io/badge/apoie-%E2%9D%A4-db61a2?logo=githubsponsors" alt="Apoie o projeto"></a>
@@ -33,7 +33,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/media/painel-escuro.png">
-    <img src=".github/media/painel-claro.png" width="900" alt="Painel do Remotely: computadores online, conformidade, sistemas, acessos remotos e implantações por dia">
+    <img src=".github/media/painel-claro.png" width="900" alt="Painel do Monitaris: computadores online, conformidade, sistemas, acessos remotos e implantações por dia">
   </picture>
   <br><sub>O Painel, primeira tela depois do login. Tem tema claro e escuro.</sub>
 </p>
@@ -41,7 +41,7 @@
 ---
 
 Fork mantido do [immense/Remotely](https://github.com/immense/Remotely), cujo desenvolvimento foi encerrado em dezembro de 2024.
-Aqui o projeto continua em **.NET 10**, com interface nova em português, correções de segurança e muito mais do que o acesso remoto.
+Aqui o projeto continua, com o nome **Monitaris**, em **.NET 10**, com interface nova em português, correções de segurança e muito mais do que o acesso remoto.
 
 <a id="recursos"></a>
 
@@ -130,7 +130,7 @@ Nome, ícone, cores e textos do painel, do pedido de acesso, do app de suporte, 
 
 ### O que muda em relação ao Remotely original
 
-| | Remotely original | Este fork |
+| | Remotely original | Monitaris |
 |---|:---:|:---:|
 | Mantido e em .NET atual | ❌ arquivado, .NET 8 | ✅ .NET 10 |
 | Interface em português | — | ✅ |
@@ -266,7 +266,7 @@ de acesso, tags e o registro de quem mudou o quê. Em **Personalização**, a ca
 
 ```mermaid
 flowchart LR
-    T["Técnico<br>(navegador)"] <-- "painel e controle" --> S["Servidor Remotely<br>Docker ou Ubuntu"]
+    T["Técnico<br>(navegador)"] <-- "painel e controle" --> S["Servidor Monitaris<br>Docker ou Ubuntu"]
     A["Agente<br>(serviço no computador)"] <-- "conexão de saída" --> S
     A -- "abre quando há acesso" --> D["App do usuário<br>(captura a tela)"]
     D <-- "tela, som e arquivos" --> S
@@ -288,9 +288,9 @@ flowchart LR
 Requisitos: Docker e Docker Compose.
 
 ```bash
-mkdir -p ~/remotely && cd ~/remotely
-curl -fsSLO https://raw.githubusercontent.com/MichaelRodriguesOficial/Remotely/master/docker-compose/docker-compose.yml
-curl -fsSL https://raw.githubusercontent.com/MichaelRodriguesOficial/Remotely/master/docker-compose/.env.example -o .env
+mkdir -p ~/monitaris && cd ~/monitaris
+curl -fsSLO https://raw.githubusercontent.com/MichaelRodriguesOficial/Monitaris/master/docker-compose/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/MichaelRodriguesOficial/Monitaris/master/docker-compose/.env.example -o .env
 docker compose up -d
 ```
 
@@ -299,31 +299,52 @@ organização, e o cadastro público é desativado em seguida.
 
 | | |
 |---|---|
-| **Dados** | Volume `remotely-data`, montado em `/app/AppData`: banco SQLite, logs, gravações e chaves de criptografia. **Faça backup dele.** |
+| **Dados** | Volume `monitaris-data`, montado em `/app/AppData`: banco SQLite, logs, gravações e chaves de criptografia. **Faça backup dele.** |
 | **Pasta do host** | Monte `/sua/pasta:/app/AppData` e rode `sudo chown -R 1654:1654 /sua/pasta` (o container roda como `app`). |
-| **Versão** | `REMOTELY_TAG` no `.env`: `latest` ou uma versão fixa, como `1.73.1`. |
+| **Versão** | `MONITARIS_TAG` no `.env`: `latest` ou uma versão fixa, como `1.74.0`. |
 | **Atualizar** | `docker compose pull && docker compose up -d` |
 
-A imagem também está em `ghcr.io/michaelrodriguesoficial/remotely`.
+A imagem também está em `ghcr.io/michaelrodriguesoficial/monitaris`.
+
+<a id="vindo-do-remotely"></a>
+
+<details>
+<summary><b>Já usa o Remotely (até a v1.73.1)? Como passar para o Monitaris</b></summary>
+<br>
+
+1. Faça backup do volume ou da pasta `AppData`.
+2. No seu `docker-compose` (ou no aaPanel), troque **só a imagem**: de `michechel10/remotely` para `michechel10/monitaris`.
+   Volume, rede e variáveis `Remotely_*` ficam como estão. O banco `Remotely.db` é reconhecido.
+3. Recrie o container. Usuários, computadores, grupos e chaves continuam os mesmos.
+4. Os agentes se atualizam sozinhos: instalam o serviço `Monitaris_Service`, conferem se ele ficou rodando e só então tiram o
+   antigo. Se o novo não subir, o antigo volta. O computador mantém o mesmo ID no painel.
+
+Para testar num computador antes de todos, desligue **Configuração do servidor › Atualizar agentes sozinho** antes de
+trocar a imagem e use **Atualizar agente** nele.
+
+Webhooks continuam mandando também os cabeçalhos `X-Remotely-*`, e os scripts de pacotes ainda recebem `REMOTELY_PACKAGE_DIR`.
+Sem Docker, use o `monitaris_upgrade.sh`: ele reconhece a instalação em `/var/www/remotely`.
+
+</details>
 
 ### Ubuntu (sem Docker)
 
 Para Ubuntu 22.04 e 24.04. O script instala o ASP.NET Core Runtime 10 e o Nginx (com HTTPS opcional pelo Let's
-Encrypt), baixa o servidor do último release e cria o serviço `remotely`.
+Encrypt), baixa o servidor do último release e cria o serviço `monitaris`.
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/MichaelRodriguesOficial/Remotely/master/remotely_install.sh
-chmod +x remotely_install.sh
-sudo ./remotely_install.sh                              # ou: sudo REMOTELY_VERSION=v1.73.1 ./remotely_install.sh
+curl -fsSLO https://raw.githubusercontent.com/MichaelRodriguesOficial/Monitaris/master/monitaris_install.sh
+chmod +x monitaris_install.sh
+sudo ./monitaris_install.sh                              # ou: sudo MONITARIS_VERSION=v1.74.0 ./monitaris_install.sh
 ```
 
 | Script | Para que serve |
 |---|---|
-| `remotely_install.sh` | Instalação completa (runtime, Nginx, SSL, serviço). A opção 2 só verifica ou renova o certificado. |
-| `remotely_upgrade.sh` | Atualiza para o último release (ou `--version vX.Y.Z`), com backup, e volta à versão anterior se algo falhar. Também `--list-backups` e `--rollback NOME`. |
-| `remotely_remove.sh` | Remove a instalação, com um backup final do banco. |
+| `monitaris_install.sh` | Instalação completa (runtime, Nginx, SSL, serviço). A opção 2 só verifica ou renova o certificado. |
+| `monitaris_upgrade.sh` | Atualiza para o último release (ou `--version vX.Y.Z`), com backup, e volta à versão anterior se algo falhar. Também `--list-backups` e `--rollback NOME`. |
+| `monitaris_remove.sh` | Remove a instalação, com um backup final do banco. |
 
-Os arquivos ficam em `/var/www/remotely` (dados em `AppData`). O servidor escuta só em `127.0.0.1:5000`; o acesso externo
+Os arquivos ficam em `/var/www/monitaris` (dados em `AppData`). O servidor escuta só em `127.0.0.1:5000`; o acesso externo
 passa pelo Nginx.
 
 ### Agentes nos computadores
@@ -340,7 +361,7 @@ Os agentes se atualizam sozinhos quando o servidor é atualizado.
 <summary><b>HTTPS e proxy reverso (Nginx, aaPanel, Caddy, Cloudflare)</b></summary>
 <br>
 
-Use um proxy reverso com HTTPS na frente do Remotely. Ele precisa repassar o `Host` original, os cabeçalhos
+Use um proxy reverso com HTTPS na frente do Monitaris. Ele precisa repassar o `Host` original, os cabeçalhos
 `X-Forwarded-Proto` e `X-Forwarded-For` e suportar WebSockets. O `X-Forwarded-Host` é ignorado de propósito (evita que
 alguém troque o endereço dos links de e-mail).
 
@@ -395,14 +416,14 @@ No Docker, ajuste o `.env`:
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `REMOTELY_TAG` | `latest` | Versão da imagem. |
-| `REMOTELY_BIND` / `REMOTELY_PORT` | `0.0.0.0` / `5000` | Endereço e porta no host. Com proxy reverso na mesma máquina, use `127.0.0.1`. |
+| `MONITARIS_TAG` | `latest` | Versão da imagem. |
+| `MONITARIS_BIND` / `MONITARIS_PORT` | `0.0.0.0` / `5000` | Endereço e porta no host. Com proxy reverso na mesma máquina, use `127.0.0.1`. |
 | `TZ` | `America/Sao_Paulo` | Fuso horário do servidor. |
-| `REMOTELY_DB_PROVIDER` | `SQLite` | `SQLite`, `SQLServer` ou `PostgreSQL`. |
-| `REMOTELY_SQLSERVER_CONNECTION` / `REMOTELY_POSTGRES_CONNECTION` | vazio | String de conexão, se não usar SQLite. |
-| `REMOTELY_ENABLE_SWAGGER` | `true` | Documentação da API em `/swagger`, só para administradores. |
-| `REMOTELY_ALLOWED_FRAME_ANCESTORS` | vazio | Origens que podem exibir o Remotely em `<iframe>` (ex.: `https://glpi.suaempresa.com.br`). |
-| `REMOTELY_AUTH_RATE_LIMIT` | `20` | Tentativas de login, cadastro e redefinição por IP por minuto. |
+| `MONITARIS_DB_PROVIDER` | `SQLite` | `SQLite`, `SQLServer` ou `PostgreSQL`. |
+| `MONITARIS_SQLSERVER_CONNECTION` / `MONITARIS_POSTGRES_CONNECTION` | vazio | String de conexão, se não usar SQLite. |
+| `MONITARIS_ENABLE_SWAGGER` | `true` | Documentação da API em `/swagger`, só para administradores. |
+| `MONITARIS_ALLOWED_FRAME_ANCESTORS` | vazio | Origens que podem exibir o Monitaris em `<iframe>` (ex.: `https://glpi.suaempresa.com.br`). |
+| `MONITARIS_AUTH_RATE_LIMIT` | `20` | Tentativas de login, cadastro e redefinição por IP por minuto. |
 
 Sem Docker, as mesmas opções ficam no `appsettings.json` (`ApplicationOptions` e `ConnectionStrings`). Há também
 `TrustPrivateNetworkProxies`, que define de quem aceitar `X-Forwarded-*`: sem valor, só da rede do contêiner no Docker; `true`, de
@@ -417,7 +438,7 @@ qualquer rede privada; `false`, só do loopback e dos proxies conhecidos.
 Crie uma chave em **Integrações › Chaves de API** e envie no cabeçalho `X-Api-Key: {id}:{segredo}`.
 
 ```http
-POST https://remotely.suaempresa.com.br/api/Scripting/ExecuteCommand/PSCore/{deviceId}
+POST https://monitaris.suaempresa.com.br/api/Scripting/ExecuteCommand/PSCore/{deviceId}
 X-Api-Key: 00000000-0000-0000-0000-000000000000:SEU_SEGREDO
 Content-Type: text/plain
 
@@ -538,10 +559,10 @@ computador (ou **Gravar todas as sessões** em **Configuração do servidor › 
   ficam versionados.
 
 ```bash
-dotnet build Remotely.sln
+dotnet build Monitaris.sln
 dotnet test
 dotnet run --project Server                       # só o servidor
-docker build -f Server/Dockerfile -t remotely:dev .
+docker build -f Server/Dockerfile -t monitaris:dev .
 ```
 
 **CI:** a cada push e PR, os testes rodam e os agentes são compilados no Windows; a imagem Docker passa por um teste de
@@ -558,7 +579,7 @@ release com os pacotes (e SHA-256) e publica a imagem no Docker Hub e no GHCR.
 
 <div align="center">
 
-**Curtiu o Remotely?** É um projeto independente e de código aberto, mantido com cuidado para que equipes de TI tenham
+**Curtiu o Monitaris?** É um projeto independente e de código aberto, mantido com cuidado para que equipes de TI tenham
 acesso remoto, inventário e diagnóstico no próprio servidor, sem licença por técnico. Se ele facilita o dia a dia da sua
 equipe, você pode me pagar um café 💚. É totalmente opcional: uma ⭐ no repositório, um relato de bug, uma ideia ou um PR
 ajudam tanto quanto.

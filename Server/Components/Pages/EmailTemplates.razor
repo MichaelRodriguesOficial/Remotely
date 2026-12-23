@@ -1,7 +1,7 @@
 @page "/email-templates"
 @attribute [Authorize(Policy = PolicyNames.ServerAdminRequired)]
 @inherits AuthComponentBase
-@using Remotely.Server.Services.Email
+@using Monitaris.Server.Services.Email
 
 @inject IDataService DataService
 @inject IEmailRenderer Renderer

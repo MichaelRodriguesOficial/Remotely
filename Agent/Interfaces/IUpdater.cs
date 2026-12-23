@@ -1,6 +1,6 @@
 ﻿using System.Threading.Tasks;
 
-namespace Remotely.Agent.Interfaces;
+namespace Monitaris.Agent.Interfaces;
 
 /// <summary>
 /// Reinstala o agente com o pacote atual do servidor. O servidor manda atualizar quando o agente

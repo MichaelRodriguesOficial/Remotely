@@ -1,4 +1,4 @@
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 /// <summary>
 /// Som do computador para os visualizadores. A captura fica ligada enquanto algum visualizador quiser ouvir;
@@ -6,7 +6,7 @@ namespace Remotely.Desktop.Shared.Abstractions;
 /// </summary>
 public interface IAudioCapturer
 {
-    /// <summary>Pacote de som pronto (ver <see cref="Remotely.Shared.Utilities.AudioPackets"/>).</summary>
+    /// <summary>Pacote de som pronto (ver <see cref="Monitaris.Shared.Utilities.AudioPackets"/>).</summary>
     event EventHandler<byte[]> AudioSampleReady;
 
     bool IsEnabled(string viewerId);

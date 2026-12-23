@@ -1,11 +1,11 @@
 ﻿@page "/monitoring/{activeTab?}"
 @attribute [Authorize]
 @inherits AuthComponentBase
-@using Remotely.Server.Services.Monitoring
-@using Remotely.Shared.Models.Monitoring
+@using Monitaris.Server.Services.Monitoring
+@using Monitaris.Shared.Models.Monitoring
 @inject IMonitoringService Monitoring
 @inject IDataService DataService
-@inject Remotely.Server.Services.Location.ILocationService Locations
+@inject Monitaris.Server.Services.Location.ILocationService Locations
 @inject IJsInterop JsInterop
 @inject IToastService ToastService
 @inject NavigationManager NavManager
@@ -215,7 +215,7 @@ else
                 </div>
                 <label class="form-label" for="mo-webhook">Webhook</label>
                 <div>
-                    <input id="mo-webhook" class="form-control form-control-sm" @bind="_editing.WebhookUrl" placeholder="https://automacao.empresa.com.br/webhook/remotely" />
+                    <input id="mo-webhook" class="form-control form-control-sm" @bind="_editing.WebhookUrl" placeholder="https://automacao.empresa.com.br/webhook/monitaris" />
                     <small class="st-muted">Recebe um POST em JSON com evento, regra, computador e incidente.</small>
                 </div>
                 <label class="form-label" for="mo-secret">Segredo</label>
@@ -790,7 +790,7 @@ else
         Message = "Disco com 6% livre (mínimo 10%)",
         SentAt = new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.FromHours(-3)),
         Rule = new MonitorWebhookRule { Id = "…", Name = "Disco cheio", Kind = MonitorKinds.Disk, Severity = MonitorSeverities.Critical, Threshold = 10, Minutes = 0 },
-        Device = new MonitorWebhookDevice { Id = "…", Name = "FINANCEIRO-01", Group = "Financeiro", Platform = "Windows", OperatingSystem = "Microsoft Windows 11 Pro", LastUser = "EMPRESA\\maria", Url = "https://remotely.empresa.com.br/device-details/…" },
+        Device = new MonitorWebhookDevice { Id = "…", Name = "FINANCEIRO-01", Group = "Financeiro", Platform = "Windows", OperatingSystem = "Microsoft Windows 11 Pro", LastUser = "EMPRESA\\maria", Url = "https://monitaris.empresa.com.br/device-details/…" },
         Incident = new MonitorWebhookIncident { Id = "…", Status = "open", Value = 6, StartedAt = new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.FromHours(-3)), OpenedAt = new DateTimeOffset(2026, 12, 4, 9, 30, 0, TimeSpan.FromHours(-3)), DurationMinutes = 0 }
     }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 

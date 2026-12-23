@@ -1,4 +1,4 @@
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Janela de confirmação no padrão visual do painel (substitui o confirm/prompt do navegador).</summary>
 public sealed record ConfirmOptions(

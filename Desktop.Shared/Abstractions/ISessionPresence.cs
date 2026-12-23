@@ -1,6 +1,6 @@
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Services;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 /// <summary>Técnico conectado por outra cópia do app neste computador (ex.: acesso pelo painel).</summary>
 public sealed record PresenceEntry(string Name, bool HasControl);

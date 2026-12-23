@@ -1,13 +1,13 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models.Messages;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models.Messages;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Inventory;
 using System.Collections.Concurrent;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 public partial class DeviceWorkspace : AuthComponentBase
 {
@@ -41,7 +41,7 @@ public partial class DeviceWorkspace : AuthComponentBase
     private DeviceGroup[] _deviceGroups = [];
     private DeviceInventory? _inventory;
     private bool _isRefreshingInventory;
-    private Remotely.Server.Models.UserNameDisplayFormat _nameFormat;
+    private Monitaris.Server.Models.UserNameDisplayFormat _nameFormat;
     private string? _loadedDeviceId;
     private string _tab = DeviceModalState.DefaultTab;
 
@@ -73,13 +73,13 @@ public partial class DeviceWorkspace : AuthComponentBase
     private IDataService DataService { get; set; } = null!;
 
     [Inject]
-    private Remotely.Server.Services.Monitoring.IMonitoringService Monitoring { get; set; } = null!;
+    private Monitaris.Server.Services.Monitoring.IMonitoringService Monitoring { get; set; } = null!;
 
     /// <summary>Modo manutenção ativo para este computador (ou o grupo dele).</summary>
     private MaintenanceWindow? _maintenance;
 
     [Inject]
-    private Remotely.Server.Services.Location.ILocationService Locations { get; set; } = null!;
+    private Monitaris.Server.Services.Location.ILocationService Locations { get; set; } = null!;
 
     /// <summary>Modo perdido ligado para este computador.</summary>
     private DeviceLostMode? _lostMode;
@@ -174,7 +174,7 @@ public partial class DeviceWorkspace : AuthComponentBase
             _userHasAccess = DataService.DoesUserHaveAccessToDevice(_device.ID, User);
             if (_userHasAccess)
             {
-                _maintenance = Remotely.Shared.Models.Monitoring.MonitorLogic.ActiveMaintenance(
+                _maintenance = Monitaris.Shared.Models.Monitoring.MonitorLogic.ActiveMaintenance(
                     await Monitoring.GetMaintenance(_device.OrganizationID), _device.ID, _device.DeviceGroupID, DateTimeOffset.Now);
                 _lostMode = (await Locations.GetLostModes(_device.OrganizationID)).GetValueOrDefault(_device.ID);
                 await LoadInventory();

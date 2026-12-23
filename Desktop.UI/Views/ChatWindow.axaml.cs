@@ -5,7 +5,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using System.Collections.Specialized;
 
-namespace Remotely.Desktop.UI.Views;
+namespace Monitaris.Desktop.UI.Views;
 
 public partial class ChatWindow : Window
 {

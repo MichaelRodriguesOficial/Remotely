@@ -1,4 +1,4 @@
-﻿namespace Remotely.Server.Enums;
+﻿namespace Monitaris.Server.Enums;
 
 [Flags]
 public enum StreamerState

@@ -3,13 +3,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Server.Data;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Data;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
 using System;
 using System.Collections.Generic;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class IoCActivator
@@ -35,13 +35,13 @@ public class IoCActivator
             optionsLifetime: ServiceLifetime.Transient);
 
         _builder.Services.
-            AddIdentity<RemotelyUser, IdentityRole>(options => options.Stores.MaxLengthForKeys = 128)
+            AddIdentity<MonitarisUser, IdentityRole>(options => options.Stores.MaxLengthForKeys = 128)
                 .AddEntityFrameworkStores<AppDb>()
                 .AddDefaultTokenProviders();
 
         _builder.Services.AddTransient<IAppDbFactory, AppDbFactory>();
         _builder.Services.AddTransient<IDataService, DataService>();
-        _builder.Services.AddSingleton<Remotely.Server.Services.Email.IEmailRenderer, Remotely.Server.Services.Email.EmailRenderer>();
+        _builder.Services.AddSingleton<Monitaris.Server.Services.Email.IEmailRenderer, Monitaris.Server.Services.Email.EmailRenderer>();
         _builder.Services.AddSingleton<IEmailQueue, EmailQueueService>();
         _builder.Services.AddTransient<IEmailSenderEx, EmailSenderEx>();
 

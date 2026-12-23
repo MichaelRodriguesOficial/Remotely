@@ -1,5 +1,5 @@
-using Remotely.Shared.Models;
-using Remotely.Shared.Protocol;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Protocol;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,7 +8,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Threading;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>
 /// Aba Arquivos: navegar, criar pasta, renomear, excluir e preparar arquivos para o técnico baixar.
@@ -317,7 +317,7 @@ public static class FileManager
             }
         }
 
-        var tempFile = Path.Combine(Path.GetTempPath(), $"remotely-{Guid.NewGuid():N}.zip");
+        var tempFile = Path.Combine(Path.GetTempPath(), $"monitaris-{Guid.NewGuid():N}.zip");
         try
         {
             var skipped = 0;
