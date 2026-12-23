@@ -1,10 +1,10 @@
 ﻿using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
-using Remotely.Server.Services.Email;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Services.Email;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IEmailSenderEx
 {
@@ -31,7 +31,7 @@ public sealed record EmailAttachment(string FileName, string ContentType, byte[]
 /// Envia pela fila (Servidor › Fila de e-mails): grava, tenta na hora e, se o SMTP falhar, a fila tenta de novo.
 /// Todo e-mail sai com a moldura (logo, cor e rodapé) e, quando tem modelo, com o texto editado em Modelos de e-mail.
 /// </summary>
-public class EmailSenderEx : IEmailSenderEx, IEmailSender<RemotelyUser>
+public class EmailSenderEx : IEmailSenderEx, IEmailSender<MonitarisUser>
 {
     private readonly IDataService _dataService;
     private readonly IEmailQueue _queue;
@@ -60,17 +60,17 @@ public class EmailSenderEx : IEmailSenderEx, IEmailSender<RemotelyUser>
     }
 
     // As páginas de conta entregam o link já codificado para HTML; o modelo codifica de novo, então volta ao texto.
-    public Task SendConfirmationLinkAsync(RemotelyUser user, string email, string confirmationLink) =>
+    public Task SendConfirmationLinkAsync(MonitarisUser user, string email, string confirmationLink) =>
         SendTemplateAsync(email, EmailTemplateCatalog.ConfirmAccount,
             new Dictionary<string, string?> { ["link"] = WebUtility.HtmlDecode(confirmationLink) },
             user.OrganizationID);
 
-    public Task SendPasswordResetCodeAsync(RemotelyUser user, string email, string resetCode) =>
+    public Task SendPasswordResetCodeAsync(MonitarisUser user, string email, string resetCode) =>
         SendTemplateAsync(email, EmailTemplateCatalog.PasswordResetCode,
             new Dictionary<string, string?> { ["codigo"] = resetCode },
             user.OrganizationID);
 
-    public Task SendPasswordResetLinkAsync(RemotelyUser user, string email, string resetLink) =>
+    public Task SendPasswordResetLinkAsync(MonitarisUser user, string email, string resetLink) =>
         SendTemplateAsync(email, EmailTemplateCatalog.PasswordResetLink,
             new Dictionary<string, string?> { ["link"] = WebUtility.HtmlDecode(resetLink) },
             user.OrganizationID);

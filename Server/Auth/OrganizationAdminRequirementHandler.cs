@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Remotely.Server.Services;
+using Monitaris.Server.Services;
 
-namespace Remotely.Server.Auth;
+namespace Monitaris.Server.Auth;
 
 public class OrganizationAdminRequirementHandler : AuthorizationHandler<OrganizationAdminRequirement>
 {

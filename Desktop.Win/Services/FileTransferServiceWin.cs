@@ -1,19 +1,19 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.Shared.ViewModels;
-using Remotely.Desktop.UI.Controls.Dialogs;
-using Remotely.Desktop.UI.Services;
-using Remotely.Desktop.UI.Views;
+﻿using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.ViewModels;
+using Monitaris.Desktop.UI.Controls.Dialogs;
+using Monitaris.Desktop.UI.Services;
+using Monitaris.Desktop.UI.Views;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
-using Remotely.Shared.Extensions;
+using Monitaris.Shared.Extensions;
 using System.IO;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 public class FileTransferServiceWin : IFileTransferService
 {

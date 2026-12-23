@@ -1,12 +1,12 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared.Dtos;
-using Remotely.Shared.Services;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Services;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.MacOS;
+namespace Monitaris.Agent.Services.MacOS;
 
 public class DeviceInfoGeneratorMac : DeviceInfoGeneratorBase, IDeviceInformationService
 {

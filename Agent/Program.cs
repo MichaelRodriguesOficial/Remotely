@@ -1,23 +1,23 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Agent.Services;
-using Remotely.Agent.Services.Inventory;
-using Remotely.Shared.Utilities;
-using Remotely.Shared.Services;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Agent.Services;
+using Monitaris.Agent.Services.Inventory;
+using Monitaris.Shared.Utilities;
+using Monitaris.Shared.Services;
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using System.Runtime.Versioning;
-using Remotely.Agent.Services.Linux;
-using Remotely.Agent.Services.MacOS;
-using Remotely.Agent.Services.Windows;
+using Monitaris.Agent.Services.Linux;
+using Monitaris.Agent.Services.MacOS;
+using Monitaris.Agent.Services.Windows;
 using Microsoft.Extensions.Hosting;
 using System.Linq;
 using Microsoft.Win32;
 using System.Reflection;
 
-namespace Remotely.Agent;
+namespace Monitaris.Agent;
 
 public class Program
 {
@@ -110,8 +110,8 @@ public class Program
         services.AddTransient<IPsCoreShell, PsCoreShell>();
         services.AddTransient<IExternalScriptingShell, ExternalScriptingShell>();
         services.AddSingleton<IConfigService, ConfigService>();
-        services.AddSingleton<Remotely.Agent.Services.Diagnostics.IDiagnosticsRunner, Remotely.Agent.Services.Diagnostics.DiagnosticsRunner>();
-        services.AddSingleton<Remotely.Agent.Services.Deploy.IDeployRunner, Remotely.Agent.Services.Deploy.DeployRunner>();
+        services.AddSingleton<Monitaris.Agent.Services.Diagnostics.IDiagnosticsRunner, Monitaris.Agent.Services.Diagnostics.DiagnosticsRunner>();
+        services.AddSingleton<Monitaris.Agent.Services.Deploy.IDeployRunner, Monitaris.Agent.Services.Deploy.DeployRunner>();
         services.AddSingleton<IUninstaller, Uninstaller>();
         services.AddSingleton<IScriptExecutor, ScriptExecutor>();
         services.AddSingleton<IProcessInvoker, ProcessInvoker>();

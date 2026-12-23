@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models.Diagnostics;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Roda os testes rápidos de diagnóstico sozinho nos dispositivos online, conforme

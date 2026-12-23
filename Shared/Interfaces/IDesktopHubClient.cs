@@ -1,7 +1,7 @@
-﻿using Remotely.Shared.Enums;
-using Remotely.Shared.Models;
+﻿using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Shared.Interfaces;
+namespace Monitaris.Shared.Interfaces;
 
 public interface IDesktopHubClient
 {

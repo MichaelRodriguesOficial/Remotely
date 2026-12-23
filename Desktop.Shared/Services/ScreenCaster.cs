@@ -1,17 +1,17 @@
 using SkiaSharp;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Enums;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Enums;
+using Monitaris.Shared.Models;
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Helpers;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Shared.Services;
+using Monitaris.Shared.Helpers;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Shared.Services;
 using Microsoft.IO;
 using Bitbound.SimpleMessenger;
-using Remotely.Desktop.Shared.Messages;
-using Remotely.Shared.Utilities;
+using Monitaris.Desktop.Shared.Messages;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 public interface IScreenCaster : IDisposable
 {

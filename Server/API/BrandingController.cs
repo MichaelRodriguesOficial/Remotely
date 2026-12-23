@@ -1,9 +1,9 @@
-﻿using Remotely.Shared.Extensions;
+﻿using Monitaris.Shared.Extensions;
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 // Uso interno (agente, cliente de suporte): fora da documentação da API.
 [ApiExplorerSettings(IgnoreApi = true)]
@@ -52,7 +52,7 @@ public class BrandingController : ControllerBase
         }
 
         var brandingResult = await _dataService.GetBrandingInfo(organizationId);
-        if (!brandingResult.IsSuccess || !Remotely.Shared.Models.BrandingTexts.HasPanelLogo(brandingResult.Value))
+        if (!brandingResult.IsSuccess || !Monitaris.Shared.Models.BrandingTexts.HasPanelLogo(brandingResult.Value))
         {
             return NotFound();
         }

@@ -1,17 +1,17 @@
 ﻿using Avalonia.Media;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.Shared.Utilities;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Utilities;
+using Monitaris.Shared.Models;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows.Input;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Reactive;
 using Microsoft.Extensions.DependencyInjection;
-using Remotely.Desktop.UI.Controls.Dialogs;
-using Remotely.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.UI.Controls.Dialogs;
+using Monitaris.Desktop.Shared.Abstractions;
 
-namespace Remotely.Desktop.UI.ViewModels;
+namespace Monitaris.Desktop.UI.ViewModels;
 
 /// <summary>O que a janela principal mostra.</summary>
 public enum MainViewState

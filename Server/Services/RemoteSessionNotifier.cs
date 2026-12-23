@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
-using Remotely.Server.Models;
+using Monitaris.Server.Models;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Avisa (e-mail e/ou webhook) quando uma sessão começa num computador de grupo com aviso ligado.</summary>
 public interface IRemoteSessionNotifier
@@ -95,7 +95,7 @@ public class RemoteSessionNotifier : IRemoteSessionNotifier
                 };
                 foreach (var recipient in recipients)
                 {
-                    await sender.SendTemplateAsync(recipient, Remotely.Server.Services.Email.EmailTemplateCatalog.RemoteSession, values, session.OrganizationId);
+                    await sender.SendTemplateAsync(recipient, Monitaris.Server.Services.Email.EmailTemplateCatalog.RemoteSession, values, session.OrganizationId);
                 }
             }
         }

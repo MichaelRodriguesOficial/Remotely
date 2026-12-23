@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.ViewModels;
+namespace Monitaris.Shared.ViewModels;
 
 public class InviteViewModel
 {

@@ -451,7 +451,7 @@ export function ApplyInputHandlers() {
             return;
         }
         const wifiNote = ((_a = ViewerApp.Options) === null || _a === void 0 ? void 0 : _a.DeviceOnWifi)
-            ? " Atenção: este computador está no Wi-Fi. O Windows só liga a rede cabeada nesse modo; o Remotely prepara o Wi-Fi, " +
+            ? " Atenção: este computador está no Wi-Fi. O Windows só liga a rede cabeada nesse modo; o Monitaris prepara o Wi-Fi, " +
                 "mas algumas placas não funcionam assim. Com cabo de rede é garantido. Se ele não voltar em alguns minutos, " +
                 "peça para alguém reiniciar o computador: o reinício seguinte já volta ao Windows normal."
             : "";

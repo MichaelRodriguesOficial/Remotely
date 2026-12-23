@@ -1,4 +1,4 @@
-@using Remotely.Shared.Models.Inventory
+@using Monitaris.Shared.Models.Inventory
 
 @if (Inventory is null)
 {
@@ -536,7 +536,7 @@ else
     public Device? Device { get; set; }
 
     [Parameter]
-    public Remotely.Server.Models.UserNameDisplayFormat NameFormat { get; set; }
+    public Monitaris.Server.Models.UserNameDisplayFormat NameFormat { get; set; }
 
     private string BuildHtml() => ReportBuilder.InventoryHtml(Device!, Inventory, NameFormat, ShowSensitive);
 

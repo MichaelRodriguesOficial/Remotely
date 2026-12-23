@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared.Models.Inventory;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -14,7 +14,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.Inventory;
+namespace Monitaris.Agent.Services.Inventory;
 
 /// <summary>
 /// Partes do inventário que funcionam igual em todos os sistemas (rede, volumes)

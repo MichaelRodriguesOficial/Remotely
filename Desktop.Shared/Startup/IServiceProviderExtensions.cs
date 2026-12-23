@@ -1,15 +1,15 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Enums;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Enums;
+using Monitaris.Desktop.Shared.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Primitives;
-using Remotely.Shared.Protocol;
+using Monitaris.Shared.Primitives;
+using Monitaris.Shared.Protocol;
 using System.CommandLine;
 using System.Runtime.Versioning;
-using Remotely.Desktop.Native.Windows;
+using Monitaris.Desktop.Native.Windows;
 
-namespace Remotely.Desktop.Shared.Startup;
+namespace Monitaris.Desktop.Shared.Startup;
 
 public static class IServiceProviderExtensions
 {

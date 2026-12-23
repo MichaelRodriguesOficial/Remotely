@@ -1,14 +1,14 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 
-namespace Remotely.Desktop.UI.Views;
+namespace Monitaris.Desktop.UI.Views;
 
 public partial class FileTransferWindow : Window
 {
     public FileTransferWindow()
     {
         InitializeComponent();
-        Remotely.Desktop.UI.Services.WindowPlacement.KeepBottomRight(this);
+        Monitaris.Desktop.UI.Services.WindowPlacement.KeepBottomRight(this);
     }
 
     public IFileTransferWindowViewModel? ViewModel => DataContext as IFileTransferWindowViewModel;

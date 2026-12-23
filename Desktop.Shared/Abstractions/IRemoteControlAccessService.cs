@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.Enums;
+﻿using Monitaris.Shared.Enums;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 public interface IRemoteControlAccessService
 {

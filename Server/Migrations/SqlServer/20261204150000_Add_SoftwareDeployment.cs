@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Distribuição de software: pacotes, instaladores, distribuições e situação por computador.</summary>
 public partial class Add_SoftwareDeployment : Migration

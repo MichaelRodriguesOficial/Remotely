@@ -21,12 +21,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Shared.Models;
 using Bitbound.SimpleMessenger;
-using Remotely.Desktop.Win.Helpers;
-using Remotely.Desktop.Win.Models;
+using Monitaris.Desktop.Win.Helpers;
+using Monitaris.Desktop.Win.Models;
 using SharpDX;
 using SharpDX.Direct3D11;
 using SharpDX.DXGI;
@@ -37,12 +37,12 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using Result = Remotely.Shared.Primitives.Result;
-using Remotely.Desktop.Shared.Messages;
-using Remotely.Shared.Primitives;
-using Remotely.Desktop.Native.Windows;
+using Result = Monitaris.Shared.Primitives.Result;
+using Monitaris.Desktop.Shared.Messages;
+using Monitaris.Shared.Primitives;
+using Monitaris.Desktop.Native.Windows;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 [SupportedOSPlatform("windows")]
 public class ScreenCapturerWin : IScreenCapturer

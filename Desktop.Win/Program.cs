@@ -1,18 +1,18 @@
 ﻿using Avalonia;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.Shared.Startup;
-using Remotely.Desktop.UI;
-using Remotely.Desktop.UI.Services;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Startup;
+using Monitaris.Desktop.UI;
+using Monitaris.Desktop.UI.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Remotely.Desktop.Win.Startup;
-using Remotely.Shared.Services;
-using Remotely.Shared.Utilities;
-using Remotely.Desktop.Shared.Utilities;
+using Monitaris.Desktop.Win.Startup;
+using Monitaris.Shared.Services;
+using Monitaris.Shared.Utilities;
+using Monitaris.Desktop.Shared.Utilities;
 using System.Diagnostics;
 using System.Runtime.Versioning;
-using Remotely.Desktop.UI.Startup;
+using Monitaris.Desktop.UI.Startup;
 
-namespace Remotely.Desktop.Win;
+namespace Monitaris.Desktop.Win;
 
 public class Program
 {
@@ -28,7 +28,7 @@ public class Program
     public static async Task Main(string[] args)
     {
         var version = AppVersionHelper.GetAppVersion();
-        var logger = new FileLogger("Remotely_Desktop", version, "Program.cs");
+        var logger = new FileLogger("Monitaris_Desktop", version, "Program.cs");
         var filePath = Environment.ProcessPath ?? Environment.GetCommandLineArgs().First();
         var getEmbeddedResult = EmbeddedServerDataProvider.Instance.TryGetEmbeddedData(filePath);
         if (!getEmbeddedResult.IsSuccess && !TrustedServer.IsRunningFromAgent(filePath))
@@ -57,7 +57,7 @@ public class Program
             {
                 builder.SetMinimumLevel(LogLevel.Debug);
             }
-            builder.AddProvider(new FileLoggerProvider("Remotely_Desktop", version));
+            builder.AddProvider(new FileLoggerProvider("Monitaris_Desktop", version));
         });
 
         var provider = services.BuildServiceProvider();
@@ -77,7 +77,7 @@ public class Program
 
         var result = await provider.UseRemoteControlClient(
             args,
-            "The remote control client for Remotely.",
+            "The remote control client for Monitaris.",
             serverUrl,
             false,
             allowHostArgument: isDevelopment);

@@ -3,10 +3,10 @@ using System.Runtime.Versioning;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.UI.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.UI.Services;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// Tela preta no Windows: uma janela preta por cima de todos os monitores, que não entra na captura

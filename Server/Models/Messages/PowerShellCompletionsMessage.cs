@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.Enums;
-using Remotely.Shared.Models;
+﻿using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models;
 
-namespace Remotely.Server.Models.Messages;
+namespace Monitaris.Server.Models.Messages;
 
 public record PowerShellCompletionsMessage(PwshCommandCompletion Completion, CompletionIntent Intent);

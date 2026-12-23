@@ -1,8 +1,8 @@
-@using Remotely.Shared.Models.Deploy
+@using Monitaris.Shared.Models.Deploy
 
 @* Passos de uma execução, como um terminal. *@
 @{
-    var log = Remotely.Server.Services.Deploy.DeployService.ReadLog(Json);
+    var log = Monitaris.Server.Services.Deploy.DeployService.ReadLog(Json);
 }
 @if (log.Count == 0)
 {

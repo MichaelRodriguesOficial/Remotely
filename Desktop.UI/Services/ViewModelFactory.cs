@@ -1,9 +1,9 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
+﻿using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 // Normally, I'd use a view model locator.  But enough view models require a factory pattern
 // that I thought it more consistent to put them all here.

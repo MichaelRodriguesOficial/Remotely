@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Helpers;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Helpers;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Abre uma sessão de controle remoto autônoma: confere o acesso ao computador, aplica o aceite,
@@ -14,7 +14,7 @@ namespace Remotely.Server.Services;
 /// </summary>
 public interface IRemoteControlLauncher
 {
-    Task<Result<RemoteControlSession>> Launch(RemotelyUser user, string deviceId, bool viewOnly, string requesterConnectionId);
+    Task<Result<RemoteControlSession>> Launch(MonitarisUser user, string deviceId, bool viewOnly, string requesterConnectionId);
 
     /// <summary>Início por chave de API: sem usuário, vale a organização da chave e o acesso completo.</summary>
     Task<Result<RemoteControlSession>> LaunchForOrganization(string organizationId, string deviceId, string requesterConnectionId);
@@ -28,7 +28,7 @@ public class RemoteControlLauncher(
     IAccessProfileService _accessProfiles,
     ILogger<RemoteControlLauncher> _logger) : IRemoteControlLauncher
 {
-    public async Task<Result<RemoteControlSession>> Launch(RemotelyUser user, string deviceId, bool viewOnly, string requesterConnectionId)
+    public async Task<Result<RemoteControlSession>> Launch(MonitarisUser user, string deviceId, bool viewOnly, string requesterConnectionId)
     {
         if (!_accessProfiles.GetPermissions(user).RemoteControl)
         {

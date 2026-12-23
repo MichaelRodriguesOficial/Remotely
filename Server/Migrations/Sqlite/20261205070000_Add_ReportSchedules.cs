@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Relatórios agendados por e-mail ou webhook.</summary>
 public partial class Add_ReportSchedules : Migration

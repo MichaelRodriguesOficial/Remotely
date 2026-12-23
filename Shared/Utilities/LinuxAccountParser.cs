@@ -1,9 +1,9 @@
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>Lê /etc/passwd, /etc/group e /etc/shadow para a aba Contas no Linux.</summary>
 public static class LinuxAccountParser

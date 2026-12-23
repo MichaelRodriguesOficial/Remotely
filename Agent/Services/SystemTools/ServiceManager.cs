@@ -1,7 +1,7 @@
 using Microsoft.Win32;
-using Remotely.Shared.Models;
-using Remotely.Shared.Protocol;
-using Remotely.Shared.Utilities;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Protocol;
+using Monitaris.Shared.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,7 +12,7 @@ using System.Runtime.Versioning;
 using System.ServiceProcess;
 using System.Text;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>Aba Serviços: serviços do Windows (ServiceController) ou unidades do systemd.</summary>
 public static class ServiceManager

@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 
-namespace Remotely.Server.Auth;
+namespace Monitaris.Server.Auth;
 
 public class TwoFactorRequiredRequirement : IAuthorizationRequirement
 {

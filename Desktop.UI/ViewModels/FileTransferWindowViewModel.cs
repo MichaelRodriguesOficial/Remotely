@@ -1,13 +1,13 @@
 ﻿using Avalonia.Threading;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.Shared.ViewModels;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.ViewModels;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using Remotely.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Abstractions;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Reactive;
 
-namespace Remotely.Desktop.UI.ViewModels;
+namespace Monitaris.Desktop.UI.ViewModels;
 
 public interface IFileTransferWindowViewModel : IBrandedViewModelBase
 {

@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 public class BrandingInfo
 {
@@ -24,7 +24,7 @@ public class BrandingInfo
     public string Product { get; set; } = "Remote Control";
 
     // Textos e cor do pedido de acesso e do painel no computador do usuário.
-    // Vazio = texto padrão. Ver Remotely.Shared.Models.BrandingTexts.
+    // Vazio = texto padrão. Ver Monitaris.Shared.Models.BrandingTexts.
 
     /// <summary>Título do pedido de acesso.</summary>
     [StringLength(120)]

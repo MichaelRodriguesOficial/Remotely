@@ -1,8 +1,8 @@
-﻿using Remotely.Shared.Entities;
+﻿using Monitaris.Shared.Entities;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IAgentHubSessionCache
 {

@@ -1,14 +1,14 @@
 ﻿using Avalonia.Controls;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.UI.Controls.Dialogs;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.UI.Controls.Dialogs;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Dtos;
 using System.ComponentModel;
-using Remotely.Shared.Protocol;
+using Monitaris.Shared.Protocol;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 public class ChatUiService : IChatUiService
 {

@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
-using Remotely.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Reactive;
 
-namespace Remotely.Desktop.UI.ViewModels;
+namespace Monitaris.Desktop.UI.ViewModels;
 
 /// <summary>Um arquivo na janela de progresso.</summary>
 public class FileTransferProgressItem : ObservableObject

@@ -1,7 +1,7 @@
 @inherits AuthComponentBase
-@using Remotely.Server.Services.Deploy
-@using Remotely.Shared.Models.Deploy
-@using Remotely.Shared.Models.Inventory
+@using Monitaris.Server.Services.Deploy
+@using Monitaris.Shared.Models.Deploy
+@using Monitaris.Shared.Models.Inventory
 @using System.Text.Json
 @inject IDeployService DeployService
 @inject IDataService DataService
@@ -260,7 +260,7 @@ else
             await OnBack.InvokeAsync();
             return;
         }
-        _definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(_package.Definition);
+        _definition = Monitaris.Server.Services.Deploy.DeployService.ReadDefinition(_package.Definition);
     }
 
     // Mesmas chaves da política de grupo "Acesso ao Armazenamento Removível".
@@ -601,7 +601,7 @@ else
         _saving = true;
         try
         {
-            _package.Definition = JsonSerializer.Serialize(_definition, Remotely.Server.Services.Deploy.DeployService.Json);
+            _package.Definition = JsonSerializer.Serialize(_definition, Monitaris.Server.Services.Deploy.DeployService.Json);
             var result = await DeployService.SavePackage(User.OrganizationID, _package, User.UserName);
             if (!result.IsSuccess)
             {
@@ -609,7 +609,7 @@ else
                 return;
             }
             _package = result.Value;
-            _definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(_package.Definition);
+            _definition = Monitaris.Server.Services.Deploy.DeployService.ReadDefinition(_package.Definition);
             _isNew = false;
             _dirty = false;
             ToastService.ShowToast2("Pacote salvo.", Enums.ToastType.Success);

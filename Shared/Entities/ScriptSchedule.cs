@@ -1,15 +1,15 @@
-﻿using Remotely.Shared.Enums;
+﻿using Monitaris.Shared.Enums;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 public class ScriptSchedule
 {
     public DateTimeOffset CreatedAt { get; set; }
 
     [JsonIgnore]
-    public RemotelyUser? Creator { get; set; }
+    public MonitarisUser? Creator { get; set; }
 
     public string CreatorId { get; set; } = null!;
 

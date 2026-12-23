@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Histórico das sessões de controle remoto.</summary>
 public partial class Add_RemoteControlSessionLogs : Migration

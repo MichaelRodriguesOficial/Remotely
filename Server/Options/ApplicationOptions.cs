@@ -1,4 +1,4 @@
-﻿namespace Remotely.Server.Options;
+﻿namespace Monitaris.Server.Options;
 
 public class ApplicationOptions
 {
@@ -21,9 +21,9 @@ public class ApplicationOptions
     public bool EnableSwagger { get; set; } = true;
 
     /// <summary>
-    /// Space-separated list of origins that are allowed to embed Remotely pages
+    /// Space-separated list of origins that are allowed to embed Monitaris pages
     /// in an iframe (e.g. "https://glpi.example.com").  When empty, pages can only
-    /// be framed by Remotely itself (clickjacking protection).
+    /// be framed by Monitaris itself (clickjacking protection).
     /// </summary>
     public string? AllowedFrameAncestors { get; set; }
 

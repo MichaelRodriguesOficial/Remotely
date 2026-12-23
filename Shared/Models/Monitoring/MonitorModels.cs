@@ -1,4 +1,4 @@
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -7,7 +7,7 @@ using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Remotely.Shared.Models.Monitoring;
+namespace Monitaris.Shared.Models.Monitoring;
 
 public static class MonitorKinds
 {
@@ -176,8 +176,12 @@ public sealed class MonitorWebhookIncident
 /// <summary>Regras puras do monitoramento (sem banco), usadas pelo servidor e pelos testes.</summary>
 public static class MonitorLogic
 {
-    public const string SignatureHeader = "X-Remotely-Signature";
-    public const string EventHeader = "X-Remotely-Event";
+    public const string SignatureHeader = "X-Monitaris-Signature";
+    public const string EventHeader = "X-Monitaris-Event";
+
+    /// <summary>Nomes de antes da troca de nome: continuam indo junto, para não quebrar fluxos do n8n já prontos.</summary>
+    public const string LegacySignatureHeader = "X-Remotely-Signature";
+    public const string LegacyEventHeader = "X-Remotely-Event";
 
     /// <summary>Confere a regra antes de salvar. Devolve a primeira mensagem de erro, ou null.</summary>
     public static string? Validate(MonitorRule rule)

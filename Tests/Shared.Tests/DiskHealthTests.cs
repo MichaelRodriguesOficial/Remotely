@@ -1,8 +1,8 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System.Buffers.Binary;
 using System.Text.Json;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class DiskHealthTests

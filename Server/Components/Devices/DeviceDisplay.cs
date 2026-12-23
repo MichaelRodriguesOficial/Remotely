@@ -1,8 +1,8 @@
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
 using System.Text.RegularExpressions;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 /// <summary>
 /// Formata dados do dispositivo para exibição.

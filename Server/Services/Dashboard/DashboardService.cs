@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Services.Deploy;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Server.Data;
+using Monitaris.Server.Services.Deploy;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Deploy;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Remotely.Server.Services.Dashboard;
+namespace Monitaris.Server.Services.Dashboard;
 
 public sealed record DashboardSlice(string Label, int Value, string Css, string? Href = null);
 
@@ -49,7 +49,7 @@ public sealed record DashboardData
 public interface IDashboardService
 {
     /// <param name="groupId">Filtro de grupo (nulo = todos; "__none" = sem grupo).</param>
-    Task<DashboardData> Build(RemotelyUser user, string? groupId);
+    Task<DashboardData> Build(MonitarisUser user, string? groupId);
 }
 
 /// <summary>Números e gráficos da página inicial, só com os computadores que o usuário pode ver.</summary>
@@ -72,7 +72,7 @@ public class DashboardService : IDashboardService
         _agentUpdater = agentUpdater;
     }
 
-    public async Task<DashboardData> Build(RemotelyUser user, string? groupId)
+    public async Task<DashboardData> Build(MonitarisUser user, string? groupId)
     {
         var now = DateTimeOffset.Now;
         var devices = _dataService.GetDevicesForUser(user.UserName!)

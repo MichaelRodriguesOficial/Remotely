@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32.SafeHandles;
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -13,9 +13,9 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using static Remotely.Agent.Services.Diagnostics.DiagnosticHelpers;
+using static Monitaris.Agent.Services.Diagnostics.DiagnosticHelpers;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 public interface IDiagnosticsRunner
 {
@@ -843,7 +843,7 @@ public class DiagnosticsRunner : IDiagnosticsRunner
                 .WithRepair(DiagnosticRepairs.NetworkFlush));
         }
 
-        // Servidor do Remotely (TCP, porque ICMP costuma ser bloqueado).
+        // Servidor do Monitaris (TCP, porque ICMP costuma ser bloqueado).
         if (!string.IsNullOrWhiteSpace(serverHost) && Uri.TryCreate(serverHost, UriKind.Absolute, out var serverUri))
         {
             var times = new List<long>();
@@ -869,8 +869,8 @@ public class DiagnosticsRunner : IDiagnosticsRunner
             }
 
             test.Items.Add(times.Count == 0
-                ? Item("Servidor do Remotely", "Sem conexão", DiagnosticStatus.Error, group: "Testes")
-                : Item("Servidor do Remotely", $"{times.Average():0} ms ({serverUri.Host})",
+                ? Item("Servidor do Monitaris", "Sem conexão", DiagnosticStatus.Error, group: "Testes")
+                : Item("Servidor do Monitaris", $"{times.Average():0} ms ({serverUri.Host})",
                     times.Average() > 300 ? DiagnosticStatus.Warning : DiagnosticStatus.Ok, group: "Testes"));
 
             // Se o servidor responde mas nenhum ping à internet volta, o ICMP está bloqueado
@@ -961,7 +961,7 @@ public class DiagnosticsRunner : IDiagnosticsRunner
             return;
         }
 
-        var path = Path.Combine(directory, $"remotely-disk-test-{Guid.NewGuid():N}.tmp");
+        var path = Path.Combine(directory, $"monitaris-disk-test-{Guid.NewGuid():N}.tmp");
 
         // Buffer alinhado em 4 KB (exigência da escrita sem cache do Windows).
         var raw = GC.AllocateUninitializedArray<byte>(blockSize + 4096, pinned: true);
@@ -1117,7 +1117,7 @@ public class DiagnosticsRunner : IDiagnosticsRunner
             })
             {
                 IsBackground = true,
-                Name = $"Remotely CPU stress {i}"
+                Name = $"Monitaris CPU stress {i}"
             };
             threads.Add(thread);
         }

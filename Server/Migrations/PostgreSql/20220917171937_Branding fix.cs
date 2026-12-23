@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 public partial class Brandingfix : Migration
 {

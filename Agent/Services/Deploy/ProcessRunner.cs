@@ -1,5 +1,5 @@
-using Remotely.Shared.Enums;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models.Deploy;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.Deploy;
+namespace Monitaris.Agent.Services.Deploy;
 
 /// <summary>Roda scripts e instaladores dos pacotes com tempo limite, saída e código de saída.</summary>
 internal static class ProcessRunner
@@ -72,6 +72,7 @@ internal static class ProcessRunner
             StandardErrorEncoding = encoding
         };
         psi.Environment[DeployRules.PackageDirVariable] = workDir;
+        psi.Environment[DeployRules.LegacyPackageDirVariable] = workDir;
         foreach (var (key, value) in Environment)
         {
             psi.Environment[key] = value;

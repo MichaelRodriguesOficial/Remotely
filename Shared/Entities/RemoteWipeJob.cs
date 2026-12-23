@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>Pedido de apagar dados de um computador (fica guardado como registro, mesmo depois de concluído).</summary>
 public class RemoteWipeJob

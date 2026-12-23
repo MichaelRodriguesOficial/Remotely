@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.Services;
+﻿using Monitaris.Shared.Services;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public class DataCleanupService : BackgroundService, IDisposable
 {

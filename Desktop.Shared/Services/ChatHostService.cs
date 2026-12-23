@@ -1,10 +1,10 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
+﻿using Monitaris.Desktop.Shared.Abstractions;
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System.IO.Pipes;
 using System.Text.Json;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 public interface IChatHostService
 {

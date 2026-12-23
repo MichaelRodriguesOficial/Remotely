@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Primitives;
+﻿namespace Monitaris.Shared.Primitives;
 
 
 /// <summary>

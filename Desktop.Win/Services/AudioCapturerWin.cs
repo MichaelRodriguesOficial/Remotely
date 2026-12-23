@@ -1,11 +1,11 @@
 ﻿using Concentus;
 using Concentus.Enums;
 using NAudio.Wave;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Shared.Utilities;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Shared.Utilities;
 using System.Buffers.Binary;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// Captura o som que o Windows está tocando (WASAPI loopback) e manda em pacotes de ~40 ms.

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Quadros H.264 do acesso remoto. O cabeçalho é o mesmo do JPEG (28 bytes):

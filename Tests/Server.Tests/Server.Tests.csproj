@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
-    <AssemblyName>Remotely.Server.Tests</AssemblyName>
+    <AssemblyName>Monitaris.Server.Tests</AssemblyName>
     <Platforms>AnyCPU;x64;x86</Platforms>
   </PropertyGroup>
 

@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Remotely.Server.Data;
+using Monitaris.Server.Data;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer
+namespace Monitaris.Server.Migrations.SqlServer
 {
     [DbContext(typeof(SqlServerDbContext))]
     partial class SqlServerDbContextModelSnapshot : ModelSnapshot
@@ -289,7 +289,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.Alert", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.Alert", b =>
                 {
                     b.Property<string>("ID")
                         .ValueGeneratedOnAdd()
@@ -327,7 +327,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("Alerts");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ApiToken", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ApiToken", b =>
                 {
                     b.Property<string>("ID")
                         .ValueGeneratedOnAdd()
@@ -378,7 +378,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("ApiTokens");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.BrandingInfo", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.BrandingInfo", b =>
                 {
                     b.Property<string>("Id")
                         .ValueGeneratedOnAdd()
@@ -460,7 +460,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("BrandingInfos");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.Device", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.Device", b =>
                 {
                     b.Property<string>("ID")
                         .HasColumnType("nvarchar(450)");
@@ -600,7 +600,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("Devices");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceInventoryRecord", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceInventoryRecord", b =>
                 {
                     b.Property<string>("DeviceID")
                         .HasColumnType("nvarchar(450)");
@@ -617,7 +617,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeviceInventories");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceDiagnosticRun", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceDiagnosticRun", b =>
                 {
                     b.Property<string>("ID")
                         .HasMaxLength(64)
@@ -657,7 +657,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeviceDiagnosticRuns");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.RemoteControlSessionLog", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.RemoteControlSessionLog", b =>
                 {
                     b.Property<string>("ID")
                         .IsRequired()
@@ -726,7 +726,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("RemoteControlSessionLogs");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeployFile", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeployFile", b =>
                 {
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -765,7 +765,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeployFiles");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeployJob", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeployJob", b =>
                 {
                     b.Property<string>("PolicyID")
                         .HasMaxLength(64)
@@ -878,7 +878,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeployJobs");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeployJobTarget", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeployJobTarget", b =>
                 {
                     b.Property<int>("Attempts")
                         .HasColumnType("int");
@@ -944,7 +944,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeployJobTargets");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeployPackage", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeployPackage", b =>
                 {
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -999,7 +999,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeployPackages");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceGroup", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceGroup", b =>
                 {
                     b.Property<string>("ID")
                         .ValueGeneratedOnAdd()
@@ -1038,7 +1038,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeviceGroups");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.GroupPolicy", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.GroupPolicy", b =>
                 {
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -1102,7 +1102,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("GroupPolicies");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceLocation", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceLocation", b =>
                 {
                     b.Property<double?>("AccuracyMeters")
                         .HasColumnType("float");
@@ -1155,7 +1155,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeviceLocations");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceLostMode", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceLostMode", b =>
                 {
                     b.Property<string>("DeviceID")
                         .IsRequired()
@@ -1189,7 +1189,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeviceLostModes");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.BitLockerKey", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.BitLockerKey", b =>
                 {
                     b.Property<DateTimeOffset>("CollectedAt")
                         .HasColumnType("datetimeoffset");
@@ -1233,7 +1233,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("BitLockerKeys");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceComplianceRecord", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceComplianceRecord", b =>
                 {
                     b.Property<DateTimeOffset>("CollectedAt")
                         .HasColumnType("datetimeoffset");
@@ -1267,7 +1267,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("DeviceCompliance");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.RemoteWipeJob", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.RemoteWipeJob", b =>
                 {
                     b.Property<string>("CanceledBy")
                         .HasMaxLength(256)
@@ -1338,7 +1338,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("RemoteWipeJobs");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ReportSchedule", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ReportSchedule", b =>
                 {
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -1417,7 +1417,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("ReportSchedules");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.EmailQueueItem", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.EmailQueueItem", b =>
                 {
                     b.Property<string>("AttachmentNames")
                         .HasMaxLength(1000)
@@ -1491,7 +1491,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("EmailQueue");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.InviteLink", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.InviteLink", b =>
                 {
                     b.Property<string>("ID")
                         .ValueGeneratedOnAdd()
@@ -1520,7 +1520,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("InviteLinks");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.KeyValueRecord", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.KeyValueRecord", b =>
                 {
                     b.Property<Guid>("Key")
                         .ValueGeneratedOnAdd()
@@ -1534,7 +1534,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("KeyValueRecords");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.MaintenanceWindow", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.MaintenanceWindow", b =>
                 {
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
@@ -1578,7 +1578,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("MaintenanceWindows");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.MonitorIncident", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.MonitorIncident", b =>
                 {
                     b.Property<DateTimeOffset?>("AcknowledgedAt")
                         .HasColumnType("datetimeoffset");
@@ -1658,7 +1658,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("MonitorIncidents");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.MonitorRule", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.MonitorRule", b =>
                 {
                     b.Property<bool>("CreateAlert")
                         .HasColumnType("bit");
@@ -1740,7 +1740,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("MonitorRules");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.Organization", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.Organization", b =>
                 {
                     b.Property<string>("ID")
                         .ValueGeneratedOnAdd()
@@ -1762,7 +1762,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("Organizations");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.OrganizationAuditEntry", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.OrganizationAuditEntry", b =>
                 {
                     b.Property<string>("Action")
                         .IsRequired()
@@ -1809,7 +1809,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("OrganizationAuditEntries");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.OrganizationTag", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.OrganizationTag", b =>
                 {
                     b.Property<int>("Color")
                         .HasColumnType("int");
@@ -1840,7 +1840,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("OrganizationTags");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.SavedScript", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.SavedScript", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1894,7 +1894,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("SavedScripts");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptResult", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptResult", b =>
                 {
                     b.Property<string>("ID")
                         .ValueGeneratedOnAdd()
@@ -1963,7 +1963,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("ScriptResults");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptRun", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptRun", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2004,7 +2004,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("ScriptRuns");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptSchedule", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptSchedule", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2054,7 +2054,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("ScriptSchedules");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.SharedFile", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.SharedFile", b =>
                 {
                     b.Property<string>("ID")
                         .ValueGeneratedOnAdd()
@@ -2083,7 +2083,7 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.ToTable("SharedFiles");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.RemotelyUser", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.MonitarisUser", b =>
                 {
                     b.HasBaseType("Microsoft.AspNetCore.Identity.IdentityUser");
 
@@ -2168,13 +2168,13 @@ namespace Remotely.Server.Migrations.SqlServer
 
             modelBuilder.Entity("DeviceGroupRemotelyUser", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.DeviceGroup", null)
+                    b.HasOne("Monitaris.Shared.Entities.DeviceGroup", null)
                         .WithMany()
                         .HasForeignKey("DeviceGroupsID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.RemotelyUser", null)
+                    b.HasOne("Monitaris.Shared.Entities.MonitarisUser", null)
                         .WithMany()
                         .HasForeignKey("UsersId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2183,13 +2183,13 @@ namespace Remotely.Server.Migrations.SqlServer
 
             modelBuilder.Entity("DeviceGroupScriptSchedule", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.DeviceGroup", null)
+                    b.HasOne("Monitaris.Shared.Entities.DeviceGroup", null)
                         .WithMany()
                         .HasForeignKey("DeviceGroupsID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.ScriptSchedule", null)
+                    b.HasOne("Monitaris.Shared.Entities.ScriptSchedule", null)
                         .WithMany()
                         .HasForeignKey("ScriptSchedulesId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2198,13 +2198,13 @@ namespace Remotely.Server.Migrations.SqlServer
 
             modelBuilder.Entity("DeviceScriptRun", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Device", null)
+                    b.HasOne("Monitaris.Shared.Entities.Device", null)
                         .WithMany()
                         .HasForeignKey("DevicesID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.ScriptRun", null)
+                    b.HasOne("Monitaris.Shared.Entities.ScriptRun", null)
                         .WithMany()
                         .HasForeignKey("ScriptRunsId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2213,13 +2213,13 @@ namespace Remotely.Server.Migrations.SqlServer
 
             modelBuilder.Entity("DeviceScriptSchedule", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Device", null)
+                    b.HasOne("Monitaris.Shared.Entities.Device", null)
                         .WithMany()
                         .HasForeignKey("DevicesID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.ScriptSchedule", null)
+                    b.HasOne("Monitaris.Shared.Entities.ScriptSchedule", null)
                         .WithMany()
                         .HasForeignKey("ScriptSchedulesId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2277,21 +2277,21 @@ namespace Remotely.Server.Migrations.SqlServer
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.Alert", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.Alert", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Device", "Device")
+                    b.HasOne("Monitaris.Shared.Entities.Device", "Device")
                         .WithMany("Alerts")
                         .HasForeignKey("DeviceID")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("Alerts")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.RemotelyUser", "User")
+                    b.HasOne("Monitaris.Shared.Entities.MonitarisUser", "User")
                         .WithMany("Alerts")
                         .HasForeignKey("UserID")
                         .OnDelete(DeleteBehavior.ClientCascade)
@@ -2304,9 +2304,9 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ApiToken", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ApiToken", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("ApiTokens")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2315,22 +2315,22 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.BrandingInfo", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.BrandingInfo", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithOne("BrandingInfo")
-                        .HasForeignKey("Remotely.Shared.Entities.BrandingInfo", "OrganizationId");
+                        .HasForeignKey("Monitaris.Shared.Entities.BrandingInfo", "OrganizationId");
 
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.Device", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.Device", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.DeviceGroup", "DeviceGroup")
+                    b.HasOne("Monitaris.Shared.Entities.DeviceGroup", "DeviceGroup")
                         .WithMany("Devices")
                         .HasForeignKey("DeviceGroupID");
 
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("Devices")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2341,27 +2341,27 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceInventoryRecord", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceInventoryRecord", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Device", null)
+                    b.HasOne("Monitaris.Shared.Entities.Device", null)
                         .WithOne()
-                        .HasForeignKey("Remotely.Shared.Entities.DeviceInventoryRecord", "DeviceID")
+                        .HasForeignKey("Monitaris.Shared.Entities.DeviceInventoryRecord", "DeviceID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceDiagnosticRun", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceDiagnosticRun", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Device", null)
+                    b.HasOne("Monitaris.Shared.Entities.Device", null)
                         .WithMany()
                         .HasForeignKey("DeviceID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceGroup", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceGroup", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("DeviceGroups")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.ClientCascade)
@@ -2370,9 +2370,9 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.InviteLink", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.InviteLink", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("InviteLinks")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2381,15 +2381,15 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.SavedScript", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.SavedScript", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.RemotelyUser", "Creator")
+                    b.HasOne("Monitaris.Shared.Entities.MonitarisUser", "Creator")
                         .WithMany("SavedScripts")
                         .HasForeignKey("CreatorId")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("SavedScripts")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -2400,29 +2400,29 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptResult", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptResult", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Device", "Device")
+                    b.HasOne("Monitaris.Shared.Entities.Device", "Device")
                         .WithMany("ScriptResults")
                         .HasForeignKey("DeviceID")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("ScriptResults")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.SavedScript", "SavedScript")
+                    b.HasOne("Monitaris.Shared.Entities.SavedScript", "SavedScript")
                         .WithMany("ScriptResults")
                         .HasForeignKey("SavedScriptId");
 
-                    b.HasOne("Remotely.Shared.Entities.ScriptSchedule", "Schedule")
+                    b.HasOne("Monitaris.Shared.Entities.ScriptSchedule", "Schedule")
                         .WithMany()
                         .HasForeignKey("ScheduleId");
 
-                    b.HasOne("Remotely.Shared.Entities.ScriptRun", "ScriptRun")
+                    b.HasOne("Monitaris.Shared.Entities.ScriptRun", "ScriptRun")
                         .WithMany("Results")
                         .HasForeignKey("ScriptRunId");
 
@@ -2437,19 +2437,19 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("ScriptRun");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptRun", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptRun", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("ScriptRuns")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.SavedScript", "SavedScript")
+                    b.HasOne("Monitaris.Shared.Entities.SavedScript", "SavedScript")
                         .WithMany("ScriptRuns")
                         .HasForeignKey("SavedScriptId");
 
-                    b.HasOne("Remotely.Shared.Entities.ScriptSchedule", "Schedule")
+                    b.HasOne("Monitaris.Shared.Entities.ScriptSchedule", "Schedule")
                         .WithMany("ScriptRuns")
                         .HasForeignKey("ScheduleId");
 
@@ -2460,15 +2460,15 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Schedule");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptSchedule", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptSchedule", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.RemotelyUser", "Creator")
+                    b.HasOne("Monitaris.Shared.Entities.MonitarisUser", "Creator")
                         .WithMany("ScriptSchedules")
                         .HasForeignKey("CreatorId")
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired();
 
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("ScriptSchedules")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.ClientCascade)
@@ -2479,19 +2479,19 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.SharedFile", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.SharedFile", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
                         .WithMany("SharedFiles")
                         .HasForeignKey("OrganizationID");
 
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.RemotelyUser", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.MonitarisUser", b =>
                 {
-                    b.HasOne("Remotely.Shared.Entities.Organization", "Organization")
-                        .WithMany("RemotelyUsers")
+                    b.HasOne("Monitaris.Shared.Entities.Organization", "Organization")
+                        .WithMany("MonitarisUsers")
                         .HasForeignKey("OrganizationID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2499,19 +2499,19 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("Organization");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.Device", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.Device", b =>
                 {
                     b.Navigation("Alerts");
 
                     b.Navigation("ScriptResults");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.DeviceGroup", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.DeviceGroup", b =>
                 {
                     b.Navigation("Devices");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.Organization", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.Organization", b =>
                 {
                     b.Navigation("Alerts");
 
@@ -2525,7 +2525,7 @@ namespace Remotely.Server.Migrations.SqlServer
 
                     b.Navigation("InviteLinks");
 
-                    b.Navigation("RemotelyUsers");
+                    b.Navigation("MonitarisUsers");
 
                     b.Navigation("SavedScripts");
 
@@ -2538,24 +2538,24 @@ namespace Remotely.Server.Migrations.SqlServer
                     b.Navigation("SharedFiles");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.SavedScript", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.SavedScript", b =>
                 {
                     b.Navigation("ScriptResults");
 
                     b.Navigation("ScriptRuns");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptRun", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptRun", b =>
                 {
                     b.Navigation("Results");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.ScriptSchedule", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.ScriptSchedule", b =>
                 {
                     b.Navigation("ScriptRuns");
                 });
 
-            modelBuilder.Entity("Remotely.Shared.Entities.RemotelyUser", b =>
+            modelBuilder.Entity("Monitaris.Shared.Entities.MonitarisUser", b =>
                 {
                     b.Navigation("Alerts");
 

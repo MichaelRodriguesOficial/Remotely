@@ -105,7 +105,7 @@
 
 @code {
     private bool collapseNavMenu = true;
-    private RemotelyUser? _user;
+    private MonitarisUser? _user;
     private Organization? _organization;
     private PanelBranding _branding = PanelBranding.Default;
     private string? _currentUrl;
@@ -280,12 +280,12 @@
         {
             return;
         }
-        _user.UserOptions ??= new Remotely.Shared.Models.RemotelyUserOptions();
+        _user.UserOptions ??= new Monitaris.Shared.Models.MonitarisUserOptions();
         _user.UserOptions.CollapsedNavGroups = Collapsed.Count == 0 ? null : Collapsed.OrderBy(x => x).ToList();
         await DataService.UpdateUserOptions($"{_user.UserName}", _user.UserOptions);
     }
 
-    private static string GetInitial(RemotelyUser user)
+    private static string GetInitial(MonitarisUser user)
     {
         var first = user.FirstName?.Trim();
         if (!string.IsNullOrEmpty(first))
@@ -297,7 +297,7 @@
     }
 
 
-    private string GetRole(RemotelyUser user)
+    private string GetRole(MonitarisUser user)
     {
         if (user.IsServerAdmin)
         {

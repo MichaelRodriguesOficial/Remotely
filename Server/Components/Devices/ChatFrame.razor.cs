@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models.Messages;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared.Enums;
-using Remotely.Shared.ViewModels;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models.Messages;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.ViewModels;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 public partial class ChatFrame : AuthComponentBase
 {

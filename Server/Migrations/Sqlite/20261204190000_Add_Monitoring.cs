@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.Sqlite;
+namespace Monitaris.Server.Migrations.Sqlite;
 
 /// <summary>Monitoramento: regras, incidentes e janelas de manutenção.</summary>
 public partial class Add_Monitoring : Migration

@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.Models.Inventory;
+namespace Monitaris.Shared.Models.Inventory;
 
 /// <summary>
 /// Serializa o inventário como JSON compactado com gzip. A lista de softwares

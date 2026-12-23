@@ -1,14 +1,14 @@
-﻿using Remotely.Shared.Extensions;
+﻿using Monitaris.Shared.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Auth;
-using Remotely.Server.Extensions;
-using Remotely.Server.Services;
-using Remotely.Shared.Dtos;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Extensions;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Dtos;
 using System.Net;
 using System.Text;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -30,7 +30,7 @@ public class ScriptResultsController : ControllerBase
 
     [HttpGet]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
-    [ApiScope(Remotely.Shared.Models.ApiScopes.ReportsRead)]
+    [ApiScope(Monitaris.Shared.Models.ApiScopes.ReportsRead)]
     public ActionResult DownloadAll()
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -45,7 +45,7 @@ public class ScriptResultsController : ControllerBase
 
     [HttpGet("{scriptId}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
-    [ApiScope(Remotely.Shared.Models.ApiScopes.ReportsRead)]
+    [ApiScope(Monitaris.Shared.Models.ApiScopes.ReportsRead)]
     public async Task<ActionResult> DownloadResults(string scriptId)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -76,9 +76,9 @@ public class ScriptResultsController : ControllerBase
         {
             return BadRequest();
         }
-        if (Remotely.Server.Auth.ExpiringTokenFilter.IsTokenOnly(HttpContext))
+        if (Monitaris.Server.Auth.ExpiringTokenFilter.IsTokenOnly(HttpContext))
         {
-            var allowed = Remotely.Server.Auth.ExpiringTokenFilter.GetTokenDevices(HttpContext);
+            var allowed = Monitaris.Server.Auth.ExpiringTokenFilter.GetTokenDevices(HttpContext);
             if (allowed is null || !allowed.Contains(result.DeviceID))
             {
                 _logger.LogWarning("Script result for {deviceId} rejected: the token was not issued to that device.", result.DeviceID);
@@ -144,7 +144,7 @@ public class ScriptResultsController : ControllerBase
                 {
                     // Os valores vêm do computador: o modelo codifica tudo (nada entra como HTML).
                     await _emailSender.SendTemplateAsync(savedScript.SendErrorEmailTo,
-                        Remotely.Server.Services.Email.EmailTemplateCatalog.ScriptError,
+                        Monitaris.Server.Services.Email.EmailTemplateCatalog.ScriptError,
                         new Dictionary<string, string?>
                         {
                             ["script"] = savedScript.Name,

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 /// <summary>Pacote de software: arquivos, verificações e ações de instalação e desinstalação.</summary>
 public class DeployPackage

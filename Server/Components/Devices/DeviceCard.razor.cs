@@ -1,14 +1,14 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Remotely.Server.Enums;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models.Messages;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Enums;
+using Monitaris.Server.Enums;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models.Messages;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Enums;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 public partial class DeviceCard : AuthComponentBase
 {
@@ -18,7 +18,7 @@ public partial class DeviceCard : AuthComponentBase
     public Device Device { get; set; } = null!;
 
     [Parameter]
-    public Remotely.Server.Models.UserNameDisplayFormat NameFormat { get; set; } = Remotely.Server.Models.UserNameDisplayFormat.FirstLast;
+    public Monitaris.Server.Models.UserNameDisplayFormat NameFormat { get; set; } = Monitaris.Server.Models.UserNameDisplayFormat.FirstLast;
 
     /// <summary>Ordem dos cartões visíveis, para as setas da janela do computador.</summary>
     [Parameter]

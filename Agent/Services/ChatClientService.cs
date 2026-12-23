@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Agent.Models;
-using Remotely.Shared.Models;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Agent.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -11,9 +11,9 @@ using System.Runtime.Caching;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Remotely.Shared.Protocol;
+using Monitaris.Shared.Protocol;
 
-namespace Remotely.Agent.Services;
+namespace Monitaris.Agent.Services;
 
 public interface IChatClientService
 {

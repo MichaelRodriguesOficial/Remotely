@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Inventory;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -12,7 +12,7 @@ using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
 
-namespace Remotely.Agent.Services.Inventory;
+namespace Monitaris.Agent.Services.Inventory;
 
 /// <summary>
 /// Inventário do Windows via WMI/CIM e registro (as mesmas fontes que o GLPI Agent usa).

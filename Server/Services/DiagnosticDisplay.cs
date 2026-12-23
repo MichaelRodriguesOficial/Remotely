@@ -1,6 +1,6 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Textos e ícones de status do diagnóstico, iguais na tela, na aba do dispositivo e nos relatórios.</summary>
 public static class DiagnosticDisplay

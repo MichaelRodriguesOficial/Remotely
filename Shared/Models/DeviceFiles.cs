@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>Um arquivo, pasta ou local (unidade, pasta de usuário) da aba Arquivos.</summary>
 public class DeviceFileEntry

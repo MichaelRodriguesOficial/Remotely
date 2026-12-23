@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
-using Remotely.Desktop.Native.Windows;
-using Remotely.Shared.Utilities;
+using Monitaris.Desktop.Native.Windows;
+using Monitaris.Shared.Utilities;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -14,7 +14,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.Windows;
+namespace Monitaris.Agent.Services.Windows;
 
 /// <summary>
 /// Deixa o agente com cara de programa instalado no Windows: aparece em Programas e Recursos,
@@ -37,16 +37,17 @@ public class WindowsIntegration(
     IHttpClientFactory httpClientFactory,
     ILogger<WindowsIntegration> logger) : IWindowsIntegration
 {
-    public const string UninstallKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Remotely";
-    public const string AppKeyPath = @"SOFTWARE\Remotely";
+    public const string UninstallKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Monitaris";
+    public const string AppKeyPath = @"SOFTWARE\Monitaris";
     public const string RunKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
-    public const string RunValueName = "RemotelyTray";
+    public const string RunValueName = "MonitarisTray";
+    /// <summary>Regra das versões 1.66 a 1.69, de antes da troca de nome (só para apagar).</summary>
     public const string FirewallRuleName = "Remotely Desktop Unattended";
 
     private static string InstallDir => AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-    private static string AgentExe => Path.Combine(InstallDir, "Remotely_Agent.exe");
+    private static string AgentExe => Path.Combine(InstallDir, "Monitaris_Agent.exe");
     private static string DesktopExe => Path.Combine(InstallDir, "Desktop", EnvironmentHelper.DesktopExecutableFileName);
-    private static string LegacyIconPath => Path.Combine(InstallDir, "Remotely.ico");
+    private static string LegacyIconPath => Path.Combine(InstallDir, "Monitaris.ico");
 
     private sealed record BrandingDto(string? Product, byte[]? Icon, string? PanelName);
 
@@ -61,7 +62,7 @@ public class WindowsIntegration(
             var info = configService.GetConnectionInfo();
             var host = info.Host?.TrimEnd('/') ?? string.Empty;
             var branding = await GetBranding(host, info.OrganizationID);
-            var product = CleanName(branding?.Product) ?? "Remotely";
+            var product = CleanName(branding?.Product) ?? "Monitaris";
             var publisher = CleanName(branding?.PanelName) ?? product;
             // Sem resposta do servidor: mantém o ícone atual. Personalização sem ícone (restaurada): volta ao padrão.
             var iconFile = branding is null ? CurrentIconFile() : WriteIcon(branding.Icon);
@@ -75,7 +76,7 @@ public class WindowsIntegration(
             using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
 
             // Programas e Recursos. NoRemove: a desinstalação é pelo painel (ou por um administrador
-            // do computador com Remotely_Agent.exe --uninstall), não por qualquer usuário.
+            // do computador com Monitaris_Agent.exe --uninstall), não por qualquer usuário.
             using (var key = hklm.CreateSubKey(UninstallKeyPath, true))
             {
                 key.SetValue("DisplayName", product);
@@ -247,8 +248,8 @@ public class WindowsIntegration(
             if (png is null || png.Length == 0)
             {
                 // Personalização sem ícone (ex.: "Restaurar padrão"): apaga o ícone personalizado
-                // para atalhos e bandeja voltarem ao ícone do Remotely.
-                foreach (var old in Directory.EnumerateFiles(InstallDir, "Remotely*.ico"))
+                // para atalhos e bandeja voltarem ao ícone do Monitaris.
+                foreach (var old in Directory.EnumerateFiles(InstallDir, "Monitaris*.ico"))
                 {
                     try { File.Delete(old); } catch { }
                 }
@@ -278,13 +279,13 @@ public class WindowsIntegration(
             writer.Flush();
             var bytes = stream.ToArray();
             var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..8].ToLowerInvariant();
-            var iconPath = Path.Combine(InstallDir, $"Remotely-{hash}.ico");
+            var iconPath = Path.Combine(InstallDir, $"Monitaris-{hash}.ico");
             if (!File.Exists(iconPath) || !File.ReadAllBytes(iconPath).AsSpan().SequenceEqual(bytes))
             {
                 File.WriteAllBytes(iconPath, bytes);
             }
             // Os anteriores saem (um atalho apontando para eles é refeito logo em seguida).
-            foreach (var old in Directory.EnumerateFiles(InstallDir, "Remotely*.ico"))
+            foreach (var old in Directory.EnumerateFiles(InstallDir, "Monitaris*.ico"))
             {
                 if (!string.Equals(old, iconPath, StringComparison.OrdinalIgnoreCase))
                 {
@@ -304,7 +305,7 @@ public class WindowsIntegration(
     {
         try
         {
-            return Directory.EnumerateFiles(InstallDir, "Remotely-*.ico").FirstOrDefault()
+            return Directory.EnumerateFiles(InstallDir, "Monitaris-*.ico").FirstOrDefault()
                 ?? (File.Exists(LegacyIconPath) ? LegacyIconPath : null);
         }
         catch
@@ -313,7 +314,7 @@ public class WindowsIntegration(
         }
     }
 
-    /// <summary>Fecha só os ícones da bandeja (Remotely_Desktop --mode Tray), não as sessões abertas.</summary>
+    /// <summary>Fecha só os ícones da bandeja (Monitaris_Desktop --mode Tray), não as sessões abertas.</summary>
     private void CloseTrayIcons()
     {
         var name = EnvironmentHelper.DesktopExecutableFileName.Replace("'", "''");

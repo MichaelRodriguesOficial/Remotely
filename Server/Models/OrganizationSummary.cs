@@ -1,4 +1,4 @@
-namespace Remotely.Server.Models;
+namespace Monitaris.Server.Models;
 
 /// <summary>Números de uma organização do servidor (Configuração › Visão geral).</summary>
 public sealed record OrganizationSummary(

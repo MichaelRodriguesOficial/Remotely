@@ -1,4 +1,4 @@
-namespace Remotely.Shared.Protocol;
+namespace Monitaris.Shared.Protocol;
 
 /// <summary>
 /// Endereço da página do visualizador. O servidor monta, a página lê (Server/wwwroot/src/Contracts.ts, ViewerQuery).

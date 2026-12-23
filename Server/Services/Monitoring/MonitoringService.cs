@@ -1,20 +1,20 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Server.Services.Dashboard;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models.Diagnostics;
-using Remotely.Shared.Models.Inventory;
-using Remotely.Shared.Models.Monitoring;
-using Remotely.Shared.Protocol;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Services.Dashboard;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Monitoring;
+using Monitaris.Shared.Protocol;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace Remotely.Server.Services.Monitoring;
+namespace Monitaris.Server.Services.Monitoring;
 
 public interface IMonitoringService
 {
@@ -345,7 +345,7 @@ public class MonitoringService : IMonitoringService
             StartedAt = now,
             OpenedAt = now,
             LastSeenAt = now,
-            Message = "Este é um aviso de teste do Remotely."
+            Message = "Este é um aviso de teste do Monitaris."
         };
         var results = await Notify(copy, incident, device, null, MonitorEvents.Test);
         return results.Any(x => !x.Ok)
@@ -694,7 +694,7 @@ public class MonitoringService : IMonitoringService
                 var sent = 0;
                 foreach (var email in emails)
                 {
-                    if (await sender.SendTemplateAsync(email, Remotely.Server.Services.Email.EmailTemplateCatalog.Monitoring, values, rule.OrganizationID))
+                    if (await sender.SendTemplateAsync(email, Monitaris.Server.Services.Email.EmailTemplateCatalog.Monitoring, values, rule.OrganizationID))
                     {
                         sent++;
                     }
@@ -774,9 +774,11 @@ public class MonitoringService : IMonitoringService
             using var request = new HttpRequestMessage(HttpMethod.Post, rule.WebhookUrl!.Trim());
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request.Headers.TryAddWithoutValidation(MonitorLogic.EventHeader, @event);
+            request.Headers.TryAddWithoutValidation(MonitorLogic.LegacyEventHeader, @event);
             if (!string.IsNullOrWhiteSpace(rule.WebhookSecret))
             {
                 request.Headers.TryAddWithoutValidation(MonitorLogic.SignatureHeader, MonitorLogic.Sign(rule.WebhookSecret, body));
+                request.Headers.TryAddWithoutValidation(MonitorLogic.LegacySignatureHeader, MonitorLogic.Sign(rule.WebhookSecret, body));
             }
             using var response = await client.SendAsync(request);
             if (!response.IsSuccessStatusCode)

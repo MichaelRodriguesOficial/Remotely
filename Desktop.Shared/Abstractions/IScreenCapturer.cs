@@ -1,8 +1,8 @@
-﻿using Remotely.Shared.Primitives;
+﻿using Monitaris.Shared.Primitives;
 using SkiaSharp;
 using System.Drawing;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 public interface IScreenCapturer : IDisposable
 {

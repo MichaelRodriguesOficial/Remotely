@@ -1,8 +1,8 @@
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 using System;
 using System.Linq;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 public static class ReportKinds
 {

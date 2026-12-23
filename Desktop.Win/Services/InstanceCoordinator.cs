@@ -1,8 +1,8 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
 using System.Diagnostics;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// Evita várias cópias do app do modo autônomo na mesma sessão do Windows.
@@ -13,7 +13,7 @@ namespace Remotely.Desktop.Win.Services;
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
 internal static class InstanceCoordinator
 {
-    private const string Prefix = @"Local\Remotely_Desktop_Unattended_";
+    private const string Prefix = @"Local\Monitaris_Desktop_Unattended_";
 
     public static void Start(IAppState appState, IShutdownService shutdownService, ILogger logger, CancellationToken cancellationToken)
     {

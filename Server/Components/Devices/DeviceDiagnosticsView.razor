@@ -1,5 +1,5 @@
-@using Remotely.Shared.Models.Diagnostics
-@using Remotely.Server.Models.Messages
+@using Monitaris.Shared.Models.Diagnostics
+@using Monitaris.Server.Models.Messages
 @inherits AuthComponentBase
 @implements IDisposable
 
@@ -413,7 +413,7 @@
     [Inject]
     private Microsoft.JSInterop.IJSRuntime JsRuntime { get; init; } = null!;
 
-    private Remotely.Server.Models.UserNameDisplayFormat _nameFormat;
+    private Monitaris.Server.Models.UserNameDisplayFormat _nameFormat;
 
     private bool CanRun => Device.IsOnline && Permissions.ManageDevices && ActiveRun is null;
 
@@ -762,7 +762,7 @@
     };
 
     private async Task ScrollTo(string testId) =>
-        await JsRuntime.InvokeVoidAsync("remotelyScrollIntoView", $"diag-{testId}");
+        await JsRuntime.InvokeVoidAsync("monitarisScrollIntoView", $"diag-{testId}");
 
     private string BuildHtml() =>
         _selectedRun is null || _selectedReport is null

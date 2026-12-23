@@ -1,9 +1,9 @@
 using Avalonia.Controls;
-using Remotely.Desktop.Shared;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared;
+using Monitaris.Desktop.Shared.Services;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Remotely.Desktop.UI.Views;
+namespace Monitaris.Desktop.UI.Views;
 public partial class MainView : UserControl
 {
     public MainView()

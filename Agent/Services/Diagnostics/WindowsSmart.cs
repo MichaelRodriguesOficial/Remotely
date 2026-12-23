@@ -4,7 +4,7 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>
 /// Lê o SMART direto do disco no Windows, sem depender do que o fabricante expõe pelo WMI.

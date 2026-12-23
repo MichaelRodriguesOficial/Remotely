@@ -1,4 +1,4 @@
-namespace Remotely.Shared.Models.Inventory;
+namespace Monitaris.Shared.Models.Inventory;
 
 /// <summary>
 /// Inventário de hardware e software coletado pelo agente (no estilo do

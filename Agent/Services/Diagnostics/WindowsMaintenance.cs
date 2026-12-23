@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
@@ -13,9 +13,9 @@ using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using static Remotely.Agent.Services.Diagnostics.DiagnosticHelpers;
+using static Monitaris.Agent.Services.Diagnostics.DiagnosticHelpers;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>
 /// Telas azuis com a causa provável, programas que abrem com o Windows, programas desatualizados

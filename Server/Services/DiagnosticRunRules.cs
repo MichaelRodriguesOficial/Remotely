@@ -1,6 +1,6 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Quando uma execução de diagnóstico ou reparo ainda conta como "em andamento".

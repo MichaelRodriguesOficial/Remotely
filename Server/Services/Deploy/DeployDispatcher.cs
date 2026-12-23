@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models.Deploy;
-using Remotely.Shared.Protocol;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models.Deploy;
+using Monitaris.Shared.Protocol;
 using System.Threading.Channels;
 
-namespace Remotely.Server.Services.Deploy;
+namespace Monitaris.Server.Services.Deploy;
 
 public interface IDeployDispatcher
 {

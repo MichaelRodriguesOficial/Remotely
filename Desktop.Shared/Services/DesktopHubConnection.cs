@@ -1,18 +1,18 @@
-﻿using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Messages;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
+﻿using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Messages;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
 using Bitbound.SimpleMessenger;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Primitives;
+using Monitaris.Shared.Primitives;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using Remotely.Desktop.Native.Windows;
+using Monitaris.Desktop.Native.Windows;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 public interface IDesktopHubConnection
 {
@@ -169,7 +169,7 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
     public async Task CloseAfterElevation()
     {
         // Só a janela assistida (do usuário) fecha: a sessão continua no processo aberto pelo agente.
-        if (_appState.Mode != Remotely.Desktop.Shared.Enums.AppMode.Attended)
+        if (_appState.Mode != Monitaris.Desktop.Shared.Enums.AppMode.Attended)
         {
             return;
         }
@@ -177,7 +177,7 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         try
         {
             await DisconnectAllViewers();
-            await _serviceProvider.GetRequiredService<Remotely.Desktop.Shared.Abstractions.IShutdownService>().Shutdown();
+            await _serviceProvider.GetRequiredService<Monitaris.Desktop.Shared.Abstractions.IShutdownService>().Shutdown();
         }
         catch (Exception ex)
         {
@@ -356,7 +356,7 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         {
             // Suporte instantâneo: o computador não está no painel, então o próprio app conta
             // quem está logado, para o técnico ver o nome na barra e no chat.
-            var (login, displayName) = Remotely.Desktop.Shared.Utilities.LoggedOnUser.Get();
+            var (login, displayName) = Monitaris.Desktop.Shared.Utilities.LoggedOnUser.Get();
             await connection.InvokeAsync("ReceiveLoggedOnUser", login, displayName);
         }
         catch (Exception ex)
@@ -369,7 +369,7 @@ public class DesktopHubConnection : IDesktopHubConnection, IDesktopHubClient
         {
             // Computador com o agente instalado: o técnico pode pedir permissão de administrador
             // (o agente reabre a sessão como SYSTEM, sem o usuário precisar de senha).
-            if (Remotely.Desktop.Shared.Utilities.InstalledAgent.GetDeviceId() is { } deviceId)
+            if (Monitaris.Desktop.Shared.Utilities.InstalledAgent.GetDeviceId() is { } deviceId)
             {
                 using var process = System.Diagnostics.Process.GetCurrentProcess();
                 await connection.InvokeAsync("ReceiveAttendedDeviceInfo", deviceId, process.SessionId, Environment.ProcessId);

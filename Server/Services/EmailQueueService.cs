@@ -2,12 +2,12 @@ using System.Text.Json;
 using MailKit.Net.Smtp;
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
-using Remotely.Server.Data;
-using Remotely.Server.Models;
-using Remotely.Server.Services.Email;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Data;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services.Email;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Linha da tela Servidor › Fila de e-mails (sem o corpo, para a lista ficar leve).</summary>
 public sealed record EmailQueueRow(

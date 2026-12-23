@@ -1,6 +1,6 @@
 ﻿using System.Linq;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>Áreas da auditoria da organização (aba Atividade).</summary>
 public static class AuditAreas

@@ -1,6 +1,6 @@
 ﻿@inherits AuthComponentBase
-@using Remotely.Server.Services.Deploy
-@using Remotely.Shared.Models.Deploy
+@using Monitaris.Server.Services.Deploy
+@using Monitaris.Shared.Models.Deploy
 @inject IDeployService DeployService
 @inject IDataService DataService
 @inject IJsInterop JsInterop
@@ -202,7 +202,7 @@ else
             {
                 rows.AddRange(_packages.Select(x =>
                 {
-                    var definition = Remotely.Server.Services.Deploy.DeployService.ReadDefinition(x.Definition);
+                    var definition = Monitaris.Server.Services.Deploy.DeployService.ReadDefinition(x.Definition);
                     var tags = new List<string>();
                     if (!string.IsNullOrWhiteSpace(x.Version)) tags.Add($"v{x.Version}");
                     if (definition.Uninstall.Actions.Count > 0) tags.Add("Desinstala");

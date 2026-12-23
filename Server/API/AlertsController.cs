@@ -1,17 +1,17 @@
-﻿using Remotely.Shared.Extensions;
+﻿using Monitaris.Shared.Extensions;
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Extensions;
-using Remotely.Server.Services;
-using Remotely.Shared.Models;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Extensions;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Models;
 using System.Text.Json;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 [Route("api/[controller]")]
 [ApiController]
 [ServiceFilter(typeof(ApiAuthorizationFilter))]
-[ApiScope(Remotely.Shared.Models.ApiScopes.AlertsManage)]
+[ApiScope(Monitaris.Shared.Models.ApiScopes.AlertsManage)]
 public class AlertsController : ControllerBase
 {
     private readonly IDataService _dataService;

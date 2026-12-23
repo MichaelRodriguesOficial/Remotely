@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 
-namespace Remotely.Shared.Helpers;
+namespace Monitaris.Shared.Helpers;
 
 public static class WaitHelper
 {

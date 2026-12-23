@@ -1,7 +1,7 @@
-using Remotely.Shared.Entities;
-using Remotely.Shared.Utilities;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Cadastro de tags da organização do usuário logado, guardado no circuito (cor e descrição de cada

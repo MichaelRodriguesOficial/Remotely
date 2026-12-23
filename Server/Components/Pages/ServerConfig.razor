@@ -151,9 +151,9 @@
                 </div>
             </div>
             <div class="rc-grid-4">
-                <ResourceChart Title="CPU do Remotely" Icon="fa-solid fa-microchip" Unit="%" Max="100" Tone="c1" Minutes="@HistoryMinutes"
+                <ResourceChart Title="CPU do Monitaris" Icon="fa-solid fa-microchip" Unit="%" Max="100" Tone="c1" Minutes="@HistoryMinutes"
                                Values="@_history.Select(x => (double?)x.ProcessCpuPercent).ToList()" />
-                <ResourceChart Title="Memória do Remotely" Icon="fa-solid fa-memory" Unit=" MB" Decimals="0" Tone="c2" Minutes="@HistoryMinutes"
+                <ResourceChart Title="Memória do Monitaris" Icon="fa-solid fa-memory" Unit=" MB" Decimals="0" Tone="c2" Minutes="@HistoryMinutes"
                                Values="@_history.Select(x => (double?)x.ProcessMemoryMb).ToList()" />
                 <ResourceChart Title="Memória da máquina" Icon="fa-solid fa-server" Unit="%" Max="100" Tone="c3" Minutes="@HistoryMinutes"
                                Values="@_history.Select(x => x.SystemMemoryPercent).ToList()" />
@@ -168,12 +168,12 @@
                 <div class="panel-header">
                     <div>
                         <h2 class="panel-title"><i class="fa-solid fa-server"></i> Servidor</h2>
-                        <p class="panel-description">Onde o Remotely está rodando.</p>
+                        <p class="panel-description">Onde o Monitaris está rodando.</p>
                     </div>
                     <span class="pill success"><i class="fa-regular fa-clock"></i> No ar há @Uptime(info.StartedAt)</span>
                 </div>
                 <dl class="si-grid">
-                    <div><dt><i class="fa-solid fa-tag"></i> Versão do Remotely</dt><dd>@info.AppVersion</dd></div>
+                    <div><dt><i class="fa-solid fa-tag"></i> Versão do Monitaris</dt><dd>@info.AppVersion</dd></div>
                     <div><dt><i class="fa-solid fa-desktop"></i> Máquina</dt><dd>@info.MachineName</dd></div>
                     <div><dt><i class="fa-brands @(info.OperatingSystem.Contains("Windows", StringComparison.OrdinalIgnoreCase) ? "fa-windows" : "fa-linux")"></i> Sistema operacional</dt><dd>@info.OperatingSystem (@info.Architecture)</dd></div>
                     <div><dt><i class="fa-solid fa-gears"></i> Plataforma</dt><dd>@info.Runtime</dd></div>
@@ -393,7 +393,7 @@
             <div class="pw-policy-preview">
                 <span><i class="fa-solid fa-eye"></i> Como aparece para os usuários:</span>
                 <ul>
-                    @foreach (var rule in Remotely.Server.Auth.PasswordPolicy.Describe(Input))
+                    @foreach (var rule in Monitaris.Server.Auth.PasswordPolicy.Describe(Input))
                     {
                         <li>@rule</li>
                     }

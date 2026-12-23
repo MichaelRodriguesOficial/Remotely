@@ -1,11 +1,11 @@
-using Remotely.Desktop.Shared.Enums;
-using Remotely.Desktop.Shared.Messages;
-using Remotely.Shared.Models;
+using Monitaris.Desktop.Shared.Enums;
+using Monitaris.Desktop.Shared.Messages;
+using Monitaris.Shared.Models;
 using Microsoft.Extensions.Logging;
 using Bitbound.SimpleMessenger;
 using System.Collections.Concurrent;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 public interface IAppState
 {
@@ -19,7 +19,7 @@ public interface IAppState
     string Host { get; set; }
 
     /// <summary>De onde veio o servidor (agente instalado ou embutido no download).</summary>
-    Remotely.Desktop.Shared.Utilities.TrustedServerSource? ServerSource { get; set; }
+    Monitaris.Desktop.Shared.Utilities.TrustedServerSource? ServerSource { get; set; }
     bool IsRelaunch { get; }
     AppMode Mode { get; set; }
     string OrganizationId { get; set; }
@@ -104,7 +104,7 @@ public class AppState : IAppState
         }
     }
 
-    public Remotely.Desktop.Shared.Utilities.TrustedServerSource? ServerSource { get; set; }
+    public Monitaris.Desktop.Shared.Utilities.TrustedServerSource? ServerSource { get; set; }
 
     public bool IsRelaunch { get; private set; }
     public AppMode Mode { get; set; }

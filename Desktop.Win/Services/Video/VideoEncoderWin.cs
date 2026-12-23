@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Shared.Models.Dtos;
 using SkiaSharp;
 using System.Collections.Concurrent;
 using System.Runtime.Versioning;
 
-namespace Remotely.Desktop.Win.Services.Video;
+namespace Monitaris.Desktop.Win.Services.Video;
 
 /// <summary>Codificador H.264 do Windows para o acesso remoto (experimental).</summary>
 [SupportedOSPlatform("windows")]

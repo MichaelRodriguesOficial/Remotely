@@ -1,4 +1,4 @@
-namespace Remotely.Server.Services.Stores;
+namespace Monitaris.Server.Services.Stores;
 
 /// <summary>
 /// Janela do computador aberta por cima da lista (modo Cartões, Inventário ou Diagnóstico).

@@ -1,4 +1,4 @@
-namespace Remotely.Server.Extensions;
+namespace Monitaris.Server.Extensions;
 
 /// <summary>
 /// Descobre o esquema (http/https) que o navegador realmente usou para chegar

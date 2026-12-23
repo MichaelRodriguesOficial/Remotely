@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Reflection;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 public static class AppVersionHelper
 {

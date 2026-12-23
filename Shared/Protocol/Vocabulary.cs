@@ -1,4 +1,4 @@
-namespace Remotely.Shared.Protocol;
+namespace Monitaris.Shared.Protocol;
 
 // Valores que viajam entre servidor, agente, app desktop e visualizador.
 // Os dois lados de cada conversa usam estas constantes: mudar aqui muda nos dois.
@@ -76,11 +76,11 @@ public static class AgentPackages
     /// <summary>Arquivo em wwwroot/Content para cada pacote, ou null se o id não existe.</summary>
     public static string? FileName(string? packageId) => packageId?.ToLowerInvariant() switch
     {
-        WindowsX64 => "Remotely-Win-x64.zip",
-        WindowsX86 => "Remotely-Win-x86.zip",
-        Linux => "Remotely-Linux.zip",
-        MacOsX64 => "Remotely-MacOS-x64.zip",
-        MacOsArm64 => "Remotely-MacOS-arm64.zip",
+        WindowsX64 => "Monitaris-Win-x64.zip",
+        WindowsX86 => "Monitaris-Win-x86.zip",
+        Linux => "Monitaris-Linux.zip",
+        MacOsX64 => "Monitaris-MacOS-x64.zip",
+        MacOsArm64 => "Monitaris-MacOS-arm64.zip",
         _ => null
     };
 }
@@ -138,8 +138,8 @@ public static class TextLimits
 /// </summary>
 public static class LaunchEnvironment
 {
-    public const string SessionId = "REMOTELY_SESSION_ID";
-    public const string AccessKey = "REMOTELY_ACCESS_KEY";
+    public const string SessionId = "MONITARIS_SESSION_ID";
+    public const string AccessKey = "MONITARIS_ACCESS_KEY";
 }
 
 /// <summary>Estado de um serviço, igual no Windows e no Linux.</summary>
@@ -183,13 +183,13 @@ public static class ServiceActions
 /// <summary>Nome do serviço do agente em cada sistema (não pode ser parado pelas abas).</summary>
 public static class AgentServiceNames
 {
-    public const string Windows = "Remotely_Service";
-    public const string Linux = "remotely-agent.service";
+    public const string Windows = "Monitaris_Service";
+    public const string Linux = "monitaris-agent.service";
 
     public static bool IsAgent(string name) =>
         string.Equals(name, Windows, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, Linux, StringComparison.Ordinal) ||
-        string.Equals(name, "remotely-agent", StringComparison.Ordinal);
+        string.Equals(name, "monitaris-agent", StringComparison.Ordinal);
 }
 
 /// <summary>Limites da aba Arquivos.</summary>
@@ -199,7 +199,7 @@ public static class FileManagerLimits
     public const int MaxEntries = 3000;
 
     /// <summary>Maior arquivo (ou pasta compactada) que dá para baixar: o mesmo limite do envio.</summary>
-    public const long MaxDownloadBytes = Remotely.Shared.AppConstants.MaxUploadFileSize;
+    public const long MaxDownloadBytes = Monitaris.Shared.AppConstants.MaxUploadFileSize;
 
     /// <summary>Nome de arquivo ou pasta aceitável para criar ou renomear (sem caminho).</summary>
     public static bool IsValidName(string? name, out string error)

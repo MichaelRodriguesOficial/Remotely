@@ -1,16 +1,16 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Server.Auth;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Server.Auth;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 [Route("api/[controller]")]
 [ApiController]
 public class RemoteControlController(
-    SignInManager<RemotelyUser> _signInManager,
+    SignInManager<MonitarisUser> _signInManager,
     IDataService _dataService,
     IRemoteControlLauncher _launcher,
     IAgentHubSessionCache _agentSessionCache,
@@ -20,7 +20,7 @@ public class RemoteControlController(
 
     [HttpGet("{deviceID}")]
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
-    [ApiScope(Remotely.Shared.Models.ApiScopes.RemoteControl)]
+    [ApiScope(Monitaris.Shared.Models.ApiScopes.RemoteControl)]
     public async Task<IActionResult> Get(string deviceID)
     {
         if (!HttpContext.TryGetOrganizationId(out var orgId))
@@ -93,7 +93,7 @@ public class RemoteControlController(
         return await Finish(await _launcher.LaunchForOrganization(orgId, deviceId, HttpContext.Connection.Id));
     }
 
-    private async Task<IActionResult> InitiateRemoteControl(string deviceId, RemotelyUser user)
+    private async Task<IActionResult> InitiateRemoteControl(string deviceId, MonitarisUser user)
     {
         if (!_agentSessionCache.TryGetByDeviceId(deviceId, out _))
         {

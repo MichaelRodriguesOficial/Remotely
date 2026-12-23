@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Monta argumentos de linha de comando do Windows com as regras do CommandLineToArgvW.

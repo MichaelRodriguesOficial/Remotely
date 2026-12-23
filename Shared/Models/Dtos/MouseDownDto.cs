@@ -1,6 +1,6 @@
 ﻿using System.Runtime.Serialization;
 
-namespace Remotely.Shared.Models.Dtos;
+namespace Monitaris.Shared.Models.Dtos;
 
 [DataContract]
 public class MouseDownDto

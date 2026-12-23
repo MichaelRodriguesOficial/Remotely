@@ -1,4 +1,4 @@
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Nome e ordem das seções da documentação da API (Swagger).</summary>
 public static class ApiDocTags

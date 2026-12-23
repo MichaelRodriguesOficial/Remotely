@@ -1,15 +1,15 @@
-﻿using Remotely.Desktop.Native.Windows;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Enums;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.UI.Services;
+﻿using Monitaris.Desktop.Native.Windows;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Enums;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.UI.Services;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using static Remotely.Desktop.Native.Windows.User32;
+using static Monitaris.Desktop.Native.Windows.User32;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 [SupportedOSPlatform("windows")]
 public class KeyboardMouseInputWin(
@@ -186,7 +186,7 @@ public class KeyboardMouseInputWin(
                         dy = (int)normalizedY,
                         time = 0,
                         mouseData = 0,
-                        dwExtraInfo = PhysicalInputBlocker.RemotelyInputSignature
+                        dwExtraInfo = PhysicalInputBlocker.MonitarisInputSignature
                     }
                 };
                 var input = new INPUT() { type = InputType.MOUSE, U = union };
@@ -220,7 +220,7 @@ public class KeyboardMouseInputWin(
                 // Coordinates must be normalized.  The bottom-right coordinate is mapped to 65535.
                 var normalizedX = xyPercent.Item1 * 65535D;
                 var normalizedY = xyPercent.Item2 * 65535D;
-                var union = new InputUnion() { mi = new MOUSEINPUT() { dwFlags = MOUSEEVENTF.ABSOLUTE | MOUSEEVENTF.MOVE | MOUSEEVENTF.VIRTUALDESK, dx = (int)normalizedX, dy = (int)normalizedY, time = 0, mouseData = 0, dwExtraInfo = PhysicalInputBlocker.RemotelyInputSignature } };
+                var union = new InputUnion() { mi = new MOUSEINPUT() { dwFlags = MOUSEEVENTF.ABSOLUTE | MOUSEEVENTF.MOVE | MOUSEEVENTF.VIRTUALDESK, dx = (int)normalizedX, dy = (int)normalizedY, time = 0, mouseData = 0, dwExtraInfo = PhysicalInputBlocker.MonitarisInputSignature } };
                 var input = new INPUT() { type = InputType.MOUSE, U = union };
                 var sent = SendInput(1, [input], INPUT.Size);
                 if (sent == 0)
@@ -251,7 +251,7 @@ public class KeyboardMouseInputWin(
                 {
                     deltaY = 120;
                 }
-                var union = new InputUnion() { mi = new MOUSEINPUT() { dwFlags = MOUSEEVENTF.WHEEL, dx = 0, dy = 0, time = 0, mouseData = deltaY, dwExtraInfo = PhysicalInputBlocker.RemotelyInputSignature } };
+                var union = new InputUnion() { mi = new MOUSEINPUT() { dwFlags = MOUSEEVENTF.WHEEL, dx = 0, dy = 0, time = 0, mouseData = deltaY, dwExtraInfo = PhysicalInputBlocker.MonitarisInputSignature } };
                 var input = new INPUT() { type = InputType.MOUSE, U = union };
                 var sent = SendInput(1, [input], INPUT.Size);
                 if (sent == 0)
@@ -394,7 +394,7 @@ public class KeyboardMouseInputWin(
                 {
                     wVk = virtualKey,
                     wScan = (ushort)MapVirtualKeyEx((uint)virtualKey, VkMapType.MAPVK_VK_TO_VSC_EX, GetKeyboardLayout((uint)Environment.CurrentManagedThreadId)),
-                    dwExtraInfo = PhysicalInputBlocker.RemotelyInputSignature,
+                    dwExtraInfo = PhysicalInputBlocker.MonitarisInputSignature,
                     dwFlags = flags,
                     time = 0
                 }
@@ -420,7 +420,7 @@ public class KeyboardMouseInputWin(
                     wVk = 0,
                     wScan = unicodeKey,
                     dwFlags = flags,
-                    dwExtraInfo = PhysicalInputBlocker.RemotelyInputSignature
+                    dwExtraInfo = PhysicalInputBlocker.MonitarisInputSignature
                 }
             }
         };

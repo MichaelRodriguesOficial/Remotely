@@ -1,22 +1,22 @@
-﻿using Remotely.Shared.Models;
-using Remotely.Shared.Models.Inventory;
-using Remotely.Shared.Models.Diagnostics;
+﻿using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Diagnostics;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Extensions;
-using Remotely.Server.Models;
-using Remotely.Shared;
-using Remotely.Shared.Dtos;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Helpers;
-using Remotely.Shared.Utilities;
-using Remotely.Shared.ViewModels;
+using Monitaris.Server.Data;
+using Monitaris.Server.Extensions;
+using Monitaris.Server.Models;
+using Monitaris.Shared;
+using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Helpers;
+using Monitaris.Shared.Utilities;
+using Monitaris.Shared.ViewModels;
 using System.Text.Json;
 using System.Collections.Concurrent;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 // TODO: Separate this into domain-specific services.
 public interface IDataService
@@ -108,7 +108,7 @@ public interface IDataService
     Task SetLastLogin(string userId);
 
     /// <summary>Usuário pelo ID, sem rastreamento (null se não existe).</summary>
-    Task<RemotelyUser?> GetUserById(string userId);
+    Task<MonitarisUser?> GetUserById(string userId);
 
     /// <summary>Marca quando a senha foi definida (início da validade da política de senha).</summary>
     Task SetPasswordChangedAt(string userId, DateTimeOffset when);
@@ -120,13 +120,13 @@ public interface IDataService
     /// Coloca os computadores num grupo (ou tira de todos, com <paramref name="groupId"/> vazio). Quem não é
     /// administrador só move computadores que enxerga, para grupos dos quais participa. Retorna quantos mudaram.
     /// </summary>
-    Task<Result<int>> MoveDevicesToGroup(RemotelyUser user, IReadOnlyCollection<string> deviceIds, string? groupId);
+    Task<Result<int>> MoveDevicesToGroup(MonitarisUser user, IReadOnlyCollection<string> deviceIds, string? groupId);
 
     /// <summary>Tags do cadastro da organização, com quantos computadores (que o usuário enxerga) têm cada uma.</summary>
-    Task<List<(string Tag, int Count)>> GetDeviceTagUsage(RemotelyUser user);
+    Task<List<(string Tag, int Count)>> GetDeviceTagUsage(MonitarisUser user);
 
     /// <summary>Adiciona e/ou tira tags dos computadores (só administradores; só tags do cadastro para pôr). Devolve quantos mudaram.</summary>
-    Task<Result<int>> ChangeDeviceTags(RemotelyUser user, IReadOnlyCollection<string> deviceIds, IReadOnlyCollection<string> add, IReadOnlyCollection<string> remove);
+    Task<Result<int>> ChangeDeviceTags(MonitarisUser user, IReadOnlyCollection<string> deviceIds, IReadOnlyCollection<string> add, IReadOnlyCollection<string> remove);
 
     /// <summary>
     /// Cadastro de tags da organização. Na primeira vez (cadastro vazio), as tags que já estão nos
@@ -190,11 +190,11 @@ public interface IDataService
 
     bool DoesUserExist(string userName);
 
-    bool DoesUserHaveAccessToDevice(string deviceId, RemotelyUser remotelyUser);
+    bool DoesUserHaveAccessToDevice(string deviceId, MonitarisUser monitarisUser);
 
-    bool DoesUserHaveAccessToDevice(string deviceId, string remotelyUserId);
+    bool DoesUserHaveAccessToDevice(string deviceId, string monitarisUserId);
 
-    string[] FilterDeviceIdsByUserPermission(string[] deviceIds, RemotelyUser remotelyUser);
+    string[] FilterDeviceIdsByUserPermission(string[] deviceIds, MonitarisUser monitarisUser);
 
     string[] FilterUsersByDevicePermission(IEnumerable<string> userIds, string deviceId);
 
@@ -214,9 +214,9 @@ public interface IDataService
 
     ScriptResult[] GetAllScriptResults(string orgId, string deviceId);
 
-    RemotelyUser[] GetAllUsersForServer();
+    MonitarisUser[] GetAllUsersForServer();
 
-    Task<RemotelyUser[]> GetAllUsersInOrganization(string orgId);
+    Task<MonitarisUser[]> GetAllUsersInOrganization(string orgId);
 
     Task<Result<ApiToken>> GetApiKey(string keyId);
 
@@ -280,7 +280,7 @@ public interface IDataService
 
     int GetTotalDevices();
 
-    Task<Result<RemotelyUser>> GetUserByName(
+    Task<Result<MonitarisUser>> GetUserByName(
         string userName);
 
     Task<Result> JoinViaInvitation(string userName, string inviteId);
@@ -314,7 +314,7 @@ public interface IDataService
         string productName,
         byte[] iconBytes);
 
-    /// <summary>Tira o ícone enviado (volta ao do Remotely) e desliga o logotipo do painel.</summary>
+    /// <summary>Tira o ícone enviado (volta ao do Monitaris) e desliga o logotipo do painel.</summary>
     Task RemoveBrandingIcon(string organizationId);
 
     Task<Result<Device>> UpdateDevice(DeviceSetupOptions deviceOptions, string organizationId);
@@ -325,7 +325,7 @@ public interface IDataService
 
     Task UpdateTags(string deviceID, string tags);
 
-    Task<Result> UpdateUserOptions(string userName, RemotelyUserOptions options);
+    Task<Result> UpdateUserOptions(string userName, MonitarisUserOptions options);
     Task<bool> ValidateApiKey(string keyId, string apiSecret, string requestPath, string remoteIP);
 }
 
@@ -1430,7 +1430,7 @@ public class DataService : IDataService
         try
         {
             var normalizedEmail = userEmail.Trim().ToLower();
-            var user = new RemotelyUser()
+            var user = new MonitarisUser()
             {
                 UserName = normalizedEmail,
                 Email = normalizedEmail,
@@ -1441,7 +1441,7 @@ public class DataService : IDataService
                 NormalizedEmail = normalizedEmail.ToUpperInvariant(),
                 IsAdministrator = isAdmin,
                 OrganizationID = organizationId,
-                UserOptions = new RemotelyUserOptions(),
+                UserOptions = new MonitarisUserOptions(),
                 LockoutEnabled = true,
                 // Conta criada por um administrador: o e-mail já vale (antes era confirmado depois via
                 // UserManager, o que dava conflito de rastreamento no circuito do Blazor).
@@ -1452,7 +1452,7 @@ public class DataService : IDataService
             };
             profile?.ApplyTo(user, includeAdminFields: true);
             var org = dbContext.Organizations
-                .Include(x => x.RemotelyUsers)
+                .Include(x => x.MonitarisUsers)
                 .FirstOrDefault(x => x.ID == organizationId);
 
             if (org is null)
@@ -1461,7 +1461,7 @@ public class DataService : IDataService
             }
 
             dbContext.Users.Add(user);
-            org.RemotelyUsers.Add(user);
+            org.MonitarisUsers.Add(user);
             await dbContext.SaveChangesAsync();
             return Result.Ok();
         }
@@ -1728,7 +1728,7 @@ public class DataService : IDataService
             }
 
             // O resto que tem a organização: várias passadas, porque uma tabela pode depender de outra.
-            Type[] exclude = [typeof(Organization), typeof(RemotelyUser), typeof(Device)];
+            Type[] exclude = [typeof(Organization), typeof(MonitarisUser), typeof(Device)];
             await DeleteWhere("OrganizationID", [orgId], exclude, passes: 5);
             await DeleteWhere("OrganizationId", [orgId], exclude, passes: 5);
 
@@ -1811,7 +1811,7 @@ public class DataService : IDataService
 
         var org = dbContext
             .Organizations
-            .Include(x => x.RemotelyUsers)
+            .Include(x => x.MonitarisUsers)
             .FirstOrDefault(x => x.ID == orgId);
 
         if (org is null)
@@ -1876,9 +1876,9 @@ public class DataService : IDataService
             .Any(x => x.UserName!.Trim().ToLower() == userName.Trim().ToLower());
     }
 
-    public bool DoesUserHaveAccessToDevice(string deviceId, RemotelyUser remotelyUser)
+    public bool DoesUserHaveAccessToDevice(string deviceId, MonitarisUser monitarisUser)
     {
-        if (remotelyUser is null)
+        if (monitarisUser is null)
         {
             return false;
         }
@@ -1887,30 +1887,30 @@ public class DataService : IDataService
 
         return dbContext.Devices
             .Where(x => x.ID == deviceId)
-            .Any(DeviceAccess.VisibleTo(remotelyUser));
+            .Any(DeviceAccess.VisibleTo(monitarisUser));
     }
 
-    public bool DoesUserHaveAccessToDevice(string deviceId, string remotelyUserId)
+    public bool DoesUserHaveAccessToDevice(string deviceId, string monitarisUserId)
     {
         using var dbContext = _appDbFactory.GetContext();
 
-        var remotelyUser = dbContext.Users.Find(remotelyUserId);
+        var monitarisUser = dbContext.Users.Find(monitarisUserId);
 
-        if (remotelyUser is null)
+        if (monitarisUser is null)
         {
             return false;
         }
 
-        return DoesUserHaveAccessToDevice(deviceId, remotelyUser);
+        return DoesUserHaveAccessToDevice(deviceId, monitarisUser);
     }
 
-    public string[] FilterDeviceIdsByUserPermission(string[] deviceIds, RemotelyUser remotelyUser)
+    public string[] FilterDeviceIdsByUserPermission(string[] deviceIds, MonitarisUser monitarisUser)
     {
         using var dbContext = _appDbFactory.GetContext();
 
         return dbContext.Devices
             .Where(x => deviceIds.Contains(x.ID))
-            .Where(DeviceAccess.VisibleTo(remotelyUser))
+            .Where(DeviceAccess.VisibleTo(monitarisUser))
             .Select(x => x.ID)
             .ToArray();
     }
@@ -2026,7 +2026,7 @@ public class DataService : IDataService
             .ToArray();
     }
 
-    public RemotelyUser[] GetAllUsersForServer()
+    public MonitarisUser[] GetAllUsersForServer()
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -2035,26 +2035,26 @@ public class DataService : IDataService
             .ToArray();
     }
 
-    public async Task<RemotelyUser[]> GetAllUsersInOrganization(string orgId)
+    public async Task<MonitarisUser[]> GetAllUsersInOrganization(string orgId)
     {
         if (string.IsNullOrWhiteSpace(orgId))
         {
-            return Array.Empty<RemotelyUser>();
+            return Array.Empty<MonitarisUser>();
         }
 
         using var dbContext = _appDbFactory.GetContext();
 
         var organization = await dbContext.Organizations
             .AsNoTracking()
-            .Include(x => x.RemotelyUsers)
+            .Include(x => x.MonitarisUsers)
             .FirstOrDefaultAsync(x => x.ID == orgId);
 
         if (organization is null)
         {
-            return Array.Empty<RemotelyUser>();
+            return Array.Empty<MonitarisUser>();
         }
 
-        return organization.RemotelyUsers.ToArray();
+        return organization.MonitarisUsers.ToArray();
     }
 
     public async Task<Result<ApiToken>> GetApiKey(string keyId)
@@ -2582,12 +2582,12 @@ public class DataService : IDataService
         return dbContext.Devices.Count();
     }
 
-    public async Task<Result<RemotelyUser>> GetUserByName(
+    public async Task<Result<MonitarisUser>> GetUserByName(
         string userName)
     {
         if (string.IsNullOrWhiteSpace(userName))
         {
-            return Result.Fail<RemotelyUser>("Username cannot be empty.");
+            return Result.Fail<MonitarisUser>("Username cannot be empty.");
         }
 
         using var dbContext = _appDbFactory.GetContext();
@@ -2599,7 +2599,7 @@ public class DataService : IDataService
 
         if (user is null)
         {
-            return Result.Fail<RemotelyUser>("User not found.");
+            return Result.Fail<MonitarisUser>("User not found.");
         }
         return Result.Ok(user);
     }
@@ -2643,7 +2643,7 @@ public class DataService : IDataService
         }
 
         var organization = await dbContext.Organizations
-            .Include(x => x.RemotelyUsers)
+            .Include(x => x.MonitarisUsers)
             .FirstOrDefaultAsync(x => x.ID == invite.OrganizationID);
 
         if (organization is null)
@@ -2654,7 +2654,7 @@ public class DataService : IDataService
         user.Organization = organization;
         user.OrganizationID = organization.ID;
         user.IsAdministrator = invite.IsAdmin;
-        organization.RemotelyUsers.Add(user);
+        organization.MonitarisUsers.Add(user);
 
         await dbContext.SaveChangesAsync();
 
@@ -2961,9 +2961,9 @@ public class DataService : IDataService
         branding.SupportContact = Clean(texts.SupportContact, 200);
         branding.ControlStatusText = Clean(texts.ControlStatusText, 120);
         branding.ViewStatusText = Clean(texts.ViewStatusText, 120);
-        branding.AccentColor = Remotely.Shared.Models.BrandingTexts.IsColor(texts.AccentColor) ? texts.AccentColor!.ToUpperInvariant() : null;
+        branding.AccentColor = Monitaris.Shared.Models.BrandingTexts.IsColor(texts.AccentColor) ? texts.AccentColor!.ToUpperInvariant() : null;
         branding.ChatWelcomeMessage = Clean(texts.ChatWelcomeMessage, 600);
-        branding.LostModeMessage = Clean(texts.LostModeMessage, Remotely.Shared.Models.LocationRules.MaxMessageLength);
+        branding.LostModeMessage = Clean(texts.LostModeMessage, Monitaris.Shared.Models.LocationRules.MaxMessageLength);
         branding.LostModePhone = Clean(texts.LostModePhone, 60);
         branding.PanelName = Clean(texts.PanelName, 60);
         branding.PanelTagline = Clean(texts.PanelTagline, 160);
@@ -3077,7 +3077,7 @@ public class DataService : IDataService
         return Result.Ok(changed);
     }
 
-    public async Task<RemotelyUser?> GetUserById(string userId)
+    public async Task<MonitarisUser?> GetUserById(string userId)
     {
         using var dbContext = _appDbFactory.GetContext();
         return await dbContext.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == userId);
@@ -3112,7 +3112,7 @@ public class DataService : IDataService
         await dbContext.SaveChangesAsync();
     }
 
-    public async Task<Result<int>> MoveDevicesToGroup(RemotelyUser user, IReadOnlyCollection<string> deviceIds, string? groupId)
+    public async Task<Result<int>> MoveDevicesToGroup(MonitarisUser user, IReadOnlyCollection<string> deviceIds, string? groupId)
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -3160,7 +3160,7 @@ public class DataService : IDataService
         return Result.Ok(changed);
     }
 
-    public async Task<List<(string Tag, int Count)>> GetDeviceTagUsage(RemotelyUser user)
+    public async Task<List<(string Tag, int Count)>> GetDeviceTagUsage(MonitarisUser user)
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -3404,7 +3404,7 @@ public class DataService : IDataService
             .ToList();
     }
 
-    public async Task<Result<int>> ChangeDeviceTags(RemotelyUser user, IReadOnlyCollection<string> deviceIds, IReadOnlyCollection<string> add, IReadOnlyCollection<string> remove)
+    public async Task<Result<int>> ChangeDeviceTags(MonitarisUser user, IReadOnlyCollection<string> deviceIds, IReadOnlyCollection<string> add, IReadOnlyCollection<string> remove)
     {
         using var dbContext = _appDbFactory.GetContext();
 
@@ -3467,7 +3467,7 @@ public class DataService : IDataService
 
         group.Name = name;
         group.RemoteControlConsent = string.IsNullOrWhiteSpace(changes.RemoteControlConsent) ? null : RemoteControlPolicy.Normalize(changes.RemoteControlConsent);
-        group.RemoteControlConsentSeconds = Remotely.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(changes.RemoteControlConsentSeconds);
+        group.RemoteControlConsentSeconds = Monitaris.Shared.Models.BrandingTexts.NormalizeAutoAcceptSeconds(changes.RemoteControlConsentSeconds);
         group.NotifyRemoteSessions = changes.NotifyRemoteSessions;
         var privacy = RemoteControlPolicy.NormalizePrivacy(changes.PrivacyScreen);
         group.PrivacyScreen = privacy == PrivacyScreenModes.Allow ? null : privacy;
@@ -3505,7 +3505,7 @@ public class DataService : IDataService
         }
     }
 
-    public async Task<Result> UpdateUserOptions(string userName, RemotelyUserOptions options)
+    public async Task<Result> UpdateUserOptions(string userName, MonitarisUserOptions options)
     {
         using var dbContext = _appDbFactory.GetContext();
 

@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Utilities;
+using Monitaris.Desktop.Shared.Utilities;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 public enum AgentInstallOutcome
 {

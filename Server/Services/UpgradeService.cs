@@ -1,4 +1,4 @@
-﻿namespace Remotely.Server.Services;
+﻿namespace Monitaris.Server.Services;
 
 public interface IUpgradeService
 {

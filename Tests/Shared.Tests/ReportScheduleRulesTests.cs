@@ -1,8 +1,8 @@
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
 using System;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class ReportScheduleRulesTests

@@ -1,13 +1,13 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Primitives;
+using Monitaris.Shared.Primitives;
 using SkiaSharp;
 using System.Drawing;
 using System.Runtime.InteropServices;
-using Remotely.Desktop.Native.Linux;
+using Monitaris.Desktop.Native.Linux;
 
-namespace Remotely.Desktop.Linux.Services;
+namespace Monitaris.Desktop.Linux.Services;
 
 public class ScreenCapturerLinux : IScreenCapturer
 {

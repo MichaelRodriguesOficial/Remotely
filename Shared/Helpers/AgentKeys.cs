@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Remotely.Shared.Helpers;
+namespace Monitaris.Shared.Helpers;
 
 /// <summary>Chave por computador: o agente gera e guarda; o servidor guarda só o hash.</summary>
 public static class AgentKeys

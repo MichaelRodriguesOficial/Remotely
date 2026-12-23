@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Dtos;
+﻿namespace Monitaris.Shared.Dtos;
 public class ScriptResultResponse
 {
     public required string Id { get; init; }

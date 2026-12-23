@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Pacote de som em Opus ("RO"): vários quadros de 20 ms juntos, para mandar menos mensagens.

@@ -1,4 +1,4 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System;
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
@@ -6,9 +6,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.Versioning;
-using static Remotely.Agent.Services.Diagnostics.DiagnosticHelpers;
+using static Monitaris.Agent.Services.Diagnostics.DiagnosticHelpers;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>
 /// Acompanha o Windows Update por fora do script enquanto um reparo demorado roda: tempo,

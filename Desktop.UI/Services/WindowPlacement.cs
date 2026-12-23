@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 /// <summary>
 /// Coloca janelas no canto inferior direito da área de trabalho (acima da barra de tarefas).

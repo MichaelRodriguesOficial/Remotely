@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Opção "ver computadores sem grupo" do usuário (ligada para todos, como o padrão novo).</summary>
 public partial class User_SeeUngroupedDevices : Migration

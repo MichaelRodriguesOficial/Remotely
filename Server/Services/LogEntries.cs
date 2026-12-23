@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Um evento do log do servidor, já separado em partes (linhas de exceção vão em <see cref="Details"/>).</summary>
 public sealed class LogEntry

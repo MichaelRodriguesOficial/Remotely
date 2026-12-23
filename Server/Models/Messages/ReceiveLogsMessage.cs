@@ -1,3 +1,3 @@
-﻿namespace Remotely.Server.Models.Messages;
+﻿namespace Monitaris.Server.Models.Messages;
 
 public record ReceiveLogsMessage(string LogChunk);

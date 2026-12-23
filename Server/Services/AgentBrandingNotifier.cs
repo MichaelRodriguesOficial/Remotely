@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Interfaces;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Interfaces;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Avisa os agentes online da organização que a Personalização mudou, para eles trocarem na hora

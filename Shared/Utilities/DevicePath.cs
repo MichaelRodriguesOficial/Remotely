@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Caminhos do computador remoto vistos no servidor: o servidor pode ser Linux e o computador Windows

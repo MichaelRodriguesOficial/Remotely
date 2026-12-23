@@ -2,17 +2,17 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Extensions;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Models.Inventory;
-using Remotely.Shared.Models.Diagnostics;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Helpers;
-using Remotely.Shared.Models;
-using Remotely.Shared.Dtos;
-using Remotely.Shared.Protocol;
+using Monitaris.Agent.Extensions;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models.Inventory;
+using Monitaris.Shared.Models.Diagnostics;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Helpers;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Dtos;
+using Monitaris.Shared.Protocol;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -25,9 +25,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
 using Timer = System.Timers.Timer;
-using Remotely.Desktop.Native.Windows;
+using Monitaris.Desktop.Native.Windows;
 
-namespace Remotely.Agent.Services;
+namespace Monitaris.Agent.Services;
 
 public interface IAgentHubConnection : IAgentHubClient
 {
@@ -44,13 +44,13 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
     private readonly IConfigService _configService;
     private readonly IDeviceInformationService _deviceInfoService;
     private readonly IInventoryCollector _inventoryCollector;
-    private readonly Remotely.Agent.Services.Diagnostics.IDiagnosticsRunner _diagnosticsRunner;
+    private readonly Monitaris.Agent.Services.Diagnostics.IDiagnosticsRunner _diagnosticsRunner;
     private readonly SemaphoreSlim _diagnosticsLock = new(1, 1);
     private readonly SemaphoreSlim _inventoryLock = new(1, 1);
     private Timer? _inventoryTimer;
     private DateTimeOffset _lastInventorySent = DateTimeOffset.MinValue;
     private readonly IFileLogsManager _fileLogsManager;
-    private readonly Remotely.Agent.Services.Deploy.IDeployRunner _deployRunner;
+    private readonly Monitaris.Agent.Services.Deploy.IDeployRunner _deployRunner;
     private readonly IHttpClientFactory _httpFactory;
     private readonly ILogger<AgentHubConnection> _logger;
     private readonly IScriptExecutor _scriptExecutor;
@@ -78,8 +78,8 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         IServiceProvider serviceProvider,
         IScriptingShellFactory scriptingShellFactory,
         IInventoryCollector inventoryCollector,
-        Remotely.Agent.Services.Diagnostics.IDiagnosticsRunner diagnosticsRunner,
-        Remotely.Agent.Services.Deploy.IDeployRunner deployRunner,
+        Monitaris.Agent.Services.Diagnostics.IDiagnosticsRunner diagnosticsRunner,
+        Monitaris.Agent.Services.Deploy.IDeployRunner deployRunner,
         ILogger<AgentHubConnection> logger)
     {
         _deployRunner = deployRunner;
@@ -112,7 +112,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         // No Windows: atalhos, Programas e Recursos e ícone da bandeja com o nome e o logo novos.
         // O app de suporte busca a Personalização a cada abertura, então não precisa de nada.
         if (OperatingSystem.IsWindows() &&
-            _serviceProvider.GetService(typeof(Remotely.Agent.Services.Windows.IWindowsIntegration)) is Remotely.Agent.Services.Windows.IWindowsIntegration integration)
+            _serviceProvider.GetService(typeof(Monitaris.Agent.Services.Windows.IWindowsIntegration)) is Monitaris.Agent.Services.Windows.IWindowsIntegration integration)
         {
             await integration.Ensure();
         }
@@ -233,7 +233,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
                 });
 
                 ResumePendingMemoryTest();
-                Remotely.Agent.Services.SystemTools.LegacyTermsCleanup.Run();
+                Monitaris.Agent.Services.SystemTools.LegacyTermsCleanup.Run();
 
                 await _hubConnection.SendAsync("CheckForPendingScriptRuns");
                 await _hubConnection.SendAsync("CheckForPendingRemoteControlSessions");
@@ -459,7 +459,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return new DeviceEventResult { Error = "Servidor não verificado." };
         }
 
-        return await Task.Run(() => Remotely.Agent.Services.Events.DeviceEventReader.Read(query), cancellationToken);
+        return await Task.Run(() => Monitaris.Agent.Services.Events.DeviceEventReader.Read(query), cancellationToken);
     }
 
     public async Task<DeviceProcessList> GetProcesses(int cpuSampleMilliseconds, CancellationToken cancellationToken)
@@ -471,7 +471,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
         try
         {
-            return await Remotely.Agent.Services.SystemTools.ProcessManager.List(cpuSampleMilliseconds, cancellationToken);
+            return await Monitaris.Agent.Services.SystemTools.ProcessManager.List(cpuSampleMilliseconds, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -487,7 +487,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return Task.FromResult(DeviceCommandResult.Fail("Servidor não verificado."));
         }
 
-        var result = Remotely.Agent.Services.SystemTools.ProcessManager.Kill(processId, expectedName, entireTree);
+        var result = Monitaris.Agent.Services.SystemTools.ProcessManager.Kill(processId, expectedName, entireTree);
         _logger.LogInformation("Kill process {name} ({pid}) requested by the server. {message}", expectedName, processId, result.Message);
         return Task.FromResult(result);
     }
@@ -499,7 +499,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return new DeviceServiceList { Error = "Servidor não verificado." };
         }
 
-        return await Task.Run(() => Remotely.Agent.Services.SystemTools.ServiceManager.List(), cancellationToken);
+        return await Task.Run(() => Monitaris.Agent.Services.SystemTools.ServiceManager.List(), cancellationToken);
     }
 
     public async Task<DeviceCommandResult> ControlService(string serviceName, string action, CancellationToken cancellationToken)
@@ -509,7 +509,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
 
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.ServiceManager.Control(serviceName, action), cancellationToken);
+        var result = await Task.Run(() => Monitaris.Agent.Services.SystemTools.ServiceManager.Control(serviceName, action), cancellationToken);
         _logger.LogInformation("Service {service} {action} requested by the server. {message}", serviceName, action, result.Message);
         return result;
     }
@@ -521,7 +521,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
 
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.ServiceManager.SetStartup(serviceName, startupType), cancellationToken);
+        var result = await Task.Run(() => Monitaris.Agent.Services.SystemTools.ServiceManager.SetStartup(serviceName, startupType), cancellationToken);
         _logger.LogInformation("Service {service} startup set to {startup} by the server. {message}", serviceName, startupType, result.Message);
         return result;
     }
@@ -533,7 +533,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return new DeviceLocationReading { Error = "Servidor não verificado." };
         }
         _logger.LogInformation("Location requested by the server (enable service: {enable}).", enableService);
-        return await Remotely.Agent.Services.SystemTools.LocationManager.GetLocation(enableService, cancellationToken);
+        return await Monitaris.Agent.Services.SystemTools.LocationManager.GetLocation(enableService, cancellationToken);
     }
 
     public async Task<DeviceCommandResult> LockDevice(CancellationToken cancellationToken)
@@ -543,7 +543,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
         _logger.LogInformation("Lock requested by the server.");
-        return await Task.Run(Remotely.Agent.Services.SystemTools.LocationManager.Lock, cancellationToken);
+        return await Task.Run(Monitaris.Agent.Services.SystemTools.LocationManager.Lock, cancellationToken);
     }
 
     public async Task<DeviceCommandResult> SetLostMode(LostModeRequest request, CancellationToken cancellationToken)
@@ -553,7 +553,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
         _logger.LogInformation("Lost mode {state} requested by the server.", request.Enabled ? "on" : "off");
-        return await Task.Run(() => Remotely.Agent.Services.SystemTools.LocationManager.SetLostMode(request), cancellationToken);
+        return await Task.Run(() => Monitaris.Agent.Services.SystemTools.LocationManager.SetLostMode(request), cancellationToken);
     }
 
     public async Task<RemoteWipeResult> WipeDevice(RemoteWipeRequest request, CancellationToken cancellationToken)
@@ -564,7 +564,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
         _logger.LogWarning("Remote wipe {id} ({mode}) requested by the server: user files {user}, browser data {browser}, {paths} extra path(s).",
             request.RequestId, request.Mode, request.UserFiles, request.BrowserData, request.Paths.Count);
-        var result = await Remotely.Agent.Services.SystemTools.WipeManager.Run(request);
+        var result = await Monitaris.Agent.Services.SystemTools.WipeManager.Run(request);
         _logger.LogWarning("Remote wipe {id} finished: {message}", request.RequestId, result.Message);
         return result;
     }
@@ -575,7 +575,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         {
             return new DeviceComplianceReport { Error = "Servidor não verificado." };
         }
-        return await Task.Run(() => Remotely.Agent.Services.SystemTools.ComplianceManager.Collect(includeRecoveryKeys), cancellationToken);
+        return await Task.Run(() => Monitaris.Agent.Services.SystemTools.ComplianceManager.Collect(includeRecoveryKeys), cancellationToken);
     }
 
     public async Task<DeviceAccountsInfo> GetAccounts(CancellationToken cancellationToken)
@@ -584,7 +584,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         {
             return new DeviceAccountsInfo { Error = "Servidor não verificado." };
         }
-        return await Task.Run(Remotely.Agent.Services.SystemTools.AccountManager.GetInfo, cancellationToken);
+        return await Task.Run(Monitaris.Agent.Services.SystemTools.AccountManager.GetInfo, cancellationToken);
     }
 
     public async Task<DeviceCommandResult> EditAccount(DeviceAccountEdit edit, CancellationToken cancellationToken)
@@ -593,7 +593,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         {
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.AccountManager.Edit(edit), cancellationToken);
+        var result = await Task.Run(() => Monitaris.Agent.Services.SystemTools.AccountManager.Edit(edit), cancellationToken);
         // A senha nunca vai para o log.
         _logger.LogInformation("Account change requested by the server: {edit}. {message}", edit.Describe(), result.Message);
         return result;
@@ -615,7 +615,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         {
             if (OperatingSystem.IsWindows())
             {
-                return Remotely.Agent.Services.SystemTools.RegistryManager.List(path);
+                return Monitaris.Agent.Services.SystemTools.RegistryManager.List(path);
             }
             return new DeviceRegistryListing { Error = "O registro só existe no Windows." };
         }, cancellationToken);
@@ -633,12 +633,12 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(Remotely.Shared.Models.RegistryRules.SearchSeconds + 5));
+        timeout.CancelAfter(TimeSpan.FromSeconds(Monitaris.Shared.Models.RegistryRules.SearchSeconds + 5));
         return await Task.Run(() =>
         {
             if (OperatingSystem.IsWindows())
             {
-                return Remotely.Agent.Services.SystemTools.RegistryManager.Search(path, text, searchData, timeout.Token);
+                return Monitaris.Agent.Services.SystemTools.RegistryManager.Search(path, text, searchData, timeout.Token);
             }
             return new DeviceRegistrySearchResult { Error = "O registro só existe no Windows." };
         }, cancellationToken);
@@ -659,7 +659,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         {
             if (OperatingSystem.IsWindows())
             {
-                return Remotely.Agent.Services.SystemTools.RegistryManager.Edit(edit);
+                return Monitaris.Agent.Services.SystemTools.RegistryManager.Edit(edit);
             }
             return DeviceCommandResult.Fail("O registro só existe no Windows.");
         }, cancellationToken);
@@ -683,7 +683,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         {
             if (OperatingSystem.IsWindows())
             {
-                return Remotely.Agent.Services.SystemTools.RegistryManager.Export(path);
+                return Monitaris.Agent.Services.SystemTools.RegistryManager.Export(path);
             }
             return new DeviceRegistryExport { Error = "O registro só existe no Windows." };
         }, cancellationToken);
@@ -696,7 +696,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return new DeviceDirectoryListing { Error = "Servidor não verificado." };
         }
 
-        return await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.List(path), cancellationToken);
+        return await Task.Run(() => Monitaris.Agent.Services.SystemTools.FileManager.List(path), cancellationToken);
     }
 
     public async Task<DeviceCommandResult> CreateFolder(string parentPath, string name, CancellationToken cancellationToken)
@@ -706,7 +706,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
 
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.CreateFolder(parentPath, name), cancellationToken);
+        var result = await Task.Run(() => Monitaris.Agent.Services.SystemTools.FileManager.CreateFolder(parentPath, name), cancellationToken);
         _logger.LogInformation("Create folder {name} in {parent} requested by the server. {message}", name, parentPath, result.Message);
         return result;
     }
@@ -718,7 +718,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
 
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.Rename(path, newName), cancellationToken);
+        var result = await Task.Run(() => Monitaris.Agent.Services.SystemTools.FileManager.Rename(path, newName), cancellationToken);
         _logger.LogInformation("Rename {path} to {name} requested by the server. {message}", path, newName, result.Message);
         return result;
     }
@@ -730,7 +730,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return DeviceCommandResult.Fail("Servidor não verificado.");
         }
 
-        var result = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.Delete(paths ?? []), cancellationToken);
+        var result = await Task.Run(() => Monitaris.Agent.Services.SystemTools.FileManager.Delete(paths ?? []), cancellationToken);
         _logger.LogInformation("Delete {paths} requested by the server. {message}", string.Join(", ", paths ?? []), result.Message);
         return result;
     }
@@ -742,13 +742,13 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             return new DeviceFileDownload { Message = "Servidor não verificado." };
         }
 
-        Remotely.Agent.Services.SystemTools.FileManager.PreparedUpload? prepared = null;
+        Monitaris.Agent.Services.SystemTools.FileManager.PreparedUpload? prepared = null;
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(TimeSpan.FromMinutes(10));
 
-            prepared = await Task.Run(() => Remotely.Agent.Services.SystemTools.FileManager.Prepare(path, cts.Token), cts.Token);
+            prepared = await Task.Run(() => Monitaris.Agent.Services.SystemTools.FileManager.Prepare(path, cts.Token), cts.Token);
 
             using var client = _httpFactory.CreateClient();
             client.Timeout = TimeSpan.FromMinutes(10);
@@ -802,11 +802,11 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         }
         finally
         {
-            Remotely.Agent.Services.SystemTools.FileManager.TryDelete(prepared?.TempFile);
+            Monitaris.Agent.Services.SystemTools.FileManager.TryDelete(prepared?.TempFile);
         }
     }
 
-    public Task RunDeployment(Remotely.Shared.Models.Deploy.DeployInstruction instruction)
+    public Task RunDeployment(Monitaris.Shared.Models.Deploy.DeployInstruction instruction)
     {
         if (!_isServerVerified)
         {
@@ -828,7 +828,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         return Task.CompletedTask;
     }
 
-    private Task SendDeployProgress(Remotely.Shared.Models.Deploy.DeployProgress progress)
+    private Task SendDeployProgress(Monitaris.Shared.Models.Deploy.DeployProgress progress)
     {
         if (_hubConnection?.State != HubConnectionState.Connected)
         {
@@ -837,7 +837,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         return _hubConnection.SendAsync("DeployProgress", progress);
     }
 
-    private async Task<bool> SendDeployReport(Remotely.Shared.Models.Deploy.DeployReport report)
+    private async Task<bool> SendDeployReport(Monitaris.Shared.Models.Deploy.DeployReport report)
     {
         if (_hubConnection?.State != HubConnectionState.Connected)
         {
@@ -880,7 +880,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
             // Já terminou.
         }
 
-        Remotely.Agent.Services.Diagnostics.DiagnosticsRunner.CancelPendingMemoryTest();
+        Monitaris.Agent.Services.Diagnostics.DiagnosticsRunner.CancelPendingMemoryTest();
         return Task.CompletedTask;
     }
 
@@ -1129,7 +1129,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
         try
         {
             using var process = System.Diagnostics.Process.GetProcessById(processId);
-            var expected = Path.GetFileNameWithoutExtension(Remotely.Shared.Utilities.EnvironmentHelper.DesktopExecutableFileName);
+            var expected = Path.GetFileNameWithoutExtension(Monitaris.Shared.Utilities.EnvironmentHelper.DesktopExecutableFileName);
             if (!string.Equals(process.ProcessName, expected, StringComparison.OrdinalIgnoreCase) || process.SessionId <= 0)
             {
                 return null;
@@ -1574,7 +1574,7 @@ public class AgentHubConnection : IAgentHubConnection, IDisposable
 
         _hubConnection.On<string, DeviceRegistryExport>(nameof(ExportRegistry), path => ExportRegistry(path, CancellationToken.None));
 
-        _hubConnection.On<Remotely.Shared.Models.Deploy.DeployInstruction>(nameof(RunDeployment), RunDeployment);
+        _hubConnection.On<Monitaris.Shared.Models.Deploy.DeployInstruction>(nameof(RunDeployment), RunDeployment);
 
         _hubConnection.On<string>(nameof(CancelDeployment), CancelDeployment);
 

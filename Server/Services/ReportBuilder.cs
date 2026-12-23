@@ -1,13 +1,13 @@
-using Remotely.Server.Components.Devices;
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Diagnostics;
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Server.Components.Devices;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Inventory;
 using System.Globalization;
 using System.Net;
 using System.Text;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Relatórios para exportar e enviar por e-mail (HTML para imprimir/PDF e e-mail,
@@ -123,7 +123,7 @@ public static class ReportBuilder
         </head>
         <body>
         {body}
-        <div class="footer">Gerado pelo Remotely em {DateTimeOffset.Now.ToLocalTime():dd/MM/yyyy HH:mm}.</div>
+        <div class="footer">Gerado pelo Monitaris em {DateTimeOffset.Now.ToLocalTime():dd/MM/yyyy HH:mm}.</div>
         </body>
         </html>
         """;

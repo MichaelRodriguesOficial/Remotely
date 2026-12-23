@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Interfaces;
+﻿namespace Monitaris.Shared.Interfaces;
 
 public interface IViewerHubClient
 {

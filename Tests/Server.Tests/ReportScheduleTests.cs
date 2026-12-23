@@ -2,10 +2,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Server.Data;
-using Remotely.Server.Services.Reports;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
+using Monitaris.Server.Data;
+using Monitaris.Server.Services.Reports;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
 using System;
 using System.Linq;
 using System.Net;
@@ -13,7 +13,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class ReportScheduleTests

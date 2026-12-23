@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Utilities;
-using Remotely.Shared.Services;
+using Monitaris.Desktop.Shared.Utilities;
+using Monitaris.Shared.Services;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 /// <summary>
 /// Mantém atualizado o app de suporte baixado do painel ("Apenas executar"). A cópia que vem com o agente
@@ -22,7 +22,7 @@ public interface ISelfUpdater
 public class SelfUpdater(IAppState appState, ILogger<SelfUpdater> logger) : ISelfUpdater
 {
     /// <summary>Marca o processo aberto pela própria atualização (não tenta de novo: evita laço).</summary>
-    public const string UpdatedEnvironmentVariable = "REMOTELY_SELF_UPDATED";
+    public const string UpdatedEnvironmentVariable = "MONITARIS_SELF_UPDATED";
 
     private const long MinimumAppBytes = 5 * 1024 * 1024;
 

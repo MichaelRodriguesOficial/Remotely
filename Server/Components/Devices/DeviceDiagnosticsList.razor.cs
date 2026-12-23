@@ -1,14 +1,14 @@
 using Microsoft.AspNetCore.Components;
-using Remotely.Server.Components.Devices;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models;
-using Remotely.Server.Models.Messages;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Server.Components.Devices;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models;
+using Monitaris.Server.Models.Messages;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Diagnostics;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 /// <summary>
 /// Modo Diagnóstico da tela Dispositivos: situação de todos os computadores pelos diagnósticos
@@ -394,7 +394,7 @@ public partial class DeviceDiagnosticsList : AuthComponentBase, IDisposable
             return;
         }
 
-        User.UserOptions ??= new Remotely.Shared.Models.RemotelyUserOptions();
+        User.UserOptions ??= new Monitaris.Shared.Models.MonitarisUserOptions();
         User.UserOptions.DiagnosticColumns = _visibleColumns.SequenceEqual(DefaultColumns()) ? null : _visibleColumns.ToList();
         await DataService.UpdateUserOptions($"{User.UserName}", User.UserOptions);
     }

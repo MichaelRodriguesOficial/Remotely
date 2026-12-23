@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Helpers;
+﻿namespace Monitaris.Shared.Helpers;
 
 public static class Disposer
 {

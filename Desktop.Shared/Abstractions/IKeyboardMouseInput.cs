@@ -1,7 +1,7 @@
-﻿using Remotely.Desktop.Shared.Enums;
-using Remotely.Desktop.Shared.Services;
+﻿using Monitaris.Desktop.Shared.Enums;
+using Monitaris.Desktop.Shared.Services;
 
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 public interface IKeyboardMouseInput
 {

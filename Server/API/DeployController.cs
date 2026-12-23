@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Deploy;
-using Remotely.Shared.Models;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Deploy;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Deploy;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Deploy: pacotes da biblioteca, distribuições e o andamento em cada computador.</summary>
 [ApiController]
@@ -124,7 +124,7 @@ public class DeployController(IDeployService deploy, IDeployDispatcher dispatche
         }
 
         // Scripts rodam em nome de uma pessoa: a logada ou quem criou a chave (precisa ainda ser da organização).
-        RemotelyUser? user = null;
+        MonitarisUser? user = null;
         if (ApiCallerInfo.UserName(this) is { } userName)
         {
             var userResult = await dataService.GetUserByName(userName);

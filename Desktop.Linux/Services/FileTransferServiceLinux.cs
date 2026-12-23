@@ -1,16 +1,16 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.Shared.ViewModels;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.ViewModels;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
-using Remotely.Desktop.UI.Controls.Dialogs;
-using Remotely.Desktop.UI.Views;
-using Remotely.Desktop.UI.Services;
+using Monitaris.Desktop.UI.Controls.Dialogs;
+using Monitaris.Desktop.UI.Views;
+using Monitaris.Desktop.UI.Services;
 using System.Threading;
 using System.IO;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Desktop.Linux.Services;
+namespace Monitaris.Desktop.Linux.Services;
 
 public class FileTransferServiceLinux : IFileTransferService
 {

@@ -1,7 +1,7 @@
 {
-  "id": "Remotely Remote Control",
-  "name": "Remotely Remote Control",
-  "short_name": "Remotely Remote Control",
+  "id": "Monitaris Remote Control",
+  "name": "Monitaris Remote Control",
+  "short_name": "Monitaris Remote Control",
   "start_url": "./viewer",
   "display": "standalone",
   "background_color": "black",
@@ -10,12 +10,12 @@
   "description": "Remote access tools designed to get things done quickly.",
   "icons": [
     {
-      "src": "./images/Remotely_Icon_128.png",
+      "src": "./images/Monitaris_Icon_128.png",
       "sizes": "128x128",
       "type": "image/png"
     },
     {
-      "src": "./images/Remotely_Icon_512.png",
+      "src": "./images/Monitaris_Icon_512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

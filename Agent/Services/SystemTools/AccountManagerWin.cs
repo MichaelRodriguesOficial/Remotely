@@ -1,4 +1,4 @@
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Collections.Generic;
 using System.DirectoryServices.AccountManagement;
@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>Aba Contas no Windows: contas locais (como no lusrmgr), sessões abertas e perfis.</summary>
 [SupportedOSPlatform("windows")]

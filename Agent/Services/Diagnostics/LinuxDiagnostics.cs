@@ -1,12 +1,12 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using static Remotely.Agent.Services.Diagnostics.DiagnosticHelpers;
+using static Monitaris.Agent.Services.Diagnostics.DiagnosticHelpers;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>Testes do Linux (smartctl, /sys, /proc).</summary>
 internal static class LinuxDiagnostics

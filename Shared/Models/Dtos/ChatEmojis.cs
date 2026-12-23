@@ -1,4 +1,4 @@
-namespace Remotely.Shared.Models.Dtos;
+namespace Monitaris.Shared.Models.Dtos;
 
 /// <summary>
 /// Emojis do chat, em grupos, para o painel, o app do usuário e o visualizador

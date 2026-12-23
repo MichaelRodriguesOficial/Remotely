@@ -6,8 +6,8 @@
 @inject IJsInterop JsInterop
 @inject IPanelBrandingNotifier BrandingNotifier
 @inject IAgentBrandingNotifier AgentBrandingNotifier
-@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
-@using Remotely.Server.Models
+@inject Monitaris.Server.Services.Audit.IAuditLog AuditLog
+@using Monitaris.Server.Models
 @using System.Text.Json
 
 <PageHeader Title="Personalização do painel e do app"
@@ -68,7 +68,7 @@ else
                             <div class="br2-icon">
                                 <img class="br2-icon-img" alt="Ícone" src="@IconSrc" />
                                 <div class="br2-icon-info">
-                                    <strong>@(HasCustomIcon ? "Ícone próprio" : "Ícone padrão do Remotely")</strong>
+                                    <strong>@(HasCustomIcon ? "Ícone próprio" : "Ícone padrão do Monitaris")</strong>
                                     @if (!string.IsNullOrEmpty(_iconInfo))
                                     {
                                         <small>@_iconInfo</small>
@@ -352,7 +352,7 @@ else
     private byte[] CurrentIcon => _removeIcon ? [] : _newIcon ?? _savedIcon;
     private bool HasCustomIcon => CurrentIcon.Length > 0;
     private bool PanelLogo => _texts.PanelShowLogo && HasCustomIcon;
-    private string IconSrc => HasCustomIcon ? $"data:image/png;base64,{Convert.ToBase64String(CurrentIcon)}" : "/images/Remotely_Icon.png";
+    private string IconSrc => HasCustomIcon ? $"data:image/png;base64,{Convert.ToBase64String(CurrentIcon)}" : "/images/Monitaris_Icon.png";
     private bool IsDirty => _newIcon is not null || _removeIcon || Snapshot() != _snapshot;
 
     protected override async Task OnInitializedAsync()
@@ -545,7 +545,7 @@ else
     {
         EnsureUserSet();
         var result = await JsInterop.Confirm(new ConfirmOptions("Restaurar personalização",
-            "O nome, o ícone, a cor e todos os textos (pedido de acesso, sessão, chat, modo perdido e tela de entrada) voltam ao padrão do Remotely.",
+            "O nome, o ícone, a cor e todos os textos (pedido de acesso, sessão, chat, modo perdido e tela de entrada) voltam ao padrão do Monitaris.",
             "Restaurar", Icon: "fa-solid fa-rotate-left"));
         if (result)
         {

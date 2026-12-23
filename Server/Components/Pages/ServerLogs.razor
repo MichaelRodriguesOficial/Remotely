@@ -308,7 +308,7 @@
     private async Task DownloadFiltered()
     {
         var text = string.Join(Environment.NewLine, Filtered().Reverse().Select(x => x.Raw));
-        await JsInterop.DownloadFile($"Remotely_Logs-{DateTime.Now:yyyy-MM-dd-HH-mm}.txt", "text/plain", System.Text.Encoding.UTF8.GetBytes(text));
+        await JsInterop.DownloadFile($"Monitaris_Logs-{DateTime.Now:yyyy-MM-dd-HH-mm}.txt", "text/plain", System.Text.Encoding.UTF8.GetBytes(text));
     }
 
     private async Task ClearAllLogs()

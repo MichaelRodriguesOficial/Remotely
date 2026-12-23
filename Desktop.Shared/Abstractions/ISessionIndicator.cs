@@ -1,4 +1,4 @@
-﻿namespace Remotely.Desktop.Shared.Abstractions;
+﻿namespace Monitaris.Desktop.Shared.Abstractions;
 
 public interface ISessionIndicator
 {

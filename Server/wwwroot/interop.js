@@ -50,7 +50,7 @@ window.openWindow = (url, target) => {
 
 
 // Baixa um arquivo gerado no servidor (exportações).
-window.remotelyDownloadFile = (fileName, contentType, base64) => {
+window.monitarisDownloadFile = (fileName, contentType, base64) => {
     const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: contentType }));
     const link = document.createElement("a");
@@ -64,7 +64,7 @@ window.remotelyDownloadFile = (fileName, contentType, base64) => {
 
 // Abre a impressão de um relatório HTML (o navegador oferece "Salvar como PDF").
 // O relatório fica num iframe isolado, sem scripts.
-window.remotelyPrintHtml = (html) => {
+window.monitarisPrintHtml = (html) => {
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-modals allow-same-origin");
     frame.style.position = "fixed";
@@ -84,7 +84,7 @@ window.remotelyPrintHtml = (html) => {
     document.body.appendChild(frame);
 };
 
-window.remotelyScrollIntoView = (id) => {
+window.monitarisScrollIntoView = (id) => {
     const el = document.getElementById(id);
     if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -93,7 +93,7 @@ window.remotelyScrollIntoView = (id) => {
 
 // Tema: "dark", "light" ou "system" (segue o sistema operacional e muda junto com ele).
 // Os dois CSS do Bootstrap estão na página; aqui só muda qual vale e a classe do body. Sem recarregar.
-window.remotelyTheme = (() => {
+window.monitarisTheme = (() => {
     const query = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
     let mode = "dark";
 
@@ -196,7 +196,7 @@ document.addEventListener("keydown", (ev) => {
 }, true);
 
 // Envia um formulário da página (ex.: sair do painel depois de excluir a própria organização).
-window.remotelySubmitForm = function (id) {
+window.monitarisSubmitForm = function (id) {
     const form = document.getElementById(id);
     if (form) {
         form.submit();

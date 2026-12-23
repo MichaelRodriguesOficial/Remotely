@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -12,11 +12,11 @@ using System.Security;
 using System.Security.Principal;
 using System.Threading;
 
-namespace Remotely.Agent.Services.SystemTools;
+namespace Monitaris.Agent.Services.SystemTools;
 
 /// <summary>
 /// Aba Registro: lê, busca, edita e exporta o registro do Windows (visão de 64 bits).
-/// Antes de apagar ou sobrescrever algo, guarda uma cópia .reg em ProgramData\Remotely\RegistryBackups.
+/// Antes de apagar ou sobrescrever algo, guarda uma cópia .reg em ProgramData\Monitaris\RegistryBackups.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class RegistryManager
@@ -24,7 +24,7 @@ public static class RegistryManager
     private static readonly TimeSpan BackupRetention = TimeSpan.FromDays(30);
 
     public static string BackupFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Remotely", "RegistryBackups");
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Monitaris", "RegistryBackups");
 
     public static DeviceRegistryListing List(string? path)
     {

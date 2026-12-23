@@ -1,6 +1,6 @@
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Server.Models.Messages;
+namespace Monitaris.Server.Models.Messages;
 
 public record ChatReceivedMessage(
     string DeviceId,

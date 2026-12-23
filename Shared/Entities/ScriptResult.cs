@@ -1,10 +1,10 @@
-﻿using Remotely.Shared.DtoEntityBases;
+﻿using Monitaris.Shared.DtoEntityBases;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 public class ScriptResult : ScriptResultBase
 {

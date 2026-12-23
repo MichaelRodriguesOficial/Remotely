@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace Remotely.Shared.Models.Diagnostics;
+namespace Monitaris.Shared.Models.Diagnostics;
 
 /// <summary>Dados de uma bateria juntados do relatório do powercfg, do WMI ou do /sys (Linux).</summary>
 public sealed class BatteryHealthData

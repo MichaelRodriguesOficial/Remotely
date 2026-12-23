@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Auth;
-using Remotely.Server.Data;
-using Remotely.Shared.Models;
-using Remotely.Shared.Models.Inventory;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Data;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Models.Inventory;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 /// <summary>Inventário resumido de todos os computadores e busca de programas instalados.</summary>
 [ApiController]

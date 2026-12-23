@@ -1,8 +1,8 @@
-﻿using Remotely.Shared.Enums;
+﻿using Monitaris.Shared.Enums;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.Entities;
+namespace Monitaris.Shared.Entities;
 
 public class ScriptRun
 {

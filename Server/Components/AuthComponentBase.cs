@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Remotely.Server.Components;
+namespace Monitaris.Server.Components;
 
 [Authorize]
 public class AuthComponentBase : MessengerSubscriber
@@ -18,9 +18,9 @@ public class AuthComponentBase : MessengerSubscriber
     /// <summary>
     /// Permissões do usuário logado conforme o perfil de acesso (administradores têm todas).
     /// </summary>
-    protected Remotely.Server.Models.UserPermissions Permissions => AccessProfiles.GetPermissions(User);
+    protected Monitaris.Server.Models.UserPermissions Permissions => AccessProfiles.GetPermissions(User);
 
-    protected RemotelyUser? User { get; private set; }
+    protected MonitarisUser? User { get; private set; }
 
     protected string? UserName => User?.UserName;
 

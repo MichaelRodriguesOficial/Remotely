@@ -1,9 +1,9 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Services;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.UI.Services;
+using Monitaris.Desktop.UI.Services;
 
-namespace Remotely.Desktop.Linux.Services;
+namespace Monitaris.Desktop.Linux.Services;
 
 public class ShutdownServiceLinux : IShutdownService
 {

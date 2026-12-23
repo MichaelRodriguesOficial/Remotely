@@ -1,4 +1,4 @@
-﻿namespace Remotely.Server.Models;
+﻿namespace Monitaris.Server.Models;
 
 public class ModalButton
 {

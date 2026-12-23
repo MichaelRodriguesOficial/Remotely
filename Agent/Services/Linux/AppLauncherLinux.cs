@@ -1,12 +1,12 @@
 ﻿using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
-using Remotely.Agent.Interfaces;
-using Remotely.Shared.Extensions;
-using Remotely.Shared.Models;
-using Remotely.Shared.Primitives;
-using Remotely.Shared.Protocol;
-using Remotely.Shared.Services;
-using Remotely.Shared.Utilities;
+using Monitaris.Agent.Interfaces;
+using Monitaris.Shared.Extensions;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Primitives;
+using Monitaris.Shared.Protocol;
+using Monitaris.Shared.Services;
+using Monitaris.Shared.Utilities;
 using System;
 using System.Diagnostics;
 using System.Collections.Generic;
@@ -15,7 +15,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Services.Linux;
+namespace Monitaris.Agent.Services.Linux;
 
 
 public class AppLauncherLinux : IAppLauncher

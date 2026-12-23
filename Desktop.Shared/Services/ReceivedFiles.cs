@@ -1,7 +1,7 @@
 using System.Globalization;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 /// <summary>Regras comuns para salvar arquivos vindos do visualizador e listar pastas (Windows e Linux).</summary>
 public static class ReceivedFiles

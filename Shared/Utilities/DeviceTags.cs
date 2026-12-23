@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Tags dos computadores: guardadas num texto só ("Financeiro, Notebook, Térreo"), mas tratadas

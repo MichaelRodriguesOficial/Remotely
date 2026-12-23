@@ -1,10 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Remotely.Server.Services;
-using Remotely.Shared;
-using Remotely.Shared.Utilities;
+using Monitaris.Server.Services;
+using Monitaris.Shared;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Server.Auth;
+namespace Monitaris.Server.Auth;
 
 /// <summary>
 /// Admits any signed-in user, a valid API key, or an unexpired token.

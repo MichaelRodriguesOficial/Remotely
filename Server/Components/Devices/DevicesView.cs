@@ -1,4 +1,4 @@
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 /// <summary>Modos da tela Dispositivos.</summary>
 public static class DevicesView

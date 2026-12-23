@@ -1,20 +1,20 @@
-﻿using Remotely.Server.Models;
+﻿using Monitaris.Server.Models;
 #nullable enable
-using Remotely.Server.Services;
+using Monitaris.Server.Services;
 using Bitbound.SimpleMessenger;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Server.Hubs;
-using Remotely.Server.Services.Stores;
-using Remotely.Server.Tests.Mocks;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Extensions;
-using Remotely.Shared.Interfaces;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Server.Tests.Mocks;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Extensions;
+using Monitaris.Shared.Interfaces;
 using System.Threading.Tasks;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class CircuitConnectionTests
@@ -53,7 +53,7 @@ public class CircuitConnectionTests
         _logger = new Mock<ILogger<CircuitConnection>>();
         _accessProfiles = new Mock<IAccessProfileService>();
         _accessProfiles
-            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Setup(x => x.GetPermissions(It.IsAny<MonitarisUser?>()))
             .Returns(UserPermissions.Full);
 
         _circuitConnection = new CircuitConnection(

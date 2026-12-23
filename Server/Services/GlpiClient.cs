@@ -1,10 +1,10 @@
-using Remotely.Server.Models;
+using Monitaris.Server.Models;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Registra no GLPI (API REST) o que foi feito numa sessão de controle remoto: acompanhamento num

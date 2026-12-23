@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace Remotely.Agent.Services.Deploy;
+namespace Monitaris.Agent.Services.Deploy;
 
 /// <summary>
 /// Acha o winget.exe. O agente roda como sistema, e o "winget" do PATH só existe para os usuários:

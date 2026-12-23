@@ -1,5 +1,5 @@
 @inherits AuthComponentBase
-@using Remotely.Server.Services.Dashboard
+@using Monitaris.Server.Services.Dashboard
 @using System.Globalization
 @inject IDashboardService DashboardService
 @inject IDataService DataService
@@ -10,7 +10,7 @@
     <Actions>
         <select class="form-select db-group" aria-label="Grupo" value="@_groupId" @onchange="OnGroupChanged">
             <option value="">Todos os grupos</option>
-            <option value="@Remotely.Server.Services.Dashboard.DashboardService.NoGroup">Sem grupo</option>
+            <option value="@Monitaris.Server.Services.Dashboard.DashboardService.NoGroup">Sem grupo</option>
             @foreach (var group in _groups)
             {
                 <option value="@group.ID">@group.Name</option>
@@ -47,7 +47,7 @@ else
             <i class="fa-solid fa-hard-drive"></i>
             <strong>@d.LowDisk</strong>
             <span>Disco quase cheio</span>
-            <small>menos de @Remotely.Server.Services.Dashboard.DashboardService.LowDiskPercent.ToString(CultureInfo.InvariantCulture)% livre</small>
+            <small>menos de @Monitaris.Server.Services.Dashboard.DashboardService.LowDiskPercent.ToString(CultureInfo.InvariantCulture)% livre</small>
         </a>
         <a class="db-kpi @(d.OutdatedAgents > 0 ? "warn" : "")" href="/diagnostics">
             <i class="fa-solid fa-rotate"></i>
@@ -65,7 +65,7 @@ else
             <i class="fa-solid fa-desktop"></i>
             <strong>@d.SessionsToday</strong>
             <span>Acessos remotos hoje</span>
-            <small>@d.SessionsByDay.Sum(x => x.Values.Sum()) nos últimos @Remotely.Server.Services.Dashboard.DashboardService.Days dias</small>
+            <small>@d.SessionsByDay.Sum(x => x.Values.Sum()) nos últimos @Monitaris.Server.Services.Dashboard.DashboardService.Days dias</small>
         </a>
     </section>
 

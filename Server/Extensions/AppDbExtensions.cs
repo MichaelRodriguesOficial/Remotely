@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Data;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Extensions;
+namespace Monitaris.Server.Extensions;
 
 public static class AppDbExtensions
 {

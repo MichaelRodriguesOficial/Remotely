@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using Remotely.Shared.Utilities;
-using static Remotely.Desktop.Win.Services.Video.MfInterop;
+using Monitaris.Shared.Utilities;
+using static Monitaris.Desktop.Win.Services.Video.MfInterop;
 
-namespace Remotely.Desktop.Win.Services.Video;
+namespace Monitaris.Desktop.Win.Services.Video;
 
 /// <summary>
 /// Codificador H.264 pelo Media Foundation do Windows (o mesmo das chamadas de vídeo do Windows).

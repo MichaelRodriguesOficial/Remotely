@@ -1,8 +1,8 @@
-﻿using Remotely.Server.Models;
+﻿using Monitaris.Server.Models;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 public interface IDesktopStreamCache
 {

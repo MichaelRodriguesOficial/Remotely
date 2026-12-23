@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace Remotely.Shared.Utilities;
+namespace Monitaris.Shared.Utilities;
 
 /// <summary>
 /// Som do computador para o visualizador: PCM de 16 bits compactado em IMA ADPCM (4 bits por amostra).

@@ -5,10 +5,10 @@
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
-@using Remotely.Server.Data
+@using Monitaris.Server.Data
 
-@inject UserManager<RemotelyUser> UserManager
-@inject IEmailSender<RemotelyUser> EmailSender
+@inject UserManager<MonitarisUser> UserManager
+@inject IEmailSender<MonitarisUser> EmailSender
 @inject IdentityUserAccessor UserAccessor
 @inject NavigationManager NavigationManager
 
@@ -61,7 +61,7 @@
 
 @code {
     private string? message;
-    private RemotelyUser user = default!;
+    private MonitarisUser user = default!;
     private string? email;
     private bool isEmailConfirmed;
 

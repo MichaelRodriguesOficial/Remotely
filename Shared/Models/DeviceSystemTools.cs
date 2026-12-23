@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 /// <summary>Um processo em execução no computador (aba Processos).</summary>
 public class DeviceProcessInfo
@@ -44,10 +44,10 @@ public class DeviceServiceInfo
     public string DisplayName { get; set; } = string.Empty;
     public string? Description { get; set; }
 
-    /// <summary>Um de <see cref="Remotely.Shared.Protocol.ServiceStates"/>.</summary>
+    /// <summary>Um de <see cref="Monitaris.Shared.Protocol.ServiceStates"/>.</summary>
     public string State { get; set; } = string.Empty;
 
-    /// <summary>Um de <see cref="Remotely.Shared.Protocol.ServiceStartupTypes"/>.</summary>
+    /// <summary>Um de <see cref="Monitaris.Shared.Protocol.ServiceStartupTypes"/>.</summary>
     public string StartupType { get; set; } = string.Empty;
 
     /// <summary>Conta com que o serviço roda (Windows).</summary>

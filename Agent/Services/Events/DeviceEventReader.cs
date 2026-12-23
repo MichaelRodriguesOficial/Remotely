@@ -1,4 +1,4 @@
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -7,7 +7,7 @@ using System.Linq;
 using System.Runtime.Versioning;
 using System.Text.Json;
 
-namespace Remotely.Agent.Services.Events;
+namespace Monitaris.Agent.Services.Events;
 
 /// <summary>Lê os eventos pedidos pela aba Eventos: log de eventos do Windows ou journal do Linux.</summary>
 public static class DeviceEventReader

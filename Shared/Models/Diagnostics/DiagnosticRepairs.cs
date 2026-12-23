@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Remotely.Shared.Models.Diagnostics;
+namespace Monitaris.Shared.Models.Diagnostics;
 
 /// <summary>O que o reparo precisa receber além do ID.</summary>
 public enum RepairTargetKind
@@ -92,7 +92,7 @@ public static class DiagnosticRepairs
             "Reinicia com aviso na tela do usuário, agora ou num horário. Conclui atualizações e instalações pendentes.",
             "fa-solid fa-power-off", "o tempo escolhido", RepairTargetKind.RebootTime, Reboots: true, Linux: true),
         new(CancelReboot, "Cancelar reinício agendado",
-            "Cancela um reinício agendado pelo Remotely ou por outro programa.",
+            "Cancela um reinício agendado pelo Monitaris ou por outro programa.",
             "fa-solid fa-ban", "segundos", Linux: true),
         new(DiskScan, "Verificar o disco (chkdsk)",
             "Procura erros no sistema de arquivos sem reiniciar (chkdsk /scan) e corrige o que der com a unidade em uso.",

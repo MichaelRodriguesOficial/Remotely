@@ -2,15 +2,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Stores;
-using Remotely.Server.Tests.Mocks;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
-using Remotely.Shared.Protocol;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Server.Tests.Mocks;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Protocol;
 using Microsoft.AspNetCore.Http;
 using System.IO;
 using System.Linq;
@@ -19,7 +19,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bitbound.SimpleMessenger;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 /// <summary>Abas Processos e Serviços: quem pode pedir e quando o pedido chega ao agente.</summary>
 [TestClass]
@@ -45,7 +45,7 @@ public class SystemToolsTests
         _accessProfiles = new Mock<IAccessProfileService>();
         _toastService = new Mock<IToastService>();
         _accessProfiles
-            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Setup(x => x.GetPermissions(It.IsAny<MonitarisUser?>()))
             .Returns(UserPermissions.Full);
 
         var device = _testData.Org1Device1;
@@ -104,7 +104,7 @@ public class SystemToolsTests
     public async Task KillProcess_RepairsProfileIsEnough_WithoutWarningToast()
     {
         _accessProfiles
-            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Setup(x => x.GetPermissions(It.IsAny<MonitarisUser?>()))
             .Returns(new UserPermissions(false, false, false, true, "Suporte"));
         _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.SystemTools)).Returns(true);
         _agentHub.SingleClientProxyMock
@@ -122,7 +122,7 @@ public class SystemToolsTests
     public async Task ControlService_WithoutPermission_DoesNotReachAgent()
     {
         _accessProfiles
-            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Setup(x => x.GetPermissions(It.IsAny<MonitarisUser?>()))
             .Returns(new UserPermissions(true, true, false, false, "Somente acesso"));
         _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.SystemTools)).Returns(true);
 
@@ -159,7 +159,7 @@ public class SystemToolsTests
     public async Task ListDirectory_RepairsOnlyProfile_IsRefused()
     {
         _accessProfiles
-            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Setup(x => x.GetPermissions(It.IsAny<MonitarisUser?>()))
             .Returns(new UserPermissions(false, false, false, true, "Suporte"));
         _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Files)).Returns(true);
 
@@ -252,7 +252,7 @@ public class SystemToolsTests
     public async Task GetRegistryKey_RepairsProfileIsNotEnough()
     {
         _accessProfiles
-            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Setup(x => x.GetPermissions(It.IsAny<MonitarisUser?>()))
             .Returns(new UserPermissions(false, false, false, true, "Suporte"));
         _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Registry)).Returns(true);
 
@@ -350,7 +350,7 @@ public class SystemToolsTests
     public async Task GetAccounts_RepairsProfileIsNotEnough()
     {
         _accessProfiles
-            .Setup(x => x.GetPermissions(It.IsAny<RemotelyUser?>()))
+            .Setup(x => x.GetPermissions(It.IsAny<MonitarisUser?>()))
             .Returns(new UserPermissions(false, false, false, true, "Suporte"));
         _agentSessionCache.Setup(x => x.HasCapability(_testData.Org1Device1.ID, AgentCapabilities.Accounts)).Returns(true);
 

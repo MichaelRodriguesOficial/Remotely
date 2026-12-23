@@ -1,4 +1,4 @@
-namespace Remotely.Desktop.Shared.Abstractions;
+namespace Monitaris.Desktop.Shared.Abstractions;
 
 /// <summary>
 /// Janela na tela do usuário com os arquivos sendo transferidos, barra de progresso, tempo

@@ -1,6 +1,6 @@
 ﻿@inherits AuthComponentBase
-@using Remotely.Server.Services.Deploy
-@using Remotely.Shared.Models.Deploy
+@using Monitaris.Server.Services.Deploy
+@using Monitaris.Shared.Models.Deploy
 @inject IDeployService DeployService
 @inject IDeployDispatcher Dispatcher
 @inject IDataService DataService
@@ -330,7 +330,7 @@
         _installedOn.ToDictionary(x => x.Key, x => "instalado aqui");
 
     private static bool PackageCanUninstall(DeployPackage package) =>
-        Remotely.Server.Services.Deploy.DeployService.ReadDefinition(package.Definition).Uninstall.Actions.Count > 0;
+        Monitaris.Server.Services.Deploy.DeployService.ReadDefinition(package.Definition).Uninstall.Actions.Count > 0;
 
     private async Task SetOperation(string operation)
     {

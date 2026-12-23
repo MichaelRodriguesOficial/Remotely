@@ -1,15 +1,15 @@
 @page "/Account/Manage"
 
 @using Microsoft.AspNetCore.Identity
-@using Remotely.Server.Data
-@using Remotely.Shared.Models
+@using Monitaris.Server.Data
+@using Monitaris.Shared.Models
 
-@inject UserManager<RemotelyUser> UserManager
-@inject SignInManager<RemotelyUser> SignInManager
+@inject UserManager<MonitarisUser> UserManager
+@inject SignInManager<MonitarisUser> SignInManager
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 @inject IDataService DataService
-@inject Remotely.Server.Services.Audit.IAuditLog AuditLog
+@inject Monitaris.Server.Services.Audit.IAuditLog AuditLog
 
 <PageTitle>Meu perfil</PageTitle>
 
@@ -139,7 +139,7 @@
 </EditForm>
 
 @code {
-    private RemotelyUser user = default!;
+    private MonitarisUser user = default!;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -184,7 +184,7 @@
 
         if (result.Value.Count > 0)
         {
-            await AuditLog.Record(user.OrganizationID, user.UserName, Remotely.Shared.Models.AuditAreas.Users,
+            await AuditLog.Record(user.OrganizationID, user.UserName, Monitaris.Shared.Models.AuditAreas.Users,
                 "Atualizou o próprio cadastro", user.UserName, string.Join(", ", result.Value), true);
         }
 

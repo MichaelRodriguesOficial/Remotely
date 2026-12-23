@@ -6,12 +6,12 @@
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
-@using Remotely.Server.Data
+@using Monitaris.Server.Data
 
-@inject SignInManager<RemotelyUser> SignInManager
-@inject UserManager<RemotelyUser> UserManager
-@inject IUserStore<RemotelyUser> UserStore
-@inject IEmailSender<RemotelyUser> EmailSender
+@inject SignInManager<MonitarisUser> SignInManager
+@inject UserManager<MonitarisUser> UserManager
+@inject IUserStore<MonitarisUser> UserStore
+@inject IEmailSender<MonitarisUser> EmailSender
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<ExternalLogin> Logger
@@ -162,26 +162,26 @@
         message = $"Erro: {string.Join(" ", result.Errors.Select(error => error.Description))}";
     }
 
-    private RemotelyUser CreateUser()
+    private MonitarisUser CreateUser()
     {
         try
         {
-            return Activator.CreateInstance<RemotelyUser>();
+            return Activator.CreateInstance<MonitarisUser>();
         }
         catch
         {
-            throw new InvalidOperationException($"Can't create an instance of '{nameof(RemotelyUser)}'. " +
-                $"Ensure that '{nameof(RemotelyUser)}' is not an abstract class and has a parameterless constructor");
+            throw new InvalidOperationException($"Can't create an instance of '{nameof(MonitarisUser)}'. " +
+                $"Ensure that '{nameof(MonitarisUser)}' is not an abstract class and has a parameterless constructor");
         }
     }
 
-    private IUserEmailStore<RemotelyUser> GetEmailStore()
+    private IUserEmailStore<MonitarisUser> GetEmailStore()
     {
         if (!UserManager.SupportsUserEmail)
         {
             throw new NotSupportedException("The default UI requires a user store with email support.");
         }
-        return (IUserEmailStore<RemotelyUser>)UserStore;
+        return (IUserEmailStore<MonitarisUser>)UserStore;
     }
 
     private sealed class InputModel

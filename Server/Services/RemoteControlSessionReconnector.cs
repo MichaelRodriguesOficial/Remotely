@@ -1,10 +1,10 @@
-﻿using Remotely.Server.Enums;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Helpers;
-using Remotely.Shared.Interfaces;
+﻿using Monitaris.Server.Enums;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Helpers;
+using Monitaris.Shared.Interfaces;
 using Microsoft.AspNetCore.SignalR;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 internal class RemoteControlSessionReconnector : BackgroundService
 {

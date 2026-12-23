@@ -1,6 +1,6 @@
 using System.Runtime.Serialization;
 
-namespace Remotely.Shared.Models.Dtos;
+namespace Monitaris.Shared.Models.Dtos;
 
 /// <summary>
 /// Mensagem do chat entre o técnico e o usuário. Na sessão de acesso vai pelo canal da tela (anexos

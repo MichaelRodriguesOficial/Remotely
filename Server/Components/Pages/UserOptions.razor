@@ -14,7 +14,7 @@
             Icon="fa-solid fa-circle-user" />
 
 <div class="settings-layout">
-    <Remotely.Server.Components.Account.Shared.ManageNavMenu />
+    <Monitaris.Server.Components.Account.Shared.ManageNavMenu />
     <section class="panel account-panel">
 <EditForm Model="_options" OnValidSubmit="HandleValidSubmit">
     <DataAnnotationsValidator />
@@ -86,7 +86,7 @@
 </div>
 
 @code {
-    private RemotelyUserOptions _options = new();
+    private MonitarisUserOptions _options = new();
     private Theme _serverTheme = Theme.Dark;
     private bool _saving;
 
@@ -119,12 +119,12 @@
             var result = await DataService.UpdateUserOptions(UserName, _options);
             if (!result.IsSuccess)
             {
-                ToastService.ShowToast2(result.Reason, Remotely.Server.Enums.ToastType.Error);
+                ToastService.ShowToast2(result.Reason, Monitaris.Server.Enums.ToastType.Error);
                 return;
             }
 
             await JsInterop.ApplyTheme(_options.ThemeChoice ?? _serverTheme);
-            ToastService.ShowToast2("Preferências salvas.", Remotely.Server.Enums.ToastType.Success);
+            ToastService.ShowToast2("Preferências salvas.", Monitaris.Server.Enums.ToastType.Success);
         }
         finally
         {

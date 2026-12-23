@@ -1,9 +1,9 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Remotely.Shared.Protocol;
-using Remotely.Shared.Utilities;
+using Monitaris.Shared.Protocol;
+using Monitaris.Shared.Utilities;
 using System.Linq;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class DevicePathTests

@@ -1,11 +1,11 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Startup;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Startup;
 using Microsoft.Extensions.DependencyInjection;
-using Remotely.Desktop.Linux.Services;
-using Remotely.Desktop.UI.Services;
-using Remotely.Desktop.UI.Startup;
+using Monitaris.Desktop.Linux.Services;
+using Monitaris.Desktop.UI.Services;
+using Monitaris.Desktop.UI.Startup;
 
-namespace Remotely.Desktop.Linux.Startup;
+namespace Monitaris.Desktop.Linux.Startup;
 
 public static class IServiceCollectionExtensions
 {

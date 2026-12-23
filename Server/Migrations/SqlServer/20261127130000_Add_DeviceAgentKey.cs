@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Chave do agente: o servidor guarda só o hash da chave de cada computador.</summary>
 public partial class Add_DeviceAgentKey : Migration

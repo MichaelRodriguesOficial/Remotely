@@ -1,22 +1,22 @@
-using Remotely.Desktop.Native.Windows;
+using Monitaris.Desktop.Native.Windows;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-namespace Remotely.Desktop.Win.Services;
+namespace Monitaris.Desktop.Win.Services;
 
 /// <summary>
 /// Complementa o BlockInput do Windows. O BlockInput não segura touchpads de precisão,
 /// telas de toque e alguns teclados/mouses HID em notebooks. Aqui ganchos de baixo nível
 /// (WH_MOUSE_LL e WH_KEYBOARD_LL) descartam toda entrada física enquanto o bloqueio estiver
-/// ligado. A entrada do técnico chega por SendInput com a assinatura <see cref="RemotelyInputSignature"/>
+/// ligado. A entrada do técnico chega por SendInput com a assinatura <see cref="MonitarisInputSignature"/>
 /// e passa; o resto (inclusive teclado virtual ou outros programas simulando teclas) é descartado.
 /// Os ganchos rodam numa thread própria com fila de mensagens, como o Windows exige.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed class PhysicalInputBlocker : IDisposable
 {
-    /// <summary>Marca (dwExtraInfo) da entrada simulada pelo Remotely, para os ganchos deixarem passar.</summary>
-    public const nuint RemotelyInputSignature = 0x524D5459;
+    /// <summary>Marca (dwExtraInfo) da entrada simulada pelo Monitaris, para os ganchos deixarem passar.</summary>
+    public const nuint MonitarisInputSignature = 0x524D5459;
 
     private const int WH_KEYBOARD_LL = 13;
     private const int WH_MOUSE_LL = 14;
@@ -148,7 +148,7 @@ internal sealed class PhysicalInputBlocker : IDisposable
         if (code >= 0 && IsActive)
         {
             var data = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
-            if (!IsRemotelyInput(data.flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED), data.dwExtraInfo))
+            if (!IsMonitarisInput(data.flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED), data.dwExtraInfo))
             {
                 return 1;
             }
@@ -161,7 +161,7 @@ internal sealed class PhysicalInputBlocker : IDisposable
         if (code >= 0 && IsActive)
         {
             var data = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(lParam);
-            if (!IsRemotelyInput(data.flags & (LLMHF_INJECTED | LLMHF_LOWER_IL_INJECTED), data.dwExtraInfo))
+            if (!IsMonitarisInput(data.flags & (LLMHF_INJECTED | LLMHF_LOWER_IL_INJECTED), data.dwExtraInfo))
             {
                 return 1;
             }
@@ -169,9 +169,9 @@ internal sealed class PhysicalInputBlocker : IDisposable
         return CallNextHookEx(nint.Zero, code, wParam, lParam);
     }
 
-    private static bool IsRemotelyInput(uint injectedFlags, nint extraInfo)
+    private static bool IsMonitarisInput(uint injectedFlags, nint extraInfo)
     {
-        return injectedFlags != 0 && (nuint)extraInfo == RemotelyInputSignature;
+        return injectedFlags != 0 && (nuint)extraInfo == MonitarisInputSignature;
     }
 
     private delegate nint LowLevelProc(int code, nint wParam, nint lParam);

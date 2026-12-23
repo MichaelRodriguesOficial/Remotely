@@ -1,5 +1,29 @@
 ﻿# Changelog
 
+> Até a v1.73.1 o projeto se chamava **Remotely**. As versões anteriores abaixo citam os nomes daquela época.
+
+## v1.74.0 — O Remotely agora se chama Monitaris
+
+**Nome e logo novos**
+- Painel, app de suporte, agente, instaladores, e-mails, API e documentação com o nome **Monitaris**.
+- Logo novo: o "m" com o ponto verde de "online". Está no painel, na aba do navegador, nos programas e nos atalhos. Os arquivos (SVG, PNG em vários tamanhos, `.ico` e favicon) ficam em `Assets/logo`.
+- Quem usa nome e ícone próprios na **Personalização** continua com os seus.
+
+**Como atualizar**
+- Docker: troque **só a imagem**, de `michechel10/remotely` para `michechel10/monitaris`. Volume, rede e variáveis `Remotely_*` ficam como estão, e o banco `Remotely.db` é reconhecido.
+- Para testar num computador antes de todos, desligue **Configuração do servidor › Atualizar agentes sozinho** antes de trocar a imagem e use **Atualizar agente** nele.
+
+**Agentes já instalados**
+- Migram sozinhos: o serviço passa a `Monitaris_Service` (Linux: `monitaris-agent`) e a pasta a `Arquivos de Programas\Monitaris`. O computador mantém o ID, a chave, os grupos e o histórico.
+- O agente antigo só é retirado depois que o novo fica rodando. Se o novo não subir, o antigo volta sozinho.
+- Linux: o pacote de atualização é conferido antes de apagar a versão atual, como já era no Windows.
+
+**O que continua aceitando o nome antigo**
+- Webhooks mandam os cabeçalhos `X-Monitaris-*` e também os `X-Remotely-*`.
+- Os scripts de pacotes recebem `MONITARIS_PACKAGE_DIR` e também `REMOTELY_PACKAGE_DIR`.
+- Os endereços `/Content/Install-Remotely.ps1` e `/Content/Remotely-*.zip` levam aos arquivos novos.
+- Servidor sem Docker: `monitaris_upgrade.sh` reconhece a instalação em `/var/www/remotely`.
+
 ## v1.73.1 — Textos antigos corrigidos
 
 - **Relatórios:** a página não cita mais "aceites do termo", recurso que já tinha saído.

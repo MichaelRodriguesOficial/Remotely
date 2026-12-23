@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Shared.Models.Dtos;
 
-namespace Remotely.Desktop.Shared.Services;
+namespace Monitaris.Desktop.Shared.Services;
 
 /// <summary>Chat da sessão de acesso: envia ao(s) técnico(s) conectado(s) pelo canal da tela.</summary>
 public interface ISessionChat

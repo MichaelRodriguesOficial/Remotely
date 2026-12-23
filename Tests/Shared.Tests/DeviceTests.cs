@@ -1,6 +1,6 @@
-using Remotely.Shared.Entities;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Shared.Tests;
+namespace Monitaris.Shared.Tests;
 
 [TestClass]
 public class DeviceTests

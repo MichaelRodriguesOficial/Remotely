@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Components;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Server.Services.Stores;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Server.Services.Stores;
+using Monitaris.Shared.Entities;
 using System.Text;
 
-namespace Remotely.Server.Components.Devices;
+namespace Monitaris.Server.Components.Devices;
 
 /// <summary>
 /// Lista de dispositivos no estilo do GLPI, com busca inteligente:
@@ -33,7 +33,7 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
     private IDataService DataService { get; init; } = null!;
 
     [Inject]
-    private Remotely.Server.Hubs.ICircuitConnection CircuitConnection { get; init; } = null!;
+    private Monitaris.Server.Hubs.ICircuitConnection CircuitConnection { get; init; } = null!;
 
     [Inject]
     private IJsInterop JsInterop { get; init; } = null!;
@@ -195,7 +195,7 @@ public partial class DeviceInventoryList : AuthComponentBase, IDisposable
             return;
         }
 
-        User.UserOptions ??= new Remotely.Shared.Models.RemotelyUserOptions();
+        User.UserOptions ??= new Monitaris.Shared.Models.MonitarisUserOptions();
         User.UserOptions.InventoryColumns = _visibleColumns.SequenceEqual(DefaultColumns()) ? null : _visibleColumns.ToList();
         await DataService.UpdateUserOptions($"{User.UserName}", User.UserOptions);
     }

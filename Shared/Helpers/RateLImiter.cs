@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 using System.Runtime.CompilerServices;
 
-namespace Remotely.Shared.Helpers;
+namespace Monitaris.Shared.Helpers;
 
 public static class RateLimiter
 {

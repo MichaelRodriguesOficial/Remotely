@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
-namespace Remotely.Server.Data;
+namespace Monitaris.Server.Data;
 
 public class SqliteDbContext : AppDb
 {

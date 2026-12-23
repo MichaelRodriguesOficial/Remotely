@@ -1,9 +1,9 @@
-﻿using Remotely.Shared.Helpers;
+﻿using Monitaris.Shared.Helpers;
 using SharpDX.Direct3D11;
 using SharpDX.DXGI;
 using System.Drawing;
 
-namespace Remotely.Desktop.Win.Models;
+namespace Monitaris.Desktop.Win.Models;
 
 public class DirectXOutput : IDisposable
 {

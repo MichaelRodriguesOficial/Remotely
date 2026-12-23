@@ -1,12 +1,12 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.AspNetCore.Http;
-using Remotely.Server.Components.Devices;
-using Remotely.Server.Extensions;
-using Remotely.Server.Models;
-using Remotely.Shared.Entities;
+using Monitaris.Server.Components.Devices;
+using Monitaris.Server.Extensions;
+using Monitaris.Server.Models;
+using Monitaris.Shared.Entities;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class DeviceDisplayTests

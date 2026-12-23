@@ -1,4 +1,4 @@
-﻿namespace Remotely.Shared.Utilities;
+﻿namespace Monitaris.Shared.Utilities;
 
 public static class EnumMapper
 {

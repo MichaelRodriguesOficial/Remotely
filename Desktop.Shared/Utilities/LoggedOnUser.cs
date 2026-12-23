@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 
-namespace Remotely.Desktop.Shared.Utilities;
+namespace Monitaris.Desktop.Shared.Utilities;
 
 /// <summary>
 /// Quem está usando o computador, para o técnico ver o nome no suporte instantâneo

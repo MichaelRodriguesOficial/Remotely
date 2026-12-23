@@ -1,5 +1,5 @@
 @inherits AuthComponentBase
-@using Remotely.Shared.Protocol
+@using Monitaris.Shared.Protocol
 @using System.Text
 @inject ICircuitConnection CircuitConnection
 @inject IJsInterop JsInterop
@@ -13,7 +13,7 @@
             <h2 class="panel-title"><i class="fa-solid fa-sitemap"></i> Registro</h2>
             <p class="panel-description mb-0">
                 Como no regedit. Antes de apagar ou sobrescrever algo, o agente guarda uma cópia .reg no computador
-                (em ProgramData\Remotely\RegistryBackups, por 30 dias).
+                (em ProgramData\Monitaris\RegistryBackups, por 30 dias).
             </p>
         </div>
         <div class="diag-launcher-actions">
@@ -765,7 +765,7 @@ else if (_listing is not null)
     {
         if (await JsInterop.SetClipboardText(text))
         {
-            ToastService.ShowToast2("Copiado.", Remotely.Server.Enums.ToastType.Success);
+            ToastService.ShowToast2("Copiado.", Monitaris.Server.Enums.ToastType.Success);
         }
     }
 

@@ -1,9 +1,9 @@
-﻿using Remotely.Shared.Models;
-using Remotely.Shared.Utilities;
+﻿using Monitaris.Shared.Models;
+using Monitaris.Shared.Utilities;
 using System.Linq;
 using System.Management.Automation;
 
-namespace Remotely.Agent.Extensions;
+namespace Monitaris.Agent.Extensions;
 
 public static class PowerShellCompletionExtensions
 {

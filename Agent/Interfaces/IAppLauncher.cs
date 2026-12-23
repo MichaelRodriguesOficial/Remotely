@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.SignalR.Client;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Interfaces;
+namespace Monitaris.Agent.Interfaces;
 
 public interface IAppLauncher
 {

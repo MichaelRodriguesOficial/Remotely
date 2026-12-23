@@ -1,15 +1,15 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Remotely.Server.Data;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Models;
+using Monitaris.Server.Data;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Models;
 using System.Globalization;
-using Remotely.Server.Models;
+using Monitaris.Server.Models;
 using System.Text.Json;
 
-namespace Remotely.Server.Services.Location;
+namespace Monitaris.Server.Services.Location;
 
 /// <summary>Resultado de "Localizar agora": a posição gravada e um aviso (ex.: "aproximada pelo IP").</summary>
 public sealed record LocationOutcome(DeviceLocation Location, string? Note);
@@ -324,7 +324,7 @@ public class LocationService : ILocationService
             var url = string.Create(CultureInfo.InvariantCulture,
                 $"https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat={latitude:0.######}&lon={longitude:0.######}&zoom=18&addressdetails=0");
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.UserAgent.ParseAdd("Remotely-selfhosted/1.31 (+https://github.com/MichaelRodriguesOficial/Remotely)");
+            request.Headers.UserAgent.ParseAdd("Monitaris-selfhosted/1.31 (+https://github.com/MichaelRodriguesOficial/Monitaris)");
             request.Headers.AcceptLanguage.ParseAdd("pt-BR");
             using var response = await client.SendAsync(request);
             if (!response.IsSuccessStatusCode)

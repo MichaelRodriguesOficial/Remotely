@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.SqlServer;
+namespace Monitaris.Server.Migrations.SqlServer;
 
 /// <summary>Implantações de script e repetição (todo dia, toda semana...).</summary>
 public partial class Add_DeployJobKindAndRepeat : Migration

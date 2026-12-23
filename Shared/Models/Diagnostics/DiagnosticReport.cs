@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.Models.Diagnostics;
+namespace Monitaris.Shared.Models.Diagnostics;
 
 /// <summary>Testes disponíveis na aba Diagnóstico.</summary>
 public static class DiagnosticTests

@@ -3,15 +3,15 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Desktop.Shared.Reactive;
-using Remotely.Desktop.Shared.Services;
-using Remotely.Desktop.UI.Views;
-using Remotely.Shared.Models.Dtos;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Reactive;
+using Monitaris.Desktop.Shared.Services;
+using Monitaris.Desktop.UI.Views;
+using Monitaris.Shared.Models.Dtos;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
-namespace Remotely.Desktop.UI.ViewModels;
+namespace Monitaris.Desktop.UI.ViewModels;
 
 /// <summary>Por onde o chat conversa: canal da tela (sessão) ou agente (chat avulso).</summary>
 public interface IChatChannel

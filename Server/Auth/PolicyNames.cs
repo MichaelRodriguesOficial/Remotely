@@ -1,4 +1,4 @@
-﻿namespace Remotely.Server.Auth;
+﻿namespace Monitaris.Server.Auth;
 
 public static class PolicyNames
 {

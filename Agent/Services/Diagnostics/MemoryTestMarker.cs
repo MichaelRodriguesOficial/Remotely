@@ -1,9 +1,9 @@
-using Remotely.Shared.Models.Diagnostics;
+using Monitaris.Shared.Models.Diagnostics;
 using System;
 using System.IO;
 using System.Text.Json;
 
-namespace Remotely.Agent.Services.Diagnostics;
+namespace Monitaris.Agent.Services.Diagnostics;
 
 /// <summary>
 /// Guarda em disco o diagnóstico que agendou o teste de memória, para o agente completar

@@ -1,8 +1,8 @@
-using Remotely.Desktop.Shared.Abstractions;
-using Remotely.Shared.Enums;
+using Monitaris.Desktop.Shared.Abstractions;
+using Monitaris.Shared.Enums;
 using Microsoft.Extensions.Logging;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 public class RemoteControlAccessService : IRemoteControlAccessService
 {

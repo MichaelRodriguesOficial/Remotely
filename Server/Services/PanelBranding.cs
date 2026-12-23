@@ -1,13 +1,13 @@
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models;
 using System.Security.Cryptography;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>Nome, frase e logotipo do painel (tela de entrada e menu), vindos da Personalização.</summary>
 public sealed record PanelBranding(string Name, string Tagline, string? LogoUrl)
 {
-    public static PanelBranding Default { get; } = new("Remotely", BrandingTexts.DefaultPanelTagline, null);
+    public static PanelBranding Default { get; } = new("Monitaris", BrandingTexts.DefaultPanelTagline, null);
 
     public static PanelBranding From(BrandingInfo? branding, string? organizationId, string? organizationName)
     {

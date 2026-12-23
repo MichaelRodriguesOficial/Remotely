@@ -174,7 +174,7 @@
             var failures = new List<string>();
             foreach (var address in addresses)
             {
-                if (!await EmailSender.SendTemplateAsync(address, Remotely.Server.Services.Email.EmailTemplateCatalog.Report,
+                if (!await EmailSender.SendTemplateAsync(address, Monitaris.Server.Services.Email.EmailTemplateCatalog.Report,
                         new Dictionary<string, string?> { ["relatorio"] = EmailSubject, ["tabela"] = html },
                         User?.OrganizationID,
                         attachments))

@@ -1,10 +1,10 @@
 using Microsoft.Win32;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Shared.Models.Deploy;
 using System;
 using System.Linq;
 using System.Runtime.Versioning;
 
-namespace Remotely.Agent.Services.Deploy;
+namespace Monitaris.Agent.Services.Deploy;
 
 /// <summary>Verificações de registro do Windows (procura na visão 64 e 32 bits).</summary>
 [SupportedOSPlatform("windows")]

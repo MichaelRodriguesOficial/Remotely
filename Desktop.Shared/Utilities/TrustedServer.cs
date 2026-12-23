@@ -1,8 +1,8 @@
 using Microsoft.Win32;
-using Remotely.Shared.Models;
+using Monitaris.Shared.Models;
 using System.Text.Json;
 
-namespace Remotely.Desktop.Shared.Utilities;
+namespace Monitaris.Desktop.Shared.Utilities;
 
 /// <summary>De onde veio o servidor em que o app confia.</summary>
 public enum TrustedServerSource
@@ -41,7 +41,7 @@ public static class TrustedServer
                 try
                 {
                     using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-                    using var key = hklm.OpenSubKey(@"SOFTWARE\Remotely");
+                    using var key = hklm.OpenSubKey(@"SOFTWARE\Monitaris");
                     if (key?.GetValue("InstallPath") is string path && Path.IsPathFullyQualified(path))
                     {
                         return Path.TrimEndingDirectorySeparator(path);
@@ -51,9 +51,9 @@ public static class TrustedServer
                 {
                     // Sem acesso ao registro: usa o padrão.
                 }
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Remotely");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Monitaris");
             }
-            return "/usr/local/bin/Remotely";
+            return "/usr/local/bin/Monitaris";
         }
     }
 
@@ -72,12 +72,12 @@ public static class TrustedServer
         }
         try
         {
-            var exe = OperatingSystem.IsWindows() ? "Remotely_Agent.exe" : "Remotely_Agent";
+            var exe = OperatingSystem.IsWindows() ? "Monitaris_Agent.exe" : "Monitaris_Agent";
             if (!File.Exists(Path.Combine(AgentDirectory, exe)))
             {
                 return false;
             }
-            var processes = System.Diagnostics.Process.GetProcessesByName("Remotely_Agent");
+            var processes = System.Diagnostics.Process.GetProcessesByName("Monitaris_Agent");
             var running = processes.Length > 0;
             foreach (var process in processes)
             {

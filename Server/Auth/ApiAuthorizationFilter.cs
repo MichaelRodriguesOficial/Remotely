@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Remotely.Server.Services;
+using Monitaris.Server.Services;
 
-namespace Remotely.Server.Auth;
+namespace Monitaris.Server.Auth;
 
 /// <summary>
 /// Admits administrators who satisfy the 2FA rule, or a valid API key.
@@ -30,7 +30,7 @@ public class ApiAuthorizationFilter(
                 var required = context.ActionDescriptor.EndpointMetadata
                     .OfType<ApiScopeAttribute>()
                     .LastOrDefault()?.Scopes ?? [];
-                if (!Remotely.Shared.Models.ApiScopes.Allows(token.Scopes, required))
+                if (!Monitaris.Shared.Models.ApiScopes.Allows(token.Scopes, required))
                 {
                     _logger.LogWarning("API key {keyId} lacks scope {scopes} for {path}.", token.ID, string.Join("|", required), context.HttpContext.Request.Path);
                     context.Result = new ObjectResult(new

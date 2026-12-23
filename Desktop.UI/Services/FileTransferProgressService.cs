@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Abstractions;
+using Monitaris.Desktop.Shared.Abstractions;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 /// <summary>Mostra a janela de progresso das transferências na tela do usuário.</summary>
 public class FileTransferProgressService : IFileTransferProgressService

@@ -1,5 +1,5 @@
 ﻿#nullable enable
-namespace Remotely.Shared.Models;
+namespace Monitaris.Shared.Models;
 
 public class DeviceSetupOptions
 {

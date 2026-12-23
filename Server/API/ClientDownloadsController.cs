@@ -1,17 +1,17 @@
-﻿using Remotely.Shared.Utilities;
+﻿using Monitaris.Shared.Utilities;
 using Microsoft.AspNetCore.Mvc;
-using Remotely.Server.Auth;
-using Remotely.Server.Extensions;
-using Remotely.Server.Services;
-using Remotely.Server.Utilities;
-using Remotely.Shared.Extensions;
-using Remotely.Shared.Models;
-using Remotely.Shared.Services;
+using Monitaris.Server.Auth;
+using Monitaris.Server.Extensions;
+using Monitaris.Server.Services;
+using Monitaris.Server.Utilities;
+using Monitaris.Shared.Extensions;
+using Monitaris.Shared.Models;
+using Monitaris.Shared.Services;
 using System.Text;
 using System.Text.RegularExpressions;
 using FileIO = System.IO.File;
 
-namespace Remotely.Server.API;
+namespace Monitaris.Server.API;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -48,22 +48,22 @@ public class ClientDownloadsController : ControllerBase
             case "WindowsDesktop":
                 {
                     var arch = IsWindows32Bit(Request.Headers.UserAgent.ToString()) ? "Win-x86" : "Win-x64";
-                    var filePath = Path.Combine("Content", arch, "Remotely_Desktop.exe");
+                    var filePath = Path.Combine("Content", arch, "Monitaris_Desktop.exe");
                     return await GetDesktopFile(filePath);
                 }
             case "WindowsDesktop-x64":
                 {
-                    var filePath = Path.Combine("Content", "Win-x64", "Remotely_Desktop.exe");
+                    var filePath = Path.Combine("Content", "Win-x64", "Monitaris_Desktop.exe");
                     return await GetDesktopFile(filePath);
                 }
             case "WindowsDesktop-x86":
                 {
-                    var filePath = Path.Combine("Content", "Win-x86", "Remotely_Desktop.exe");
+                    var filePath = Path.Combine("Content", "Win-x86", "Monitaris_Desktop.exe");
                     return await GetDesktopFile(filePath);
                 }
             case "UbuntuDesktop":
                 {
-                    var filePath = Path.Combine("Content", "Linux-x64", "Remotely_Desktop");
+                    var filePath = Path.Combine("Content", "Linux-x64", "Monitaris_Desktop");
                     return await GetDesktopFile(filePath);
                 }
             default:
@@ -87,22 +87,22 @@ public class ClientDownloadsController : ControllerBase
                     // Link único para Windows: o navegador diz a arquitetura. Só manda 32 bits quando
                     // o Windows é claramente de 32 bits (sem Win64/WOW64/x64/ARM64 no User-Agent).
                     var arch = IsWindows32Bit(Request.Headers.UserAgent.ToString()) ? "Win-x86" : "Win-x64";
-                    var filePath = Path.Combine("Content", arch, "Remotely_Desktop.exe");
+                    var filePath = Path.Combine("Content", arch, "Monitaris_Desktop.exe");
                     return await GetDesktopFile(filePath, organizationId);
                 }
             case "WindowsDesktop-x64":
                 {
-                    var filePath = Path.Combine("Content", "Win-x64", "Remotely_Desktop.exe");
+                    var filePath = Path.Combine("Content", "Win-x64", "Monitaris_Desktop.exe");
                     return await GetDesktopFile(filePath, organizationId);
                 }
             case "WindowsDesktop-x86":
                 {
-                    var filePath = Path.Combine("Content", "Win-x86", "Remotely_Desktop.exe");
+                    var filePath = Path.Combine("Content", "Win-x86", "Monitaris_Desktop.exe");
                     return await GetDesktopFile(filePath, organizationId);
                 }
             case "UbuntuDesktop":
                 {
-                    var filePath = Path.Combine("Content", "Linux-x64", "Remotely_Desktop");
+                    var filePath = Path.Combine("Content", "Linux-x64", "Monitaris_Desktop");
                     return await GetDesktopFile(filePath, organizationId);
                 }
             default:
@@ -111,7 +111,7 @@ public class ClientDownloadsController : ControllerBase
     }
 
     [ServiceFilter(typeof(ApiAuthorizationFilter))]
-    [ApiScope(Remotely.Shared.Models.ApiScopes.DevicesRead)]
+    [ApiScope(Monitaris.Shared.Models.ApiScopes.DevicesRead)]
     [HttpGet("{platformID}")]
     public async Task<IActionResult> GetInstaller(string platformID)
     {
@@ -207,14 +207,14 @@ public class ClientDownloadsController : ControllerBase
             return NotFound();
         }
 
-        // Nome simples ("Remotely_Desktop_x64.exe"). O endereço do servidor e a
+        // Nome simples ("Monitaris_Desktop_x64.exe"). O endereço do servidor e a
         // organização vão anexados ao final do executável, onde o cliente os lê.
         var normalizedPath = relativeFilePath.Replace('\\', '/');
         var displayName = normalizedPath switch
         {
-            _ when normalizedPath.Contains("/Win-x64/") => "Remotely_Desktop_x64",
-            _ when normalizedPath.Contains("/Win-x86/") => "Remotely_Desktop_x86",
-            _ => "Remotely_Desktop"
+            _ when normalizedPath.Contains("/Win-x64/") => "Monitaris_Desktop_x64",
+            _ when normalizedPath.Contains("/Win-x86/") => "Monitaris_Desktop_x86",
+            _ => "Monitaris_Desktop"
         };
         var fileName = displayName + Path.GetExtension(relativeFilePath);
 
@@ -241,7 +241,7 @@ public class ClientDownloadsController : ControllerBase
                     {
                         var effectiveScheme = Request.GetEffectiveScheme(settings.ForceClientHttps);
 
-                        var filePath = Path.Combine(_hostEnv.WebRootPath, "Content", "Install-Remotely.ps1");
+                        var filePath = Path.Combine(_hostEnv.WebRootPath, "Content", "Install-Monitaris.ps1");
                         if (!FileIO.Exists(filePath))
                         {
                             return NotFound();
@@ -278,7 +278,7 @@ public class ClientDownloadsController : ControllerBase
                         }
                         var fileBytes = Encoding.UTF8.GetBytes(string.Join("\n", fileContents));
 
-                        return File(fileBytes, "application/octet-stream", "Install-Remotely.ps1");
+                        return File(fileBytes, "application/octet-stream", "Install-Monitaris.ps1");
                     }
                 case "ManjaroInstaller-x64":
                     {

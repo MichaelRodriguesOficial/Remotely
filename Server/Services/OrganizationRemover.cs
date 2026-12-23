@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Primitives;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Primitives;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Exclusão de uma organização inteira (só SuperAdmin): manda os agentes se desinstalarem (os desligados
@@ -12,7 +12,7 @@ namespace Remotely.Server.Services;
 /// </summary>
 public interface IOrganizationRemover
 {
-    Task<Result<int>> Remove(string organizationId, RemotelyUser actor);
+    Task<Result<int>> Remove(string organizationId, MonitarisUser actor);
 }
 
 public class OrganizationRemover(
@@ -20,10 +20,10 @@ public class OrganizationRemover(
     IUninstallQueue uninstallQueue,
     IAgentHubSessionCache agentSessions,
     IHubContext<AgentHub, IAgentHubClient> agentHub,
-    Remotely.Server.Services.Audit.IAuditLog auditLog,
+    Monitaris.Server.Services.Audit.IAuditLog auditLog,
     ILogger<OrganizationRemover> logger) : IOrganizationRemover
 {
-    public async Task<Result<int>> Remove(string organizationId, RemotelyUser actor)
+    public async Task<Result<int>> Remove(string organizationId, MonitarisUser actor)
     {
         if (!actor.IsServerAdmin)
         {
@@ -65,7 +65,7 @@ public class OrganizationRemover(
         }
 
         var result = await dataService.DeleteOrganization(organizationId);
-        await auditLog.Record(null, actor.UserName, Remotely.Shared.Models.AuditAreas.Server,
+        await auditLog.Record(null, actor.UserName, Monitaris.Shared.Models.AuditAreas.Server,
             result.IsSuccess ? "Excluiu a organização" : "Falhou ao excluir a organização",
             org.Value.OrganizationName,
             $"{deviceIds.Length} computador(es); {online} online desinstalaram na hora, os demais desinstalam ao conectar",

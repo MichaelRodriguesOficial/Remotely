@@ -1,9 +1,9 @@
 @page "/viewer-panel/{DeviceId}"
-@layout Remotely.Server.Components.Layout.PanelLayout
+@layout Monitaris.Server.Components.Layout.PanelLayout
 @attribute [Authorize]
 @inherits AuthComponentBase
-@using Remotely.Server.Models.Messages
-@using Remotely.Shared.Models.Inventory
+@using Monitaris.Server.Models.Messages
+@using Monitaris.Shared.Models.Inventory
 @inject IDataService DataService
 @inject ICircuitConnection CircuitConnection
 

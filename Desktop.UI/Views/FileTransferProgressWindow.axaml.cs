@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace Remotely.Desktop.UI.Views;
+namespace Monitaris.Desktop.UI.Views;
 
 public partial class FileTransferProgressWindow : Window
 {
@@ -8,7 +8,7 @@ public partial class FileTransferProgressWindow : Window
     {
         InitializeComponent();
         // Acima do painel do canto (que mostra quem está conectado).
-        Remotely.Desktop.UI.Services.WindowPlacement.KeepBottomRight(this, bottomOffset: 170);
+        Monitaris.Desktop.UI.Services.WindowPlacement.KeepBottomRight(this, bottomOffset: 170);
         PointerPressed += (_, e) =>
         {
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)

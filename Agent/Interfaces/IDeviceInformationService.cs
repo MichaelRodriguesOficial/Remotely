@@ -1,7 +1,7 @@
-﻿using Remotely.Shared.Dtos;
+﻿using Monitaris.Shared.Dtos;
 using System.Threading.Tasks;
 
-namespace Remotely.Agent.Interfaces;
+namespace Monitaris.Agent.Interfaces;
 
 public interface IDeviceInformationService
 {

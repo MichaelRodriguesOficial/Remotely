@@ -1,10 +1,10 @@
 using Avalonia.Controls;
 using Microsoft.Extensions.Logging;
-using Remotely.Desktop.Shared.Services;
+using Monitaris.Desktop.Shared.Services;
 using System.Diagnostics;
 using System.Threading;
 
-namespace Remotely.Desktop.UI.Services;
+namespace Monitaris.Desktop.UI.Services;
 
 /// <summary>
 /// Ícone ao lado do relógio, como o de outros programas de suporte: mostra o nome do produto e do
@@ -27,7 +27,7 @@ internal class TrayIconService(
 
     public async Task Start()
     {
-        _instanceMutex = new Mutex(true, @"Local\RemotelyTrayIcon", out var created);
+        _instanceMutex = new Mutex(true, @"Local\MonitarisTrayIcon", out var created);
         if (!created)
         {
             logger.LogInformation("Tray icon already running in this session.");

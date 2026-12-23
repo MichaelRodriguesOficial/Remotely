@@ -1,6 +1,6 @@
-﻿using Remotely.Shared.DtoEntityBases;
+﻿using Monitaris.Shared.DtoEntityBases;
 
-namespace Remotely.Shared.Dtos;
+namespace Monitaris.Shared.Dtos;
 
 public class ScriptResultDto : ScriptResultBase
 {

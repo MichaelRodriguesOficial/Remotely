@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.SignalR;
-using Remotely.Server.Hubs;
-using Remotely.Shared;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Interfaces;
-using Remotely.Shared.Utilities;
+using Monitaris.Server.Hubs;
+using Monitaris.Shared;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Interfaces;
+using Monitaris.Shared.Utilities;
 
-namespace Remotely.Server.Services;
+namespace Monitaris.Server.Services;
 
 /// <summary>
 /// Envia um script salvo aos agentes online, sem depender de uma aba aberta no painel.

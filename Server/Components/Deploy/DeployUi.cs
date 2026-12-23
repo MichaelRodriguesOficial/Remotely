@@ -1,10 +1,10 @@
-using Remotely.Server.Services.Deploy;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Enums;
-using Remotely.Shared.Models.Deploy;
+using Monitaris.Server.Services.Deploy;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Enums;
+using Monitaris.Shared.Models.Deploy;
 using System.Globalization;
 
-namespace Remotely.Server.Components.Deploy;
+namespace Monitaris.Server.Components.Deploy;
 
 /// <summary>Situação de uma implantação como a Atividade mostra.</summary>
 public enum DeployJobView

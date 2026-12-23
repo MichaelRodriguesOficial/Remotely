@@ -1,8 +1,8 @@
-using Remotely.Shared.Enums;
+using Monitaris.Shared.Enums;
 using System.Globalization;
 using System.Text.Json.Serialization;
 
-namespace Remotely.Shared.Models.Deploy;
+namespace Monitaris.Shared.Models.Deploy;
 
 public static class DeployPlatforms
 {
@@ -413,7 +413,7 @@ public class DeployAction
     public string? RegistryMode { get; set; }
     public string? ValueName { get; set; }
 
-    /// <summary>Registro: <see cref="Remotely.Shared.Models.RegistryValueKinds"/>.</summary>
+    /// <summary>Registro: <see cref="Monitaris.Shared.Models.RegistryValueKinds"/>.</summary>
     public string? ValueKind { get; set; }
     public string? ValueData { get; set; }
 }
@@ -575,7 +575,10 @@ public static class DeployRules
     public const string PackageDirToken = "{pacote}";
 
     /// <summary>Variável de ambiente com a pasta do pacote, nos scripts.</summary>
-    public const string PackageDirVariable = "REMOTELY_PACKAGE_DIR";
+    public const string PackageDirVariable = "MONITARIS_PACKAGE_DIR";
+
+    /// <summary>Nome de antes da troca de nome: os scripts já salvos usam esta.</summary>
+    public const string LegacyPackageDirVariable = "REMOTELY_PACKAGE_DIR";
 
     /// <summary>"0, 3010" → {0, 3010}. Vazio → só 0. Inválido → null.</summary>
     public static HashSet<int>? ParseSuccessCodes(string? codes, int[]? defaults = null)
@@ -673,7 +676,7 @@ public static class DeployRules
             $recursos = 'B54E7D24-7ADD-428F-8B75-90A396FA584F'
             try {
                 $sessao = New-Object -ComObject Microsoft.Update.Session
-                $sessao.ClientApplicationID = 'Remotely'
+                $sessao.ClientApplicationID = 'Monitaris'
                 $busca = $sessao.CreateUpdateSearcher()
                 $criterio = "IsInstalled=0 and IsHidden=0 and Type='Software'"
                 if ($drivers) { $criterio = "($criterio) or (IsInstalled=0 and IsHidden=0 and Type='Driver')" }
@@ -1068,16 +1071,16 @@ public static class DeployRules
                         {
                             errors.Add($"{where}: escolha o que fazer no registro.");
                         }
-                        if (!Remotely.Shared.Models.RegistryRules.TryNormalize(action.Path, out var key, out var keyError) || key.Length == 0)
+                        if (!Monitaris.Shared.Models.RegistryRules.TryNormalize(action.Path, out var key, out var keyError) || key.Length == 0)
                         {
                             errors.Add($"{where}: {(string.IsNullOrEmpty(keyError) ? "informe a chave (ex.: HKLM\\SOFTWARE\\Empresa)" : keyError)}");
                         }
-                        else if (mode == RegistryActionModes.DeleteKey && Remotely.Shared.Models.RegistryRules.IsProtectedKey(key))
+                        else if (mode == RegistryActionModes.DeleteKey && Monitaris.Shared.Models.RegistryRules.IsProtectedKey(key))
                         {
                             errors.Add($"{where}: essa chave é essencial ao Windows e não pode ser apagada.");
                         }
                         if (mode == RegistryActionModes.SetValue &&
-                            !Remotely.Shared.Models.RegistryRules.TryParseData(action.ValueKind ?? Remotely.Shared.Models.RegistryValueKinds.String, action.ValueData, out _, out var dataError))
+                            !Monitaris.Shared.Models.RegistryRules.TryParseData(action.ValueKind ?? Monitaris.Shared.Models.RegistryValueKinds.String, action.ValueData, out _, out var dataError))
                         {
                             errors.Add($"{where}: {dataError}");
                         }

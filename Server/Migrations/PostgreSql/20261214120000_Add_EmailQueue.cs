@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Remotely.Server.Migrations.PostgreSql;
+namespace Monitaris.Server.Migrations.PostgreSql;
 
 /// <summary>Fila de e-mails (Servidor › Fila de e-mails): o que está para sair, o que saiu e o que falhou.</summary>
 public partial class Add_EmailQueue : Migration

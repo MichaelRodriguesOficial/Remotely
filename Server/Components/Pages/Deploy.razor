@@ -168,17 +168,17 @@ else
     private string GetLinuxScript(string platformId)
     {
         return
-            $"sudo rm -f /tmp/Install-Remotely.sh && " +
-            $"sudo wget -q -O /tmp/Install-Remotely.sh '{InstallerUrl(platformId)}' && " +
-            $"sudo bash /tmp/Install-Remotely.sh";
+            $"sudo rm -f /tmp/Install-Monitaris.sh && " +
+            $"sudo wget -q -O /tmp/Install-Monitaris.sh '{InstallerUrl(platformId)}' && " +
+            $"sudo bash /tmp/Install-Monitaris.sh";
     }
 
     private string GetMacScript(string platformId)
     {
         // O macOS não traz wget: usa curl.
         return
-            $"curl -fsSL '{InstallerUrl(platformId)}' -o /tmp/Install-Remotely.sh && " +
-            $"sudo bash /tmp/Install-Remotely.sh";
+            $"curl -fsSL '{InstallerUrl(platformId)}' -o /tmp/Install-Monitaris.sh && " +
+            $"sudo bash /tmp/Install-Monitaris.sh";
     }
 
     private void OnGroupChanged(ChangeEventArgs e)

@@ -1,13 +1,13 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
-using Remotely.Server.Hubs;
-using Remotely.Server.Models;
-using Remotely.Server.Services;
-using Remotely.Shared.Entities;
-using Remotely.Shared.Models.Dtos;
-using Remotely.Shared.Protocol;
+using Monitaris.Server.Hubs;
+using Monitaris.Server.Models;
+using Monitaris.Server.Services;
+using Monitaris.Shared.Entities;
+using Monitaris.Shared.Models.Dtos;
+using Monitaris.Shared.Protocol;
 
-namespace Remotely.Server.Tests;
+namespace Monitaris.Server.Tests;
 
 [TestClass]
 public class RemoteControlPolicyTests
@@ -111,9 +111,9 @@ public class RemoteControlPolicyTests
     [TestMethod]
     public void OnlyOnWifi_WhenNoCableIsConnected()
     {
-        static Remotely.Shared.Models.Inventory.DeviceInventory Inv(params (string Type, bool Connected)[] ports) => new()
+        static Monitaris.Shared.Models.Inventory.DeviceInventory Inv(params (string Type, bool Connected)[] ports) => new()
         {
-            NetworkPorts = ports.Select(p => new Remotely.Shared.Models.Inventory.InventoryNetworkPort { Type = p.Type, Connected = p.Connected }).ToList()
+            NetworkPorts = ports.Select(p => new Monitaris.Shared.Models.Inventory.InventoryNetworkPort { Type = p.Type, Connected = p.Connected }).ToList()
         };
 
         Assert.IsTrue(ViewerHub.IsOnlyOnWifi(Inv(("Wi-Fi", true), ("Ethernet", false))));
